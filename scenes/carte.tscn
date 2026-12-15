@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/map_view.gd" id="view"]
+[ext_resource type="Script" path="res://scripts/presentation/map/chemin.gd" id="path"]
+[ext_resource type="Script" path="res://scripts/presentation/map/portee.gd" id="range"]
+[ext_resource type="Script" path="res://scripts/presentation/map/effets.gd" id="effects"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("view")
+
+[node name="Chemin" type="Path2D" parent="."]
+script = ExtResource("path")
+
+[node name="Socles" type="Node2D" parent="."]
+
+[node name="Portee" type="Node2D" parent="."]
+script = ExtResource("range")
+
+[node name="Acteurs" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Effets" type="Node2D" parent="."]
+script = ExtResource("effects")

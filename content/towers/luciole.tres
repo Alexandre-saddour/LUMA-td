@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/direct.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 75
+radius = 269
+period = 0.51
+damage = 14
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 95
+radius = 289
+period = 0.445
+damage = 21
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 150
+radius = 314
+period = 0.38
+damage = 30
+
+[resource]
+script = ExtResource("tower")
+id = "luciole"
+display_name = "Luciole"
+tag = "Tir rapide"
+summary = "Vise en priorité la créature la plus avancée."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

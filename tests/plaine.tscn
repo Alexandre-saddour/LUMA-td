@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="slot"]
+
+[sub_resource type="Curve2D" id="curve"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 100, 300, 0, 0, 0, 0, 900, 300)
+}
+point_count = 2
+
+[node name="Plaine" instance=ExtResource("base")]
+
+[node name="Chemin" parent="." index="0"]
+position = Vector2(125, 50)
+curve = SubResource("curve")
+projection_y = 0.5
+
+[node name="Socles" parent="." index="1"]
+position = Vector2(75, 100)
+
+[node name="Premier" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(300, 350)
+
+[node name="Second" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(660, 350)

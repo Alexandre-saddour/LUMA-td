@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/pulse.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+duration = 1.38
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 100
+radius = 226
+period = 1.24
+damage = 6
+slow = 0.38
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 100
+radius = 248
+period = 1.1
+damage = 11
+slow = 0.49
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 145
+radius = 272
+period = 1.02
+damage = 18
+slow = 0.58
+
+[resource]
+script = ExtResource("tower")
+id = "givre"
+display_name = "Givre"
+tag = "Ralentit"
+summary = "Ralentit toutes les créatures dans son cercle."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

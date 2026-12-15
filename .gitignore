@@ -1,0 +1,6 @@
+.godot/
+build/
+*.pck
+*.tmp
+*.log
+.DS_Store

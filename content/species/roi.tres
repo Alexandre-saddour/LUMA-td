@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "roi"
+display_name = "Roi Pom"
+hp = 2600
+speed = 81
+loot = 100
+hurt = 12
+slow_factor = 0.53
+scale_hp = false
+boss = true
+defeat_hint = "Le roi Pom est passé. Améliore tes Lucioles\net ralentis-le près des virages."

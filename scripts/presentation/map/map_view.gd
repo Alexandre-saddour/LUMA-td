@@ -1,0 +1,130 @@
+@tool
+class_name MapView
+extends Node2D
+## L’adaptateur de carte fournit une géométrie locale puis affiche une simulation.
+
+signal animate(time: float, dt: float, target: Vector2)
+
+@export var skin: GameSkin:
+	set(value):
+		if skin and skin.changed.is_connected(_apply_skin):
+			skin.changed.disconnect(_apply_skin)
+		skin = value
+		if skin:
+			skin.changed.connect(_apply_skin)
+		if is_node_ready():
+			_apply_skin()
+
+@onready var acteurs: Node2D = $Acteurs
+@onready var effets = $Effets
+@onready var portee = $Portee
+
+var cible := Vector2.ZERO
+var _tours: Array[Node2D] = []
+var _creatures: Dictionary[int, Node2D] = {}
+var _socles: Array[Node] = []
+
+func _ready() -> void:
+	_apply_skin()
+	if Engine.is_editor_hint():
+		$Socles.child_entered_tree.connect(_configure_slot)
+
+func _apply_skin() -> void:
+	$Chemin.skin = skin
+	$Chemin.queue_redraw()
+	for marker in $Socles.get_children():
+		_configure_slot(marker)
+
+func _configure_slot(marker: Node) -> void:
+	if marker is BuildSlot:
+		marker.skin = skin
+
+func slot_error() -> String:
+	for marker in $Socles.get_children():
+		if not marker is BuildSlot:
+			return "%s doit être une instance de socle.tscn." % marker.name
+	return ""
+
+func layout() -> BoardLayout:
+	var path := GroundPath.new($Chemin.curve, $Chemin.projection_y, $Chemin.transform)
+	var board := BoardLayout.new(path)
+	for marker in $Socles.get_children():
+		board.add_slot($Socles.transform * marker.position, marker.tour)
+	return board
+
+func bind(game: Simulation) -> void:
+	for enfant in acteurs.get_children():
+		acteurs.remove_child(enfant)
+		enfant.queue_free()
+	_socles = $Socles.get_children()
+	_tours.clear()
+	_tours.resize(_socles.size())
+	_creatures.clear()
+	effets.reinitialiser(game, skin)
+	portee.skin = skin
+	game.events.sold.connect(_retirer_tour)
+
+func _retirer_tour(t: TowerState, _prix: int) -> void:
+	if _tours[t.slot]:
+		_tours[t.slot].queue_free()
+		_tours[t.slot] = null
+
+func slot_at(point: Vector2, game: Simulation) -> int:
+	var local := get_global_transform_with_canvas().affine_inverse() * point
+	var best := 1.0
+	var slot := -1
+	for i in game.board.slots.size():
+		var occupied := game.towers[i] != null
+		var delta := local - game.board.slots[i]
+		var radii := Vector2(77, 95 if occupied else 58)
+		if occupied:
+			delta.y += 44
+		var distance := (delta / radii).length_squared()
+		if distance < best:
+			best = distance
+			slot = i
+	return slot
+
+func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta: float) -> void:
+	portee.actualiser(game, choix, survol, achat)
+	for i in _socles.size():
+		var t := game.towers[i]
+		var lumineux := survol == i or (achat != "" and not t)
+		var importance := 2 if choix == i else int(lumineux)
+		_socles[i].actualiser(t != null, importance, achat if i == portee.index else "")
+		if t:
+			_afficher_tour(t, game)
+	_afficher_creatures(game)
+	effets.actualiser()
+	animate.emit(game.time, delta, cible)
+
+func _afficher_tour(t: TowerState, game: Simulation) -> void:
+	var i := t.slot
+	if not _tours[i]:
+		_tours[i] = skin.tower_scene.instantiate()
+		acteurs.add_child(_tours[i])
+		_tours[i].configure(skin.towers[t.definition.id], _socles[i].orientation, skin.images.etoile)
+	var derriere := false
+	for m in game.mobs:
+		var ecart := t.position - m.position
+		if ecart.y > 0 and ecart.y < 115 and absf(ecart.x) < 72:
+			derriere = true
+			break
+	_tours[i].actualiser(t, game.time, derriere)
+
+func _afficher_creatures(game: Simulation) -> void:
+	var actifs := {}
+	for m in game.mobs:
+		if m.hp <= 0:
+			continue
+		actifs[m.id] = true
+		if not _creatures.has(m.id):
+			var instance := skin.creature_scene.instantiate()
+			acteurs.add_child(instance)
+			instance.configure(skin.creatures[m.species.id], skin.images.ombre, skin.images.flocon)
+			_creatures[m.id] = instance
+		_creatures[m.id].actualiser(m, game.time, game.board.route.length)
+	for id in _creatures.keys():
+		if not actifs.has(id):
+			_creatures[id].queue_free()
+			_creatures.erase(id)

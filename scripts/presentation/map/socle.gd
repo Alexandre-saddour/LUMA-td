@@ -1,0 +1,72 @@
+@tool
+class_name BuildSlot
+extends Marker2D
+## Le déplacement du repère déplace aussi sa zone interactive et sa tour.
+## La première option de Départ laisse ce socle libre.
+@export var depart: String = "libre":
+	set(value):
+		depart = value
+		queue_redraw()
+
+var tour: String:
+	get:
+		return "" if depart == "libre" else depart
+
+@export_enum("Est", "Sud-est", "Sud", "Sud-ouest", "Ouest", "Nord-ouest", "Nord", "Nord-est")
+var orientation := 1:
+	set(value):
+		orientation = value
+		queue_redraw()
+
+var skin: GameSkin:
+	set(value):
+		skin = value
+		notify_property_list_changed()
+		queue_redraw()
+
+func _validate_property(property: Dictionary) -> void:
+	if property.name == "depart" and skin:
+		property.hint = PROPERTY_HINT_ENUM
+		property.hint_string = "libre," + ",".join(skin.towers.keys())
+
+var _occupe := false
+var _surbrillance := 0
+var _fantome := ""
+
+func actualiser(occupe: bool, surbrillance: int, fantome: String) -> void:
+	if _occupe == occupe and _surbrillance == surbrillance and _fantome == fantome:
+		return
+	_occupe = occupe
+	_surbrillance = surbrillance
+	_fantome = fantome
+	queue_redraw()
+
+func _draw() -> void:
+	if not skin or not skin.images.get("ombre") or not skin.images.get("socle_plus"):
+		return
+	draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
+	if Engine.is_editor_hint() and tour != "":
+		_icone(tour, 1.0)
+		return
+	if _surbrillance:
+		draw_set_transform(Vector2(0, -3), 0, Vector2(1, 0.58))
+		var teinte := skin.slot_selected if _surbrillance == 2 else skin.slot_hover
+		draw_circle(Vector2.ZERO, 68, Color(teinte, 0.26))
+		draw_arc(Vector2.ZERO, 67, 0, TAU, 80, teinte, 6 if _surbrillance == 2 else 3, true)
+		draw_set_transform(Vector2.ZERO)
+	if _occupe:
+		return
+	if _fantome != "":
+		_icone(_fantome, 0.73)
+	else:
+		var s := Vector2(116, 71.58) * (1.09 if _surbrillance == 2 else 1.0)
+		draw_texture_rect(skin.images.socle_plus, Rect2(-s * Vector2(0.5, 0.56), s), false)
+
+func _icone(nom: String, alpha: float) -> void:
+	var style: TowerSkin = skin.towers.get(nom)
+	if not style or not style.is_valid():
+		return
+	var teinte := Color(1, 1, 1, alpha)
+	draw_texture_rect(style.base(0), style.base_rect(0), false, teinte)
+	if not style.heads.is_empty():
+		draw_texture_rect(style.heads[orientation], style.head_rect(0, orientation), false, teinte)

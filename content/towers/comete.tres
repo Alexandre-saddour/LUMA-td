@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/splash.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+delay = 0.19
+speed = 1700.0
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 150
+radius = 309
+period = 1.41
+damage = 40
+blast = 112
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 130
+radius = 330
+period = 1.29
+damage = 64
+blast = 124
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 195
+radius = 359
+period = 1.2
+damage = 100
+blast = 140
+
+[resource]
+script = ExtResource("tower")
+id = "comete"
+display_name = "Comète"
+tag = "Explosion"
+summary = "Une explosion touche les créatures regroupées."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

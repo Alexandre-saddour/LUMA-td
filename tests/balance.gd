@@ -1,0 +1,116 @@
+extends SceneTree
+## Depuis la racine du projet, après import des ressources, exécuter
+## godot --headless --script res://tests/balance.gd
+
+const LEVEL := preload("res://content/levels/jardin.tres")
+const MAP := preload("res://scenes/jardin.tscn")
+const STEP := 1.0 / 60.0
+const MAX_STEPS := 7200
+
+# Chaque action précède une vague. [socle, nom] construit, [socle] améliore.
+const COMET_FIRST := [
+	[6, "comete"], [], [4, "luciole"], [6], [4], [7], [8, "luciole"], [6]
+]
+const LASER_FIRST := [
+	[2, "luciole"], [4, "luciole"], [6, "comete"], [1], [6], [6], [4], [1]
+]
+
+var board: BoardLayout
+var failures := 0
+
+
+func _initialize() -> void:
+	var completed := _check_all()
+	if completed and failures == 0:
+		print("OK • Jardin d’éveil, achats, 2 victoires et défaite sans renforts.")
+		quit(0)
+	else:
+		quit(1)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _check_all() -> bool:
+	var garden := MAP.instantiate()
+	var path = garden.get_node("Chemin")
+	var width: float = path.largeur
+	board = garden.layout()
+	_check(LEVEL.validation_error().is_empty(), LEVEL.validation_error())
+	_check(board.validation_error(LEVEL).is_empty(), board.validation_error(LEVEL))
+	var entrance: Vector2 = garden.get_node("Acces/Entree").position
+	var exit_position: Vector2 = garden.get_node("Acces/Sortie").position
+	garden.free()
+	_check(board.slots.size() == 9, "Neuf socles attendus.")
+	_check(board.starters == {1: "luciole", 7: "givre"}, "Tours de départ incorrectes.")
+	if failures > 0:
+		return false
+	var game := Simulation.new(LEVEL, board)
+	_check(game.waves.size() == 8, "Huit vagues attendues.")
+	_check(game.gold == 150 and game.life == 12, "Budget ou vie de départ incorrects.")
+	_check(board.route.sample(0.0).origin.is_equal_approx(entrance), "Le chemin doit partir du portail.")
+	_check(board.route.sample(board.route.length).origin.is_equal_approx(exit_position), "Le chemin doit finir à la serre.")
+	var clearance := INF
+	for s in range(ceili(board.route.length)):
+		var point := board.route.sample(float(s)).origin
+		for position in board.slots:
+			clearance = minf(clearance, board.route.distance(position, point))
+	_check(clearance > width * 0.5 + 57.0, "Un socle empiète sur le chemin.")
+	print("Parcours • %.2f px, socle le plus proche à %.2f px de l’axe." % [board.route.length, clearance])
+
+	_check(not game.build(-1, "givre"), "Construction sur un socle inexistant.")
+	_check(not game.build(1, "luciole"), "Construction sur un socle occupé.")
+	_check(game.sell(1) and game.gold == 225, "La revente avant la vague 1 doit être intégrale.")
+	_check(game.build(1, "luciole") and game.gold == 150, "Rachat de la Luciole impossible.")
+	_check(game.build(6, "comete") and game.gold == 0, "Achat de Comète incorrect.")
+	_check(not game.improve(6) and not game.build(2, "luciole"), "Le budget peut devenir négatif.")
+	_check(game.sell(6) and game.gold == 150, "Remboursement de Comète incorrect.")
+	_check(game.launch() and game.refund(1) == 56, "Revente en cours de vague incorrecte.")
+
+	for plan in [COMET_FIRST, LASER_FIRST]:
+		var result := _run(plan)
+		_check(result.state == "won" and result.life == 12, "Victoire parfaite attendue.")
+		_check(result.gold == (855 if plan == COMET_FIRST else 710), "Économie de référence modifiée.")
+		_check(result.defeated == 139, "Les 139 créatures doivent être arrêtées.")
+		_check(not result.sell(1) and not result.launch(), "La victoire doit clore la partie.")
+	var loss := _run([])
+	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 4, "Défaite attendue à la vague 4.")
+	_check(loss.gold == 467 and loss.defeated == 34, "Défaite de référence modifiée.")
+	return true
+
+
+func _run(plan: Array) -> Simulation:
+	var game := Simulation.new(LEVEL, board)
+	var events := {"win": 0, "lose": 0, "boss": 0, "clear": 0}
+	game.events.finished.connect(func(won: bool): events["win" if won else "lose"] += 1)
+	game.events.spawned.connect(func(mob: MobState): events.boss += int(mob.species.boss))
+	game.events.cleared.connect(func(_number: int, _reward: int): events.clear += 1)
+	for i in range(game.waves.size()):
+		if not game.ongoing:
+			break
+		if i < plan.size():
+			var cmd: Array = plan[i]
+			if cmd.size() == 2:
+				_check(game.build(cmd[0], cmd[1]), "Construction impossible avant la vague %d." % (i + 1))
+			elif cmd.size() == 1:
+				_check(game.improve(cmd[0]), "Amélioration impossible avant la vague %d." % (i + 1))
+		_check(game.launch() and not game.launch(), "Lancement ou verrouillage des vagues incorrect.")
+		for tick in range(MAX_STEPS):
+			game.step(STEP)
+			if game.state != "wave":
+				break
+		_check(game.state != "wave", "La vague %d ne se termine pas." % (i + 1))
+		if i < 2:
+			_check(game.life == 12, "Les deux premières vagues doivent préserver la serre.")
+	if plan.is_empty():
+		_check(events.get("lose") == 1, "Signal de défaite incorrect.")
+	else:
+		_check(events.get("win") == 1 and events.get("boss") == 1, "Le roi et la victoire sont uniques.")
+		_check(events.get("clear") == 7, "Les sept premières vagues donnent un bonus.")
+	print("Vague %d • %d cœurs, %d cristaux, %d créatures arrêtées." % [
+		game.wave, game.life, game.gold, game.defeated
+	])
+	return game

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/actors/creature.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ombre.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/pom_droite.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/flocon.webp" id="4"]
+
+[node name="Creature" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Ombre" type="Sprite2D" parent="."]
+position = Vector2(3, 5)
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("2")
+self_modulate = Color(1,1,1,0.83)
+
+[node name="Corps" type="Sprite2D" parent="."]
+position = Vector2(0, -30)
+scale = Vector2(0.41, 0.41)
+texture = ExtResource("3")
+
+[node name="Flocon" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(27, -16)
+scale = Vector2(0.2476, 0.2476)
+texture = ExtResource("4")
+

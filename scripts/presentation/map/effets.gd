@@ -1,0 +1,141 @@
+extends Node2D
+## Chaque effet conserve son point d’apparition, même si sa source disparaît.
+var partie: Simulation
+var skin: GameSkin
+var actifs: Array = []
+var entree := Vector2.ZERO
+var sortie := Vector2.ZERO
+var lueur := GradientTexture2D.new()
+
+func _ready() -> void:
+	var degrades := Gradient.new()
+	degrades.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	lueur.gradient = degrades
+	lueur.fill = GradientTexture2D.FILL_RADIAL
+	lueur.fill_from = Vector2(0.5, 0.5)
+	lueur.fill_to = Vector2(0.5, 0.0)
+	lueur.width = 192
+	lueur.height = 192
+
+func reinitialiser(g: Simulation, style: GameSkin) -> void:
+	partie = g
+	skin = style
+	actifs.clear()
+	entree = g.board.route.sample(0).origin
+	sortie = g.board.route.sample(g.board.route.length).origin
+	g.events.built.connect(_etoiles)
+	g.events.upgraded.connect(_etoiles)
+	g.events.sold.connect(_etoiles.unbind(1))
+	g.events.spawned.connect(_portail)
+	g.events.killed.connect(_gain)
+	g.events.leaked.connect(_perte)
+	g.events.fired.connect(_tir)
+	g.events.exploded.connect(_choc)
+	queue_redraw()
+
+func _centre(m: MobState) -> Vector2:
+	return m.position - Vector2(0, skin.creatures[m.species.id].hit_height)
+
+func _origine(t: TowerState, aim: Vector2) -> Vector2:
+	var style := skin.towers[t.definition.id]
+	return t.position + style.origins[style.direction(aim)]
+
+func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> void:
+	actifs.append({"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time})
+
+func _etoiles(t: TowerState) -> void:
+	_ajouter("etoiles", t.position - Vector2(0, 37), 0.58)
+
+func _portail(_mob: MobState) -> void:
+	_ajouter("portail", entree - Vector2(2, 15), 0.35)
+
+func _gain(mob: MobState) -> void:
+	_ajouter("nuage", _centre(mob), 0.38)
+	_ajouter("gain", mob.position - Vector2(10, 62), 0.71, mob.species.loot)
+
+func _perte(mob: MobState) -> void:
+	_ajouter("perte", sortie - Vector2(10, 54), 0.84, mob.species.hurt)
+
+func _tir(t: TowerState, cible: MobState) -> void:
+	match skin.towers[t.definition.id].effect:
+		"laser":
+			_ajouter("rayon", _origine(t, t.aim), 0.145, _centre(cible))
+		"frost":
+			_ajouter("glace", t.position, 0.48, t.rank.radius)
+
+func _choc(projectile: Projectile) -> void:
+	_ajouter("choc", projectile.position, 0.32, projectile.radius)
+
+func actualiser() -> void:
+	for i in range(actifs.size() - 1, -1, -1):
+		if partie.time - actifs[i].debut >= actifs[i].vie:
+			actifs.remove_at(i)
+	queue_redraw()
+
+func _image(tex: Texture2D, p: Vector2, w: float, alpha: float = 1.0) -> void:
+	var taille := tex.get_size() * w / tex.get_width()
+	draw_texture_rect(tex, Rect2(p - taille * 0.5, taille), false, Color(1, 1, 1, alpha))
+
+func _halo(p: Vector2, r: float, teinte: Color) -> void:
+	draw_texture_rect(lueur, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, teinte)
+
+func _draw() -> void:
+	if not partie:
+		return
+	var t: float = partie.time
+	_halo(entree - Vector2(23, 41), 136, Color("ff9b94", 0.25 + 0.13 * cos(t * 2)))
+	_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
+	_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
+	for boule in partie.projectiles:
+		var start: Vector2 = _origine(boule.source, boule.aim)
+		var cible := boule.position - Vector2(0, skin.creatures[boule.target.species.id].projectile_height)
+		var progression: float = boule.elapsed / boule.duration
+		var point := start.lerp(cible, progression) - Vector2(0, sin(progression * PI) * 46)
+		var direction := cible - start - Vector2(0, cos(progression * PI) * 145)
+		draw_set_transform(point, direction.angle())
+		_image(skin.images.projectile, Vector2(-13, 0), 61)
+		draw_set_transform(Vector2.ZERO)
+	for fx in actifs:
+		var f := clampf((t - fx.debut) / fx.vie, 0.0, 1.0)
+		var u := 1.0 - f
+		var p: Vector2 = fx.p
+		var alpha := minf(1.0, u * 1.6)
+		match fx.nom:
+			"rayon":
+				draw_line(p, fx.valeur, Color("94ff8a", alpha * 0.30), 19, true)
+				draw_line(p, fx.valeur, Color("b3ff8e", alpha), 9, true)
+				draw_line(p, fx.valeur, Color("f9ffdc", alpha), 4.5, true)
+				_image(skin.images.impact, fx.valeur, 54 - f * 22, alpha)
+			"glace", "choc":
+				var glace: bool = fx.nom == "glace"
+				var rayon: float = maxf(0.2, fx.valeur * (1.0 - u * u))
+				var teinte := Color("9dfbff") if glace else Color("ffe887")
+				draw_set_transform(p, 0, Vector2(1.0, partie.board.route.y_scale))
+				draw_circle(Vector2.ZERO, rayon, Color(teinte, 0.24 * alpha))
+				draw_arc(Vector2.ZERO, rayon, 0, TAU, 88, Color(teinte, alpha), 5 * u + 1, true)
+				draw_set_transform(Vector2.ZERO)
+				for i in 9:
+					var v := Vector2.from_angle(i * TAU / 9.0) * rayon
+					v.y *= partie.board.route.y_scale
+					_image(skin.images.flocon if glace else skin.images.etoile, p + v, 18 * u + 6, alpha)
+				if not glace:
+					_halo(p - Vector2(0, 25), 100, Color("ffec92", alpha))
+			"portail":
+				_halo(p, 102, Color("ffd3b5", u * 0.72))
+			"gain", "perte":
+				var gain: bool = fx.nom == "gain"
+				if not gain:
+					_halo(sortie, 280, Color("fe6c69", u * 0.65))
+				var texte := ("+" if gain else "−") + str(fx.valeur)
+				var origine := p + Vector2(-42, 8 - 47 * f)
+				draw_string_outline(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, 6, Color("301839", alpha))
+				var couleur := Color("ffdf72", alpha) if gain else Color("ffb1b1", alpha)
+				draw_string(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, couleur)
+				_image(skin.images.monnaie if gain else skin.images.coeur, origine + Vector2(80, -8), 23, alpha)
+			"nuage":
+				_image(skin.images.poussiere, p, 24 + f * 62, alpha)
+			"etoiles":
+				for i in 10:
+					var delta := Vector2.from_angle(i * TAU / 10.0) * Vector2(40 + f * 42, 30 + f * 32)
+					_image(skin.images.etoile, p + delta - Vector2(0, 41 * f), 18 * u + 6, alpha)
+

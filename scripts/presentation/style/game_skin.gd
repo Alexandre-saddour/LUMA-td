@@ -1,0 +1,90 @@
+@tool
+class_name GameSkin
+extends Resource
+## Les identifiants relient ce thème aux ressources de jeu, sans dépendance inverse.
+
+@export var towers: Dictionary[String, TowerSkin]
+@export var creatures: Dictionary[String, CreatureSkin]
+@export var tower_scene: PackedScene
+@export var creature_scene: PackedScene
+@export var images: Dictionary[String, Texture2D]
+@export var font: Font
+@export var white := Color("#fff6dd")
+@export var mint := Color("#95ffe0")
+@export var light := Color("#e9dcff")
+@export var plum := Color("#36205f")
+@export var palette: Dictionary[String, PackedColorArray]
+
+@export_group("Chemin et socles")
+@export var path_shadow := Color("492c8945"):
+	set(value):
+		path_shadow = value
+		emit_changed()
+@export var path_outline := Color("ab7bdd"):
+	set(value):
+		path_outline = value
+		emit_changed()
+@export var path_border := Color("efcdfc"):
+	set(value):
+		path_border = value
+		emit_changed()
+@export var path_ends := Color("e5c1f7"):
+	set(value):
+		path_ends = value
+		emit_changed()
+@export var path_middle := Color("cbaef2"):
+	set(value):
+		path_middle = value
+		emit_changed()
+@export var path_highlight := Color("fff7fe1a"):
+	set(value):
+		path_highlight = value
+		emit_changed()
+@export var path_dashes := Color("fff4ff4b"):
+	set(value):
+		path_dashes = value
+		emit_changed()
+@export var path_grain_light := Color("fff5ff40"):
+	set(value):
+		path_grain_light = value
+		emit_changed()
+@export var path_grain_dark := Color("9965c323"):
+	set(value):
+		path_grain_dark = value
+		emit_changed()
+@export var slot_hover := Color("92ffde"):
+	set(value):
+		slot_hover = value
+		emit_changed()
+@export var slot_selected := Color("fff59b"):
+	set(value):
+		slot_selected = value
+		emit_changed()
+
+func common_error() -> String:
+	if not tower_scene or not creature_scene or not font:
+		return "Scène d’acteur ou police manquante dans le thème."
+	for key in ["ombre", "socle_plus", "impact", "flocon", "etoile", "poussiere",
+			"coeur", "monnaie", "projectile", "pilote", "embleme"]:
+		if not images.get(key):
+			return "Image manquante dans le thème (%s)." % key
+	for key in ["dark", "card", "selected", "dim", "mint", "red"]:
+		if not palette.has(key) or palette[key].size() != 4:
+			return "Palette de bouton incomplète (%s)." % key
+	return ""
+
+func validation_error(level: LevelDefinition) -> String:
+	var error := common_error()
+	if not error.is_empty():
+		return error
+	for tower in level.towers:
+		if "," in tower.id or tower.id == "libre":
+			return "Identifiant de tour incompatible avec le menu des socles (%s)." % tower.id
+		if not towers.get(tower.id) or not towers[tower.id].is_valid():
+			return "Apparence de tour manquante ou incomplète (%s)." % tower.id
+	for wave in level.waves:
+		for group in wave.groups:
+			var id := group.species.id
+			if not creatures.get(id) or not creatures[id].right:
+				return "Apparence de créature manquante (%s)." % id
+	return ""
