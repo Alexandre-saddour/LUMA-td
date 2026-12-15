@@ -1,0 +1,33 @@
+﻿Famille;Nom;Hex;Source
+Ciel et terrain;Nuit;#14136D;Teinte représentative du WebP
+Ciel et terrain;Falaise;#5149B1;Teinte représentative du WebP
+Ciel et terrain;Plateau;#9D73E7;Teinte représentative du WebP
+Ciel et terrain;Roche;#8070D7;Teinte représentative du WebP
+Céramique;Joint;#2A466E;Teinte représentative du WebP
+Céramique;Ombre;#175B7E;Teinte représentative du WebP
+Céramique;Turquoise;#3B98AA;Teinte représentative du WebP
+Céramique;Coque;#84DCD1;Teinte représentative du WebP
+Feuillage;Creux;#238788;Teinte représentative du WebP
+Feuillage;Feuille;#45B494;Teinte représentative du WebP
+Feuillage;Menthe;#84DF9C;Teinte représentative du WebP
+Feuillage;Pointe;#D1F6B9;Teinte représentative du WebP
+Pom;Yeux;#481E31;Teinte représentative du WebP
+Pom;Ombre;#D14A56;Teinte représentative du WebP
+Pom;Corail;#F98263;Teinte représentative du WebP
+Pom;Reflet;#FCEDDE;Teinte représentative du WebP
+Cristal;Ombre;#3692B5;Teinte représentative du WebP
+Cristal;Cœur;#11B3F8;Teinte représentative du WebP
+Cristal;Facette;#7FE4F9;Teinte représentative du WebP
+Cristal;Arête;#C2F5FB;Teinte représentative du WebP
+Route;Contour;#AB7BDD;Valeur du projet Godot
+Route;Lilas;#CBAEF2;Valeur du projet Godot
+Route;Lumière;#E5C1F7;Valeur du projet Godot
+Route;Liseré;#EFCDFC;Valeur du projet Godot
+Interface;Panneau;#2C1B58;Valeur du projet Godot
+Interface;Carte;#724599;Valeur du projet Godot
+Interface;Menthe;#95FFE0;Valeur du projet Godot
+Interface;Texte;#FFF6DD;Valeur du projet Godot
+Signaux;Luciole;#C5FC77;Valeur du projet Godot
+Signaux;Givre;#88ECFF;Valeur du projet Godot
+Signaux;Comète;#FFBB73;Valeur du projet Godot
+Signaux;Alerte;#FFABAB;Valeur du projet Godot

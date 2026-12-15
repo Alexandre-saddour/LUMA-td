@@ -1,0 +1,36 @@
+GIMP Palette
+Name: LUMA - Jardin 01
+Columns: 4
+#
+ 20  19 109	Ciel et terrain - Nuit
+ 81  73 177	Ciel et terrain - Falaise
+157 115 231	Ciel et terrain - Plateau
+128 112 215	Ciel et terrain - Roche
+ 42  70 110	Céramique - Joint
+ 23  91 126	Céramique - Ombre
+ 59 152 170	Céramique - Turquoise
+132 220 209	Céramique - Coque
+ 35 135 136	Feuillage - Creux
+ 69 180 148	Feuillage - Feuille
+132 223 156	Feuillage - Menthe
+209 246 185	Feuillage - Pointe
+ 72  30  49	Pom - Yeux
+209  74  86	Pom - Ombre
+249 130  99	Pom - Corail
+252 237 222	Pom - Reflet
+ 54 146 181	Cristal - Ombre
+ 17 179 248	Cristal - Cœur
+127 228 249	Cristal - Facette
+194 245 251	Cristal - Arête
+171 123 221	Route - Contour
+203 174 242	Route - Lilas
+229 193 247	Route - Lumière
+239 205 252	Route - Liseré
+ 44  27  88	Interface - Panneau
+114  69 153	Interface - Carte
+149 255 224	Interface - Menthe
+255 246 221	Interface - Texte
+197 252 119	Signaux - Luciole
+136 236 255	Signaux - Givre
+255 187 115	Signaux - Comète
+255 171 171	Signaux - Alerte

@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://atelier_luma/atelier.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/jardin.tscn" id="2"]
+[ext_resource type="Resource" path="res://content/levels/jardin.tres" id="niveau"]
+[ext_resource type="Script" path="res://atelier_luma/apercu.gd" id="apercu"]
+
+[node name="Atelier" type="Node2D"]
+script = ExtResource("1")
+niveau = ExtResource("niveau")
+
+[node name="Jardin" parent="." instance=ExtResource("2")]
+
+[node name="Apercu" type="Node2D" parent="."]
+script = ExtResource("apercu")
+
+[node name="Outils" type="CanvasLayer" parent="."]
+layer = 10

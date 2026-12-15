@@ -18,6 +18,14 @@ godot --path .
 
 Pour ouvrir le projet dans l’éditeur, utilise `godot --path . --editor` puis **F5**.
 
+## Atelier graphique
+
+Consulte les [planches, exemples et palettes](atelier_luma/COMMENCER_ICI.md) ou compare un PNG ou un WebP aux dessins du jardin avec la scène dédiée.
+
+```sh
+godot --path . res://atelier_luma/atelier.tscn
+```
+
 ## Développer
 
 - [Commandes, tests et export](LISEZ-MOI.md)

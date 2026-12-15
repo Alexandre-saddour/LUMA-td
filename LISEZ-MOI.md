@@ -35,6 +35,10 @@ Défends la serre à droite du jardin pendant huit vagues. Les créatures entren
 
 La musique est désactivée au départ. Active-la dans le menu de pause. La scène de référence mesure 1 920 × 1 080. Le jeu adapte la taille de l’affichage en gardant les proportions du format paysage.
 
+## Préparer une illustration
+
+L’[atelier graphique](atelier_luma/COMMENCER_ICI.md) réunit les références du jardin et une scène de comparaison. Ouvre **atelier_luma/atelier.tscn** avec **F6** pour y tester une image. L’export **LUMA** exclut les outils et les planches.
+
 ## Modifier le niveau dans Godot
 
 Ouvre **scenes/jardin.tscn** dans l’espace de travail **2D**. Le chemin, les tours initiales et la décoration sont visibles dans l’éditeur.
@@ -64,7 +68,7 @@ Les socles dans l’éditeur portent les numéros 01 à 09. Leur indice dans les
 
 ## Vérifier et empaqueter
 
-Depuis la racine du projet, importe les ressources puis lance les quatre scénarios sans écran.
+Depuis la racine du projet, importe les ressources puis lance les cinq scénarios sans écran.
 
 ```sh
 godot --headless --import
@@ -72,12 +76,14 @@ godot --headless --script res://tests/regles.gd
 godot --headless --script res://tests/balance.gd
 godot --headless --script res://tests/partie.gd
 godot --headless --script res://tests/extensions.gd
+godot --headless --script res://tests/atelier.gd
 ```
 
 - **regles** vérifie la validation des données, les ralentissements, les projectiles, les parties indépendantes et la sauvegarde dans un fichier temporaire.
 - **balance** contrôle le parcours, les transactions, deux victoires parfaites à 855 et 710 cristaux et une défaite à la quatrième vague.
 - **partie** pilote la scène du jardin à la souris, au clavier et au tactile jusqu’aux écrans de fin.
 - **extensions** essaie une autre carte avec deux socles, une quatrième tour à quatre rangs, une attaque et une espèce de test, une seule vague et un thème modifié.
+- **atelier** vérifie les exemples graphiques, les quatre familles et la comparaison avec la référence.
 
 Pour produire uniquement les données d’exécution, un préréglage d’export nommé **LUMA** est fourni. Le paquet PCK contient les ressources importées et les scripts. Il se lance avec le moteur Godot et ne remplace pas le projet source.
 
