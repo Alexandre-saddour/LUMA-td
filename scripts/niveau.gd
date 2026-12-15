@@ -22,6 +22,7 @@ var controls: LevelControls
 var preferences := true
 var _storage: Preferences
 var _board: BoardLayout
+var _windowed_mode := Window.MODE_MAXIMIZED
 
 func _init() -> void:
 	if not Engine.is_editor_hint():
@@ -84,7 +85,12 @@ func _save() -> void:
 			push_warning("Impossible de sauvegarder les préférences (%s)." % error_string(result))
 
 func _toggle_fullscreen() -> void:
-	get_window().mode = Window.MODE_WINDOWED if hud.in_full else Window.MODE_FULLSCREEN
+	var window := get_window()
+	if window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
+		window.mode = _windowed_mode
+	else:
+		_windowed_mode = window.mode
+		window.mode = Window.MODE_FULLSCREEN
 
 func recommencer() -> void:
 	var game := Simulation.new(level, _board)
