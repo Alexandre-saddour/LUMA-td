@@ -42,7 +42,7 @@ Ces valeurs sont exprimées dans le plan Godot de 1 920 × 1 080 px. Elles dési
 | --- | --- | --- |
 | Base de tour | 120, 125, puis 130 px de large | Centre horizontal, 76 % de la hauteur depuis le haut. |
 | Tête de Luciole | Environ 89 px de haut au premier rang | Centre horizontal, 89 % de sa hauteur au point d’attache. |
-| Givre | 120 px de large au premier rang | Centre horizontal, 85,6 % de la hauteur. |
+| Givre | 120 px de large au premier rang | Centre horizontal, 82 % de la hauteur. |
 | Filou, Pom, Méduse, Carapace | Respectivement 65, 68, 71 et 84 px de large | Centre horizontal, 94 % de la hauteur avant l’animation. |
 | Roi Pom | 131 px de large | Le pied garde le même rôle que pour les petites créatures. |
 | Socle libre | Environ 116 × 72 px | Le repère Marker2D fixe le point sur le terrain. |
@@ -53,7 +53,8 @@ Pour le tracé et les portées, le facteur vertical de 0,8 s’applique au plan 
 ### Découpes utiles
 
 - **Tour orientable.** Réutilise une base fixe. Une fois la première vue validée, décline la tête en huit orientations. Dans le code, suis cet ordre en tournant dans le sens horaire à partir de la droite (E, SE, S, SO, O, NO, N, NE). La planche **pieces_luciole.png** les range autour du socle selon leur direction. Une simple rotation du dessin ferait tourner les reflets et l’ellipse de la tête.
-- **Tour fixe.** Givre possède trois dessins complets. Sa forme grandit par l’ajout de cristaux. La base conserve la même implantation.
+- **Tour fixe.** [Givre classique](References/givre_classique.jpg) utilise la quatrième vignette de la deuxième ligne de la [planche du Centre technologique](../../assets/recherche/Tours.png). Sa largeur augmente de 5 px par rang, en gardant le même point d’ancrage.
+- **Lance-acide.** Le [skin de base](../../content/styles/acide.tres) cadre le [PNG transparent](../../assets/acide.png) pour le catalogue, la fiche de la tour et les aperçus de Chimie. Ajuste la région de l’`AtlasTexture` pour modifier ces trois vues ensemble.
 - **Créature.** Prévois droite, gauche et surprise pour suivre le modèle des créatures ordinaires. Place les pieds au même niveau et garde une taille de visage comparable. Si tu retournes un dessin en miroir, replace les reflets du côté éclairé.
 - **Décor.** Prépare une version basse, une silhouette haute et une retombée de falaise. Réutilise des groupes de deux ou trois éléments de tailles différentes.
 - **Interface.** Garde Nunito, les fonds prune et les textes crème. Conserve les prix, les chiffres et les libellés dans Godot pour les actualiser sans redessiner les boutons.

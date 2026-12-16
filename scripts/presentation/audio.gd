@@ -26,11 +26,12 @@ const CUES := {
 	"leak":    [[57, 48], 0.117, 0.26, 0.07, -2, false],
 	"clear":   [[67, 72, 76], 0.09, 0.43, 0.06, 0, false],
 	"boss":    [[45, 52, 48, 55], 0.119, 0.44, 0.072, -1, true],
+	"charge":  [[52, 59, 64, 71], 0.085, 0.27, 0.062, 2, true],
 	"win":     [[60, 64, 67, 72, 76, 79, 84], 0.115, 0.74, 0.076, 0, false],
 	"lose":    [[69, 64, 60, 57], 0.18, 0.83, 0.069, 0, false],
 }
 const GAPS_MS := {"laser": 117, "burst": 140, "frost": 280, "comet": 190, "leak": 240}
-const MENU := ["ui", "select", "invalid", "win", "lose"]
+const MENU := ["ui", "select", "invalid", "build", "upgrade", "win", "lose"]
 
 var _enabled := true
 var _paused := false
@@ -162,6 +163,7 @@ func listen(events: MatchEvents, skin: GameSkin) -> void:
 	events.upgraded.connect(play.bind("upgrade").unbind(1))
 	events.sold.connect(play.bind("sell").unbind(2))
 	events.launched.connect(play.bind("launch").unbind(1))
+	events.charged.connect(play.bind("charge").unbind(1))
 	events.leaked.connect(play.bind("leak").unbind(1))
 	events.exploded.connect(play.bind("burst").unbind(1))
 	events.cleared.connect(play.bind("clear").unbind(2))

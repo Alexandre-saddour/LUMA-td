@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="LUMA - Le jardin d'éveil"
-config/description="Tower defense 2D • Niveau 1"
+config/description="Tower defense 2D • Neuf cartes du Jardin d’éveil au Volcan astral"
 run/main_scene="res://scenes/niveau_01.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/embleme.webp"

@@ -23,7 +23,7 @@ func _tester() -> void:
 	atelier = SCENE.instantiate()
 	root.add_child(atelier)
 	await process_frame
-	_verifier(atelier.jardin.acteurs.get_child_count() == 2, "Tours de départ du jardin.")
+	_verifier(atelier.jardin.acteurs.get_child_count() == 0, "Aucune tour de départ dans le jardin.")
 	var menu: PopupMenu = atelier.exemples.get_popup()
 	var fichiers := DirAccess.get_files_at(atelier.DOSSIER)
 	for i in atelier.EXEMPLES.size():

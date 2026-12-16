@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/acide.png" id="image"]
+
+[sub_resource type="AtlasTexture" id="acide"]
+atlas = ExtResource("image")
+region = Rect2(152, 72, 976, 1040)
+filter_clip = true
+
+[resource]
+script = ExtResource("skin")
+icon = SubResource("acide")
+icon_width = 92.0
+color = Color(0.69, 1, 0.18, 1)
+bases = Array[Texture2D]([SubResource("acide")])
+base_anchor = 0.89
+effect = "none"

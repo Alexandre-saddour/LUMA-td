@@ -1,0 +1,2097 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="slot"]
+[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Script" path="res://scripts/presentation/map/parallaxe.gd" id="parallaxe"]
+[ext_resource type="Texture2D" path="res://assets/ombre.webp" id="26_ombre"]
+[ext_resource type="Texture2D" path="res://assets/portail.webp" id="27_portail"]
+[ext_resource type="Texture2D" path="res://assets/serre.webp" id="28_serre"]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/brise.gd" id="brise"]
+
+[ext_resource type="Texture2D" path="res://assets/ciel.webp" id="art_ciel"]
+[ext_resource type="Texture2D" path="res://assets/etoiles.webp" id="art_etoiles"]
+[ext_resource type="Texture2D" path="res://assets/biomes/planete_05.webp" id="art_planete_05"]
+[ext_resource type="Texture2D" path="res://assets/lune_peche.webp" id="art_lune_peche"]
+[ext_resource type="Texture2D" path="res://assets/asteroide.webp" id="art_asteroide"]
+[ext_resource type="Texture2D" path="res://assets/eclats.webp" id="art_eclats"]
+[ext_resource type="Texture2D" path="res://assets/etoile.webp" id="art_etoile"]
+[ext_resource type="Texture2D" path="res://assets/reliefs/horizon_05.webp" id="art_horizon_05"]
+[ext_resource type="Texture2D" path="res://assets/biomes/ile_05.webp" id="art_ile_05"]
+[ext_resource type="Texture2D" path="res://assets/galets.webp" id="art_galets"]
+[ext_resource type="Texture2D" path="res://assets/graviers.webp" id="art_graviers"]
+[ext_resource type="Texture2D" path="res://assets/biomes/sapins.webp" id="art_sapins"]
+[ext_resource type="Texture2D" path="res://assets/biomes/fleur_de_givre.webp" id="art_fleur_de_givre"]
+[ext_resource type="Texture2D" path="res://assets/biomes/sapin.webp" id="art_sapin"]
+[ext_resource type="Texture2D" path="res://assets/reliefs/bosquet_05.webp" id="art_bosquet_05"]
+[ext_resource type="Texture2D" path="res://assets/biomes/ilot_05.webp" id="art_ilot_05"]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/escale.gd" id="escale"]
+[ext_resource type="Texture2D" path="res://assets/escales/houx.webp" id="art_houx"]
+[ext_resource type="Texture2D" path="res://assets/escales/friandises.webp" id="art_friandises"]
+[ext_resource type="Texture2D" path="res://assets/escales/eclats_gel.webp" id="art_eclats_gel"]
+[ext_resource type="Texture2D" path="res://assets/escales/pas_palmes.webp" id="art_pas_palmes"]
+[ext_resource type="Texture2D" path="res://assets/escales/pinede.webp" id="art_pinede"]
+[ext_resource type="Texture2D" path="res://assets/escales/quartz.webp" id="art_quartz"]
+[ext_resource type="Texture2D" path="res://assets/escales/edelweiss.webp" id="art_edelweiss"]
+[ext_resource type="Texture2D" path="res://assets/escales/chocolaterie.webp" id="art_chocolaterie"]
+[ext_resource type="Texture2D" path="res://assets/escales/observatoire.webp" id="art_observatoire"]
+[ext_resource type="Texture2D" path="res://assets/escales/grotte_polaire.webp" id="art_grotte_polaire"]
+[ext_resource type="Texture2D" path="res://assets/escales/guetteur.webp" id="art_guetteur"]
+[ext_resource type="Texture2D" path="res://assets/escales/skis.webp" id="art_skis"]
+[ext_resource type="Texture2D" path="res://assets/escales/luge.webp" id="art_luge"]
+[ext_resource type="Texture2D" path="res://assets/escales/sucre_orge.webp" id="art_sucre_orge"]
+[ext_resource type="Texture2D" path="res://assets/escales/phoque.webp" id="art_phoque"]
+[ext_resource type="Texture2D" path="res://assets/escales/peche_banquise.webp" id="art_peche_banquise"]
+[ext_resource type="Texture2D" path="res://assets/escales/barriere_givree.webp" id="art_barriere_givree"]
+[ext_resource type="Texture2D" path="res://assets/escales/balcon.webp" id="art_balcon"]
+[ext_resource type="Texture2D" path="res://assets/escales/alpage.webp" id="art_alpage"]
+[ext_resource type="Texture2D" path="res://assets/escales/aerostat.webp" id="art_aerostat"]
+[ext_resource type="Texture2D" path="res://assets/escales/dirigeable.webp" id="art_dirigeable"]
+[ext_resource type="Texture2D" path="res://assets/escales/ourson.webp" id="art_ourson"]
+
+[sub_resource type="Gradient" id="Gradient_veilleuse"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_veilleuse"]
+gradient = SubResource("Gradient_veilleuse")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Curve2D" id="Curve2D_05"]
+bake_interval = 3.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 2225, 395, 0, 0, -79.333, 0, 1376.667, 395, 0, -66.8, 0, 0, 1243.333, 507.283, 0, 0, 0, 58.5, 1243.333, 521.667, 58.5, 0, 0, 0, 1145, 620, 0, 0, -64.45, 0, 881.667, 620, 0, -45.533, 0, 45.533, 773.333, 696.517, 60.35, 4.1, 0, 0, 671.9, 766.45, 0, 0, -90.033, -6.1, 531.317, 756.933, 0.983, -52.95, -0.983, 52.95, 378.333, 835.65, -55.417, -19.8, 55.417, 19.8, 469.817, 958.267, -70.383, -1.783, 0, 0, 681.633, 994.667, 0, 0, 93.183, 2.367, 998.383, 1002.7, -62.25, 69.383, 0, 0, 1259.617, 890.05, 0, 0, 63.567, -70.867, 1396.5, 737.433, -94.017, 0, 0, 0, 1661.35, 618.333, 0, 0, 73.383, 0, 1696.667, 618.333, 0, -73.383, 0, 0, 1820, 741.667, 0, 0, 0, 72.383, 1820, 775, 72.383, 0, 0, 0, 1698.333, 896.667, 0, 0, -69.417, 0, 1640, 896.667, 4.3, -69.283, 0, 0, 1516.1, 1013.117, 0, 0, -4.183, 67.3, 1515.35, 1025.217, -67.433, 0, 0, 0, 1621.667, 1138.333, 0, 0, 96.183, 0, 2048.333, 1138.333, 0, 96.183, 0, 0, 2210, 976.667, 0, 0, 0, -82.3, 2210, 881.667, -82.3, 0, 0, 0, 2348.333, 743.333, 0, 0, 0, 0, 2751.667, 743.333)
+}
+point_count = 29
+
+[node name="Glacier" instance=ExtResource("base")]
+scale = Vector2(0.6, 0.6)
+skin = ExtResource("skin")
+zoom_enabled = true
+
+[node name="Ciel" type="Node2D" parent="." index="0"]
+
+[node name="Ciel_001" type="Sprite2D" parent="Ciel"]
+position = Vector2(1600, 900)
+scale = Vector2(1.6666667, 1.6666667)
+texture = ExtResource("art_ciel")
+modulate = Color(0.7294, 0.8549, 1.0000, 1)
+
+[node name="Etoiles_002" type="Sprite2D" parent="Ciel"]
+position = Vector2(1600, 900)
+scale = Vector2(1.6666667, 1.6666667)
+texture = ExtResource("art_etoiles")
+
+[node name="Astres" type="Node2D" parent="." index="1" node_paths=PackedStringArray("premier_plan")]
+script = ExtResource("parallaxe")
+premier_plan = NodePath("../AvantPlan")
+
+[node name="Planete_05_003" type="Sprite2D" parent="Astres"]
+position = Vector2(263.333, 295)
+scale = Vector2(0.8305648, 0.8305648)
+texture = ExtResource("art_planete_05")
+
+[node name="Lune_peche_004" type="Sprite2D" parent="Astres"]
+position = Vector2(2908.333, 255)
+scale = Vector2(0.7916667, 0.7916667)
+texture = ExtResource("art_lune_peche")
+modulate = Color(0.7294, 0.8549, 1.0000, 1)
+
+[node name="Asteroide_005" type="Sprite2D" parent="Astres"]
+position = Vector2(61.667, 535)
+scale = Vector2(0.6666667, 0.6666667)
+texture = ExtResource("art_asteroide")
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Eclats_008" type="Sprite2D" parent="Astres"]
+position = Vector2(418.333, 1401.667)
+scale = Vector2(1.0798122, 1.0798122)
+texture = ExtResource("art_eclats")
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Eclats_009" type="Sprite2D" parent="Astres"]
+position = Vector2(2643.333, 1441.667)
+scale = Vector2(0.8450704, 0.8450704)
+texture = ExtResource("art_eclats")
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Eclats_010" type="Sprite2D" parent="Astres"]
+position = Vector2(611.667, 201.667)
+scale = Vector2(0.4812207, 0.4812207)
+texture = ExtResource("art_eclats")
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Asteroide_011" type="Sprite2D" parent="Astres"]
+position = Vector2(2486.667, 176.667)
+scale = Vector2(0.4086022, 0.4086022)
+texture = ExtResource("art_asteroide")
+flip_h = true
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Eclats_012" type="Sprite2D" parent="Astres"]
+position = Vector2(3018.333, 413.333)
+scale = Vector2(0.4107981, 0.4107981)
+texture = ExtResource("art_eclats")
+flip_h = true
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Eclats_013" type="Sprite2D" parent="Astres"]
+position = Vector2(711.667, 1463.333)
+scale = Vector2(0.3755869, 0.3755869)
+texture = ExtResource("art_eclats")
+modulate = Color(0.7294, 0.8549, 1.0000, 0.82)
+
+[node name="Scintillement" type="Node2D" parent="Astres"]
+
+[node name="Etoile_014" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2893.561, 1512.643)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_015" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(353.666, 463.795)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_016" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(812.04, 1468.697)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_017" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(486.903, 407.934)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_018" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1117.547, 1554.459)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_019" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2075.078, 497.515)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_020" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(218.107, 1262.33)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_021" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1438.381, 267.096)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_022" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(315.099, 1401.651)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_023" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2257.102, 160.47)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_024" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(528.031, 1640.823)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_025" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1139.714, 185.606)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_026" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2832.106, 1298.601)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_027" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2752.973, 235.078)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_028" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1275.772, 1514.003)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_029" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2368.71, 339.45)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_030" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1220.434, 1285.559)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_031" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1557.013, 201.132)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_032" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1419.528, 1413.496)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_033" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2630.488, 356.208)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_034" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2729.134, 1606.415)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_035" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2619.272, 231.731)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_036" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2617.32, 1605.234)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_037" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2131.505, 485.987)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_038" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(514.404, 1128.443)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_039" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1828.931, 339.226)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_040" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2621.326, 1105.612)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_041" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(322.327, 402.364)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_042" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(68.302, 1292.369)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_043" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(1866.447, 511.152)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_044" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(490.971, 1649.623)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Etoile_045" type="Sprite2D" parent="Astres/Scintillement"]
+position = Vector2(2709.156, 433.317)
+scale = Vector2(0.1013514, 0.1013514)
+texture = ExtResource("art_etoile")
+
+[node name="Horizon" type="Node2D" parent="." index="2"]
+
+[node name="Horizon_05_046" type="Sprite2D" parent="Horizon"]
+position = Vector2(1151.667, 238.333)
+scale = Vector2(1.2562358, 1.3986600)
+texture = ExtResource("art_horizon_05")
+flip_h = true
+modulate = Color(0.6784, 0.8588, 1.0000, 0.69)
+
+[node name="Horizon_05_047" type="Sprite2D" parent="Horizon"]
+position = Vector2(2168.333, 248.333)
+scale = Vector2(1.2721088, 1.4070352)
+texture = ExtResource("art_horizon_05")
+modulate = Color(0.6784, 0.8588, 1.0000, 0.81)
+
+[node name="Reliefs" type="Node2D" parent="." index="3"]
+
+[node name="Horizon_05_048" type="Sprite2D" parent="Reliefs"]
+position = Vector2(816.667, 331.667)
+scale = Vector2(1.2199546, 1.4824121)
+texture = ExtResource("art_horizon_05")
+modulate = Color(0.9020, 0.8706, 1.0000, 0.96)
+
+[node name="Horizon_05_049" type="Sprite2D" parent="Reliefs"]
+position = Vector2(2395, 353.333)
+scale = Vector2(1.1405896, 1.3819095)
+texture = ExtResource("art_horizon_05")
+flip_h = true
+modulate = Color(0.8392, 0.8275, 1.0000, 0.97)
+
+[node name="Terrain" type="Node2D" parent="." index="4"]
+
+[node name="Sol" type="Sprite2D" parent="Terrain"]
+position = Vector2(1600, 846.667)
+scale = Vector2(1.5763959, 1.7194761)
+texture = ExtResource("art_ile_05")
+
+[node name="Détails" type="Node2D" parent="Terrain"]
+
+[node name="Graviers_008" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1112.418, 356.56)
+scale = Vector2(0.5286482, 0.5286482)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Galets_013" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(933.815, 430.836)
+scale = Vector2(0.3225764, 0.3225764)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Graviers_022" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(984.967, 512.327)
+scale = Vector2(0.6298684, 0.6298684)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Graviers_028" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1111.847, 545.243)
+scale = Vector2(0.5272127, 0.5272127)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Galets_035" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(2623.953, 584.301)
+scale = Vector2(0.4841238, 0.4841238)
+texture = ExtResource("art_galets")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Galets_044" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(2592.324, 653.792)
+scale = Vector2(0.4824756, 0.4824756)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Graviers_047" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(2430.235, 671.445)
+scale = Vector2(0.3541034, 0.3541034)
+texture = ExtResource("art_graviers")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Galets_055" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1515.146, 758.882)
+scale = Vector2(0.3153156, 0.3153156)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Graviers_059" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1574.607, 820.687)
+scale = Vector2(0.5055314, 0.5055314)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Graviers_068" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(2780.932, 842.784)
+scale = Vector2(0.4042410, 0.4042410)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Graviers_072" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1880.43, 858.312)
+scale = Vector2(0.3925050, 0.3925050)
+texture = ExtResource("art_graviers")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Galets_079" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(2062.097, 894.89)
+scale = Vector2(0.3384322, 0.3384322)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Graviers_084" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(700.236, 920.589)
+scale = Vector2(0.3516290, 0.3516290)
+texture = ExtResource("art_graviers")
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Graviers_091" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1841.54, 967.428)
+scale = Vector2(0.3517190, 0.3517190)
+texture = ExtResource("art_graviers")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.34)
+
+[node name="Galets_096" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(415.525, 1004.449)
+scale = Vector2(0.3216564, 0.3216564)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Galets_101" type="Sprite2D" parent="Terrain/Détails"]
+position = Vector2(1783.345, 1072.309)
+scale = Vector2(0.3411284, 0.3411284)
+texture = ExtResource("art_galets")
+flip_h = true
+modulate = Color(1.0000, 1.0000, 1.0000, 0.52)
+
+[node name="Fonds" type="Node2D" parent="Terrain"]
+
+[node name="Houx_01" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(550, 442.07255)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_01"]
+position = Vector2(0, 0)
+scale = Vector2(0.4018339, 0.4018339)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Friandises_02" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(911.66667, 366.4276)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Friandises_02"]
+position = Vector2(0, 0)
+scale = Vector2(0.3251366, 0.3251366)
+texture = ExtResource("art_friandises")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_03" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1223.33333, 340.89447)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_03"]
+position = Vector2(0, 0)
+scale = Vector2(0.3322701, 0.3322701)
+texture = ExtResource("art_eclats_gel")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Houx_04" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1710, 303.94687)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_04"]
+position = Vector2(0, 0)
+scale = Vector2(0.3748652, 0.3748652)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Pas_palmes_05" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1986.66667, 302.95048)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Pas_palmes_05"]
+position = Vector2(0, 0)
+scale = Vector2(0.3088310, 0.3088310)
+texture = ExtResource("art_pas_palmes")
+modulate = Color(1, 1, 1, 0.72)
+
+[node name="Eclats_gel_06" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(2556.66667, 459.2278)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_06"]
+position = Vector2(0, 0)
+scale = Vector2(0.3322701, 0.3322701)
+texture = ExtResource("art_eclats_gel")
+flip_h = true
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Houx_07" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(2815, 470.11192)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_07"]
+position = Vector2(0, 0)
+scale = Vector2(0.3101402, 0.3101402)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Pas_palmes_08" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(395, 566.11536)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Pas_palmes_08"]
+position = Vector2(0, 0)
+scale = Vector2(0.3113834, 0.3113834)
+texture = ExtResource("art_pas_palmes")
+flip_h = true
+modulate = Color(1, 1, 1, 0.72)
+
+[node name="Eclats_gel_09" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(713.33333, 582.43753)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_09"]
+position = Vector2(0, 0)
+scale = Vector2(0.2764487, 0.2764487)
+texture = ExtResource("art_eclats_gel")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Friandises_10" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(968.33333, 540.34153)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Friandises_10"]
+position = Vector2(0, 0)
+scale = Vector2(0.2021858, 0.2021858)
+texture = ExtResource("art_friandises")
+flip_h = true
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Houx_11" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1371.66667, 589.42287)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_11"]
+position = Vector2(0, 0)
+scale = Vector2(0.2481122, 0.2481122)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_12" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(918.33333, 850.93833)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_12"]
+position = Vector2(0, 0)
+scale = Vector2(0.2445508, 0.2445508)
+texture = ExtResource("art_eclats_gel")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Pas_palmes_13" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1103.33333, 881.1511)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Pas_palmes_13"]
+position = Vector2(0, 0)
+scale = Vector2(0.2603369, 0.2603369)
+texture = ExtResource("art_pas_palmes")
+flip_h = true
+modulate = Color(1, 1, 1, 0.72)
+
+[node name="Houx_14" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(320, 989.25566)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_14"]
+position = Vector2(0, 0)
+scale = Vector2(0.2265372, 0.2265372)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_15" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(661.66667, 1101.07656)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_15"]
+position = Vector2(0, 0)
+scale = Vector2(0.2711324, 0.2711324)
+texture = ExtResource("art_eclats_gel")
+flip_h = true
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Houx_16" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1220, 1157.36111)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_16"]
+position = Vector2(0, 0)
+scale = Vector2(0.2777778, 0.2777778)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_17" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1410, 927.00824)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_17"]
+position = Vector2(0, 0)
+scale = Vector2(0.2259436, 0.2259436)
+texture = ExtResource("art_eclats_gel")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Houx_18" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1975, 711.69229)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_18"]
+position = Vector2(0, 0)
+scale = Vector2(0.1914779, 0.1914779)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_19" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(2353.33333, 654.56273)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_19"]
+position = Vector2(0, 0)
+scale = Vector2(0.2684742, 0.2684742)
+texture = ExtResource("art_eclats_gel")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Pas_palmes_20" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(2360, 1042.7999)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Pas_palmes_20"]
+position = Vector2(0, 0)
+scale = Vector2(0.2858601, 0.2858601)
+texture = ExtResource("art_pas_palmes")
+flip_h = true
+modulate = Color(1, 1, 1, 0.72)
+
+[node name="Houx_21" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(2711.66667, 884.21521)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Houx_21"]
+position = Vector2(0, 0)
+scale = Vector2(0.2750809, 0.2750809)
+texture = ExtResource("art_houx")
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Eclats_gel_22" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(3031.66667, 801.09117)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Eclats_gel_22"]
+position = Vector2(0, 0)
+scale = Vector2(0.2418926, 0.2418926)
+texture = ExtResource("art_eclats_gel")
+flip_h = true
+modulate = Color(1, 1, 1, 0.81)
+
+[node name="Pas_palmes_23" type="Node2D" parent="Terrain/Fonds"]
+position = Vector2(1870, 1057.34814)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Fonds/Pas_palmes_23"]
+position = Vector2(0, 0)
+scale = Vector2(0.2169474, 0.2169474)
+texture = ExtResource("art_pas_palmes")
+modulate = Color(1, 1, 1, 0.72)
+
+[node name="Jardins" type="Node2D" parent="Terrain"]
+
+[node name="Pinede_24" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(446.66667, 377.43392)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_24"]
+position = Vector2(1.66667, 37.75764)
+scale = Vector2(2.1531250, 0.8944601)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_24"]
+position = Vector2(1.66667, 49.32852)
+scale = Vector2(0.9315152, 0.7276293)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_24"]
+position = Vector2(0, 0)
+scale = Vector2(0.3891336, 0.3891336)
+texture = ExtResource("art_pinede")
+
+[node name="Quartz_25" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(568.33333, 375.56327)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_25"]
+position = Vector2(1.66667, 30.65077)
+scale = Vector2(1.7468750, 0.7261019)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_25"]
+position = Vector2(1.66667, 40.04375)
+scale = Vector2(0.7557576, 0.5906726)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_25"]
+position = Vector2(0, 0)
+scale = Vector2(0.3317901, 0.3317901)
+texture = ExtResource("art_quartz")
+
+[node name="Bosquet_05_26" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1025, 305.97027)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_26"]
+position = Vector2(1.66667, 26.2651)
+scale = Vector2(2.5796875, 0.6222075)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_26"]
+position = Vector2(1.66667, 34.31408)
+scale = Vector2(1.1160606, 0.5061561)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_26"]
+position = Vector2(0, 0)
+scale = Vector2(0.2972846, 0.2972846)
+texture = ExtResource("art_bosquet_05")
+flip_h = true
+
+[node name="Pinede_27" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1240, 263.46366)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_27"]
+position = Vector2(1.66667, 28.85253)
+scale = Vector2(1.6453125, 0.6835025)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_27"]
+position = Vector2(1.66667, 37.69444)
+scale = Vector2(0.7118182, 0.5560187)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_27"]
+position = Vector2(0, 0)
+scale = Vector2(0.2973568, 0.2973568)
+texture = ExtResource("art_pinede")
+
+[node name="Bosquet_05_28" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1390, 265.29728)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_28"]
+position = Vector2(1.66667, 31.84902)
+scale = Vector2(3.1281250, 0.7544878)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_28"]
+position = Vector2(1.66667, 41.6092)
+scale = Vector2(1.3533333, 0.6137640)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_28"]
+position = Vector2(0, 0)
+scale = Vector2(0.3604869, 0.3604869)
+texture = ExtResource("art_bosquet_05")
+
+[node name="Quartz_29" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1610, 264.70293)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_29"]
+position = Vector2(1.66667, 26.01752)
+scale = Vector2(1.4828125, 0.6163424)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_29"]
+position = Vector2(1.66667, 33.99063)
+scale = Vector2(0.6415152, 0.5013849)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_29"]
+position = Vector2(0, 0)
+scale = Vector2(0.2816358, 0.2816358)
+texture = ExtResource("art_quartz")
+
+[node name="Bosquet_05_30" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1998.33333, 259.97074)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_30"]
+position = Vector2(1.66667, 25.85147)
+scale = Vector2(2.5390625, 0.6124089)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_30"]
+position = Vector2(1.66667, 33.7737)
+scale = Vector2(1.0984848, 0.4981851)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_30"]
+position = Vector2(0, 0)
+scale = Vector2(0.2926030, 0.2926030)
+texture = ExtResource("art_bosquet_05")
+flip_h = true
+
+[node name="Quartz_31" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2455, 272.74691)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_31"]
+position = Vector2(1.66667, 31.36358)
+scale = Vector2(1.7875000, 0.7429880)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_31"]
+position = Vector2(1.66667, 40.975)
+scale = Vector2(0.7733333, 0.6044092)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_31"]
+position = Vector2(0, 0)
+scale = Vector2(0.3395062, 0.3395062)
+texture = ExtResource("art_quartz")
+
+[node name="Pinede_32" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2768.33333, 418.06535)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_32"]
+position = Vector2(1.66667, 36.33282)
+scale = Vector2(2.0718750, 0.8607069)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_32"]
+position = Vector2(1.66667, 47.46707)
+scale = Vector2(0.8963636, 0.7001716)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_32"]
+position = Vector2(0, 0)
+scale = Vector2(0.3744493, 0.3744493)
+texture = ExtResource("art_pinede")
+
+[node name="Edelweiss_33" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2861.66667, 454.86742)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_33"]
+position = Vector2(1.66667, 29.80739)
+scale = Vector2(0.5887879, 0.4396793)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_33"]
+position = Vector2(0, 0)
+scale = Vector2(0.2537879, 0.2537879)
+texture = ExtResource("art_edelweiss")
+
+[node name="Bosquet_05_34" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(248.33333, 682.96231)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_34"]
+position = Vector2(1.66667, 33.2967)
+scale = Vector2(3.2703125, 0.7887827)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_34"]
+position = Vector2(1.66667, 43.50053)
+scale = Vector2(1.4148485, 0.6416624)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_34"]
+position = Vector2(0, 0)
+scale = Vector2(0.3768727, 0.3768727)
+texture = ExtResource("art_bosquet_05")
+
+[node name="Quartz_35" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(196.66667, 750.33179)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_35"]
+position = Vector2(1.66667, 34.92762)
+scale = Vector2(1.9906250, 0.8274185)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_35"]
+position = Vector2(1.66667, 45.63125)
+scale = Vector2(0.8612121, 0.6730920)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_35"]
+position = Vector2(0, 0)
+scale = Vector2(0.3780864, 0.3780864)
+texture = ExtResource("art_quartz")
+
+[node name="Pinede_36" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(268.33333, 913.29295)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_36"]
+position = Vector2(1.66667, 32.05837)
+scale = Vector2(1.8281250, 0.7594473)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_36"]
+position = Vector2(1.66667, 41.88271)
+scale = Vector2(0.7909091, 0.6177985)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_36"]
+position = Vector2(0, 0)
+scale = Vector2(0.3303965, 0.3303965)
+texture = ExtResource("art_pinede")
+
+[node name="Edelweiss_37" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(410, 1034.88636)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_37"]
+position = Vector2(1.66667, 23.83712)
+scale = Vector2(1.4218750, 0.5646899)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_37"]
+position = Vector2(1.66667, 31.14205)
+scale = Vector2(0.6151515, 0.4593664)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_37"]
+position = Vector2(0, 0)
+scale = Vector2(0.2651515, 0.2651515)
+texture = ExtResource("art_edelweiss")
+
+[node name="Quartz_38" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(756.66667, 1110.5054)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_38"]
+position = Vector2(1.66667, 31.71998)
+scale = Vector2(1.8078125, 0.7514311)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_38"]
+position = Vector2(1.66667, 41.44063)
+scale = Vector2(0.7821212, 0.6112775)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_38"]
+position = Vector2(0, 0)
+scale = Vector2(0.3433642, 0.3433642)
+texture = ExtResource("art_quartz")
+
+[node name="Bosquet_05_39" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1051.66667, 1174.97191)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_39"]
+position = Vector2(1.66667, 24.81742)
+scale = Vector2(2.4375000, 0.5879126)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_39"]
+position = Vector2(1.66667, 32.42275)
+scale = Vector2(1.0545455, 0.4782577)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_39"]
+position = Vector2(0, 0)
+scale = Vector2(0.2808989, 0.2808989)
+texture = ExtResource("art_bosquet_05")
+flip_h = true
+
+[node name="Pinede_40" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1415, 1158.75367)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_40"]
+position = Vector2(1.66667, 33.83939)
+scale = Vector2(1.9296875, 0.8016388)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_40"]
+position = Vector2(1.66667, 44.20953)
+scale = Vector2(0.8348485, 0.6521206)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_40"]
+position = Vector2(0, 0)
+scale = Vector2(0.3487518, 0.3487518)
+texture = ExtResource("art_pinede")
+
+[node name="Edelweiss_41" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2281.66667, 1115.39773)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_41"]
+position = Vector2(1.66667, 28.02784)
+scale = Vector2(0.5536364, 0.4134298)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_41"]
+position = Vector2(0, 0)
+scale = Vector2(0.2386364, 0.2386364)
+texture = ExtResource("art_edelweiss")
+
+[node name="Pinede_42" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2655, 988.57746)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_42"]
+position = Vector2(1.66667, 26.71531)
+scale = Vector2(1.5234375, 0.6328727)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_42"]
+position = Vector2(1.66667, 34.90226)
+scale = Vector2(0.6590909, 0.5148321)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_42"]
+position = Vector2(0, 0)
+scale = Vector2(0.2753304, 0.2753304)
+texture = ExtResource("art_pinede")
+
+[node name="Bosquet_05_43" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2750, 934.63834)
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_43"]
+position = Vector2(1.66667, 25.02423)
+scale = Vector2(2.4578125, 0.5928118)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_43"]
+position = Vector2(1.66667, 32.69294)
+scale = Vector2(1.0633333, 0.4822432)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Bosquet_05_43"]
+position = Vector2(0, 0)
+scale = Vector2(0.2832397, 0.2832397)
+texture = ExtResource("art_bosquet_05")
+flip_h = true
+
+[node name="Quartz_44" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2900, 841.08025)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Quartz_44"]
+position = Vector2(1.66667, 31.36358)
+scale = Vector2(1.7875000, 0.7429880)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_44"]
+position = Vector2(1.66667, 40.975)
+scale = Vector2(0.7733333, 0.6044092)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_44"]
+position = Vector2(0, 0)
+scale = Vector2(0.3395062, 0.3395062)
+texture = ExtResource("art_quartz")
+
+[node name="Edelweiss_45" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(393.33333, 599.18561)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_45"]
+position = Vector2(1.66667, 20.90966)
+scale = Vector2(0.4130303, 0.3084317)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_45"]
+position = Vector2(0, 0)
+scale = Vector2(0.1780303, 0.1780303)
+texture = ExtResource("art_edelweiss")
+
+[node name="Sapin_46" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(695, 509.04977)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Sapin_46"]
+position = Vector2(1.66667, 29.11968)
+scale = Vector2(0.3690909, 0.3454545)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Sapin_46"]
+position = Vector2(0, 0)
+scale = Vector2(0.3167421, 0.3167421)
+texture = ExtResource("art_sapin")
+
+[node name="Quartz_47" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(715, 551.71682)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_47"]
+position = Vector2(1.66667, 25.60938)
+scale = Vector2(0.4833333, 0.3777557)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_47"]
+position = Vector2(0, 0)
+scale = Vector2(0.2121914, 0.2121914)
+texture = ExtResource("art_quartz")
+
+[node name="Sapins_48" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1351.66667, 541.42857)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Sapins_48"]
+position = Vector2(1.66667, 33.94286)
+scale = Vector2(0.4833333, 0.4523810)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Sapins_48"]
+position = Vector2(0, 0)
+scale = Vector2(0.3741497, 0.3741497)
+texture = ExtResource("art_sapins")
+
+[node name="Fleur_de_givre_49" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1628.33333, 490.89413)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_49"]
+position = Vector2(1.66667, 33.02575)
+scale = Vector2(0.4393939, 0.4112554)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_49"]
+position = Vector2(0, 0)
+scale = Vector2(0.3576538, 0.3576538)
+texture = ExtResource("art_fleur_de_givre")
+
+[node name="Quartz_50" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2183.33333, 552.2338)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Quartz_50"]
+position = Vector2(1.66667, 26.54063)
+scale = Vector2(0.5009091, 0.3914923)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Quartz_50"]
+position = Vector2(0, 0)
+scale = Vector2(0.2199074, 0.2199074)
+texture = ExtResource("art_quartz")
+
+[node name="Pinede_51" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2323.33333, 575.70485)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Jardins/Pinede_51"]
+position = Vector2(1.66667, 28.49633)
+scale = Vector2(1.6250000, 0.6750642)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.145)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_51"]
+position = Vector2(1.66667, 37.22907)
+scale = Vector2(0.7030303, 0.5491542)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_51"]
+position = Vector2(0, 0)
+scale = Vector2(0.2936858, 0.2936858)
+texture = ExtResource("art_pinede")
+
+[node name="Edelweiss_52" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2525, 670.79545)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_52"]
+position = Vector2(1.66667, 16.90568)
+scale = Vector2(0.3339394, 0.2493703)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_52"]
+position = Vector2(0, 0)
+scale = Vector2(0.1439394, 0.1439394)
+texture = ExtResource("art_edelweiss")
+
+[node name="Pinede_53" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(573.33333, 889.49339)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Pinede_53"]
+position = Vector2(1.66667, 26.06035)
+scale = Vector2(0.4921212, 0.3844080)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Pinede_53"]
+position = Vector2(0, 0)
+scale = Vector2(0.2055800, 0.2055800)
+texture = ExtResource("art_pinede")
+
+[node name="Edelweiss_54" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(898.33333, 823.6553)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_54"]
+position = Vector2(1.66667, 22.6892)
+scale = Vector2(0.4481818, 0.3346812)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_54"]
+position = Vector2(0, 0)
+scale = Vector2(0.1931818, 0.1931818)
+texture = ExtResource("art_edelweiss")
+
+[node name="Fleur_de_givre_55" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1408.33333, 902.45351)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_55"]
+position = Vector2(1.66667, 29.06266)
+scale = Vector2(0.3866667, 0.3619048)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_55"]
+position = Vector2(0, 0)
+scale = Vector2(0.3147353, 0.3147353)
+texture = ExtResource("art_fleur_de_givre")
+
+[node name="Edelweiss_56" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(1931.66667, 768.125)
+texture_filter = 4
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_56"]
+position = Vector2(1.66667, 24.46875)
+scale = Vector2(0.4833333, 0.3609307)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Edelweiss_56"]
+position = Vector2(0, 0)
+scale = Vector2(0.2083333, 0.2083333)
+texture = ExtResource("art_edelweiss")
+
+[node name="Sapin_57" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2116.66667, 900.85219)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Sapin_57"]
+position = Vector2(1.66667, 24.95973)
+scale = Vector2(0.3163636, 0.2961039)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Sapin_57"]
+position = Vector2(0, 0)
+scale = Vector2(0.2714932, 0.2714932)
+texture = ExtResource("art_sapin")
+
+[node name="Fleur_de_givre_58" type="Node2D" parent="Terrain/Jardins"]
+position = Vector2(2491.66667, 849.1917)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_58"]
+position = Vector2(1.66667, 31.70472)
+scale = Vector2(0.4218182, 0.3948052)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Jardins/Fleur_de_givre_58"]
+position = Vector2(0, 0)
+scale = Vector2(0.3433476, 0.3433476)
+texture = ExtResource("art_fleur_de_givre")
+
+[node name="Sites" type="Node2D" parent="Terrain"]
+
+[node name="Chocolaterie_59" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(788.33333, 279.81632)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 6.7
+phase = 0.8
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59"]
+position = Vector2(1.66667, 66.24722)
+scale = Vector2(5.0375000, 1.5693645)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59"]
+position = Vector2(1.66667, 86.54878)
+scale = Vector2(2.1793939, 1.2766535)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Reflet" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59"]
+position = Vector2(0, 0)
+scale = Vector2(4.7791667, 2.4709144)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.65882, 0.38039, 0.24)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59"]
+position = Vector2(0, 0)
+scale = Vector2(0.6699082, 0.6699082)
+texture = ExtResource("art_chocolaterie")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Chocolaterie_59"]
+
+[node name="Reflet_1" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59/Lumieres"]
+position = Vector2(-79.36, 47.86896)
+scale = Vector2(0.6490625, 0.6490625)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.70588, 0.23529, 0.66)
+
+[node name="Reflet_2" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59/Lumieres"]
+position = Vector2(-9.50667, 10.68504)
+scale = Vector2(0.2906250, 0.2906250)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Reflet_3" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59/Lumieres"]
+position = Vector2(61.17333, 48.93746)
+scale = Vector2(0.6135417, 0.6135417)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.67059, 0.20784, 0.46)
+
+[node name="Reflet_4" type="Sprite2D" parent="Terrain/Sites/Chocolaterie_59/Lumieres"]
+position = Vector2(143.84, 20.08787)
+scale = Vector2(0.3067708, 0.3067708)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Observatoire_60" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(1826.66667, 252.15909)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 4.7
+phase = 0.9
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Observatoire_60"]
+position = Vector2(1.66667, 53.42803)
+scale = Vector2(3.9609375, 1.2656842)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Observatoire_60"]
+position = Vector2(1.66667, 69.80114)
+scale = Vector2(1.7136364, 1.0296143)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Observatoire_60"]
+position = Vector2(0, 0)
+scale = Vector2(0.5471380, 0.5471380)
+texture = ExtResource("art_observatoire")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Observatoire_60"]
+
+[node name="Reflet_5" type="Sprite2D" parent="Terrain/Sites/Observatoire_60/Lumieres"]
+position = Vector2(-65.325, 38.95076)
+scale = Vector2(0.5839844, 0.5839844)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Reflet_6" type="Sprite2D" parent="Terrain/Sites/Observatoire_60/Lumieres"]
+position = Vector2(11.375, 35.84848)
+scale = Vector2(0.3808594, 0.3808594)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Reflet_7" type="Sprite2D" parent="Terrain/Sites/Observatoire_60/Lumieres"]
+position = Vector2(97.825, -58.08144)
+scale = Vector2(0.4164063, 0.4164063)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.78039, 0.96078, 1, 0.85)
+
+[node name="Etoile_7" type="Sprite2D" parent="Terrain/Sites/Observatoire_60/Lumieres"]
+position = Vector2(97.825, -58.08144)
+scale = Vector2(0.1404527, 0.1404527)
+texture = ExtResource("art_etoile")
+
+[node name="Grotte_polaire_61" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(2573.33333, 324.6842)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 5.7
+phase = 1
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Grotte_polaire_61"]
+position = Vector2(1.66667, 55.9958)
+scale = Vector2(4.9765625, 1.3265133)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Grotte_polaire_61"]
+position = Vector2(1.66667, 73.1558)
+scale = Vector2(2.1530303, 1.0790979)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Grotte_polaire_61"]
+position = Vector2(0, 0)
+scale = Vector2(0.5883766, 0.5883766)
+texture = ExtResource("art_grotte_polaire")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Grotte_polaire_61"]
+
+[node name="Reflet_8" type="Sprite2D" parent="Terrain/Sites/Grotte_polaire_61/Lumieres"]
+position = Vector2(41.65, 35.40379)
+scale = Vector2(0.8134766, 0.8134766)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.20784, 0.87451, 1, 0.74)
+
+[node name="Reflet_9" type="Sprite2D" parent="Terrain/Sites/Grotte_polaire_61/Lumieres"]
+position = Vector2(117.6, 32.15243)
+scale = Vector2(0.6220703, 0.6220703)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.70588, 0.29804, 0.86)
+
+[node name="Guetteur_62" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(276.66667, 524.34019)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 6.7
+phase = 1.1
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Guetteur_62"]
+position = Vector2(1.66667, 45.87575)
+scale = Vector2(2.2343750, 1.0867743)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Guetteur_62"]
+position = Vector2(1.66667, 59.93445)
+scale = Vector2(0.9666667, 0.8840739)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Guetteur_62"]
+position = Vector2(0, 0)
+scale = Vector2(0.4712939, 0.4712939)
+texture = ExtResource("art_guetteur")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Guetteur_62"]
+
+[node name="Reflet_10" type="Sprite2D" parent="Terrain/Sites/Guetteur_62/Lumieres"]
+position = Vector2(79.2, -8.28723)
+scale = Vector2(0.3580729, 0.3580729)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.73333, 0.97255, 1, 0.45)
+
+[node name="Etoile_10" type="Sprite2D" parent="Terrain/Sites/Guetteur_62/Lumieres"]
+position = Vector2(79.2, -8.28723)
+scale = Vector2(0.1207770, 0.1207770)
+texture = ExtResource("art_etoile")
+
+[node name="Skis_63" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(1123.33333, 317.04086)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Skis_63"]
+position = Vector2(1.66667, 26.63467)
+scale = Vector2(1.3609375, 0.6309624)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Skis_63"]
+position = Vector2(1.66667, 34.79691)
+scale = Vector2(0.5887879, 0.5132781)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Skis_63"]
+position = Vector2(0, 0)
+scale = Vector2(0.2710356, 0.2710356)
+texture = ExtResource("art_skis")
+
+[node name="Luge_64" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(916.66667, 1128.03899)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Luge_64"]
+position = Vector2(1.66667, 36.34916)
+scale = Vector2(1.9906250, 0.8610940)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Luge_64"]
+position = Vector2(1.66667, 47.48842)
+scale = Vector2(0.8612121, 0.7004865)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Luge_64"]
+position = Vector2(0, 0)
+scale = Vector2(0.3746177, 0.3746177)
+texture = ExtResource("art_luge")
+
+[node name="Sucre_orge_65" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(515, 466.30489)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 6.7
+phase = 1.4000000000000001
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_65"]
+position = Vector2(1.66667, 32.25763)
+scale = Vector2(1.2796875, 0.7641678)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_65"]
+position = Vector2(1.66667, 42.14304)
+scale = Vector2(0.5536364, 0.5181818)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_65"]
+position = Vector2(0, 0)
+scale = Vector2(0.3143713, 0.3143713)
+texture = ExtResource("art_sucre_orge")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Sucre_orge_65"]
+
+[node name="Reflet_11" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_65/Lumieres"]
+position = Vector2(17.22, 4.05822)
+scale = Vector2(0.5250000, 0.5250000)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.73725, 0.26667, 0.69)
+
+[node name="Phoque_66" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(1933.33333, 897.81415)
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Phoque_66"]
+position = Vector2(1.66667, 27.18856)
+scale = Vector2(1.9093750, 0.6440839)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Phoque_66"]
+position = Vector2(1.66667, 35.52054)
+scale = Vector2(0.8260606, 0.5239522)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Phoque_66"]
+position = Vector2(0, 0)
+scale = Vector2(0.3536494, 0.3536494)
+texture = ExtResource("art_phoque")
+
+[node name="Peche_banquise_67" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(2460, 1087.6773)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 5.7
+phase = 1.6
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67"]
+position = Vector2(1.66667, 47.94007)
+scale = Vector2(3.6156250, 1.1356771)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67"]
+position = Vector2(1.66667, 62.63138)
+scale = Vector2(1.5642424, 0.9238556)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67"]
+position = Vector2(0, 0)
+scale = Vector2(0.4508612, 0.4508612)
+texture = ExtResource("art_peche_banquise")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Peche_banquise_67"]
+
+[node name="Reflet_12" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67/Lumieres"]
+position = Vector2(49.84, 45.92968)
+scale = Vector2(0.2317708, 0.2317708)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.81961, 1, 1, 0.76)
+
+[node name="Etoile_12" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67/Lumieres"]
+position = Vector2(49.84, 45.92968)
+scale = Vector2(0.0781757, 0.0781757)
+texture = ExtResource("art_etoile")
+
+[node name="Reflet_13" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67/Lumieres"]
+position = Vector2(105.61333, -39.43457)
+scale = Vector2(0.3569271, 0.3569271)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.72941, 1, 1, 0.72)
+
+[node name="Etoile_13" type="Sprite2D" parent="Terrain/Sites/Peche_banquise_67/Lumieres"]
+position = Vector2(105.61333, -39.43457)
+scale = Vector2(0.1203905, 0.1203905)
+texture = ExtResource("art_etoile")
+
+[node name="Sucre_orge_68" type="Node2D" parent="Terrain/Sites"]
+position = Vector2(3068.33333, 702.22056)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 6.7
+phase = 0
+texture_filter = 4
+
+[node name="SousTeinte" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_68"]
+position = Vector2(1.66667, 37.88992)
+scale = Vector2(1.5031250, 0.8975939)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.38039, 0.75294, 0.93725, 0.235)
+
+[node name="Ombre" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_68"]
+position = Vector2(1.66667, 49.50135)
+scale = Vector2(0.6503030, 0.6086580)
+texture = ExtResource("26_ombre")
+modulate = Color(0.57255, 0.74902, 1, 0.78)
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_68"]
+position = Vector2(0, 0)
+scale = Vector2(0.3692615, 0.3692615)
+texture = ExtResource("art_sucre_orge")
+flip_h = true
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Sites/Sucre_orge_68"]
+
+[node name="Reflet_14" type="Sprite2D" parent="Terrain/Sites/Sucre_orge_68/Lumieres"]
+position = Vector2(-20.22667, 4.7668)
+scale = Vector2(0.6070313, 0.6070313)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.68235, 0.27843, 0.69)
+
+[node name="Corniches" type="Node2D" parent="Terrain"]
+
+[node name="Barriere_givree_69" type="Node2D" parent="Terrain/Corniches"]
+position = Vector2(580, 1102.69594)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 4.7
+phase = 0.1
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Corniches/Barriere_givree_69"]
+position = Vector2(0, 0)
+scale = Vector2(0.5736544, 0.5736544)
+texture = ExtResource("art_barriere_givree")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Corniches/Barriere_givree_69"]
+
+[node name="Reflet_15" type="Sprite2D" parent="Terrain/Corniches/Barriere_givree_69/Lumieres"]
+position = Vector2(-38.88, 16.31473)
+scale = Vector2(0.4144922, 0.4144922)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Reflet_16" type="Sprite2D" parent="Terrain/Corniches/Barriere_givree_69/Lumieres"]
+position = Vector2(5.67, 16.85856)
+scale = Vector2(0.3480469, 0.3480469)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Reflet_17" type="Sprite2D" parent="Terrain/Corniches/Barriere_givree_69/Lumieres"]
+position = Vector2(93.15, 27.19122)
+scale = Vector2(0.3923438, 0.3923438)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Balcon_70" type="Node2D" parent="Terrain/Corniches"]
+position = Vector2(1165, 1216.66902)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 5.7
+phase = 0.2
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Corniches/Balcon_70"]
+position = Vector2(0, 0)
+scale = Vector2(0.5806300, 0.5806300)
+texture = ExtResource("art_balcon")
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Corniches/Balcon_70"]
+
+[node name="Reflet_18" type="Sprite2D" parent="Terrain/Corniches/Balcon_70/Lumieres"]
+position = Vector2(-72.45333, -18.71951)
+scale = Vector2(0.7783073, 0.7783073)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.7098, 0.23137, 0.64)
+
+[node name="Reflet_19" type="Sprite2D" parent="Terrain/Corniches/Balcon_70/Lumieres"]
+position = Vector2(39.93167, -14.03963)
+scale = Vector2(0.6979036, 0.6979036)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Alpage_71" type="Node2D" parent="Terrain/Corniches"]
+position = Vector2(2173.33333, 1242.8189)
+script = ExtResource("escale")
+excursion = Vector2(0, 0)
+roulis = 0
+periode = 6.7
+phase = 0.30000000000000004
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Terrain/Corniches/Alpage_71"]
+position = Vector2(0, 0)
+scale = Vector2(0.5353818, 0.5353818)
+texture = ExtResource("art_alpage")
+flip_h = true
+
+[node name="Lumieres" type="Node2D" parent="Terrain/Corniches/Alpage_71"]
+
+[node name="Reflet_20" type="Sprite2D" parent="Terrain/Corniches/Alpage_71/Lumieres"]
+position = Vector2(46, -34.51606)
+scale = Vector2(0.4342448, 0.4342448)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.74118, 1, 1, 0.75)
+
+[node name="Etoile_20" type="Sprite2D" parent="Terrain/Corniches/Alpage_71/Lumieres"]
+position = Vector2(46, -34.51606)
+scale = Vector2(0.1464696, 0.1464696)
+texture = ExtResource("art_etoile")
+
+[node name="Reflet_21" type="Sprite2D" parent="Terrain/Corniches/Alpage_71/Lumieres"]
+position = Vector2(-50.98333, -5.58831)
+scale = Vector2(0.5390625, 0.5390625)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(0.33333, 0.96471, 1, 0.77)
+
+[node name="Atmosphere" type="Node2D" parent="Terrain"]
+script = ExtResource("brise")
+ambiance = 3
+quantite = 89
+
+[node name="Chemin" parent="." index="5"]
+curve = SubResource("Curve2D_05")
+largeur = 94
+teintes = Dictionary[String, Color]({
+"contour": Color(0.329412, 0.388235, 0.701961, 1),
+"lisere": Color(0.898039, 0.984314, 1.000000, 1),
+"depart": Color(0.623529, 0.662745, 0.933333, 1),
+"milieu": Color(0.474510, 0.556863, 0.862745, 1)
+})
+
+[node name="Acces" type="Node2D" parent="." index="6"]
+
+[node name="Entree" type="Node2D" parent="Acces"]
+position = Vector2(2225, 395)
+scale = Vector2(-1, 1)
+
+[node name="Ombre_01" type="Sprite2D" parent="Acces/Entree"]
+position = Vector2(-12, 17.0000)
+scale = Vector2(0.9318182, 0.9318182)
+texture = ExtResource("26_ombre")
+
+[node name="Portail_01" type="Sprite2D" parent="Acces/Entree"]
+position = Vector2(-24, -38.7805)
+scale = Vector2(0.6140940, 0.6140940)
+texture = ExtResource("27_portail")
+
+[node name="Sortie" type="Node2D" parent="Acces"]
+position = Vector2(2751.667, 743.333)
+
+[node name="Ombre_01" type="Sprite2D" parent="Acces/Sortie"]
+position = Vector2(54, 19.0000)
+scale = Vector2(1.4909091, 1.4909091)
+texture = ExtResource("26_ombre")
+
+[node name="Serre_01" type="Sprite2D" parent="Acces/Sortie"]
+position = Vector2(54, -77.1800)
+scale = Vector2(0.6000000, 0.6000000)
+texture = ExtResource("28_serre")
+
+[node name="Socles" parent="." index="7"]
+
+[node name="Socle_01" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(561.667, 631.667)
+
+[node name="Socle_02" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(770, 888.333)
+
+[node name="Socle_03" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(848.333, 486.667)
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1001.667, 755)
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1193.333, 753.333)
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1471.667, 511.667)
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1783.333, 508.333)
+
+[node name="Socle_08" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(2030, 560)
+
+[node name="Socle_09" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(2058.333, 813.333)
+
+[node name="Socle_10" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1628.333, 768.333)
+
+[node name="Socle_11" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1705, 1015)
+
+[node name="Socle_12" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(2028.333, 1006.667)
+
+[node name="Socle_13" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(2400, 938.333)
+
+[node name="Socle_14" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(2486.667, 578.333)
+
+[node name="Socle_15" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1305, 1066.667)
+
+[node name="Socle_16" parent="Socles" instance=ExtResource("slot")]
+position = Vector2(1101.667, 470)
+
+[node name="Portee" parent="." index="8"]
+indication = Color(1.000000, 1.000000, 1.000000, 1)
+
+[node name="Acteurs" parent="." index="9"]
+y_sort_enabled = true
+
+[node name="Effets" parent="." index="10"]
+
+[node name="Ilots" type="Node2D" parent="." index="11"]
+
+[node name="Ilot_05_72" type="Node2D" parent="Ilots"]
+position = Vector2(3030, 1218.67146)
+script = ExtResource("escale")
+excursion = Vector2(6.66667, 15)
+roulis = 2
+periode = 7.44
+phase = 1
+
+[node name="Dessin" type="Sprite2D" parent="Ilots/Ilot_05_72"]
+position = Vector2(0, 0)
+scale = Vector2(0.5165069, 0.5165069)
+texture = ExtResource("art_ilot_05")
+
+[node name="Aerostat_73" type="Node2D" parent="Ilots"]
+position = Vector2(3023.33333, 417.80075)
+script = ExtResource("escale")
+excursion = Vector2(13.33333, 11.66667)
+roulis = 3.8
+periode = 6
+phase = 0.86
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Ilots/Aerostat_73"]
+position = Vector2(0, 0)
+scale = Vector2(0.4072682, 0.4072682)
+texture = ExtResource("art_aerostat")
+
+[node name="Lumieres" type="Node2D" parent="Ilots/Aerostat_73"]
+
+[node name="Reflet_22" type="Sprite2D" parent="Ilots/Aerostat_73/Lumieres"]
+position = Vector2(-1.08333, 7.25752)
+scale = Vector2(0.6940104, 0.6940104)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Aerostat_74" type="Node2D" parent="Ilots"]
+position = Vector2(2753.33333, 1266.19674)
+script = ExtResource("escale")
+excursion = Vector2(23.33333, 13.33333)
+roulis = 2
+periode = 6.8
+phase = 2
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Ilots/Aerostat_74"]
+position = Vector2(0, 0)
+scale = Vector2(0.4573935, 0.4573935)
+texture = ExtResource("art_aerostat")
+flip_h = true
+
+[node name="Lumieres" type="Node2D" parent="Ilots/Aerostat_74"]
+
+[node name="Reflet_23" type="Sprite2D" parent="Ilots/Aerostat_74/Lumieres"]
+position = Vector2(1.21667, 8.45263)
+scale = Vector2(0.6748698, 0.6748698)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.83137, 0.28627, 0.61)
+
+[node name="Dirigeable_75" type="Node2D" parent="Ilots"]
+position = Vector2(326.66667, 1255.4399)
+script = ExtResource("escale")
+excursion = Vector2(35, 21.66667)
+roulis = 3.4
+periode = 8.5
+phase = 0.9
+sillage = 2
+source = Vector2(115, 3.33333)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="Ilots/Dirigeable_75"]
+position = Vector2(0, 0)
+scale = Vector2(0.5545877, 0.5545877)
+texture = ExtResource("art_dirigeable")
+
+[node name="Lumieres" type="Node2D" parent="Ilots/Dirigeable_75"]
+
+[node name="Reflet_24" type="Sprite2D" parent="Ilots/Dirigeable_75/Lumieres"]
+position = Vector2(-108.23333, 39.01524)
+scale = Vector2(0.5471354, 0.5471354)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.80784, 0.33333, 0.72)
+
+[node name="Ourson_76" type="Node2D" parent="Ilots"]
+position = Vector2(1706.66667, 1345.14948)
+script = ExtResource("escale")
+excursion = Vector2(50, 16.66667)
+roulis = 3.1
+periode = 7.1
+phase = 0
+sillage = 2
+source = Vector2(133.33333, 66.66667)
+texture_filter = 4
+
+[node name="Reflet" type="Sprite2D" parent="Ilots/Ourson_76"]
+position = Vector2(1.66667, 25)
+scale = Vector2(3.1406250, 2.3096973)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.72157, 0.47451, 0.25)
+
+[node name="Dessin" type="Sprite2D" parent="Ilots/Ourson_76"]
+position = Vector2(0, 0)
+scale = Vector2(0.7511211, 0.7511211)
+texture = ExtResource("art_ourson")
+
+[node name="Lumieres" type="Node2D" parent="Ilots/Ourson_76"]
+
+[node name="Reflet_25" type="Sprite2D" parent="Ilots/Ourson_76/Lumieres"]
+position = Vector2(110.55, 68.49022)
+scale = Vector2(0.3323828, 0.3323828)
+texture = SubResource("Texture_veilleuse")
+modulate = Color(1, 0.96863, 0.81176, 0.73)
+
+[node name="Etoile_25" type="Sprite2D" parent="Ilots/Ourson_76/Lumieres"]
+position = Vector2(110.55, 68.49022)
+scale = Vector2(0.1121118, 0.1121118)
+texture = ExtResource("art_etoile")
+
+[node name="AvantPlan" type="Node2D" parent="." index="12"]
+
+[node name="Alpage_77" type="Node2D" parent="AvantPlan"]
+position = Vector2(321.66667, 1641.70275)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Alpage_77"]
+position = Vector2(0, 0)
+scale = Vector2(1.1615456, 1.1615456)
+texture = ExtResource("art_alpage")
+modulate = Color(0.65882, 0.60784, 0.87059, 1)
+
+[node name="Barriere_givree_78" type="Node2D" parent="AvantPlan"]
+position = Vector2(800, 1777.38432)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Barriere_givree_78"]
+position = Vector2(0, 0)
+scale = Vector2(1.1874410, 1.1874410)
+texture = ExtResource("art_barriere_givree")
+flip_h = true
+modulate = Color(0.65882, 0.60784, 0.87059, 1)
+
+[node name="Pinede_79" type="Node2D" parent="AvantPlan"]
+position = Vector2(120, 1538.6674)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Pinede_79"]
+position = Vector2(0, 0)
+scale = Vector2(0.9030837, 0.9030837)
+texture = ExtResource("art_pinede")
+modulate = Color(0.98431, 0.91373, 1, 1)
+
+[node name="Bosquet_05_80" type="Node2D" parent="AvantPlan"]
+position = Vector2(2536.66667, 1709.54822)
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Bosquet_05_80"]
+position = Vector2(0, 0)
+scale = Vector2(1.1844569, 1.1844569)
+texture = ExtResource("art_bosquet_05")
+modulate = Color(0.65882, 0.60784, 0.87059, 1)
+
+[node name="Alpage_81" type="Node2D" parent="AvantPlan"]
+position = Vector2(2930, 1586.58985)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Alpage_81"]
+position = Vector2(0, 0)
+scale = Vector2(1.0754190, 1.0754190)
+texture = ExtResource("art_alpage")
+flip_h = true
+modulate = Color(0.98431, 0.91373, 1, 1)
+
+[node name="Edelweiss_82" type="Node2D" parent="AvantPlan"]
+position = Vector2(3096.66667, 1571.43939)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Edelweiss_82"]
+position = Vector2(0, 0)
+scale = Vector2(0.8636364, 0.8636364)
+texture = ExtResource("art_edelweiss")
+modulate = Color(0.98431, 0.91373, 1, 1)
+
+[node name="Quartz_83" type="Node2D" parent="AvantPlan"]
+position = Vector2(2218.33333, 1869.8534)
+texture_filter = 4
+
+[node name="Dessin" type="Sprite2D" parent="AvantPlan/Quartz_83"]
+position = Vector2(0, 0)
+scale = Vector2(0.9182099, 0.9182099)
+texture = ExtResource("art_quartz")
+modulate = Color(0.65882, 0.60784, 0.87059, 1)
+
+[connection signal="animate" from="." to="Astres" method="actualiser"]

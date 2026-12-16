@@ -3,7 +3,13 @@ class_name GameSkin
 extends Resource
 ## Les identifiants relient ce thème aux ressources de jeu, sans dépendance inverse.
 
+const PILOT_KIT := preload("res://assets/pilotes/portrait.gd")
+
 @export var towers: Dictionary[String, TowerSkin]
+@export var forest: Dictionary[String, TowerSkin]
+@export var midnight: Dictionary[String, TowerSkin]
+@export var reef: Dictionary[String, TowerSkin]
+@export var outfits: Dictionary[String, Texture2D]
 @export var creatures: Dictionary[String, CreatureSkin]
 @export var tower_scene: PackedScene
 @export var creature_scene: PackedScene
@@ -61,11 +67,34 @@ extends Resource
 		slot_selected = value
 		emit_changed()
 
+func pilot_texture(id: String) -> Texture2D:
+	if outfits.has(id):
+		return outfits[id]
+	var pilot := PILOT_KIT.PERSONNAGES.find(id.get_slice("_", 1))
+	var look := id.get_slice("_", 2)
+	var outfit := PILOT_KIT.TENUES.find(look if look else "classique")
+	if pilot < 0 or outfit < 0:
+		return images.pilote
+	return PILOT_KIT.PORTRAITS[pilot][outfit]
+
+func tower_collections() -> Dictionary[String, Dictionary]:
+	return {
+		"Collection du bois": forest,
+		"Jardin de minuit": midnight,
+		"Récif enchanté": reef,
+	}
+
+func tower_variant(id: String) -> TowerSkin:
+	for variants in tower_collections().values():
+		if variants.has(id):
+			return variants[id]
+	return null
+
 func common_error() -> String:
 	if not tower_scene or not creature_scene or not font:
 		return "Scène d’acteur ou police manquante dans le thème."
 	for key in ["ombre", "socle_plus", "impact", "flocon", "etoile", "poussiere",
-			"coeur", "monnaie", "projectile", "pilote", "embleme"]:
+			"coeur", "projectile", "pilote", "embleme"]:
 		if not images.get(key):
 			return "Image manquante dans le thème (%s)." % key
 	for key in ["dark", "card", "selected", "dim", "mint", "red"]:
@@ -82,6 +111,10 @@ func validation_error(level: LevelDefinition) -> String:
 			return "Identifiant de tour incompatible avec le menu des socles (%s)." % tower.id
 		if not towers.get(tower.id) or not towers[tower.id].is_valid():
 			return "Apparence de tour manquante ou incomplète (%s)." % tower.id
+	for variants in tower_collections().values():
+		for id in variants:
+			if not variants[id] or not variants[id].is_valid():
+				return "Skin de tour incomplet (%s)." % id
 	for wave in level.waves:
 		for group in wave.groups:
 			var id := group.species.id

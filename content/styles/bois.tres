@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="GameSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/game_skin.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="creature"]
+[ext_resource type="Resource" path="res://content/styles/luciole.tres" id="luciole"]
+[ext_resource type="Resource" path="res://content/styles/givre.tres" id="givre"]
+[ext_resource type="Resource" path="res://content/styles/comete.tres" id="comete"]
+[ext_resource type="Resource" path="res://content/styles/bois/luciole.tres" id="bois_luciole"]
+[ext_resource type="Resource" path="res://content/styles/bois/givre.tres" id="bois_givre"]
+[ext_resource type="Resource" path="res://content/styles/bois/comete.tres" id="bois_comete"]
+[ext_resource type="Resource" path="res://content/styles/minuit/luciole.tres" id="minuit_luciole"]
+[ext_resource type="Resource" path="res://content/styles/minuit/givre.tres" id="minuit_givre"]
+[ext_resource type="Resource" path="res://content/styles/minuit/comete.tres" id="minuit_comete"]
+[ext_resource type="Resource" path="res://content/styles/recif/luciole.tres" id="recif_luciole"]
+[ext_resource type="Resource" path="res://content/styles/recif/givre.tres" id="recif_givre"]
+[ext_resource type="Resource" path="res://content/styles/recif/comete.tres" id="recif_comete"]
+[ext_resource type="Resource" path="res://content/styles/pom.tres" id="pom"]
+[ext_resource type="Resource" path="res://content/styles/filou.tres" id="filou"]
+[ext_resource type="Resource" path="res://content/styles/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/styles/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/styles/mycelios.tres" id="mycelios"]
+[ext_resource type="PackedScene" path="res://scenes/tour.tscn" id="tower_scene"]
+[ext_resource type="PackedScene" path="res://scenes/creature.tscn" id="creature_scene"]
+[ext_resource type="FontFile" path="res://assets/Nunito.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/bois/ombre.tres" id="ombre"]
+[ext_resource type="Texture2D" path="res://assets/socle_plus.webp" id="socle_plus"]
+[ext_resource type="Texture2D" path="res://assets/bois/etincelle.webp" id="impact"]
+[ext_resource type="Texture2D" path="res://assets/bois/givre.webp" id="flocon"]
+[ext_resource type="Texture2D" path="res://assets/bois/etoile.webp" id="etoile"]
+[ext_resource type="Texture2D" path="res://assets/bois/spores.webp" id="poussiere"]
+[ext_resource type="Texture2D" path="res://assets/bois/coeur.webp" id="coeur"]
+[ext_resource type="Texture2D" path="res://assets/bois/graine.webp" id="projectile"]
+[ext_resource type="Texture2D" path="res://assets/pilote.webp" id="pilote"]
+[ext_resource type="Texture2D" path="res://assets/serre.webp" id="serre"]
+[ext_resource type="Texture2D" path="res://assets/skins/pilote_lunaire.webp" id="pilote_lunaire"]
+[ext_resource type="Texture2D" path="res://assets/skins/pilote_amanite.webp" id="pilote_amanite"]
+[ext_resource type="Texture2D" path="res://assets/skins/serre_lunaire.webp" id="serre_lunaire"]
+[ext_resource type="Texture2D" path="res://assets/skins/serre_amanite.webp" id="serre_amanite"]
+[ext_resource type="Texture2D" path="res://assets/embleme.webp" id="embleme"]
+
+[resource]
+script = ExtResource("game")
+tower_scene = ExtResource("tower_scene")
+creature_scene = ExtResource("creature_scene")
+font = ExtResource("font")
+towers = Dictionary[String, ExtResource("tower")]({
+"luciole": ExtResource("luciole"),
+"givre": ExtResource("givre"),
+"comete": ExtResource("comete")
+})
+forest = Dictionary[String, ExtResource("tower")]({
+"luciole": ExtResource("bois_luciole"),
+"givre": ExtResource("bois_givre"),
+"comete": ExtResource("bois_comete")
+})
+midnight = Dictionary[String, ExtResource("tower")]({
+"luciole_minuit": ExtResource("minuit_luciole"),
+"givre_minuit": ExtResource("minuit_givre"),
+"comete_minuit": ExtResource("minuit_comete")
+})
+reef = Dictionary[String, ExtResource("tower")]({
+"luciole_recif": ExtResource("recif_luciole"),
+"givre_recif": ExtResource("recif_givre"),
+"comete_recif": ExtResource("recif_comete")
+})
+outfits = Dictionary[String, Texture2D]({
+"pilote": ExtResource("pilote"),
+"serre": ExtResource("serre"),
+"pilote_lunaire": ExtResource("pilote_lunaire"),
+"pilote_amanite": ExtResource("pilote_amanite"),
+"serre_lunaire": ExtResource("serre_lunaire"),
+"serre_amanite": ExtResource("serre_amanite")
+})
+creatures = Dictionary[String, ExtResource("creature")]({
+"pom": ExtResource("pom"),
+"filou": ExtResource("filou"),
+"carapace": ExtResource("carapace"),
+"meduse": ExtResource("meduse"),
+"mycelios": ExtResource("mycelios")
+})
+images = Dictionary[String, Texture2D]({
+"ombre": ExtResource("ombre"),
+"socle_plus": ExtResource("socle_plus"),
+"impact": ExtResource("impact"),
+"flocon": ExtResource("flocon"),
+"etoile": ExtResource("etoile"),
+"poussiere": ExtResource("poussiere"),
+"coeur": ExtResource("coeur"),
+"projectile": ExtResource("projectile"),
+"pilote": ExtResource("pilote"),
+"embleme": ExtResource("embleme")
+})
+palette = Dictionary[String, PackedColorArray]({
+"dark": PackedColorArray(0.313725, 0.2, 0.47451, 1, 0.172549, 0.105882, 0.345098, 1, 0.576471, 0.4, 0.752941, 1, 0.090196, 0.054902, 0.247059, 1),
+"card": PackedColorArray(0.447059, 0.270588, 0.6, 1, 0.286275, 0.160784, 0.490196, 1, 0.639216, 0.462745, 0.847059, 1, 0.12549, 0.070588, 0.262745, 1),
+"selected": PackedColorArray(0.27451, 0.498039, 0.584314, 1, 0.286275, 0.203922, 0.494118, 1, 0.529412, 1.0, 0.878431, 1, 0.14902, 0.090196, 0.301961, 1),
+"dim": PackedColorArray(0.294118, 0.223529, 0.415686, 1, 0.235294, 0.168627, 0.356863, 1, 0.462745, 0.384314, 0.576471, 1, 0.141176, 0.098039, 0.262745, 1),
+"mint": PackedColorArray(0.643137, 0.984314, 0.823529, 1, 0.266667, 0.854902, 0.772549, 1, 0.870588, 1.0, 0.921569, 1, 0.094118, 0.494118, 0.572549, 1),
+"red": PackedColorArray(0.737255, 0.337255, 0.494118, 1, 0.52549, 0.235294, 0.407843, 1, 0.960784, 0.6, 0.647059, 1, 0.278431, 0.12549, 0.301961, 1)
+})
+path_shadow = Color(0.0745098, 0.168627, 0.321569, 0.4)
+path_outline = Color(0.164706, 0.454902, 0.529412, 1)
+path_border = Color(0.666667, 1, 0.929412, 1)
+path_ends = Color(0.435294, 0.847059, 0.772549, 1)
+path_middle = Color(0.54902, 0.596078, 0.835294, 1)
+path_highlight = Color(0.866667, 0.980392, 1, 0.129412)
+path_dashes = Color(0.972549, 1, 0.952941, 0.309804)
+path_grain_light = Color(0.745098, 1, 0.929412, 0.388235)
+path_grain_dark = Color(0.156863, 0.286275, 0.427451, 0.2)

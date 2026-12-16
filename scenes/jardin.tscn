@@ -535,7 +535,6 @@ position = Vector2(339, 327)
 
 [node name="Socle_02" parent="Socles" instance=ExtResource("slot")]
 position = Vector2(548, 407)
-depart = "luciole"
 orientation = 3
 
 [node name="Socle_03" parent="Socles" instance=ExtResource("slot")]
@@ -557,7 +556,6 @@ orientation = 7
 
 [node name="Socle_08" parent="Socles" instance=ExtResource("slot")]
 position = Vector2(1075, 532)
-depart = "givre"
 orientation = 7
 
 [node name="Socle_09" parent="Socles" instance=ExtResource("slot")]

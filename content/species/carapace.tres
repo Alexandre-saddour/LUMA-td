@@ -6,7 +6,8 @@
 script = ExtResource("species")
 id = "carapace"
 display_name = "Carapace"
+guide = "Sa carapace encaisse de nombreux tirs.\nAméliore Luciole pour en venir à bout."
 hp = 151
 speed = 86
-loot = 13
+loot = 9
 hurt = 2

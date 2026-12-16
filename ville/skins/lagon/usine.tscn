@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://ville/skins/lagon/calques/usine/Structure.png" id="1_base"]
+[ext_resource type="Texture2D" path="res://ville/skins/lagon/calques/usine/Roue.png" id="t_Roue"]
+[ext_resource type="Texture2D" path="res://ville/skins/lagon/calques/usine/Palan.png" id="t_Palan"]
+
+[node name="Usine_lagon" type="Node2D"]
+
+[node name="Support" type="Polygon2D" parent="."]
+position = Vector2(175, 350)
+color = Color(0.245, 0.109, 0.134, 1)
+polygon = PackedVector2Array(71.00, 0.00, 70.85, 4.77, 70.39, 9.53, 69.64, 14.24, 68.58, 18.89, 67.23, 23.47, 65.60, 27.94, 63.68, 32.29, 61.49, 36.50, 59.03, 40.56, 56.33, 44.44, 53.38, 48.13, 50.20, 51.62, 46.81, 54.88, 43.22, 57.91, 39.45, 60.70, 35.50, 63.22, 31.40, 65.47, 27.17, 67.44, 22.82, 69.13, 18.38, 70.51, 13.85, 71.60, 9.27, 72.38, 4.64, 72.84, 0.00, 73.00, -4.64, 72.84, -9.27, 72.38, -13.85, 71.60, -18.38, 70.51, -22.82, 69.13, -27.17, 67.44, -31.40, 65.47, -35.50, 63.22, -39.45, 60.70, -43.22, 57.91, -46.81, 54.88, -50.20, 51.62, -53.38, 48.13, -56.33, 44.44, -59.03, 40.56, -61.49, 36.50, -63.68, 32.29, -65.60, 27.94, -67.23, 23.47, -68.58, 18.89, -69.64, 14.24, -70.39, 9.53, -70.85, 4.77, -71.00, 0.00, -70.85, -4.77, -70.39, -9.53, -69.64, -14.24, -68.58, -18.89, -67.23, -23.47, -65.60, -27.94, -63.68, -32.29, -61.49, -36.50, -59.03, -40.56, -56.33, -44.44, -53.38, -48.13, -50.20, -51.62, -46.81, -54.88, -43.22, -57.91, -39.45, -60.70, -35.50, -63.22, -31.40, -65.47, -27.17, -67.44, -22.82, -69.13, -18.38, -70.51, -13.85, -71.60, -9.27, -72.38, -4.64, -72.84, -0.00, -73.00, 4.64, -72.84, 9.27, -72.38, 13.85, -71.60, 18.38, -70.51, 22.82, -69.13, 27.17, -67.44, 31.40, -65.47, 35.50, -63.22, 39.45, -60.70, 43.22, -57.91, 46.81, -54.88, 50.20, -51.62, 53.38, -48.13, 56.33, -44.44, 59.03, -40.56, 61.49, -36.50, 63.68, -32.29, 65.60, -27.94, 67.23, -23.47, 68.58, -18.89, 69.64, -14.24, 70.39, -9.53, 70.85, -4.77)
+
+[node name="Structure" type="Sprite2D" parent="."]
+texture = ExtResource("1_base")
+centered = false
+
+[node name="Roue" type="Sprite2D" parent="."]
+position = Vector2(175, 350)
+texture = ExtResource("t_Roue")
+centered = false
+offset = Vector2(-70, -72)
+
+[node name="Palan" type="Sprite2D" parent="."]
+position = Vector2(710, 55)
+texture = ExtResource("t_Palan")
+centered = false
+offset = Vector2(-68, -2)
+
+[node name="Reperes" type="Node2D" parent="."]
+
+[node name="Vapeur" type="Marker2D" parent="Reperes"]
+position = Vector2(312, 15)
+
+[node name="Chargement" type="Marker2D" parent="Reperes"]
+position = Vector2(710, 275)
+
+[node name="Entree" type="Marker2D" parent="Reperes"]
+position = Vector2(458, 461)
+
+[node name="Pied" type="Marker2D" parent="Reperes"]
+position = Vector2(387, 488)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

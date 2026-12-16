@@ -1,0 +1,150 @@
+extends SceneTree
+## Contrôle la caméra, le HUD fixe et les entrées sur les six terrains.
+## Après import, exécuter godot --headless --script res://tests/zoom.gd
+
+const VUE := preload("res://scripts/presentation/map/terrain_camera.gd")
+var jeu
+var erreurs := 0
+
+
+func _initialize() -> void:
+	_verifier.call_deferred()
+
+
+func _exiger(condition: bool, texte: String) -> void:
+	if not condition:
+		erreurs += 1
+		push_error("Carte %d • %s" % [jeu.level.number, texte])
+
+
+func _touche(code: int) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	root.push_input(e, true)
+
+
+func _bouton(p: Vector2, bouton: int, presse: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = p
+	e.button_index = bouton
+	e.pressed = presse
+	root.push_input(e, true)
+
+
+func _souris(debut: Vector2, fin: Vector2, bouton := MOUSE_BUTTON_LEFT) -> void:
+	_bouton(debut, bouton, true)
+	var e := InputEventMouseMotion.new()
+	e.position = fin
+	e.relative = fin - debut
+	root.push_input(e, true)
+	_bouton(fin, bouton, false)
+
+
+func _doigt(i: int, p: Vector2, presse: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.pressed = presse
+	e.position = p
+	root.push_input(e, true)
+
+
+func _glisser(i: int, p: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p
+	root.push_input(e, true)
+
+
+func _tactile(debut: Vector2, fin: Vector2) -> void:
+	_doigt(0, debut, true)
+	_glisser(0, fin)
+	_doigt(0, fin, false)
+
+
+func _verifier_carte() -> void:
+	var terrain = jeu.carte
+	var socles: Array = jeu.session.game.board.slots.duplicate()
+	var longueur: float = jeu.session.game.board.route.length
+	var libre: int = jeu.session.game.towers.find(null)
+	var centre := VUE.ECRAN * 0.5
+	var repere: Vector2 = terrain.to_global(socles[libre])
+	_exiger(terrain.scale.is_equal_approx(Vector2.ONE * VUE.ECHELLE), "Échelle d’ensemble")
+	for i in socles.size():
+		var p: Vector2 = terrain.to_global(socles[i])
+		_exiger(jeu.controls._target(p) == "pad%d" % i, "Socle %d accessible en vue d’ensemble" % (i + 1))
+	_bouton(repere, MOUSE_BUTTON_WHEEL_UP, true)
+	_exiger(jeu.hud.camera.zoom > 1 and terrain.to_global(socles[libre]).distance_to(repere) < 0.1, "Ancre de molette")
+	_bouton(repere, MOUSE_BUTTON_WHEEL_DOWN, true)
+	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Dézoom à la molette")
+	_tactile(HudLayout.ZOOM.zoom_in.get_center(), HudLayout.ZOOM.zoom_in.get_center())
+	_exiger(jeu.hud.camera.zoom > 1, "Bouton +")
+	_tactile(HudLayout.ZOOM.zoom_out.get_center(), HudLayout.ZOOM.zoom_out.get_center())
+	_exiger(jeu.hud.camera.zoom == 1, "Bouton −")
+	_touche(KEY_PLUS)
+	_touche(KEY_KP_ADD)
+	_exiger(jeu.hud.camera.zoom == 1.5, "Touches de zoom")
+	var avant: Vector2 = terrain.position
+	_souris(centre, centre + Vector2(70, 32))
+	_exiger(terrain.position.is_equal_approx(avant + Vector2(70, 32)), "Glisser la carte à la souris")
+	_souris(centre, centre - Vector2(70, 32), MOUSE_BUTTON_MIDDLE)
+	_exiger(terrain.position.is_equal_approx(avant), "Glisser au bouton du milieu")
+	_tactile(centre, centre + Vector2(-85, 61))
+	_exiger(terrain.position.is_equal_approx(avant + Vector2(-85, 61)), "Glisser au doigt")
+	_souris(Vector2(160, 165), Vector2(1760, 830))
+	_exiger(terrain.position.is_zero_approx(), "Limite haute et gauche")
+	_souris(Vector2(1760, 830), Vector2(160, 165))
+	_exiger(terrain.position.is_equal_approx(VUE.ECRAN - VUE.CARTE * terrain.scale), "Limite basse et droite")
+	_tactile(HudLayout.ZOOM.overview.get_center(), HudLayout.ZOOM.overview.get_center())
+	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Bouton de vue d’ensemble")
+	_doigt(0, centre - Vector2(100, 0), true)
+	_doigt(1, centre + Vector2(100, 0), true)
+	_glisser(1, centre + Vector2(300, 0))
+	_doigt(1, centre + Vector2(300, 0), false)
+	_doigt(0, centre - Vector2(100, 0), false)
+	_exiger(jeu.hud.camera.zoom == 2 and jeu.session.chosen == -1, "Zoom à deux doigts sans activation d’un socle")
+	_touche(KEY_0)
+	_touche(KEY_1)
+	_bouton(repere, MOUSE_BUTTON_WHEEL_UP, true)
+	_tactile(repere, repere + Vector2(-53, -30))
+	_exiger(jeu.session.buy == "luciole" and jeu.session.game.towers[libre] == null, "Déplacement sans achat accidentel")
+	_touche(KEY_ESCAPE)
+	_touche(KEY_0)
+	_bouton(repere, MOUSE_BUTTON_WHEEL_UP, true)
+	_tactile(Vector2(600, 966), repere)
+	_exiger(jeu.session.game.towers[libre] != null, "Glisser une carte de tour sur le terrain agrandi")
+	_souris(repere, repere)
+	_exiger(jeu.session.chosen == libre, "Sélection à la souris après construction")
+	for i in 12:
+		_touche(KEY_KP_ADD)
+	_exiger(jeu.hud.camera.zoom == VUE.MAXIMUM, "Zoom maximal")
+	_touche(KEY_ESCAPE)
+	for i in socles.size():
+		_touche(KEY_RIGHT)
+		var point: Vector2 = terrain.to_global(socles[jeu.controls.hover_slot])
+		_exiger(jeu.controls._target(point) == "pad%d" % jeu.controls.hover_slot, "Suivi du socle au clavier")
+	_tactile(Vector2(1840, 57), Vector2(1840, 57))
+	_touche(KEY_MINUS)
+	_bouton(centre, MOUSE_BUTTON_WHEEL_DOWN, true)
+	_exiger(jeu.session.modal == "pause" and jeu.hud.camera.zoom == VUE.MAXIMUM, "Pause accessible et zoom bloqué")
+	_touche(KEY_ESCAPE)
+	_touche(KEY_HOME)
+	_exiger(terrain.position.is_zero_approx() and jeu.hud.camera.zoom == 1, "Retour à l’ensemble au clavier")
+	_exiger(socles == jeu.session.game.board.slots and longueur == jeu.session.game.board.route.length, "Géométrie de simulation inchangée")
+	jeu.actualiser(0.0)
+
+
+func _verifier() -> void:
+	for i in range(4, 10):
+		jeu = load("res://scenes/niveau_%02d.tscn" % i).instantiate()
+		jeu.preferences = false
+		jeu.session.sound = false
+		root.add_child(jeu)
+		jeu.set_process(false)
+		await process_frame
+		_verifier_carte()
+		print("Carte %d • %d socles" % [i, jeu.session.game.board.slots.size()])
+		jeu.queue_free()
+		await process_frame
+	print("Fin du test du zoom • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)

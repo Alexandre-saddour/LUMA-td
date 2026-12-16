@@ -5,6 +5,9 @@ extends Node2D
 
 signal animate(time: float, dt: float, target: Vector2)
 
+const Portail := preload("res://scripts/presentation/map/portail.gd")
+
+@export var zoom_enabled := false
 @export var skin: GameSkin:
 	set(value):
 		if skin and skin.changed.is_connected(_apply_skin):
@@ -23,6 +26,8 @@ var cible := Vector2.ZERO
 var _tours: Array[Node2D] = []
 var _creatures: Dictionary[int, Node2D] = {}
 var _socles: Array[Node] = []
+var _classic: Dictionary[String, TowerSkin]
+var _portail: Portail
 
 func _ready() -> void:
 	_apply_skin()
@@ -39,6 +44,25 @@ func _configure_slot(marker: Node) -> void:
 	if marker is BuildSlot:
 		marker.skin = skin
 
+func equip(collection: SkinCollection, game: Simulation) -> void:
+	# Seul le dictionnaire des apparences varie. Le thème sur disque reste partagé.
+	if _classic.is_empty():
+		_classic = skin.towers
+		var local := skin.duplicate() as GameSkin
+		local.towers = _classic.duplicate()
+		skin = local
+	for id in _classic:
+		var variant := skin.tower_variant(collection.current(id))
+		skin.towers[id] = variant if variant else _classic[id]
+	var house := get_node_or_null("Acces/Sortie/Serre_01") as Sprite2D
+	if house and skin.outfits.has("serre"):
+		house.texture = skin.outfits.get(collection.current("serre"), skin.outfits.serre)
+	for i in _socles.size():
+		_socles[i].queue_redraw()
+		if _tours[i]:
+			var id := game.towers[i].definition.id
+			_tours[i].configure(skin.towers[id], _socles[i].orientation, skin.images.etoile)
+
 func slot_error() -> String:
 	for marker in $Socles.get_children():
 		if not marker is BuildSlot:
@@ -52,7 +76,7 @@ func layout() -> BoardLayout:
 		board.add_slot($Socles.transform * marker.position, marker.tour)
 	return board
 
-func bind(game: Simulation) -> void:
+func bind(game: Simulation, collection: SkinCollection = null) -> void:
 	for enfant in acteurs.get_children():
 		acteurs.remove_child(enfant)
 		enfant.queue_free()
@@ -60,7 +84,15 @@ func bind(game: Simulation) -> void:
 	_tours.clear()
 	_tours.resize(_socles.size())
 	_creatures.clear()
+	if collection:
+		equip(collection, game)
 	effets.reinitialiser(game, skin)
+	var porte := get_node_or_null("Acces/Entree/Portail_01") as Sprite2D
+	if porte and porte.texture == preload("res://assets/portail.webp") and not porte.material:
+		_portail = Portail.new(effets.lueur, skin.images.etoile)
+		porte.add_child(_portail)
+	if _portail:
+		_portail.reinitialiser()
 	portee.skin = skin
 	game.events.sold.connect(_retirer_tour)
 
@@ -76,7 +108,7 @@ func slot_at(point: Vector2, game: Simulation) -> int:
 	for i in game.board.slots.size():
 		var occupied := game.towers[i] != null
 		var delta := local - game.board.slots[i]
-		var radii := Vector2(77, 95 if occupied else 58)
+		var radii := Vector2(77, 95 if occupied else 58).max(Vector2.ONE * (42.0 / scale.x))
 		if occupied:
 			delta.y += 44
 		var distance := (delta / radii).length_squared()
@@ -95,6 +127,8 @@ func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta:
 		if t:
 			_afficher_tour(t, game)
 	_afficher_creatures(game)
+	if _portail:
+		_portail.actualiser(delta, game.state == "ready")
 	effets.actualiser()
 	animate.emit(game.time, delta, cible)
 

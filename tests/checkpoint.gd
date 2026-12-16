@@ -1,0 +1,135 @@
+extends SceneTree
+## Perte du dernier cœur, sauvegarde immédiate et relance sur la même carte.
+
+const JARDIN := preload("res://scenes/niveau_01.tscn")
+const DEPART := ["luciole_minuit", "socle_lagon", "serre_lunaire"]
+var erreurs := 0
+var fichier := "user://checkpoint_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
+var stockage := Preferences.new(fichier)
+
+func _initialize() -> void:
+	_jouer.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _vague(s: GameSession) -> void:
+	s.launch()
+	for i in 400:
+		s.advance(0.25)
+		if s.game.state != "wave":
+			return
+	_verifier(false, "Vague bloquée")
+
+func _perdre(s: GameSession) -> void:
+	while s.game.state == "ready" and s.game.wave < s.game.waves.size():
+		_vague(s)
+	_verifier(s.modal == "lost" and s.game.life == 0, "Défaite à zéro cœur")
+
+func _profil(s: GameSession) -> void:
+	_verifier(s.wallet.balance == 1200 and s.best == 2, "Solde et record à l’entrée")
+	_verifier(s.city.built.size() == 3 and "genetique" not in s.city.built and s.city.shop_count == 1, "Terrains et commerces")
+	_verifier(s.city.research.completed() == ["luciole", "givre"] and not s.city.can_build_tower("comete"), "Technologies et modèles")
+	_verifier(s.city.factory == {"luciole": {"range": 1}, "givre": {"speed": 1}}, "Paliers de l’usine")
+	_verifier(s.collection.owned.size() == DEPART.size() and s.collection.equipped.size() == DEPART.size(), "Inventaire restauré")
+	for id in DEPART:
+		_verifier(id in s.collection.owned and id in s.collection.equipped, "Apparence restaurée • " + id)
+
+func _jouer() -> void:
+	var niveau := JARDIN.instantiate()
+	niveau._storage = stockage
+	var s: GameSession = niveau.session
+	s.wallet = GoldWallet.new(1200)
+	s.best = 2
+	s.sound = false
+	s.city.restore(PackedStringArray(["technologie", "usine", "banque"]), 1, PackedStringArray(["givre"]),
+			{"luciole": {"range": 1}, "givre": {"speed": 1}})
+	s.collection.restore(PackedStringArray(DEPART), PackedStringArray(DEPART))
+	_verifier(stockage.save(s, "niveau_1") == OK, "Profil isolé")
+	root.add_child(niveau)
+	current_scene = niveau
+	niveau.set_process(false)
+	await process_frame
+	var solde := s.wallet
+	var ville := s.city
+	var skins := s.collection
+	s.menu("atlas")
+	s.back()
+	s.menu("city")
+	_verifier(s.build_in_city("genetique"), "Nouvelle construction")
+	s.menu("bank")
+	_verifier(s.buy_shop(), "Achat de commerce")
+	s.back()
+	s.menu("tech")
+	_verifier(s.research("ARM_03") and s.research("CHI_01") and s.research("ARM_02"), "Recherche")
+	s.back()
+	s.menu("factory")
+	_verifier(s.buy_model("comete") and s.upgrade_model("luciole", "range") and s.upgrade_model("givre", "cap"), "Investissements à l’usine")
+	_verifier(s.buy_model("canon") and not s.city.can_build_tower("canon"), "Modèle acquis pendant la tentative")
+	s.back()
+	s.back()
+	s.menu("skins")
+	for id in ["luciole_recif", "socle_eclipse", "serre_amanite"]:
+		s.select_skin(id)
+		s.confirm_skin()
+	s.back()
+	var avant := s.game.gold
+	_vague(s)
+	_verifier(s.game.life == 5 and s.game.gold == avant + 54 and s.city.shop_count == 2, "Une perte partielle conserve tous les achats et le bonus")
+	_verifier(s.collection.current("luciole") == "luciole_recif" and niveau.hud.city._socle == "socle_eclipse", "Skins actifs pendant la tentative")
+	_verifier(s.game.build(1, "givre"), "Construction pendant la tentative")
+	niveau.actualiser(0.0)
+	s.cycle_speed()
+	s.cycle_speed()
+	_perdre(s)
+	_verifier(s.wallet == solde and s.city == ville and s.collection == skins, "Objets partagés conservés")
+	_profil(s)
+	var relu := GameSession.new()
+	stockage.read(relu, "niveau_1")
+	_profil(relu)
+	_verifier(niveau.hud.city._socle == "socle_lagon" and niveau.hud.skin.towers.luciole == niveau.carte.skin.midnight.luciole_minuit, "Apparences sur la carte et en ville")
+	_verifier(niveau.hud.atlas.current.view.skin.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
+	var partie := s.game
+	s.advance(1.0)
+	s.menu("city")
+	s.advance(10.0)
+	_verifier(s.modal == "city" and s.retry_in == GameSession.RETRY_DELAY - 1.0, "Décompte suspendu pendant la visite")
+	s.back()
+	s.advance(GameSession.RETRY_DELAY - 1.0)
+	_verifier(s.game != partie and s.game.state == "ready" and s.modal == "" and s.speed == 1, "Relance automatique")
+	_verifier(s.game.wave == 0 and s.game.life == 12 and s.game.towers.count(null) == 9 and s.game.mobs.is_empty(), "Début de carte restauré")
+	_verifier(niveau.carte.acteurs.get_child_count() == 0 and niveau.carte.effets.actifs.is_empty(), "Acteurs et effets nettoyés")
+	_profil(s)
+	_verifier(s.game.build(1, "luciole"), "La nouvelle simulation accepte les placements")
+	niveau.recommencer()
+	_verifier(s.game.gold == 1125, "Une relance volontaire conserve la dépense")
+	_perdre(s)
+	_verifier(s.game.gold == 1125, "Nouveau point de départ après relance volontaire")
+	s.advance(GameSession.RETRY_DELAY)
+	s.menu("city")
+	s.menu("bank")
+	_verifier(s.buy_shop(), "Dépense avant de changer de niveau")
+	s.back()
+	s.back()
+	niveau._changer_niveau(5)
+	await process_frame
+	await process_frame
+	var suite := current_scene
+	suite.set_process(false)
+	s = suite.session
+	_verifier(s.game.gold == 1115 and s.city.shop_count == 2 and s.game.level.number == 5, "Transfert volontaire vers les marées XL")
+	_verifier(s.game.build(0, "givre"), "Dépense sur la carte suivante")
+	_perdre(s)
+	s.advance(GameSession.RETRY_DELAY)
+	_verifier(s.game.gold == 1115 and s.city.shop_count == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre à la carte XL")
+	var sans_or := GameSession.new()
+	sans_or.wallet = GoldWallet.new(0)
+	sans_or.start(partie.level, partie.board)
+	_perdre(sans_or)
+	sans_or.advance(GameSession.RETRY_DELAY)
+	_verifier(sans_or.game.gold == 0 and sans_or.game.build(0, "luciole"), "Retour à zéro or avec une Luciole gratuite")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
+	print("Point de départ • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)

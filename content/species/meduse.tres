@@ -6,7 +6,8 @@
 script = ExtResource("species")
 id = "meduse"
 display_name = "Méduse"
+guide = "Elle flotte au-dessus de la piste. Givre peut\nla ralentir même en plein vol."
 hp = 83
 speed = 140
-loot = 9
+loot = 6
 hurt = 1

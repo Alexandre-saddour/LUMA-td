@@ -6,6 +6,15 @@
 [ext_resource type="Resource" path="res://content/styles/luciole.tres" id="luciole"]
 [ext_resource type="Resource" path="res://content/styles/givre.tres" id="givre"]
 [ext_resource type="Resource" path="res://content/styles/comete.tres" id="comete"]
+[ext_resource type="Resource" path="res://content/styles/bois/luciole.tres" id="bois_luciole"]
+[ext_resource type="Resource" path="res://content/styles/bois/givre.tres" id="bois_givre"]
+[ext_resource type="Resource" path="res://content/styles/bois/comete.tres" id="bois_comete"]
+[ext_resource type="Resource" path="res://content/styles/minuit/luciole.tres" id="minuit_luciole"]
+[ext_resource type="Resource" path="res://content/styles/minuit/givre.tres" id="minuit_givre"]
+[ext_resource type="Resource" path="res://content/styles/minuit/comete.tres" id="minuit_comete"]
+[ext_resource type="Resource" path="res://content/styles/recif/luciole.tres" id="recif_luciole"]
+[ext_resource type="Resource" path="res://content/styles/recif/givre.tres" id="recif_givre"]
+[ext_resource type="Resource" path="res://content/styles/recif/comete.tres" id="recif_comete"]
 [ext_resource type="Resource" path="res://content/styles/pom.tres" id="pom"]
 [ext_resource type="Resource" path="res://content/styles/filou.tres" id="filou"]
 [ext_resource type="Resource" path="res://content/styles/carapace.tres" id="carapace"]
@@ -21,9 +30,13 @@
 [ext_resource type="Texture2D" path="res://assets/etoile.webp" id="etoile"]
 [ext_resource type="Texture2D" path="res://assets/poussiere.webp" id="poussiere"]
 [ext_resource type="Texture2D" path="res://assets/coeur.webp" id="coeur"]
-[ext_resource type="Texture2D" path="res://assets/monnaie.webp" id="monnaie"]
 [ext_resource type="Texture2D" path="res://assets/projectile.webp" id="projectile"]
 [ext_resource type="Texture2D" path="res://assets/pilote.webp" id="pilote"]
+[ext_resource type="Texture2D" path="res://assets/serre.webp" id="serre"]
+[ext_resource type="Texture2D" path="res://assets/skins/pilote_lunaire.webp" id="pilote_lunaire"]
+[ext_resource type="Texture2D" path="res://assets/skins/pilote_amanite.webp" id="pilote_amanite"]
+[ext_resource type="Texture2D" path="res://assets/skins/serre_lunaire.webp" id="serre_lunaire"]
+[ext_resource type="Texture2D" path="res://assets/skins/serre_amanite.webp" id="serre_amanite"]
 [ext_resource type="Texture2D" path="res://assets/embleme.webp" id="embleme"]
 
 [resource]
@@ -35,6 +48,29 @@ towers = Dictionary[String, ExtResource("tower")]({
 "luciole": ExtResource("luciole"),
 "givre": ExtResource("givre"),
 "comete": ExtResource("comete")
+})
+forest = Dictionary[String, ExtResource("tower")]({
+"luciole": ExtResource("bois_luciole"),
+"givre": ExtResource("bois_givre"),
+"comete": ExtResource("bois_comete")
+})
+midnight = Dictionary[String, ExtResource("tower")]({
+"luciole_minuit": ExtResource("minuit_luciole"),
+"givre_minuit": ExtResource("minuit_givre"),
+"comete_minuit": ExtResource("minuit_comete")
+})
+reef = Dictionary[String, ExtResource("tower")]({
+"luciole_recif": ExtResource("recif_luciole"),
+"givre_recif": ExtResource("recif_givre"),
+"comete_recif": ExtResource("recif_comete")
+})
+outfits = Dictionary[String, Texture2D]({
+"pilote": ExtResource("pilote"),
+"serre": ExtResource("serre"),
+"pilote_lunaire": ExtResource("pilote_lunaire"),
+"pilote_amanite": ExtResource("pilote_amanite"),
+"serre_lunaire": ExtResource("serre_lunaire"),
+"serre_amanite": ExtResource("serre_amanite")
 })
 creatures = Dictionary[String, ExtResource("creature")]({
 "pom": ExtResource("pom"),
@@ -51,7 +87,6 @@ images = Dictionary[String, Texture2D]({
 "etoile": ExtResource("etoile"),
 "poussiere": ExtResource("poussiere"),
 "coeur": ExtResource("coeur"),
-"monnaie": ExtResource("monnaie"),
 "projectile": ExtResource("projectile"),
 "pilote": ExtResource("pilote"),
 "embleme": ExtResource("embleme")

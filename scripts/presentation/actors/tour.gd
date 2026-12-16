@@ -14,6 +14,7 @@ func configure(style: TowerSkin, orientation: int, star: Texture2D) -> void:
 	_orientation = orientation
 	for sprite in rang.get_children():
 		sprite.texture = star
+	queue_redraw()
 
 func actualiser(t: TowerState, temps: float, masque: bool) -> void:
 	position = t.position
@@ -25,10 +26,12 @@ func actualiser(t: TowerState, temps: float, masque: bool) -> void:
 	scale = Vector2(1.0 - 0.09 * entree, 1.0 + sin(entree * 5.0) * 0.24 * entree)
 	_poser(base, _style.base(t.level), _style.base_rect(t.level))
 	tete.visible = not _style.heads.is_empty()
+	var flash := Color(1.0 + _eclat, 1.0 + _eclat, 1.0 + _eclat)
+	base.self_modulate = flash if _style.fixed_lens != Vector2.ZERO else Color.WHITE
 	if tete.visible:
 		var direction := _style.direction(t.aim, _orientation)
 		_poser(tete, _style.heads[direction], _style.head_rect(t.level, direction, _eclat))
-		tete.self_modulate = Color(1.0 + _eclat, 1.0 + _eclat, 1.0 + _eclat)
+		tete.self_modulate = flash
 	rang.visible = t.level > 0
 	if rang.visible:
 		while rang.get_child_count() <= t.level:

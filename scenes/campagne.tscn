@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/niveau.tscn" id="base"]
+
+[node name="Campagne" instance=ExtResource("base")]
+destinations = Dictionary[int, String]({
+1: "res://scenes/niveau_01.tscn",
+2: "res://scenes/niveau_02.tscn",
+3: "res://scenes/niveau_03.tscn",
+4: "res://scenes/niveau_04.tscn",
+5: "res://scenes/niveau_05.tscn",
+6: "res://scenes/niveau_06.tscn",
+7: "res://scenes/niveau_07.tscn",
+8: "res://scenes/niveau_08.tscn",
+9: "res://scenes/niveau_09.tscn"
+})

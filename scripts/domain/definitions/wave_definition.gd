@@ -4,6 +4,7 @@ extends Resource
 @export var title: String
 @export var hint: String
 @export var power: float = 1.0
+## Bonus d’or de fin de vague, en plus du butin des créatures arrêtées.
 @export var reward: int = 0
 @export var first_spawn: float = 0.32
 @export var groups: Array[SpawnGroup]

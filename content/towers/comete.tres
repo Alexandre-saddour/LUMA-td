@@ -33,6 +33,22 @@ period = 1.2
 damage = 100
 blast = 140
 
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 260
+radius = 382
+period = 1.14
+damage = 142
+blast = 152
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 335
+radius = 405
+period = 1.08
+damage = 190
+blast = 164
+
 [resource]
 script = ExtResource("tower")
 id = "comete"
@@ -40,4 +56,4 @@ display_name = "Comète"
 tag = "Explosion"
 summary = "Une explosion touche les créatures regroupées."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

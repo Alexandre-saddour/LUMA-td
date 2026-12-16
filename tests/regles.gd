@@ -60,7 +60,7 @@ func _slows(route: GroundPath) -> void:
 	_check(is_equal_approx(mob.distance, 240), "Le dernier ralentissement doit expirer.")
 
 func _projectiles(board: BoardLayout) -> void:
-	var game := Simulation.new(LEVEL, board)
+	var game := Simulation.new(LEVEL, board, null, preload("res://tests/balance.gd").ville_equipee())
 	_check(not game.build(0, "inconnue") and game.gold == 150, "Achat d’une tour inconnue.")
 	_check(game.build(0, "comete") and game.launch(), "Lancement du test de projectile.")
 	game.step(0.35)
@@ -72,8 +72,8 @@ func _projectiles(board: BoardLayout) -> void:
 func _sessions(board: BoardLayout) -> void:
 	var a := GameSession.new()
 	var b := GameSession.new()
-	a.start(Simulation.new(LEVEL, board))
-	b.start(Simulation.new(LEVEL, board))
+	a.start(LEVEL, board)
+	b.start(LEVEL, board)
 	a.select_card(0)
 	a.select_slot(0)
 	a.select_slot(0)
@@ -85,7 +85,9 @@ func _sessions(board: BoardLayout) -> void:
 	a.advance(1.0)
 	_check(a.game.wave == 1 and b.game.wave == 0 and b.game.time == 0, "Horloges indépendantes.")
 	_check(b.game.towers[0] == null and b.game.gold == 150 and b.game.waves[0].resolved == 0,
-			"Les tours, la monnaie et les vagues doivent être propres à chaque partie.")
+			"Deux profils indépendants conservent leurs propres tours, or et vagues.")
+	a.start(LEVEL, board)
+	_check(a.game.gold == 75 and a.game.towers[0] == null, "Recommencer conserve le solde du joueur.")
 
 func _preferences() -> void:
 	var path := "user://test_luma_%s_%s.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]

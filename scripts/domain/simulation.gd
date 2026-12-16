@@ -4,6 +4,7 @@ extends RefCounted
 
 var level: LevelDefinition
 var board: BoardLayout
+var wallet: GoldWallet
 var events := MatchEvents.new()
 var waves: Array[WaveRun] = []
 var mobs: Array[MobState] = []
@@ -16,6 +17,7 @@ var last_leak: Species
 var _serial := 0
 var _combat: Combat
 var _shop: TowerShop
+var _city: CityState
 
 var ongoing: bool:
 	get:
@@ -25,23 +27,34 @@ var current_wave: WaveRun:
 		return waves[wave - 1] if wave > 0 else null
 var gold: int:
 	get:
-		return _shop.gold
+		return wallet.balance
 var towers: Array[TowerState]:
 	get:
 		return _shop.towers
+var needs_gold: bool:
+	get:
+		return _shop.needs_gold
 var projectiles: Array[Projectile]:
 	get:
 		return _combat.projectiles
 
-func _init(definition: LevelDefinition, layout: BoardLayout) -> void:
+func _init(definition: LevelDefinition, layout: BoardLayout, funds: GoldWallet = null, city: CityState = null) -> void:
 	level = definition
 	board = layout
 	life = level.start_life
-	_shop = TowerShop.new(level, board, events)
+	wallet = funds if funds else GoldWallet.new(level.start_gold)
+	_city = city if city else CityState.new()
+	_shop = TowerShop.new(level, board, events, wallet, _city)
 	_combat = Combat.new(board.route, events)
 	for spec in level.waves:
 		waves.append(WaveRun.new(spec))
 	events.killed.connect(_on_killed)
+
+func build_cost(definition: TowerDefinition) -> int:
+	return _shop.build_cost(definition)
+
+func tower_radius(kind: String, rank: int) -> float:
+	return _city.tower_radius(level.tower(kind), rank)
 
 func build(index: int, kind: String) -> bool:
 	return ongoing and _shop.build(index, kind, time)
@@ -70,7 +83,7 @@ func _spawn(species: Species, power: float) -> void:
 	events.spawned.emit(mob)
 
 func _on_killed(mob: MobState) -> void:
-	_shop.credit(mob.species.loot)
+	wallet.credit(mob.species.loot)
 	current_wave.income += mob.species.loot
 	defeated += 1
 	current_wave.resolved += 1
@@ -88,8 +101,10 @@ func _leak(mob: MobState) -> void:
 func _end_wave() -> void:
 	projectiles.clear()
 	var reward := current_wave.definition.reward
-	_shop.credit(reward)
-	current_wave.income += reward
+	current_wave.shop_income = _city.income_per_wave
+	var payout := reward + current_wave.shop_income
+	wallet.credit(payout)
+	current_wave.income += payout
 	if wave == waves.size():
 		state = "won"
 		events.finished.emit(true)

@@ -23,10 +23,75 @@ Les ressources chargées sont partagées. Garde les compteurs, points de vie et 
 
 1. Duplique [content/levels/jardin.tres](content/levels/jardin.tres) ou crée une ressource `LevelDefinition`. Donne-lui un **id** stable et unique, un numéro et un titre. Le record du jardin utilise toujours `niveau_1` dans `user://jardin.cfg`.
 2. Règle la vie, le budget et la revente. Ordonne les références dans **Towers**. Les tours déjà posées sur la carte doivent y figurer.
-3. Dans **Waves**, chaque `WaveDefinition` contient des groupes `SpawnGroup`. Choisis une ressource **Species**, la quantité, l’intervalle entre deux apparitions et le délai avant le groupe. L’intervalle suit aussi la dernière créature. **Power** multiplie les points de vie des espèces qui l’acceptent. **Reward** est le bonus de fin de vague.
-4. Crée une scène héritée de [scenes/niveau.tscn](scenes/niveau.tscn). Ajoute une instance de carte puis affecte le nœud à **Carte** et la ressource à **Level** sur la racine. Enregistre et lance avec **F6**. [niveau_01.tscn](scenes/niveau_01.tscn) donne un exemple complet.
+3. Dans **Waves**, chaque `WaveDefinition` contient des groupes `SpawnGroup`. Choisis une ressource **Species**, la quantité, l’intervalle entre deux apparitions et le délai avant le groupe. L’intervalle suit aussi la dernière créature. **Power** multiplie les points de vie des espèces qui l’acceptent. **Reward** est le bonus d’or ajouté au butin de la vague en cas de réussite.
+4. Crée une scène héritée de [scenes/campagne.tscn](scenes/campagne.tscn) pour la campagne ou de [scenes/niveau.tscn](scenes/niveau.tscn) pour un niveau indépendant. Ajoute une instance de carte puis affecte le nœud à **Carte** et la ressource à **Level** sur la racine. Enregistre et lance avec **F6**. [niveau_01.tscn](scenes/niveau_01.tscn) donne un exemple complet.
+5. Dans **Destinations** de la scène de campagne, associe le numéro du niveau au chemin de sa scène. Ce registre est partagé entre les neuf niveaux. Le menu de pause donne accès au registre entier par l’atlas. Les écrans de résultat affichent aussi deux raccourcis vers les cartes voisines.
 
 Une modification d’une tour ou d’une espèce externe est visible dans tous les niveaux qui la référencent. Duplique aussi cette ressource si le changement doit rester local.
+
+### Cartes et bestiaire
+
+À la première ouverture, [MapAtlas](scripts/presentation/hud/map_atlas.gd) centre le niveau en cours dans une rangée horizontale triée par numéro, dans la limite des deux extrémités. Le décalage continu détermine le dessin, la partie cliquable de chaque carte et la position du curseur de la barre de défilement. Les flèches latérales avancent d’une carte. Après un glissement, le bestiaire conserve sa fiche tant que le centre de la carte sélectionnée reste visible.
+
+Chaque aperçu utilise un `SubViewport` actualisé sur changement de skin. [La scène de niveau](scripts/niveau.gd) charge les ressources des deux cartes voisines en arrière-plan et prépare leurs aperçus quand la rangée est immobile. Seul le nœud de carte de chaque autre niveau entre dans l’arbre. Les étoiles viennent des records enregistrés par identifiant de niveau.
+
+[Bestiary](scripts/domain/bestiary.gd) parcourt les groupes de chaque vague et cumule les effectifs par espèce, même pour plusieurs groupes de la même espèce dans une vague. Le calcul des points de vie utilise `Species.health_at`, comme la simulation. Le portrait correspond à **Right** dans le thème de la carte. Pour modifier le conseil, édite **Guide** dans la [ressource de l’espèce](content/species) sur deux lignes au maximum.
+
+### Terrains XL
+
+Les six scènes XL mesurent 3 200 × 1 800. L’échelle de départ de 0,6 les cadre dans la vue 1 920 × 1 080. [TerrainCamera](scripts/presentation/map/terrain_camera.gd) déplace la racine de la carte. La simulation et le HUD gardent leurs propres coordonnées. **Chemin → Teintes** et **Portee → Indication** règlent les couleurs locales. Les animations de [brise.gd](scripts/presentation/map/brise.gd) et [escale.gd](scripts/presentation/map/escale.gd) suivent l’horloge de la partie.
+
+### Ville
+
+[La scène de la ville](ville/ville.tscn) se superpose à la carte en cours. `GameSession.can_visit_city` autorise les préparatifs et les résultats. Pendant une vague, ouvrir la pause conserve l’état `wave` et le verrouillage de la ville. La session contrôle l’accès à l’écran et vérifie à nouveau cet état avant la construction.
+
+[CityState](scripts/domain/city_state.gd) contient les quatre identifiants et le prix commun `COST`. La construction vérifie l’identifiant et la disponibilité du terrain avant de débiter le portefeuille. Les identifiants construits sont enregistrés avec l’or sous la clé `collection/ville` de `user://jardin.cfg`. Un profil sans cette clé démarre avec quatre terrains libres. **Nouvelle partie** efface cette clé avec le reste de la collection.
+
+[CityView](ville/ville.gd) compose les 16 états de construction à partir de quatre illustrations classiques. Pour un bâtiment personnalisé, la vue dessine son esplanade puis son PNG transparent. Les contours des toits conservent les façades classiques du premier plan devant les nouveaux modèles. La vue charge chaque texture à la demande et utilise son canal alpha pour laisser passer les clics dans les zones transparentes. À réception de `batiment_clique(identifiant)`, `LevelControls` consulte `GameSession.CITY_MENUS` pour ouvrir la banque, le centre technologique, l’usine ou le laboratoire génétique.
+
+[Research](scripts/domain/research.gd) définit les trois domaines, leurs onze recherches et les dix modèles consultables dans [ResearchTree](scripts/presentation/hud/research_tree.gd). Le Centre technologique utilise le bâtiment `technologie` et le menu `tech`. Seul ce menu autorise les études et leur réinitialisation. `Research.learn` vérifie les prérequis et les doublons avant de débiter `Research.COST` du portefeuille commun. Les onze recherches coûtent une pièce chacune. `Research.restore` recharge les acquis sans débiter le portefeuille. Le laboratoire génétique ouvre le menu vide `lab`. Les identifiants acquis sont enregistrés sous `collection/recherches` et copiés par `LevelCheckpoint`.
+
+La catégorie `socle` sélectionne le décor de ville indépendamment des bâtiments. [positions.json](ville/skins/socles/positions.json) définit sur chaque décor les parcelles, les escaliers et les dimensions de chaque façade. [facades.gd](ville/facades.gd) délimite les bâtiments classiques dans les illustrations d’origine pour les dessiner sur ces décors et tester les clics.
+
+Chaque bâtiment a sa propre catégorie dans `SkinCollection.VARIANTS`. Une variante comme `banque_lagon` désigne `ville/skins/lagon/banque.png`. L’absence de variante active conserve le bâtiment classique. La boutique et les menus des bâtiments utilisent les mêmes textures que la ville. Les [scènes en calques](ville/skins/LISEZ-MOI.md) et leurs pivots restent disponibles dans le projet source pour les futures animations.
+
+Le catalogue et l’usine partagent les prérequis de `Research.TOWERS` et les portraits de `HudCanvas`. `CityState.FACTORY_TOWERS` ordonne les dix fiches indépendamment des tours définies par le niveau. Luciole est disponible dès le départ. Pour les neuf autres modèles, `CityState.needs_research` vérifie la présence du Centre et les études manquantes avant l’achat.
+
+`CityState.owns_model` donne l’état d’acquisition, y compris pour les sept modèles hors combat. `PLAYABLE_TOWERS` limite les améliorations et la pose à Luciole, Givre et Comète parmi les modèles du catalogue. Le bandeau et `TowerShop.build` consultent `can_build_tower` avant la sélection et la construction. Les tours supplémentaires propres à un niveau personnalisé conservent leurs règles.
+
+[FactoryList](scripts/presentation/hud/factory_list.gd) affiche deux fiches à la fois dans le cadre `Menus/Usine`. Elle partage avec le bandeau de jeu le défilement horizontal de [CardRow](scripts/presentation/hud/card_row.gd). Chaque liste garde sa propre position. `HudLayout.arrange_factory` réserve les actions d’achat et d’amélioration aux fiches entièrement visibles. Dès qu’un glissement commence, `LevelControls` annule le clic associé.
+
+À la lecture, les anciens achats `collection/technologies` valident les recherches de Comète et de Givre selon les modèles acquis. Les études du laboratoire sont conservées même si le Centre reste à construire. La prochaine sauvegarde supprime l’ancienne clé pour éviter de rétablir les achats après une réinitialisation de l’arbre.
+
+La clé `collection/usine` associe les modèles achetés à leurs paliers de portée, de cadence et de niveau maximal. Une entrée vide indique un modèle acheté sans améliorations. Luciole reçoit une entrée lors du premier palier. Les achats et les améliorations restent acquis après une réinitialisation des recherches. Les skins restent indépendants des déblocages.
+
+Les trois [définitions de tour](content/towers) contiennent chacune cinq rangs. Les méthodes de `CityState` calculent la portée, la période de tir et le plafond à partir des paliers du profil. La portée de base est multipliée par le coefficient de portée et la période de base divisée par le coefficient de cadence. [TowerState](scripts/domain/tower_state.gd) consulte ces valeurs au moment du tir et de l’amélioration. L’aperçu au sol et l’effet de Givre reprennent la même portée. Les ressources partagées restent intactes. La revente rembourse uniquement les dépenses sur le socle.
+
+La Banque vend chaque commerce au prix `CityState.SHOP_COST`. Le nombre de commerces est sauvegardé dans `collection/commerces`, indépendamment des quatre terrains. Un ancien profil ou une ville sans banque démarre avec zéro commerce. Le solde et le nombre de commerces sont enregistrés ensemble à chaque achat.
+
+### Progression et boutique
+
+[GoldWallet](scripts/domain/gold_wallet.gd) conserve le solde unique. [GameSession](scripts/application/game_session.gd) réutilise la même instance lors d’une relance et la transmet au niveau suivant. La simulation et [TowerShop](scripts/domain/tower_shop.gd) partagent cette instance avec [SkinCollection](scripts/domain/skin_collection.gd) pour les achats. Le montant `start_gold` du premier niveau joué intervient uniquement en l’absence de solde. Un solde enregistré à 0 reste à 0.
+
+`Species.loot` crédite le portefeuille à chaque créature arrêtée. Dans `Simulation._end_wave()`, la partie verse le bonus `WaveDefinition.reward` et le revenu des commerces avant le signal de fin de vague ou de victoire. `WaveRun.shop_income` garde la part versée par la Banque et `WaveRun.income` inclut tous les gains. Le bilan additionne les versements réels pour tenir compte des commerces achetés en cours de carte.
+
+Les emplacements de chaque carte gardent la valeur par défaut `libre` de `BuildSlot.depart`. Seul le jardin définit `fallback_tower` avec l’identifiant `luciole`. Si tous les socles sont libres et que le solde est inférieur au prix de chaque tour, `TowerShop.build_cost` ramène son prix à zéro. L’interface et la construction utilisent le même prix. La revente se calcule sur la somme réellement payée.
+
+[Preferences](scripts/infrastructure/preferences.gd) enregistre dans `user://jardin.cfg` l’or, les skins possédés et les choix actifs. La lecture accepte les anciennes clés de la boutique. Les achats, les ventes, les changements d’apparence, les fins de vague et les interruptions de partie déclenchent la sauvegarde. Les records sont propres à chaque niveau. Après confirmation de **Nouvelle partie**, `reset_progress()` efface la collection et les records, écrit explicitement un solde nul et préserve les options audio. Le jeu recharge la scène initiale.
+
+À chaque démarrage, `GameSession.start` prend un [instantané de la progression](scripts/application/level_checkpoint.gd) en mémoire, une fois le solde initial déterminé. La copie inclut les recherches du Centre et les paliers imbriqués de l’usine. Seule la perte du dernier cœur restaure cet état dans les objets partagés, avant la sauvegarde du profil. La carte et l’atlas réappliquent les apparences. Le décompte de `RETRY_DELAY` secondes avance uniquement sur le bilan de défaite. À son terme, le signal `started` relie la nouvelle simulation à la scène. Les changements de carte, la relance volontaire et la victoire gardent la progression courante.
+
+[Comète](scripts/presentation/map/comete.gd) suit les tirs dont le thème porte l’effet `comet`. Le projectile fournit la cible, la durée de vol et le rayon de l’impact. Le [shader](scripts/presentation/map/comete.gdshader) reçoit la progression et la phase de la flamme par les couleurs des sommets. La simulation pilote les particules et les ondes, y compris pendant la pause et à vitesse accélérée. La [tour de Givre classique](content/styles/givre.tres) utilise une région de la planche du Centre pour sa base et son icône.
+
+Les thèmes fournissent les tours classiques dans **Towers**. **Forest** conserve les identifiants historiques des achats du bois (`luciole`, `givre`, `comete`). **Midnight** et **Reef** ajoutent respectivement les suffixes `_minuit` et `_recif`. La boutique utilise les noms et l’ordre de `GameSkin.tower_collections()` pour créer ses onglets. Pour chaque tour, `SkinCollection.current` renvoie l’achat équipé ou une chaîne vide pour le classique. [MapView](scripts/presentation/map/map_view.gd) applique cette sélection sur une copie locale du dictionnaire des tours. Les sprites, les aperçus de construction et les cartes du HUD lisent les mêmes ressources. Les définitions de combat restent indépendantes des achats.
+
+Les ressources de [Jardin de minuit](content/styles/minuit) et de [Récif enchanté](content/styles/recif) réutilisent leurs illustrations de 1 024 × 1 024 pixels pour le sprite et son icône. Le nom de la ressource sert de titre en boutique. Les PNG réunissent la tête et le socle, avec une orientation fixe. Pour Luciole et Comète, `TowerSkin.shot_origin` projette la position relative de la lentille (`fixed_lens`) dans le rectangle du rang actuel. Les tours à tête mobile conservent leurs huit origines de tir.
+
+**Outfits** conserve les images du Guide et de la serre avec leurs [tenues d’origine](assets/skins). `GameSkin.pilot_texture` utilise aussi les quinze WebP du [kit de pilotes](assets/pilotes/portrait.gd) dans la boutique et le bandeau. La [scène de prévisualisation](assets/pilotes/portrait.tscn) reste disponible dans l’éditeur.
+
+`SkinCollection.PILOTS` associe chaque tenue classique à un nom. Le Guide conserve ses identifiants historiques `pilote`, `pilote_lunaire` et `pilote_amanite`. Pour les autres pilotes, l’identifiant contient aussi le personnage, par exemple `pilote_zelie` et `pilote_zelie_lunaire`. Une tenue classique peut figurer dans `equipped` sans apparaître dans les achats. Tous les pilotes partagent un emplacement, indépendant de la serre.
+
+Le portrait du HUD ouvre le menu `pilots`. `GameSession.select_pilot` accepte uniquement les identifiants de personnages et rétablit la dernière tenue du pilote choisi. Les achats restent dans le menu `skins`. La sauvegarde et le point de départ conservent le pilote actif et ses tenues mémorisées dans `pilot_outfits`. Au chargement, seules les tenues achetées pour le personnage correspondant sont retenues.
 
 ### Une carte
 
@@ -37,18 +102,22 @@ Une modification d’une tour ou d’une espèce externe est visible dans tous l
 
 Une [carte minimale](tests/plaine.tscn) sert au test des extensions. La simulation reçoit une copie de la géométrie au démarrage. Pour tester une modification de la carte, relance la scène du niveau.
 
+Sur les neuf cartes, `MapView.bind` anime `Acces/Entree/Portail_01` si le sprite utilise `portail.webp` sans matériau personnalisé. [Portail](scripts/presentation/map/portail.gd) et son [shader](scripts/presentation/map/portail.gdshader) partagent la géométrie de l’ouverture et une boucle de huit secondes. L’animation suit le temps d’affichage, se fige dans les menus et s’atténue pendant les vagues. Chaque aperçu de l’atlas a son propre matériau.
+
 ### Une tour ou un nouveau comportement
 
 1. Duplique une ressource de [content/towers](content/towers). Renseigne **Id**, le nom affiché, le libellé et le résumé. Chaque `TowerRank` décrit le prix de ce rang, les dégâts, la portée et la période entre deux tirs.
 2. Choisis l’attaque. `DirectAttack` frappe la cible la plus avancée. `PulseAttack` frappe toutes les cibles proches et applique **Slow** pendant **Duration**. `SplashAttack` lance un projectile et utilise le rayon **Blast** du rang.
 3. Ajoute la référence au catalogue **Towers** du niveau. Dans le dictionnaire **Towers** du thème, associe son identifiant à une ressource `TowerSkin`. Une apparence existante peut être réutilisée.
-4. À partir de quatre tours, les cartes et l’aide se répartissent en pages de trois. Clique sur le bouton de page ou utilise **Tab**. Les touches **1 à 9** choisissent directement les neuf premières tours du catalogue.
+4. [TowerList](scripts/presentation/hud/tower_list.gd) affiche jusqu’à trois cartes côte à côte. À partir de quatre tours, la rangée défile entre la première et la dernière position. [HudLayout](scripts/presentation/hud/hud_layout.gd) borne le décalage et utilise les indices du catalogue pour le dessin et les clics. Les touches **1 à 9** choisissent directement les neuf premières tours du catalogue, même hors du cadre.
 
 Pour un comportement inédit, hérite de [TowerAttack](scripts/domain/attacks/tower_attack.gd). Implémente `fire` et, si nécessaire, `supports` pour valider les rangs. Utilise `combat.hit` pour préserver les récompenses et les événements de mort. [Le test DoubleHit](tests/extensions.gd) montre une attaque personnalisée. Une attaque partagée ne doit pas mémoriser l’état d’une tour particulière.
 
 ### Une créature
 
 Duplique une ressource de [content/species](content/species), choisis un identifiant unique, puis ajuste la vie, la vitesse, le butin et les cœurs retirés à la serre. **Boss** déclenche l’annonce et l’affichage prioritaire. **Scale HP** et **Slow Factor** règlent séparément la progression de la vie et la sensibilité aux ralentissements. Référence la nouvelle espèce dans un groupe et associe son identifiant à un `CreatureSkin` dans **Creatures** du thème.
+
+**Charge Factor** vaut 1 par défaut. Une valeur supérieure multiplie la vitesse à partir de la moitié des points de vie, avant application du ralentissement. [Mycélios](content/species/mycelios.tres) utilise 1,4. Le signal `charged` déclenche le son et l’annonce au franchissement du seuil. Sa [texture Charge](content/styles/mycelios.tres) apparaît sur la carte et sur le portrait de la vague.
 
 ### Un style graphique
 

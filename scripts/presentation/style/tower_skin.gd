@@ -14,6 +14,8 @@ extends Resource
 @export var head_height := 0.94
 @export var sparkles := false
 @export_enum("laser", "frost", "comet", "none") var effect := "laser"
+## Position de la lentille dans une illustration monobloc, en fraction de sa taille.
+@export var fixed_lens := Vector2.ZERO
 @export var origins := PackedVector2Array([
 	Vector2(56, -75), Vector2(35, -59), Vector2(0, -51), Vector2(-36, -59),
 	Vector2(-56, -75), Vector2(-31, -97), Vector2(0, -105), Vector2(33, -98)
@@ -25,6 +27,12 @@ func is_valid() -> bool:
 
 func direction(aim: Vector2, fallback := 0) -> int:
 	return fallback if aim == Vector2.ZERO else posmod(roundi(aim.angle() * 4.0 / PI), 8)
+
+func shot_origin(level: int, aim: Vector2) -> Vector2:
+	if fixed_lens != Vector2.ZERO:
+		var rect := base_rect(level)
+		return rect.position + rect.size * fixed_lens
+	return origins[direction(aim)]
 
 func base(level: int) -> Texture2D:
 	return bases[mini(level, bases.size() - 1)]

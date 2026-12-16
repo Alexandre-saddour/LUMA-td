@@ -6,12 +6,14 @@ extends Resource
 @export var number: int = 1
 @export var title: String
 @export var start_life: int = 12
+## Somme initiale du joueur, uniquement si aucun solde n’existe encore.
 @export var start_gold: int = 150
+## Tour à placer gratuitement si le plateau est vide et qu’aucun achat n’est possible.
+@export var fallback_tower: String
 @export_range(0.0, 1.0, 0.01) var resale_factor: float = 0.75
 @export var towers: Array[TowerDefinition]
 @export var waves: Array[WaveDefinition]
 @export_multiline var defeat_hint: String = "Renforce tes tours près des virages."
-@export var help_tip: String
 
 func stars(life: int) -> int:
 	if life <= 0:
@@ -25,6 +27,12 @@ func tower(id_to_find: String) -> TowerDefinition:
 		if definition.id == id_to_find:
 			return definition
 	return null
+
+func can_afford_tower(gold: int) -> bool:
+	for definition in towers:
+		if gold >= definition.ranks[0].cost:
+			return true
+	return false
 
 func validation_error() -> String:
 	if id.strip_edges().is_empty() or number < 1 or title.is_empty():
@@ -43,6 +51,8 @@ func validation_error() -> String:
 		if ids.has(definition.id):
 			return "Identifiant de tour en double (%s)." % definition.id
 		ids[definition.id] = true
+	if not fallback_tower.is_empty() and not ids.has(fallback_tower):
+		return "Tour de secours absente du catalogue."
 	var species := {}
 	for i in waves.size():
 		var error := waves[i].validation_error() if waves[i] else "Vague absente."

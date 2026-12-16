@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "mycelios"
+display_name = "Mycélios"
+guide = "À mi-vie, sa vitesse augmente de 40 %.\nRalentis sa charge avec Givre."
+hp = 4250
+speed = 84.0
+loot = 125
+hurt = 12
+slow_factor = 0.6
+charge_factor = 1.4
+scale_hp = false
+boss = true
+defeat_hint = "Mycélios accélère à mi-vie. Place Givre dans\nla dernière boucle pour freiner sa charge."

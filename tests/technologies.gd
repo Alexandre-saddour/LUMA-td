@@ -1,0 +1,176 @@
+extends SceneTree
+## De la recherche à la construction, avec les entrées du jeu et un ancien profil isolé.
+
+const JARDIN := preload("res://scenes/niveau_01.tscn")
+const CENTRE := Vector2(609, 344)
+const USINE := Vector2(1344, 344)
+var fichier := "user://technologies_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
+var stockage := Preferences.new(fichier)
+var erreurs := 0
+
+func _initialize() -> void:
+	_jouer.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _touche(code: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	root.push_input(event, true)
+	current_scene.actualiser(0.0)
+
+func _toucher(debut: Vector2, fin := Vector2.ZERO) -> void:
+	for presse in [true, false]:
+		var event := InputEventScreenTouch.new()
+		if not presse and fin != Vector2.ZERO:
+			var glisse := InputEventScreenDrag.new()
+			glisse.position = fin
+			root.push_input(glisse, true)
+			event.position = fin
+		else:
+			event.position = debut
+		event.pressed = presse
+		root.push_input(event, true)
+	current_scene.actualiser(0.0)
+
+func _activer(action: String) -> void:
+	var boutons: Dictionary = current_scene.hud.layout.menu_buttons("tech")
+	_verifier(action in boutons, "Commande du Centre • " + action)
+	if action in boutons:
+		_toucher(boutons[action].get_center())
+
+func _profil(solde: int, recherches: Array) -> void:
+	var lu := GameSession.new()
+	stockage.read(lu, "niveau_1")
+	for s: GameSession in [lu, current_scene.session]:
+		var acquis := s.city.research.learned
+		_verifier(s.wallet.balance == solde and acquis.size() == recherches.size(), "Solde et recherches sauvegardés")
+		for id in recherches:
+			_verifier(id in acquis, "Recherche enregistrée • " + id)
+
+func _migration() -> void:
+	var config := ConfigFile.new()
+	config.set_value("collection", "ville", PackedStringArray(["genetique", "usine"]))
+	config.set_value("collection", "recherches", PackedStringArray(["CHI_02", "CHI_04", "CHI_03"]))
+	config.set_value("collection", "or", 80)
+	_verifier(config.save(fichier) == OK, "Création du profil précédent")
+	var s := GameSession.new()
+	stockage.read(s, "niveau_1")
+	_verifier("acide" in s.city.research.completed() and not s.city.buy_model("givre", s.wallet), "Anciennes études conservées en attendant la construction du Centre")
+	_verifier(s.city.build("technologie", s.wallet) and s.city.buy_model("givre", s.wallet), "Études disponibles dès la construction du Centre")
+	config.set_value("collection", "ville", s.city.built)
+	config.set_value("collection", "technologies", PackedStringArray(["explosif", "explosif", "inconnue"]))
+	config.set_value("collection", "usine", {"comete": {"speed": 2}})
+	_verifier(config.save(fichier) == OK, "Profil avec achat et études")
+	stockage.read(s, "niveau_1")
+	_verifier(s.wallet.balance == 80 and s.city.research.completed() == ["luciole", "comete", "acide", "givre"], "Fusion des deux progressions sans débit")
+	_verifier(s.city.research.learned.size() == 6 and s.city.upgrade_level("comete", "speed") == 2, "Doublons ignorés, améliorations conservées")
+	config.clear()
+	_verifier(stockage.save(s, "niveau_1") == OK and config.load(fichier) == OK and not config.has_section_key("collection", "technologies"), "Conversion définitive")
+	s.city.research.restore()
+	_verifier(stockage.save(s, "niveau_1") == OK, "Enregistrement après réinitialisation")
+	stockage.read(s, "niveau_1")
+	_verifier(s.city.research.completed() == ["luciole"] and s.city.can_build_tower("comete") and s.city.needs_research("givre"), "Les anciens achats ne repeuplent pas l’arbre")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
+
+func _jouer() -> void:
+	_migration()
+	var jardin := JARDIN.instantiate()
+	jardin._storage = stockage
+	jardin.session.sound = false
+	jardin.session.wallet = GoldWallet.new(550)
+	root.add_child(jardin)
+	current_scene = jardin
+	jardin.set_process(false)
+	await process_frame
+	var s: GameSession = jardin.session
+	var socle := s.game.board.slots[1]
+	var comete: Vector2 = jardin.hud.layout.cards[2].get_center()
+	var givre: Vector2 = jardin.hud.layout.cards[1].get_center()
+	_touche(KEY_S)
+	_touche(KEY_3)
+	_touche(KEY_ENTER)
+	_touche(KEY_ESCAPE)
+	_verifier("comete" in s.collection.equipped and not s.game.build(1, "comete"), "Le skin ne débloque pas la tour")
+	_touche(KEY_1)
+	_touche(KEY_3)
+	_verifier(s.buy.is_empty() and "Comète" in s.message.label and "Centre technologique" in s.message.label, "Raccourci verrouillé et conseil pour Comète")
+	_toucher(comete, socle)
+	_toucher(socle)
+	_toucher(givre)
+	_verifier(s.chosen == 1 and "Givre" in s.message.label and not s.game.build(1, "givre"), "Socle choisi avant la tour verrouillée")
+	_verifier(s.game.gold == 310 and s.game.towers.count(null) == 9, "Aucun débit ni placement")
+	_touche(KEY_C)
+	s.menu("tech")
+	_verifier(s.modal == "city" and not s.research("CHI_02"), "Accès refusé avant la construction")
+	_toucher(CENTRE)
+	_profil(300, [])
+	_toucher(CENTRE)
+	_verifier(s.modal == "tech" and jardin.hud.research_tree.visible and "genetique" not in s.city.built, "Arbre accessible sans laboratoire")
+	var actions: Dictionary = jardin.hud.layout.menu_buttons("tech")
+	_verifier("tech_explosif" not in actions and "tech_givre" not in actions, "Anciennes cartes retirées")
+	_touche(KEY_1)
+	_touche(KEY_2)
+	_profil(300, [])
+	_activer("tech_tab_CHI")
+	_activer("tech_study")
+	_profil(299, ["CHI_04"])
+	_verifier(s.city.needs_research("givre"), "Cryogénie seule ne suffit pas")
+	_activer("tech_select_CHI_02")
+	_activer("tech_study")
+	var glace := ["CHI_04", "CHI_02"]
+	_profil(298, glace)
+	_activer("back")
+	_toucher(USINE)
+	_toucher(USINE)
+	_verifier(not s.game.build(1, "givre") and "model_givre" in jardin.hud.layout.menu_buttons("factory"), "Étude terminée, modèle à acheter")
+	_verifier(not s.buy_model("comete"), "Comète verrouillée")
+	_toucher(jardin.hud.layout.menu_buttons("factory").model_givre.get_center())
+	_profil(278, glace)
+	_touche(KEY_ESCAPE)
+	_touche(KEY_C)
+	_verifier(s.game.towers.count(null) == 9 and not s.game.build(1, "comete"), "Givre seul, aucun placement automatique")
+	_toucher(givre)
+	_verifier(s.game.towers[1] and s.game.towers[1].definition.id == "givre", "Construction de Givre à son prix normal")
+	_profil(178, glace)
+	_touche(KEY_SPACE)
+	_touche(KEY_P)
+	_touche(KEY_C)
+	s.menu("tech")
+	_verifier(s.modal == "pause" and not s.research("CHI_01"), "Aucun achat pendant la vague en pause")
+	jardin.recommencer()
+	_verifier(s.city.can_build_tower("givre") and not s.research("CHI_01"), "Recommencer conserve Givre")
+	_touche(KEY_C)
+	_touche(KEY_RIGHT)
+	_touche(KEY_ENTER)
+	_activer("tech_catalog")
+	_activer("tech_tower_comete")
+	_activer("tech_link_CHI_01")
+	_activer("tech_study")
+	_verifier(s.city.needs_research("comete"), "Explosifs seul ne suffit pas")
+	_activer("tech_tower_comete")
+	_activer("tech_link_ARM_03")
+	_activer("tech_link_ARM_01")
+	_activer("tech_study")
+	_activer("tech_select_ARM_03")
+	_activer("tech_study")
+	var deux_modeles := glace + ["CHI_01", "ARM_01", "ARM_03"]
+	_profil(175, deux_modeles)
+	_touche(KEY_ESCAPE)
+	_toucher(USINE)
+	var origine := HudLayout.FACTORY_ROW.get_center()
+	_toucher(origine, origine - Vector2(HudLayout.FACTORY_STRIDE, 0))
+	_toucher(jardin.hud.layout.menu_buttons("factory").model_comete.get_center())
+	_profil(165, deux_modeles)
+	_touche(KEY_ESCAPE)
+	_touche(KEY_ESCAPE)
+	_toucher(comete, socle)
+	_verifier(s.game.towers[1] and s.game.towers[1].definition.id == "comete", "Comète débloquée, glissée sur le socle")
+	_profil(15, deux_modeles)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
+	print("Centre technologique • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)

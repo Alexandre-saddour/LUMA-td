@@ -28,6 +28,20 @@ radius = 314
 period = 0.38
 damage = 30
 
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 205
+radius = 334
+period = 0.35
+damage = 41
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 270
+radius = 354
+period = 0.32
+damage = 54
+
 [resource]
 script = ExtResource("tower")
 id = "luciole"
@@ -35,4 +49,4 @@ display_name = "Luciole"
 tag = "Tir rapide"
 summary = "Vise en priorité la créature la plus avancée."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

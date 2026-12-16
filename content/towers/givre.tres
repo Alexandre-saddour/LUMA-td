@@ -32,6 +32,22 @@ period = 1.02
 damage = 18
 slow = 0.58
 
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 200
+radius = 292
+period = 0.95
+damage = 26
+slow = 0.64
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 260
+radius = 312
+period = 0.9
+damage = 35
+slow = 0.7
+
 [resource]
 script = ExtResource("tower")
 id = "givre"
@@ -39,4 +55,4 @@ display_name = "Givre"
 tag = "Ralentit"
 summary = "Ralentit toutes les créatures dans son cercle."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

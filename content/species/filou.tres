@@ -6,7 +6,8 @@
 script = ExtResource("species")
 id = "filou"
 display_name = "Filou"
+guide = "Il file vers la serre. Place Givre avant Luciole\npour lui laisser le temps de tirer davantage."
 hp = 39
 speed = 188
-loot = 7
+loot = 5
 hurt = 1

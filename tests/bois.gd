@@ -1,0 +1,150 @@
+extends SceneTree
+## Vérifie la double spirale, les images de la carte et la charge de Mycélios.
+
+const MAREES := preload("res://scenes/niveau_02.tscn")
+const IMAGES := "res://assets/bois/"
+# Actions avant chaque vague. Un indice seul améliore la tour du socle.
+const PLAN := [
+	[[2, "comete"]], [[1, "luciole"]], [[1]], [[2]], [[1]], [[7, "givre"]], [[2]],
+	[[7], [8, "luciole"]], [[8], [8]], [[3, "comete"], [3]], [[3]], [[7], [4, "luciole"], [4]],
+]
+var erreurs := 0
+
+func _initialize() -> void:
+	_jouer.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _clic(point: Vector2) -> void:
+	for presse in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.pressed = presse
+		root.push_input(event, true)
+
+func _carte(carte: MapView, plateau: BoardLayout, marees: GroundPath) -> void:
+	var route := plateau.route
+	_verifier(absf(route.length - marees.length) < 0.01 and route.y_scale == marees.y_scale, "Même longueur et même projection que les marées")
+	_verifier(route.sample(0).origin.is_equal_approx(carte.get_node("Acces/Entree").position), "Portail")
+	_verifier(route.sample(route.length).origin.is_equal_approx(carte.get_node("Acces/Sortie").position), "Serre")
+	_verifier(plateau.starters.is_empty() and plateau.slots.size() == 9, "Neuf socles libres")
+	var largeur: float = carte.get_node("Chemin").largeur
+	var marge := INF
+	var ecart := INF
+	var points := PackedVector2Array()
+	for s in range(0, ceili(route.length), 8):
+		var point := route.sample(s).origin
+		for socle in plateau.slots:
+			marge = minf(marge, route.distance(point, socle))
+		# Écarte les voisins situés à moins de 160 px sur la même branche.
+		for i in range(points.size() - 19):
+			ecart = minf(ecart, route.distance(point, points[i]))
+		points.append(point)
+	_verifier(marge > largeur * 0.5 + 57, "Un socle empiète sur le chemin.")
+	_verifier(ecart > largeur + 6, "Deux branches se chevauchent.")
+	print("Bois %.2f px • Marées %.2f px • Écart entre branches %.2f px" % [route.length, marees.length, ecart])
+
+func _images(carte: MapView) -> void:
+	for sprite in carte.find_children("*", "Sprite2D", true, false):
+		var chemin: String = sprite.texture.resource_path
+		if chemin not in ["res://assets/portail.webp", "res://assets/serre.webp"]:
+			_verifier(chemin.begins_with(IMAGES), "Ancien décor • " + chemin)
+	var theme := carte.skin
+	for nom in theme.images:
+		if nom not in ["pilote", "embleme", "socle_plus"]:
+			_verifier(theme.images[nom].resource_path.begins_with(IMAGES), "Effet • " + nom)
+	_verifier(theme.towers == preload("res://content/styles/orbital.tres").towers, "Tours classiques par défaut")
+	for tour in theme.forest.values():
+		for image in tour.bases + tour.heads + [tour.icon]:
+			_verifier(image.resource_path.begins_with(IMAGES), "Visuel de tour • " + image.resource_path)
+	var boss := theme.creatures["mycelios"]
+	_verifier(boss.right != boss.charge and boss.right.resource_path.begins_with(IMAGES)
+		and boss.charge.resource_path.begins_with(IMAGES), "Deux poses originales de Mycélios")
+
+func _charge(jeu: Simulation) -> void:
+	var boss: Species = jeu.waves.back().boss
+	_verifier(boss.id == "mycelios" and boss.charge_factor == 1.4, "Boss de la douzième vague")
+	var route := jeu.board.route
+	var mob := MobState.new(1, boss, 1, 0, route.sample(0).origin)
+	var combat := Combat.new(route, MatchEvents.new())
+	combat.hit(mob, 2124)
+	mob.advance(route, 1, 1)
+	_verifier(not mob.charging and mob.distance == 84, "Vitesse normale au-dessus du seuil")
+	combat.hit(mob, 1)
+	mob.advance(route, 1, 2)
+	_verifier(mob.charging and is_equal_approx(mob.distance, 84 + 117.6), "Accélération à mi-vie")
+	mob.slow_down(0.5, 4)
+	mob.advance(route, 1, 3)
+	_verifier(is_equal_approx(mob.distance, 84 + 117.6 + 82.32), "Givre ralentit aussi la charge")
+
+func _vagues(session: GameSession) -> void:
+	var jeu := session.game
+	var charges: Array[String] = []
+	jeu.events.charged.connect(func(mob: MobState): charges.append(mob.species.id))
+	session.cycle_speed()
+	session.cycle_speed()
+	_verifier(session.speed == 3 and jeu.waves.size() == PLAN.size(), "Douze vagues à vitesse ×3")
+	for actions in PLAN:
+		for a in actions:
+			var ok := jeu.improve(a[0]) if a.size() == 1 else jeu.build(a[0], a[1])
+			_verifier(ok, "Construction ou amélioration sur le socle %d" % (a[0] + 1))
+		session.launch()
+		for tick in 1200:
+			session.advance(0.05)
+			if jeu.state != "wave":
+				break
+		_verifier(jeu.state != "wave", "La vague %d ne se termine pas." % jeu.wave)
+	_verifier(charges == ["mycelios"], "Une seule annonce de charge dans la partie")
+	_verifier(jeu.gold == 606 and jeu.defeated == 296, "Récompenses du bois")
+	_verifier(session.modal == "won" and jeu.life == 12 and session.best == 3, "Victoire parfaite")
+	print("%d créatures arrêtées • %d cœurs • %d or" % [jeu.defeated, jeu.life, jeu.gold])
+
+func _jouer() -> void:
+	var marees := MAREES.instantiate()
+	marees.preferences = false
+	marees.session.sound = false
+	marees.session.city = preload("res://tests/balance.gd").ville_equipee()
+	root.add_child(marees)
+	current_scene = marees
+	await process_frame
+	var precedent: LevelDefinition = marees.level
+	var trajet: GroundPath = marees.session.game.board.route
+	_clic(Vector2(1840, 57))
+	_clic(HudLayout.MENUS.pause.atlas.get_center())
+	_clic(Vector2(1546, 257))
+	_clic(Vector2(490, 936))
+	_verifier(marees.session.modal == "switch", "Confirmation du passage au niveau 3")
+	_clic(Vector2(1140, 626))
+	await process_frame
+	await process_frame
+	var niveau = current_scene
+	if not niveau or niveau.level.number != 3:
+		push_error("Le bois des lanternes est inaccessible.")
+		quit(1)
+		return
+	var jeu: Simulation = niveau.session.game
+	_verifier(jeu.gold == 150 and jeu.towers.count(null) == 9 and niveau.carte.acteurs.get_child_count() == 0, "Départ sans tour")
+	_verifier(jeu.level.id != precedent.id and jeu.level.towers == precedent.towers, "Même catalogue, record distinct")
+	_carte(niveau.carte, jeu.board, trajet)
+	_images(niveau.carte)
+	_charge(jeu)
+	var vide := Simulation.new(jeu.level, jeu.board)
+	vide.launch()
+	for tick in 9000:
+		vide.step(GameSession.STEP)
+		if not vide.ongoing:
+			break
+	_verifier(vide.state == "lost", "Défaite sans achat")
+	_vagues(niveau.session)
+	niveau.actualiser(0.0)
+	_clic(Vector2(990, 790))
+	await process_frame
+	await process_frame
+	_verifier(current_scene != null and current_scene.level == precedent and current_scene.session.best == 0, "Retour aux marées")
+	_verifier(current_scene.session.game.gold == 606, "Solde du bois conservé aux marées")
+	print("Le bois des lanternes • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)

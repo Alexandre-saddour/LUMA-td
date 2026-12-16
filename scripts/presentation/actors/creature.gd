@@ -24,9 +24,12 @@ func actualiser(m: MobState, temps: float, longueur: float) -> void:
 	var facteur := clampf(minf((temps - m.spawned_at) * 6.4, (longueur - m.distance) / 54.0), 0.001, 1.0)
 	var w := _style.width * facteur
 	corps.texture = _style.left if gauche and _style.left else _style.right
+	corps.flip_h = not _style.left and gauche
 	if touche and _style.hit:
 		corps.texture = _style.hit
-	corps.flip_h = not _style.left and gauche
+	elif m.charging and _style.charge:
+		corps.texture = _style.charge
+		corps.flip_h = gauche
 	corps.scale = Vector2.ONE * w / corps.texture.get_width()
 	corps.rotation = cos(onde) * 0.061
 	var h := corps.texture.get_height() * corps.scale.y

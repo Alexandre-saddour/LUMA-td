@@ -6,7 +6,8 @@
 script = ExtResource("species")
 id = "pom"
 display_name = "Pom"
+guide = "Les Poms avancent en groupe. Place Comète\ndans un virage pour en toucher plusieurs."
 hp = 42
 speed = 122
-loot = 6
+loot = 4
 hurt = 1

@@ -11,6 +11,10 @@ var angle := 0.0
 var spawned_at: float
 var last_hit := -INF
 var slow := 0.0
+var charging: bool:
+	get:
+		return species.charge_factor > 1.0 and hp > 0 and hp * 2 <= max_hp
+
 var _slows: Dictionary[float, float] = {}
 
 func _init(serial: int, spec: Species, power: float, now: float, start: Vector2) -> void:
@@ -18,7 +22,7 @@ func _init(serial: int, spec: Species, power: float, now: float, start: Vector2)
 	species = spec
 	spawned_at = now
 	position = start
-	max_hp = maxi(1, roundi(species.hp * (power if species.scale_hp else 1.0)))
+	max_hp = species.health_at(power)
 	hp = max_hp
 
 func slow_down(strength: float, until: float) -> void:
@@ -33,7 +37,8 @@ func advance(route: GroundPath, dt: float, now: float) -> void:
 			_slows.erase(strength)
 		else:
 			slow = maxf(slow, strength * species.slow_factor)
-	distance += species.speed * (1.0 - slow) * dt
+	var speed := species.speed * (species.charge_factor if charging else 1.0)
+	distance += speed * (1.0 - slow) * dt
 	var pose := route.sample(distance)
 	position = pose.origin
 	angle = pose.get_rotation()

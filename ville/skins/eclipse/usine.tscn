@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/Structure.png" id="1_base"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/Engrenage.png" id="t_Engrenage"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/VapeurGauche.png" id="t_VapeurGauche"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/VapeurDroite.png" id="t_VapeurDroite"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/ColisGauche.png" id="t_ColisGauche"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/usine/ColisDroit.png" id="t_ColisDroit"]
+
+[node name="Usine_eclipse" type="Node2D"]
+
+[node name="FondEngrenage" type="Polygon2D" parent="."]
+position = Vector2(384, 756)
+color = Color(0.161, 0.098, 0.325, 1)
+polygon = PackedVector2Array(177.00, 0.00, 176.62, 11.58, 175.49, 23.10, 173.60, 34.53, 170.97, 45.81, 167.61, 56.89, 163.53, 67.73, 158.75, 78.29, 153.29, 88.50, 147.17, 98.34, 140.42, 107.75, 133.08, 116.70, 125.16, 125.16, 116.70, 133.08, 107.75, 140.42, 98.34, 147.17, 88.50, 153.29, 78.29, 158.75, 67.73, 163.53, 56.89, 167.61, 45.81, 170.97, 34.53, 173.60, 23.10, 175.49, 11.58, 176.62, 0.00, 177.00, -11.58, 176.62, -23.10, 175.49, -34.53, 173.60, -45.81, 170.97, -56.89, 167.61, -67.73, 163.53, -78.29, 158.75, -88.50, 153.29, -98.34, 147.17, -107.75, 140.42, -116.70, 133.08, -125.16, 125.16, -133.08, 116.70, -140.42, 107.75, -147.17, 98.34, -153.29, 88.50, -158.75, 78.29, -163.53, 67.73, -167.61, 56.89, -170.97, 45.81, -173.60, 34.53, -175.49, 23.10, -176.62, 11.58, -177.00, 0.00, -176.62, -11.58, -175.49, -23.10, -173.60, -34.53, -170.97, -45.81, -167.61, -56.89, -163.53, -67.73, -158.75, -78.29, -153.29, -88.50, -147.17, -98.34, -140.42, -107.75, -133.08, -116.70, -125.16, -125.16, -116.70, -133.08, -107.75, -140.42, -98.34, -147.17, -88.50, -153.29, -78.29, -158.75, -67.73, -163.53, -56.89, -167.61, -45.81, -170.97, -34.53, -173.60, -23.10, -175.49, -11.58, -176.62, -0.00, -177.00, 11.58, -176.62, 23.10, -175.49, 34.53, -173.60, 45.81, -170.97, 56.89, -167.61, 67.73, -163.53, 78.29, -158.75, 88.50, -153.29, 98.34, -147.17, 107.75, -140.42, 116.70, -133.08, 125.16, -125.16, 133.08, -116.70, 140.42, -107.75, 147.17, -98.34, 153.29, -88.50, 158.75, -78.29, 163.53, -67.73, 167.61, -56.89, 170.97, -45.81, 173.60, -34.53, 175.49, -23.10, 176.62, -11.58)
+
+[node name="FondColisGauche" type="Sprite2D" parent="."]
+position = Vector2(1034, 798)
+scale = Vector2(2.246153846153846, 1)
+texture = ExtResource("1_base")
+centered = false
+region_enabled = true
+region_rect = Rect2(1179, 798, 65, 101)
+region_filter_clip_enabled = true
+
+[node name="FondColisDroit" type="Sprite2D" parent="."]
+position = Vector2(1243, 798)
+scale = Vector2(1.6153846153846154, 1)
+texture = ExtResource("1_base")
+centered = false
+region_enabled = true
+region_rect = Rect2(1179, 798, 65, 101)
+region_filter_clip_enabled = true
+
+[node name="FondMontant" type="Sprite2D" parent="."]
+position = Vector2(1346, 797)
+scale = Vector2(1.0769230769230769, 2.3)
+texture = ExtResource("1_base")
+centered = false
+region_enabled = true
+region_rect = Rect2(1346, 767, 39, 30)
+region_filter_clip_enabled = true
+
+[node name="FondTapis" type="Sprite2D" parent="."]
+position = Vector2(1346, 866)
+scale = Vector2(0.6461538461538462, 1)
+texture = ExtResource("1_base")
+centered = false
+region_enabled = true
+region_rect = Rect2(1179, 866, 65, 33)
+region_filter_clip_enabled = true
+
+[node name="Structure" type="Sprite2D" parent="."]
+texture = ExtResource("1_base")
+centered = false
+
+[node name="Engrenage" type="Sprite2D" parent="."]
+position = Vector2(384, 756)
+texture = ExtResource("t_Engrenage")
+centered = false
+offset = Vector2(-168, -168)
+
+[node name="VapeurGauche" type="Sprite2D" parent="."]
+position = Vector2(248, 126)
+texture = ExtResource("t_VapeurGauche")
+centered = false
+offset = Vector2(-81, -126)
+
+[node name="VapeurDroite" type="Sprite2D" parent="."]
+position = Vector2(433, 205)
+texture = ExtResource("t_VapeurDroite")
+centered = false
+offset = Vector2(-69, -126)
+
+[node name="ColisGauche" type="Sprite2D" parent="."]
+position = Vector2(1106, 895)
+texture = ExtResource("t_ColisGauche")
+centered = false
+offset = Vector2(-71, -96)
+
+[node name="ColisDroit" type="Sprite2D" parent="."]
+position = Vector2(1315, 895)
+texture = ExtResource("t_ColisDroit")
+centered = false
+offset = Vector2(-72, -96)
+
+[node name="Reperes" type="Node2D" parent="."]
+
+[node name="ChemineeGauche" type="Marker2D" parent="Reperes"]
+position = Vector2(248, 126)
+
+[node name="ChemineeDroite" type="Marker2D" parent="Reperes"]
+position = Vector2(433, 205)
+
+[node name="SortieConvoyeur" type="Marker2D" parent="Reperes"]
+position = Vector2(1472, 898)
+
+[node name="Pied" type="Marker2D" parent="Reperes"]
+position = Vector2(768, 1019)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

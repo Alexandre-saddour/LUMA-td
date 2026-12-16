@@ -72,12 +72,24 @@ func _skin() -> GameSkin:
 	skin.path_middle = Color.PINK
 	return skin
 
-func _key(code: int) -> void:
+func _key(code: int, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
+	event.shift_pressed = shift
 	event.pressed = true
 	root.push_input(event, true)
 	_scene.actualiser(0.0)
+
+func _check_row(first: int) -> void:
+	var hud: GameHud = _scene.hud
+	for i in 120:
+		if not hud.towers.is_processing():
+			break
+		await process_frame
+	_check(not hud.towers.is_processing() and hud.layout.cards.size() == 3, "Trois cartes alignées.")
+	for i in 3:
+		var center := HudLayout.TOWER_ROW.get_center() + Vector2((i - 1) * HudLayout.TOWER_STRIDE, 0)
+		_check(hud.hit(center) == "buy%d" % (first + i), "Ordre de la liste de quatre tours.")
 
 func _click(point: Vector2) -> void:
 	for down in [true, false]:
@@ -108,24 +120,34 @@ func _run() -> void:
 	_check(board.slots[0] == Vector2(375, 450), "Translation des socles.")
 	_check(game.life == 5 and game.gold == 110 and game.waves.size() == 1, "Paramètres du niveau.")
 	_check(game.waves[0].boss.id == "nuage", "Boss de la nouvelle vague.")
-	_check(hud.skin.mint == Color.GOLD and hud.layout.pages == 2, "Thème et pagination.")
+	_check(hud.skin.mint == Color.GOLD and hud.layout.tower_count == 4, "Thème et catalogue.")
+	await _check_row(0)
+	_key(KEY_B)
+	_check(hud.atlas.pages.size() == 1 and hud.atlas.current.book.level == game.level, "Carte indépendante dans le bestiaire.")
+	_check(hud.atlas.entry.species.id == "nuage" and hud.atlas.entry.counts.size() == 1, "Bestiaire de la vague de test.")
+	_check(hud.atlas.current.theme.creatures.has("nuage"), "Thème personnalisé du bestiaire.")
+	await process_frame
+	_key(KEY_ESCAPE)
 	_check(_scene.carte.get_node("Chemin").skin.path_middle == Color.PINK and SKIN.path_middle != Color.PINK,
 			"Couleurs du chemin indépendantes du jardin.")
-	_click(HudLayout.NEXT_PAGE.get_center())
-	_check(hud.layout.page == 1 and hud.layout.cards.size() == 1, "Seconde page de cartes.")
-	await process_frame
+	_click(HudLayout.TOWER_ARROWS.tower_next.get_center())
+	await _check_row(1)
 	_click(hud.layout.cards[3].get_center())
 	_check(session.buy == "aurore", "Choix de la quatrième tour à la souris.")
 	_key(KEY_ESCAPE)
-	_key(KEY_F1)
-	_click(HudLayout.HELP_PAGE.get_center())
-	_check(session.modal == "help" and hud.layout.page == 0, "Pagination de l’aide.")
+	_key(KEY_TAB, true)
+	await _check_row(0)
+	_key(KEY_TAB, true)
+	await _check_row(0)
 	_key(KEY_TAB)
-	_check(hud.layout.page == 1, "Pagination au clavier.")
-	await process_frame
-	_key(KEY_ESCAPE)
+	await _check_row(1)
+	_key(KEY_TAB)
+	await _check_row(1)
+	_key(KEY_TAB, true)
+	await _check_row(0)
 	_key(KEY_4)
-	_check(session.buy == "aurore", "Raccourci de la quatrième tour.")
+	await _check_row(1)
+	_check(session.buy == "aurore" and hud.hit(hud.layout.cards[3].get_center()) == "buy3", "La quatrième tour reste à droite.")
 	_click(board.slots[0])
 	_click(board.slots[0])
 	for i in 4:
@@ -145,7 +167,7 @@ func _run() -> void:
 	_check(session.best == 3 and game.level.stars(3) == 2 and game.level.stars(2) == 1, "Étoiles sur cinq cœurs.")
 	await process_frame
 	_key(KEY_ENTER)
-	_check(session.game.towers[0] == null and session.game.gold == 110, "État neuf au redémarrage.")
+	_check(session.game.towers[0] == null and session.game.gold == 17, "Nouvelle carte, solde conservé.")
 	_check(LEVEL.towers.size() == 3 and SKIN.towers.size() == 3 and SKIN.creatures.size() == 5,
 			"Aucun effet sur les ressources partagées du jardin.")
 	_scene.queue_free()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/skins/recif/luciole-perle-du-lagon.png" id="image"]
+
+[resource]
+resource_name = "Perle du lagon"
+script = ExtResource("skin")
+icon = ExtResource("image")
+icon_width = 114.0
+color = Color(0.22, 1, 0.866, 1)
+bases = Array[Texture2D]([ExtResource("image")])
+base_anchor = 0.805
+width = 158.0
+growth = 6.0
+effect = "laser"
+fixed_lens = Vector2(0.621, 0.448)

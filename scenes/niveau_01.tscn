@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/niveau.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
 [ext_resource type="PackedScene" path="res://scenes/jardin.tscn" id="map"]
 [ext_resource type="Resource" path="res://content/levels/jardin.tres" id="level"]
 

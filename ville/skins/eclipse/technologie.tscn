@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/technologie/Structure.png" id="1_base"]
+[ext_resource type="Shader" path="res://ville/skins/lecture.gdshader" id="2_fx"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/technologie/Puce.png" id="t_Puce"]
+[ext_resource type="Texture2D" path="res://ville/skins/eclipse/calques/technologie/Lentille.png" id="t_Lentille"]
+
+[sub_resource type="ShaderMaterial" id="M_Puce"]
+resource_local_to_scene = true
+shader = ExtResource("2_fx")
+shader_parameter/intensite = 0.0
+shader_parameter/hauteur = 0.5
+
+[sub_resource type="ShaderMaterial" id="M_Lentille"]
+resource_local_to_scene = true
+shader = ExtResource("2_fx")
+shader_parameter/intensite = 0.0
+shader_parameter/hauteur = 0.5
+
+[node name="Technologie_eclipse" type="Node2D"]
+
+[node name="Structure" type="Sprite2D" parent="."]
+texture = ExtResource("1_base")
+centered = false
+
+[node name="Puce" type="Sprite2D" parent="."]
+material = SubResource("M_Puce")
+position = Vector2(369, 260)
+texture = ExtResource("t_Puce")
+centered = false
+offset = Vector2(-21, -19)
+
+[node name="Lentille" type="Sprite2D" parent="."]
+material = SubResource("M_Lentille")
+position = Vector2(503, 61)
+texture = ExtResource("t_Lentille")
+centered = false
+offset = Vector2(-33, -44)
+
+[node name="Reperes" type="Node2D" parent="."]
+
+[node name="Signal" type="Marker2D" parent="Reperes"]
+position = Vector2(503, 61)
+
+[node name="Impulsion" type="Marker2D" parent="Reperes"]
+position = Vector2(369, 260)
+
+[node name="Entree" type="Marker2D" parent="Reperes"]
+position = Vector2(370, 381)
+
+[node name="Pied" type="Marker2D" parent="Reperes"]
+position = Vector2(350, 476)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

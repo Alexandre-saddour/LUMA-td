@@ -9,14 +9,21 @@ const MAX_STEPS := 7200
 
 # Chaque action précède une vague. [socle, nom] construit, [socle] améliore.
 const COMET_FIRST := [
-	[6, "comete"], [], [4, "luciole"], [6], [4], [7], [8, "luciole"], [6]
+	[1, "comete"], [4, "luciole"], [6, "luciole"], [6], [1], [4], [7, "givre"], [6], [4], [1], [7], [7]
 ]
 const LASER_FIRST := [
-	[2, "luciole"], [4, "luciole"], [6, "comete"], [1], [6], [6], [4], [1]
+	[1, "luciole"], [4, "luciole"], [6, "comete"], [1], [6], [6], [4], [1], [7, "givre"], [7], [7], [4]
 ]
 
 var board: BoardLayout
 var failures := 0
+
+# Profil de référence pour tester les tours à budget constant après déblocage.
+static func ville_equipee() -> CityState:
+	var ville := CityState.new()
+	ville.restore(PackedStringArray(["technologie", "usine"]), 0,
+			PackedStringArray(["explosif", "givre"]), {"givre": {}, "comete": {}})
+	return ville
 
 
 func _initialize() -> void:
@@ -45,11 +52,12 @@ func _check_all() -> bool:
 	var exit_position: Vector2 = garden.get_node("Acces/Sortie").position
 	garden.free()
 	_check(board.slots.size() == 9, "Neuf socles attendus.")
-	_check(board.starters == {1: "luciole", 7: "givre"}, "Tours de départ incorrectes.")
+	_check(board.starters.is_empty(), "Aucune tour dans la scène du jardin.")
 	if failures > 0:
 		return false
-	var game := Simulation.new(LEVEL, board)
-	_check(game.waves.size() == 8, "Huit vagues attendues.")
+	var game := Simulation.new(LEVEL, board, null, ville_equipee())
+	_check(game.towers.count(null) == 9, "Les neuf socles doivent être libres.")
+	_check(game.waves.size() == 12, "Douze vagues attendues.")
 	_check(game.gold == 150 and game.life == 12, "Budget ou vie de départ incorrects.")
 	_check(board.route.sample(0.0).origin.is_equal_approx(entrance), "Le chemin doit partir du portail.")
 	_check(board.route.sample(board.route.length).origin.is_equal_approx(exit_position), "Le chemin doit finir à la serre.")
@@ -62,28 +70,39 @@ func _check_all() -> bool:
 	print("Parcours • %.2f px, socle le plus proche à %.2f px de l’axe." % [board.route.length, clearance])
 
 	_check(not game.build(-1, "givre"), "Construction sur un socle inexistant.")
+	_check(game.build(1, "luciole") and game.gold == 75, "Achat de la première Luciole.")
 	_check(not game.build(1, "luciole"), "Construction sur un socle occupé.")
-	_check(game.sell(1) and game.gold == 225, "La revente avant la vague 1 doit être intégrale.")
-	_check(game.build(1, "luciole") and game.gold == 150, "Rachat de la Luciole impossible.")
+	_check(game.sell(1) and game.gold == 150, "Remboursement intégral avant le lancement.")
 	_check(game.build(6, "comete") and game.gold == 0, "Achat de Comète incorrect.")
 	_check(not game.improve(6) and not game.build(2, "luciole"), "Le budget peut devenir négatif.")
 	_check(game.sell(6) and game.gold == 150, "Remboursement de Comète incorrect.")
+	_check(game.build(1, "luciole") and game.gold == 75, "Rachat de la Luciole impossible.")
 	_check(game.launch() and game.refund(1) == 56, "Revente en cours de vague incorrecte.")
+
+	var empty := Simulation.new(LEVEL, board, GoldWallet.new(0))
+	_check(empty.towers.count(null) == 9 and not empty.build(2, "givre"), "Jardin sans or ni tour.")
+	_check(empty.build(1, "luciole") and not empty.build(2, "luciole"), "Une seule Luciole offerte à la fois.")
+	_check(empty.sell(1) and empty.gold == 0, "Retirer la Luciole offerte ne crée pas d’or.")
+	empty.wallet.credit(74)
+	_check(empty.build(4, "luciole") and empty.gold == 74, "Placement avec un solde inférieur au prix minimal.")
+	empty.wallet.credit(21)
+	_check(empty.improve(4) and empty.gold == 0 and empty.refund(4) == 95, "Seule l’amélioration est remboursable.")
+	_check(empty.sell(4) and empty.build(1, "luciole") and empty.gold == 20, "Retour au prix normal.")
 
 	for plan in [COMET_FIRST, LASER_FIRST]:
 		var result := _run(plan)
 		_check(result.state == "won" and result.life == 12, "Victoire parfaite attendue.")
-		_check(result.gold == (855 if plan == COMET_FIRST else 710), "Économie de référence modifiée.")
-		_check(result.defeated == 139, "Les 139 créatures doivent être arrêtées.")
+		_check(result.gold == 831, "Économie de référence modifiée.")
+		_check(result.defeated == 244, "Les 244 créatures doivent être arrêtées.")
 		_check(not result.sell(1) and not result.launch(), "La victoire doit clore la partie.")
 	var loss := _run([])
-	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 4, "Défaite attendue à la vague 4.")
-	_check(loss.gold == 467 and loss.defeated == 34, "Défaite de référence modifiée.")
+	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 2, "Défaite sans tour attendue à la vague 2.")
+	_check(loss.gold == 202 and loss.defeated == 0, "Défaite de référence modifiée.")
 	return true
 
 
 func _run(plan: Array) -> Simulation:
-	var game := Simulation.new(LEVEL, board)
+	var game := Simulation.new(LEVEL, board, null, ville_equipee())
 	var events := {"win": 0, "lose": 0, "boss": 0, "clear": 0}
 	game.events.finished.connect(func(won: bool): events["win" if won else "lose"] += 1)
 	game.events.spawned.connect(func(mob: MobState): events.boss += int(mob.species.boss))
@@ -103,14 +122,14 @@ func _run(plan: Array) -> Simulation:
 			if game.state != "wave":
 				break
 		_check(game.state != "wave", "La vague %d ne se termine pas." % (i + 1))
-		if i < 2:
+		if i < 2 and not plan.is_empty():
 			_check(game.life == 12, "Les deux premières vagues doivent préserver la serre.")
 	if plan.is_empty():
 		_check(events.get("lose") == 1, "Signal de défaite incorrect.")
 	else:
 		_check(events.get("win") == 1 and events.get("boss") == 1, "Le roi et la victoire sont uniques.")
-		_check(events.get("clear") == 7, "Les sept premières vagues donnent un bonus.")
-	print("Vague %d • %d cœurs, %d cristaux, %d créatures arrêtées." % [
+		_check(events.get("clear") == 11, "Les onze premières vagues donnent un bonus.")
+	print("Vague %d • %d cœurs, %d or, %d créatures arrêtées." % [
 		game.wave, game.life, game.gold, game.defeated
 	])
 	return game

@@ -1,5 +1,9 @@
 extends Node2D
 ## Chaque effet conserve son point d’apparition, même si sa source disparaît.
+const Comete := preload("res://scripts/presentation/map/comete.gd")
+const Givre := preload("res://scripts/presentation/map/givre.gd")
+var cometes: Comete
+var givre: Givre
 var partie: Simulation
 var skin: GameSkin
 var actifs: Array = []
@@ -16,11 +20,18 @@ func _ready() -> void:
 	lueur.fill_to = Vector2(0.5, 0.0)
 	lueur.width = 192
 	lueur.height = 192
+	givre = Givre.new()
+	givre.installer($"../Portee", lueur)
+	add_child(givre)
+	cometes = Comete.new()
+	add_child(cometes)
 
 func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	partie = g
 	skin = style
 	actifs.clear()
+	givre.reinitialiser(g, style)
+	cometes.reinitialiser(g, style, lueur)
 	entree = g.board.route.sample(0).origin
 	sortie = g.board.route.sample(g.board.route.length).origin
 	g.events.built.connect(_etoiles)
@@ -38,7 +49,7 @@ func _centre(m: MobState) -> Vector2:
 
 func _origine(t: TowerState, aim: Vector2) -> Vector2:
 	var style := skin.towers[t.definition.id]
-	return t.position + style.origins[style.direction(aim)]
+	return t.position + style.shot_origin(t.level, aim)
 
 func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> void:
 	actifs.append({"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time})
@@ -61,12 +72,17 @@ func _tir(t: TowerState, cible: MobState) -> void:
 		"laser":
 			_ajouter("rayon", _origine(t, t.aim), 0.145, _centre(cible))
 		"frost":
-			_ajouter("glace", t.position, 0.48, t.rank.radius)
+			givre.lancer(t, partie.time)
 
 func _choc(projectile: Projectile) -> void:
-	_ajouter("choc", projectile.position, 0.32, projectile.radius)
+	if skin.towers[projectile.source.definition.id].effect == "comet":
+		cometes.exploser(projectile, partie.time)
+	else:
+		_ajouter("choc", projectile.position, 0.32, projectile.radius)
 
 func actualiser() -> void:
+	givre.actualiser(partie.time)
+	cometes.actualiser(partie)
 	for i in range(actifs.size() - 1, -1, -1):
 		if partie.time - actifs[i].debut >= actifs[i].vie:
 			actifs.remove_at(i)
@@ -83,10 +99,11 @@ func _draw() -> void:
 	if not partie:
 		return
 	var t: float = partie.time
-	_halo(entree - Vector2(23, 41), 136, Color("ff9b94", 0.25 + 0.13 * cos(t * 2)))
 	_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
 	_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
 	for boule in partie.projectiles:
+		if skin.towers[boule.source.definition.id].effect == "comet":
+			continue
 		var start: Vector2 = _origine(boule.source, boule.aim)
 		var cible := boule.position - Vector2(0, skin.creatures[boule.target.species.id].projectile_height)
 		var progression: float = boule.elapsed / boule.duration
@@ -106,10 +123,9 @@ func _draw() -> void:
 				draw_line(p, fx.valeur, Color("b3ff8e", alpha), 9, true)
 				draw_line(p, fx.valeur, Color("f9ffdc", alpha), 4.5, true)
 				_image(skin.images.impact, fx.valeur, 54 - f * 22, alpha)
-			"glace", "choc":
-				var glace: bool = fx.nom == "glace"
+			"choc":
 				var rayon: float = maxf(0.2, fx.valeur * (1.0 - u * u))
-				var teinte := Color("9dfbff") if glace else Color("ffe887")
+				var teinte := Color("ffe887")
 				draw_set_transform(p, 0, Vector2(1.0, partie.board.route.y_scale))
 				draw_circle(Vector2.ZERO, rayon, Color(teinte, 0.24 * alpha))
 				draw_arc(Vector2.ZERO, rayon, 0, TAU, 88, Color(teinte, alpha), 5 * u + 1, true)
@@ -117,9 +133,8 @@ func _draw() -> void:
 				for i in 9:
 					var v := Vector2.from_angle(i * TAU / 9.0) * rayon
 					v.y *= partie.board.route.y_scale
-					_image(skin.images.flocon if glace else skin.images.etoile, p + v, 18 * u + 6, alpha)
-				if not glace:
-					_halo(p - Vector2(0, 25), 100, Color("ffec92", alpha))
+					_image(skin.images.etoile, p + v, 18 * u + 6, alpha)
+				_halo(p - Vector2(0, 25), 100, Color("ffec92", alpha))
 			"portail":
 				_halo(p, 102, Color("ffd3b5", u * 0.72))
 			"gain", "perte":
@@ -131,7 +146,10 @@ func _draw() -> void:
 				draw_string_outline(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, 6, Color("301839", alpha))
 				var couleur := Color("ffdf72", alpha) if gain else Color("ffb1b1", alpha)
 				draw_string(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, couleur)
-				_image(skin.images.monnaie if gain else skin.images.coeur, origine + Vector2(80, -8), 23, alpha)
+				if gain:
+					GoldCoin.draw(self, origine + Vector2(80, -8), 23, alpha)
+				else:
+					_image(skin.images.coeur, origine + Vector2(80, -8), 23, alpha)
 			"nuage":
 				_image(skin.images.poussiere, p, 24 + f * 62, alpha)
 			"etoiles":

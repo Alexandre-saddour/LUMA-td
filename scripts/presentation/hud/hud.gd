@@ -8,10 +8,16 @@ extends HudCanvas
 @export_file("*.tres") var preview_skin: String
 
 var layout := HudLayout.new()
+var camera: TerrainCamera
 var in_full := false
 var _session: GameSession
 var _level: LevelDefinition
 var _revision := []
+@onready var towers: TowerList = $Tours/Cartes
+@onready var factory: FactoryList = $Menus/Usine/Cartes
+@onready var atlas: MapAtlas = $Atlas
+@onready var city: CityView = $Ville
+@onready var research_tree: ResearchTree = $Recherches
 
 func _ready() -> void:
 	if Engine.is_editor_hint() and not owner and preview_level and preview_skin:
@@ -20,8 +26,9 @@ func _ready() -> void:
 func preview(definition: LevelDefinition, theme_data: GameSkin) -> void:
 	_level = definition
 	skin = theme_data
-	if _level:
-		layout.arrange(_level.towers.size())
+	towers.visible = _level != null and skin != null and _can_preview()
+	if towers.visible:
+		towers.setup(layout, _level, skin)
 	queue_redraw()
 
 func _can_preview() -> bool:
@@ -43,7 +50,10 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	_session = session
 	_level = session.game.level
 	skin = theme_data
-	layout.arrange(_level.towers.size())
+	city.bind(session, theme_data)
+	layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
+	layout.arrange_skins(_level, skin)
+	towers.setup(layout, _level, skin, _session)
 	_revision.clear()
 
 func refresh() -> void:
@@ -52,38 +62,73 @@ func refresh() -> void:
 	var t := _session.selected
 	var msg := _session.message
 	var signature := [
-		g.state, g.gold, g.life, g.wave, g.defeated, g.mobs.size(),
-		_next_enemy() if g.state == "wave" else null,
-		_session.modal, hover, _session.buy, _session.chosen, _session.confirm_sell,
-		_session.speed, _session.sound, _session.music, in_full, _session.best,
-		t, t.level if t else 0, layout.page, msg.label if msg else "",
+		g.state, g.gold, g.needs_gold, g.life, g.wave, g.defeated, g.mobs.size(), camera.zoom if camera else 1.0,
+		_wave_icon() if g.state == "wave" else null,
+		_session.modal, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
+		_session.speed, _session.sound, _session.music, in_full, _session.best, _session.city.shop_count,
+		_session.city.research.learned.size(), layout.can_scroll_left, layout.can_scroll_right,
+		t, t.level if t else 0, msg.label if msg else "",
 		msg.bad if msg else false, minf(msg.time * 3.0, 1.0) if msg else 0.0,
 	]
 	if signature != _revision:
 		_revision = signature
+		towers.visible = t == null
+		towers.hover = hover
+		towers.queue_redraw()
+		if _session.modal == "factory":
+			factory.refresh(_session, skin, layout, hover)
+		else:
+			factory.hide()
 		$Menus.refresh(_session, skin, layout, hover, in_full)
+		if _session.modal == "tech":
+			research_tree.refresh(_session, skin, layout, hover)
+		else:
+			research_tree.visible = false
+		atlas.visible = _session.modal == "atlas"
+		if atlas.visible:
+			atlas.hover = hover
+			atlas.queue_redraw()
+		city.visible = _session.visiting_city
+		if city.visible:
+			city.hover = hover if _session.modal == "city" else ""
+			city.queue_redraw()
 		queue_redraw()
 
 func hit(point: Vector2) -> String:
-	return layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
+	if _session.modal == "city":
+		return city.hit(point)
+	if camera and _session.modal == "":
+		for id in HudLayout.ZOOM:
+			if HudLayout.ZOOM[id].has_point(point):
+				return id
+	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
+	return "" if action == "city" and not _session.can_visit_city else action
 
-func next_page() -> bool:
-	if layout.pages < 2:
-		return false
-	layout.arrange(_level.towers.size(), layout.page + 1)
-	return true
+func shop_tab(index: int) -> void:
+	layout.skin_tab = posmod(index, HudLayout.SKIN_TABS.size())
+	layout.arrange_skins(_level, skin)
+	_revision.clear()
 
-func show_card(index: int) -> void:
-	layout.arrange(_level.towers.size(), floori(float(index) / HudLayout.PAGE_SIZE))
+func shop_building(index: int) -> void:
+	layout.building_tab = posmod(index, HudLayout.CITY_TABS.size())
+	shop_tab(HudLayout.SKIN_TABS.find("ville"))
 
-func _next_enemy() -> Species:
+func shop_collection(index: int) -> void:
+	layout.tower_tab = posmod(index, layout.tower_tabs.size())
+	shop_tab(HudLayout.SKIN_TABS.find("tours"))
+
+func shop_pilot(index: int) -> void:
+	layout.pilot_tab = posmod(index, SkinCollection.PILOTS.size())
+	shop_tab(HudLayout.SKIN_TABS.find("pilote"))
+
+func _wave_icon() -> Texture2D:
 	var g := _session.game
 	for enemy in g.mobs:
 		if enemy.species.boss:
-			return enemy.species
-	if not g.mobs.is_empty():
-		return g.mobs[0].species
-	return g.current_wave.next_species
+			var style := skin.creatures[enemy.species.id]
+			return style.charge if enemy.charging and style.charge else style.right
+	var species := g.mobs[0].species if not g.mobs.is_empty() else g.current_wave.next_species
+	return skin.creatures[species.id].right
 
 func _draw() -> void:
 	if not skin or not _level:
@@ -93,18 +138,20 @@ func _draw() -> void:
 			return
 		_header(1, _level.start_gold, _level.start_life, "ready", true, 1)
 		_guide()
-		_cards(_level.start_gold, "")
+		_tower_arrows()
 		_launch(1, _level.waves[0].groups[0].species)
 		return
 	var g := _session.game
 	var n := clampi(g.wave + int(g.state == "ready"), 1, g.waves.size())
 	var wave := g.waves[n - 1]
 	_header(n, g.gold, g.life, g.state, _session.sound, _session.speed)
+	if camera:
+		_camera_buttons()
 	_guide(wave)
 	if _session.selected:
 		_management(_session.selected)
 	else:
-		_cards(g.gold, _session.buy)
+		_tower_arrows()
 	if g.state == "wave":
 		_wave_status(wave)
 	else:
@@ -113,29 +160,49 @@ func _draw() -> void:
 		_toast(_session.message)
 
 
+func _camera_buttons() -> void:
+	var zone: Rect2 = HudLayout.ZOOM.zoom_in.merge(HudLayout.ZOOM.zoom_out)
+	_pill(zone, 36)
+	for id in HudLayout.ZOOM:
+		var center: Vector2 = HudLayout.ZOOM[id].get_center()
+		var available := camera.zoom < TerrainCamera.MAXIMUM if id == "zoom_in" else camera.zoom > 1.0
+		var ink := skin.white if available else Color("#ab94c4")
+		if hover == id and available:
+			draw_circle(center, 28, Color("#ffffff21"), true, -1, true)
+			ink = skin.mint
+		if id == "overview":
+			for sign_xy in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var corner: Vector2 = center + sign_xy * Vector2(16, 13)
+				_line(corner, corner - sign_xy * Vector2(9, 0), ink, 4)
+				_line(corner, corner - sign_xy * Vector2(0, 7), ink, 4)
+			draw_circle(center, 3.5, ink, true, -1, true)
+		else:
+			_line(center - Vector2(13, 0), center + Vector2(13, 0), ink)
+			if id == "zoom_in":
+				_line(center - Vector2(0, 13), center + Vector2(0, 13), ink)
+
 func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: int) -> void:
-	_pill(Rect2(32, 19, 205, 76), 38)
-	_image(skin.images.monnaie, 80, 56, 52)
-	_label(gold, 167, 59, 43, Color("#fff2c4"), false, 114)
-	_pill(Rect2(258, 19, 162, 76), 38)
-	_image(skin.images.coeur, 301, 57, 51)
-	_label(life, 369, 59, 43, Color("#ffabab") if life <= 3 else skin.white)
-	_pill(Rect2(636, 19, 648, 76), 38)
-	_label("NIV. %d" % _level.number, 717, 57, 32, skin.mint, false, 132)
-	_line(Vector2(792, 39), Vector2(792, 75), Color("#ad83ce"), 2.5)
-	_label("VAGUE  %d / %d" % [n, _level.waves.size()], 930, 58, 33, skin.white, false, 242)
+	_gold_balance(Vector2(32, 19), gold)
+	_pill(Rect2(335, 19, 166, 76), 38)
+	_image(skin.images.coeur, 380, 57, 49)
+	_label(life, 449, 59, 41, Color("#ffabab") if life <= 3 else skin.white)
+	_pill(Rect2(522, 19, 604, 76), 38)
+	_label("NIV. %d" % _level.number, 587, 57, 30, skin.mint, false, 103)
+	_line(Vector2(650, 39), Vector2(650, 75), Color("#ad83ce"), 2.5)
+	_label("VAGUE  %d / %d" % [n, _level.waves.size()], 765, 58, 30, skin.white, false, 206)
 	var count := _level.waves.size()
-	var start := clampi(n - 5, 0, maxi(0, count - 10))
-	for i in range(start, mini(count, start + 10)):
-		var p := Vector2(1071 + (i - start) * minf(24, 193.0 / mini(count, 10)), 57)
-		draw_circle(p, 8.5, Color("#22123f"), true, -1, true)
+	var start := clampi(n - 6, 0, maxi(0, count - 12))
+	for i in range(start, mini(count, start + 12)):
+		var p := Vector2(892 + (i - start) * 19, 57)
+		draw_circle(p, 8, Color("#22123f"), true, -1, true)
 		if i < n - 1 or state == "won":
 			draw_circle(p, 7, skin.mint, true, -1, true)
 		elif i == n - 1:
-			_image(skin.images.etoile, p.x, p.y, 25)
+			_image(skin.images.etoile, p.x, p.y, 23)
 		else:
 			draw_circle(p, 6, Color("#8461a5"), true, -1, true)
-	_round_button(HudLayout.HEADER.help, "help", "?")
+	_city_button(HudLayout.HEADER.city, state != "wave")
+	_skins_button(HudLayout.HEADER.skins)
 	_round_button(HudLayout.HEADER.sound, "sound", "audio" if sound else "mute")
 	_round_button(HudLayout.HEADER.speed, "speed", "×%d" % speed)
 	_round_button(HudLayout.HEADER.pause, "pause", "pause")
@@ -147,47 +214,62 @@ func _guide(wave: WaveRun = null) -> void:
 	if _session and _session.buy:
 		title = _level.tower(_session.buy).display_name
 		hint = ["Touche un + pour", "placer cette tour."]
+	elif _session and _session.game.needs_gold and _session.game.state == "ready":
+		if _level.fallback_tower.is_empty():
+			title = "À court d’or ?"
+			hint = ["Rejoue le jardin", "pour en gagner."]
+		else:
+			title = "Tour offerte"
+			var choice := "Choisis %s" % _level.tower(_level.fallback_tower).display_name
+			hint = [choice + ",", "puis un socle +."] if _session.chosen < 0 else [choice, "pour la placer."]
 	elif _session and _session.selected:
+		var selected := _session.selected
+		var reach := _session.city.bonus_percent(selected.definition.id, "range")
+		var speed := _session.city.bonus_percent(selected.definition.id, "speed")
 		title = "Tour sélectionnée"
 		hint = ["Améliore-la ou", "vends-la."]
+		if reach > 0 or speed > 0:
+			title = "Bonus de l’usine"
+			hint = ["Portée   +%d %%" % reach, "Vitesse de tir   +%d %%" % speed]
+		elif not selected.next_rank:
+			hint = ["Niveau maximal", "atteint !"] if selected.max_level == selected.definition.ranks.size() else ["Monte la limite", "à l’usine."]
 	elif _session and _session.chosen >= 0:
 		title = "Socle choisi"
 		hint = ["Choisis une tour", "ci-contre."]
 	elif wave and wave.boss:
 		title = wave.definition.title
-		hint = ["%d cœurs en jeu." % wave.boss.hurt, "Arrête le boss !"]
+		var warning := "Il accélère à mi-vie !" if wave.boss.charge_factor > 1.0 else "Arrête le boss !"
+		hint = ["%d cœurs en jeu." % wave.boss.hurt, warning]
 	elif _session and _session.game.state == "ready" and _session.game.wave > 0:
 		title = "Vague %d réussie" % _session.game.wave
-		hint = ["+%d cristaux" % _session.game.current_wave.income, "Prépare la suite."]
+		var previous := _session.game.current_wave
+		hint = ["+%d or" % previous.income, "Bonus inclus"]
+		if previous.shop_income > 0:
+			hint[1] = "dont %d de la banque" % previous.shop_income
 	elif _session and _session.game.state == "wave":
 		title = wave.definition.title
 		hint = ["En chemin", "%d sur %d" % [_session.game.mobs.size(), wave.size]]
 	_pill(Rect2(66, 902, 362, 140), 41)
-	_image(skin.images.pilote, 99, 967, 170)
+	var pilot := _session.collection.current("pilote") if _session else "pilote"
+	var portrait := HudLayout.PILOT_PORTRAIT
+	var center := portrait.get_center()
+	_image(skin.pilot_texture(pilot), center.x, center.y, portrait.size.x)
+	var badge := portrait.end - Vector2(30, 31)
+	draw_circle(badge, 24, skin.plum, true, -1, true)
+	draw_circle(badge, 20, skin.white if hover == "pilots" else skin.mint, true, -1, true)
+	for direction: int in [-1, 1]:
+		var tip := badge + Vector2(10, -5) * direction
+		_line(tip, tip - Vector2(20, 0) * direction, skin.plum, 3.5)
+		_line(tip, tip - Vector2(5, 5) * direction, skin.plum, 3.5)
 	_label(title, 188, 934, 27, skin.mint, true, 223)
 	_label(hint[0], 188, 978, 25, skin.white, true, 222)
 	_label(hint[1], 188, 1008, 25, skin.white, true, 222)
 
 
-func _cards(gold: int, buy: String) -> void:
-	for index in layout.cards:
-		var info := _level.towers[index]
-		var style := skin.towers[info.id]
-		var rect := layout.cards[index]
-		var x := rect.position.x
-		var price := info.ranks[0].cost
-		var off := gold < price
-		var chosen := buy == info.id
-		var look := "selected" if chosen else ("dim" if off else "card")
-		_pill(rect, 35, look, hover == "buy%d" % index)
-		_image(style.icon, x + 64, 970, style.icon_width, 0.62 if off else 1.0)
-		_label(info.display_name, x + 127, 935, 34, skin.mint if chosen else skin.white, true, rect.size.x - 143)
-		_label(info.tag, x + 127, 974, 24, Color("#e7d8ff"), true, rect.size.x - 143)
-		_image(skin.images.monnaie, x + 144, 1011, 34)
-		_label(price, x + 171, 1013, 30, Color("#ffb5af") if off else Color("#ffeba0"), true, rect.size.x - 183)
-	if layout.pages > 1:
-		_pill(HudLayout.NEXT_PAGE, 30, "card", hover == "page")
-		_label("%d/%d  ›" % [layout.page + 1, layout.pages], 1375, 970, 31, skin.white, false, 108)
+func _tower_arrows() -> void:
+	if layout.scrollable:
+		_arrow(HudLayout.TOWER_ARROWS.tower_prev, "tower_prev", -1, layout.can_scroll_left)
+		_arrow(HudLayout.TOWER_ARROWS.tower_next, "tower_next", 1, layout.can_scroll_right)
 
 
 func _management(tower: TowerState) -> void:
@@ -196,7 +278,7 @@ func _management(tower: TowerState) -> void:
 	var cost := tower.next_rank.cost if tower.next_rank else 0
 	_pill(Rect2(451, 902, 994, 140), 39)
 	_image(style.icon, 513, 970, 87)
-	_label("%s  ·  Niv. %d" % [info.display_name, tower.level + 1], 578, 940, 32, style.color, true, 244)
+	_label("%s  ·  Niv. %d/%d" % [info.display_name, tower.level + 1, tower.max_level], 578, 940, 32, style.color, true, 244)
 	var damage := "Dégâts  %d" % tower.rank.damage
 	if tower.next_rank:
 		damage += " → %d" % tower.next_rank.damage
@@ -211,21 +293,27 @@ func _management(tower: TowerState) -> void:
 	_pill(HudLayout.MANAGE.upgrade, 29, "dim" if disabled else "mint", hover == "upgrade")
 	if cost > 0:
 		_label("Améliorer", 966, 952, 31, skin.white if disabled else skin.plum)
-		_image(skin.images.monnaie, 937, 995, 32)
+		_coin(Vector2(937, 995), 32)
 		_label(cost, 962, 997, 28, Color("#ffbcb4") if disabled else skin.plum, true)
+	elif tower.max_level < info.ranks.size():
+		_label("Niv. %d à l’usine" % (tower.max_level + 1), 966, 971, 28, skin.light)
 	else:
 		_label("Niveau max.", 966, 971, 31, skin.mint)
 	_pill(HudLayout.MANAGE.sell, 29, "red" if _session.confirm_sell else "card", hover == "sell")
-	_label("Confirmer" if _session.confirm_sell else "Vendre", 1218, 952, 29)
-	_image(skin.images.monnaie, 1184, 996, 31)
-	_label("+%d" % _session.game.refund(tower.slot), 1206, 997, 27, Color("#ffe9a7"), true)
+	var refund := _session.game.refund(tower.slot)
+	_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), 1218, 952, 29)
+	if refund:
+		_coin(Vector2(1184, 996), 31)
+		_label("+%d" % refund, 1206, 997, 27, Color("#ffe9a7"), true)
+	else:
+		_label("Tour offerte", 1218, 997, 24, skin.light)
 	_round_button(HudLayout.MANAGE.cancel, "cancel", "x")
 
 
 func _wave_status(wave: WaveRun) -> void:
 	var remaining := wave.size - wave.resolved
 	_pill(HudLayout.START, 42)
-	_image(skin.creatures[_next_enemy().id].right, 1538, 963, 80)
+	_image(_wave_icon(), 1538, 963, 80)
 	_label("%d créature%s" % [remaining, "" if remaining == 1 else "s"], 1598, 944, 32, skin.white, true, 256)
 	_label("restante" if remaining == 1 else "restantes", 1598, 979, 25, skin.light, true)
 	_rounded(Rect2(1505, 1008, 344, 12), 6, Color("#231643"))
@@ -235,10 +323,16 @@ func _wave_status(wave: WaveRun) -> void:
 
 func _launch(n: int, enemy: Species) -> void:
 	_pill(HudLayout.START, 42, "mint", hover == "start")
-	_glyph("play", Vector2(1525, 971), 1.08)
-	_label("LANCER", 1566, 948, 40, skin.plum, true)
-	_label("Vague %d" % n, 1566, 997, 31, Color("#33446a"), true)
-	_image(skin.creatures[enemy.id].right, 1815, 968, 99)
+	_glyph("play", Vector2(1513, 971), 1.05)
+	_label("LANCER", 1552, 948, 40, skin.plum, true)
+	_label("Vague %d" % n, 1552, 997, 28, Color("#33446a"), true, 119)
+	var reward := _level.waves[n - 1].reward
+	if _session:
+		reward += _session.city.income_per_wave
+	if reward > 0:
+		_coin(Vector2(1694, 996), 34)
+		_label("+%d" % reward, 1717, 997, 26, skin.plum, true, 50)
+	_image(skin.creatures[enemy.id].right, 1820, 968, 98)
 
 
 func _toast(message: Dictionary) -> void:

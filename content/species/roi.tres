@@ -6,6 +6,7 @@
 script = ExtResource("species")
 id = "roi"
 display_name = "Roi Pom"
+guide = "Il résiste au gel. Place tes tours près des\nboucles pour le toucher à chaque passage."
 hp = 2600
 speed = 81
 loot = 100
