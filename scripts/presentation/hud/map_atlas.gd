@@ -6,7 +6,6 @@ signal request_preview(number: int)
 
 const SKY := preload("res://assets/ciel.webp")
 const STARS := preload("res://assets/etoiles.webp")
-const GOLD := Color("#ffde87")
 const MAP_ROW := Rect2(96, 139, 1728, 320)
 const VISIBLE_CARDS := 3
 const GAP := 30.0
@@ -303,13 +302,12 @@ func _draw() -> void:
 		return
 	_image(SKY, 960, 540, 1920)
 	_image(STARS, 960, 540, 1920)
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("#160d4095"))
+	draw_rect(Rect2(0, 0, 1920, 1080), Color(NAVY, 0.65))
 	_image(skin.images.embleme, 142, 71, 100)
-	_label("Cartes et bestiaire", 215, 72, 58, skin.white, true)
+	_label("Cartes et bestiaire", 215, 72, 58, PAPER, true)
 	_gold_balance(Vector2(1291, 34), _session.game.gold)
 	_pill(_areas.close, 37, "dark", hover == "back")
-	_line(Vector2(1639, 72), Vector2(1652, 59), skin.mint, 6)
-	_line(Vector2(1639, 72), Vector2(1652, 85), skin.mint, 6)
+	_symbol("retour", 1620, 51, 42)
 	_label("Retour", 1732, 73, 33)
 	if _last > 0:
 		_arrow(PREVIOUS, "atlas_prev", -1, _areas.has("atlas_prev"))
@@ -323,20 +321,20 @@ func _draw() -> void:
 				card.hover = lit
 				card.queue_redraw()
 	_pill(Rect2(96, 510, 1728, 516), 47)
-	_line(Vector2(894, 557), Vector2(894, 976), Color("#b887e872"), 3)
+	_line(Vector2(894, 557), Vector2(894, 976), EDGE, 3)
 	_roster()
 	_details()
 
 func _scrollbar() -> void:
 	var track := SCROLLBAR.grow_individual(0, -11, 0, -11)
-	_rounded(track, 7, Color("#291747"))
-	_rounded(track, 7, Color("#8559ae"), 2)
+	_rounded(track, 7, NAVY)
+	_rounded(track, 7, EDGE, 2)
 	var thumb := _thumb()
-	_rounded(thumb, 10, skin.mint.lightened(0.25) if hover == "atlas_scroll" else skin.mint)
-	_rounded(thumb, 10, Color("#dcfff2"), 2)
+	_rounded(thumb, 10, CYAN.lightened(0.25) if hover == "atlas_scroll" else CYAN)
+	_rounded(thumb, 10, PAPER, 2)
 	for x in [-9, 0, 9]:
 		var at := thumb.get_center() + Vector2(x, 0)
-		_line(at + Vector2.UP * 4, at + Vector2.DOWN * 4, Color("#30686e"), 3)
+		_line(at + Vector2.UP * 4, at + Vector2.DOWN * 4, EDGE, 3)
 
 func _map_card(i: int) -> void:
 	var page := pages[i]
@@ -352,24 +350,24 @@ func _map_card(i: int) -> void:
 	for point in points:
 		uv.append((point - image.get_center()) / extent + Vector2(0.5, 0.49))
 	card.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, page.preview)
-	card._rounded(image, 27, Color("#f3deff46"), 2)
+	card._rounded(image, 27, Color(PALE, 0.25), 2)
 	var y := rect.end.y - 36
 	var number := Vector2(rect.position.x + 44, y)
-	card.draw_circle(number, 24, skin.mint if active else Color("#392260"), true, -1, true)
-	card._label(page.book.level.number, number.x, y, 29, skin.plum if active else skin.light)
-	card._label(page.book.level.title, number.x + 42, y, 33, skin.white, true, rect.size.x - 219)
+	card.draw_circle(number, 24, CYAN if active else NAVY, true, -1, true)
+	card._label(page.book.level.number, number.x, y, 29, NAVY if active else PALE)
+	card._label(page.book.level.title, number.x + 42, y, 33, PAPER, true, rect.size.x - 219)
 	for j in 3:
 		card._image(skin.images.etoile, rect.end.x - 105 + j * 34, y, 35, 1.0 if j < page.stars else 0.29)
 	if active:
-		card._rounded(rect.grow(2), 37, skin.mint, 6)
+		card._rounded(rect.grow(2), 25, CYAN, 5)
 
 func _portrait(texture: Texture2D, center: Vector2, width: float, height: float) -> void:
 	_image(texture, center.x, center.y, minf(width, height * texture.get_width() / texture.get_height()))
 
 func _roster() -> void:
 	var book := current.book
-	_label("Bestiaire", 143, 564, 45, skin.white, true)
-	_label(book.level.title, 607, 567, 30, skin.mint, false, 470)
+	_label("Bestiaire", 143, 564, 45, PAPER, true)
+	_label(book.level.title, 607, 567, 30, CYAN, false, 470)
 	for i in book.entries.size():
 		var id := "mob_%d" % i
 		var rect: Rect2 = _areas[id]
@@ -378,71 +376,71 @@ func _roster() -> void:
 		_pill(rect, 29, "selected" if active else "card", hover == id)
 		var x := rect.get_center().x
 		_portrait(current.theme.creatures[species.id].right, Vector2(x, 676), rect.size.x - 24, 95)
-		_label(species.display_name, x, 750, 24, GOLD if species.boss else skin.white, false, rect.size.x - 12)
-	_label("%d vagues" % book.level.waves.size() if book.level.waves.size() > 1 else "1 vague", 228, 841, 29, skin.light)
-	_label("•", 348, 841, 26, skin.mint)
+		_label(species.display_name, x, 750, 24, YELLOW if species.boss else PAPER, false, rect.size.x - 12)
+	_label("%d vagues" % book.level.waves.size() if book.level.waves.size() > 1 else "1 vague", 228, 841, 29, PALE)
+	_label("•", 348, 841, 26, CYAN)
 	_label("%d créatures" % book.total if book.total > 1 else "1 créature", 492, 841, 29)
-	_label("•", 638, 841, 26, skin.mint)
+	_label("•", 638, 841, 26, CYAN)
 	_coin(Vector2(678, 840), 40)
 	var gain := "%d de base" % book.gold if _session.city.income_per_wave > 0 else "%d max." % book.gold
-	_label(gain, 779, 841, 28, GOLD, false, 145)
+	_label(gain, 779, 841, 28, YELLOW, false, 145)
 	var label := "Jouer au niveau %d" % book.level.number
 	if book.level == _session.game.level:
 		label = "Reprendre la partie" if _session.game.ongoing else "Rejouer le niveau"
-	_pill(_areas.visit, 34, "mint", hover == "visit")
+	_pill(_areas.visit, 34, "primary", hover == "visit")
 	_glyph("play", Vector2(256, 938), 1.08)
-	_label(label, 520, 939, 37, skin.plum)
+	_label(label, 520, 939, 37, NAVY)
 
 func _details() -> void:
 	var species := entry.species
 	var style := current.theme.creatures[species.id]
 	var spot := Vector2(1045, 632)
 	for i in 4:
-		draw_circle(spot, 101 - i * 14, Color(skin.mint, 0.065), true, -1, true)
-	draw_arc(spot, 101, 0, TAU, 96, Color(skin.mint, 0.38), 3, true)
+		draw_circle(spot, 101 - i * 14, Color(CYAN, 0.065), true, -1, true)
+	draw_arc(spot, 101, 0, TAU, 96, Color(CYAN, 0.38), 3, true)
 	_image(skin.images.etoile, 955, 575, 32)
 	_image(skin.images.etoile, 1134, 689, 24)
 	_portrait(style.right, spot, 184, 164)
-	_label(species.display_name, 1184, 571, 48, skin.white, true, 341)
+	_label(species.display_name, 1184, 571, 48, PAPER, true, 341)
 	var count := entry.total if wave_index < 0 else entry.counts[wave_index]
 	var badge := "BOSS" if species.boss else "× %d" % count
-	var tint := GOLD if species.boss else skin.mint
+	var tint := YELLOW if species.boss else CYAN
 	_rounded(Rect2(1611, 546, 156, 53), 26, Color(tint, 0.14))
 	_label(badge, 1689, 573, 27, tint)
 	var lines := species.guide.split("\n")
 	for i in lines.size():
-		_label(lines[i], 1186, 641 + 40 * i, 27, skin.light, true, 583)
+		_label(lines[i], 1186, 641 + 40 * i, 27, PALE, true, 583)
 	var hp := str(entry.min_hp)
 	if wave_index >= 0:
 		hp = str(species.health_at(current.book.level.waves[wave_index].power))
 	elif entry.min_hp != entry.max_hp:
 		hp = "%d – %d" % [entry.min_hp, entry.max_hp]
-	_rounded(Rect2(936, 750, 841, 115), 30, Color("#241449ab"))
+	_rounded(Rect2(936, 750, 841, 115), 30, PANELS.card[0])
 	_stat(1040, "Points de vie", hp)
 	_stat(1250, "Vitesse", "%d px/s" % species.speed)
 	_stat(1460, "Dégâts", str(species.hurt), true)
-	_image(current.theme.images.coeur, 1426, 828, 41)
+	_image(SYMBOLS.vie, 1426, 828, 41)
 	_stat(1670, "Butin", str(species.loot), true)
 	_coin(Vector2(1636, 828), 38)
 	for x in [1145, 1355, 1565]:
-		_line(Vector2(x, 775), Vector2(x, 840), Color("#b887e84d"), 2)
+		_line(Vector2(x, 775), Vector2(x, 840), EDGE, 2)
 	var caption := "Vagues d’apparition"
 	if wave_index >= 0:
 		caption = "Vague %d   •   %s" % [wave_index + 1, current.book.level.waves[wave_index].title]
-		_rounded(_areas.all_waves, 23, Color(skin.mint, 0.26 if hover == "all_waves" else 0.12))
-		_label("Toutes les vagues", 1648, 901, 24, skin.mint)
-	_label(caption, 941, 901, 27, skin.white, true, 562)
+		_rounded(_areas.all_waves, 23, Color(CYAN, 0.26 if hover == "all_waves" else 0.12))
+		_label("Toutes les vagues", 1648, 901, 24, CYAN)
+	_label(caption, 941, 901, 27, PAPER, true, 562)
 	for i in entry.counts.size():
 		var id := "wave_%d" % i
 		var rect := _wave_rect(i)
 		var present := entry.counts[i] > 0
 		var active := i == wave_index
-		var color := skin.mint if active else (Color("#7648a6") if present else Color("#2c1a50"))
+		var color := CYAN if active else (Color("125586") if present else Color("103563"))
 		_rounded(rect, 18, color)
 		if present:
-			_rounded(rect, 18, skin.white if hover == id else skin.mint, 2)
-		_label(i + 1, rect.get_center().x, rect.get_center().y, 26, skin.plum if active else (skin.white if present else Color("#9479b4")))
+			_rounded(rect, 18, PAPER if hover == id else CYAN, 2)
+		_label(i + 1, rect.get_center().x, rect.get_center().y, 26, NAVY if active else (PAPER if present else Color("7ca2c8")))
 
 func _stat(x: int, label: String, value: String, with_icon := false) -> void:
-	_label(label, x, 785, 24, skin.light)
-	_label(value, x + (23 if with_icon else 0), 828, 31, skin.white, false, 192)
+	_label(label, x, 785, 24, PALE)
+	_label(value, x + (23 if with_icon else 0), 828, 31, PAPER, false, 192)

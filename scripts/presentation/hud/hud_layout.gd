@@ -3,9 +3,9 @@ class_name HudLayout
 extends RefCounted
 ## Le dessin et les entrées utilisent exactement les mêmes rectangles.
 
-const TOWER_ROW := Rect2(522, 894, 852, 160)
+const TOWER_ROW := Rect2(469.5, 894, 981, 174)
 const TOWER_ARROWS := {
-	"tower_prev": Rect2(448, 941, 62, 62), "tower_next": Rect2(1386, 941, 62, 62),
+	"tower_prev": Rect2(418, 954, 48, 54), "tower_next": Rect2(1448, 954, 42, 54),
 }
 const VISIBLE_TOWERS := 3
 const TOWER_STRIDE := TOWER_ROW.size.x / VISIBLE_TOWERS
@@ -15,7 +15,7 @@ const FACTORY_STRIDE := FACTORY_ROW.size.x / FACTORY_VISIBLE
 const FACTORY_PREV := Rect2(277, 508, 88, 88)
 const FACTORY_NEXT := Rect2(1555, 508, 88, 88)
 const FACTORY_SCROLLBAR := Rect2(714, 848, 492, 32)
-const PILOT_PORTRAIT := Rect2(14, 869, 170, 196)
+const PILOT_PORTRAIT := Rect2(19, 888, 174, 174)
 const PILOT_COLUMNS := 3
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
 const CITY_TABS := ["technologie", "usine", "genetique"]
@@ -24,15 +24,15 @@ const ZOOM := {
 	"zoom_out": Rect2(1814, 275, 74, 70),
 }
 const HEADER := {
-	"city": Rect2(1145, 19, 205, 76), "skins": Rect2(1368, 19, 179, 76),
-	"sound": Rect2(1572, 19, 76, 76), "speed": Rect2(1687, 19, 76, 76),
-	"pause": Rect2(1802, 19, 76, 76),
+	"city": Rect2(1332, 17, 173, 62), "skins": Rect2(1517, 17, 143, 62),
+	"sound": Rect2(1679, 17, 62, 62), "speed": Rect2(1752, 17, 66, 62),
+	"pause": Rect2(1829, 17, 62, 62),
 }
 const MANAGE := {
 	"upgrade": Rect2(834, 921, 265, 100), "sell": Rect2(1119, 921, 198, 100),
 	"cancel": Rect2(1342, 935, 70, 70),
 }
-const START := Rect2(1469, 902, 418, 140)
+const START := Rect2(1494, 902, 395, 160)
 const END := {
 	"restart": Rect2(712, 746, 496, 89),
 	"skins": Rect2(928, 652, 194, 64), "city": Rect2(1142, 652, 206, 64),
@@ -40,7 +40,9 @@ const END := {
 }
 const MENUS := {
 	"pause": {
-		"resume": Rect2(641, 495, 638, 90),
+		"resume": Rect2(641, 365, 638, 82),
+		"restart": Rect2(641, 469, 638, 82),
+		"close": Rect2(1230, 211, 56, 56),
 		"atlas": Rect2(641, 611, 338, 72), "skins": Rect2(999, 611, 280, 72),
 		"sound": Rect2(641, 707, 338, 72), "music": Rect2(999, 707, 280, 72),
 		"full": Rect2(641, 803, 338, 72), "new_game": Rect2(999, 803, 280, 72),
@@ -57,7 +59,6 @@ const MENUS := {
 	"lost": END,
 	"won": END,
 }
-
 
 var destinations: Array[int] = []
 var pending_level := 0
@@ -176,7 +177,7 @@ func arrange(count: int, offset := 0.0) -> void:
 	cards.clear()
 	var left := TOWER_ROW.position.x + maxf(0, VISIBLE_TOWERS - count) * TOWER_STRIDE * 0.5
 	for slot in range(floori(tower_offset), mini(count, ceili(tower_offset) + VISIBLE_TOWERS)):
-		var rect := Rect2(left + (slot - tower_offset) * TOWER_STRIDE + 8, 902, TOWER_STRIDE - 16, 140)
+		var rect := Rect2(left + (slot - tower_offset) * TOWER_STRIDE + 8.5, 905, TOWER_STRIDE - 17, 151)
 		if rect.intersects(TOWER_ROW):
 			cards[slot] = rect
 

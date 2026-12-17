@@ -32,7 +32,7 @@ Défends la serre pendant douze vagues. Les flèches indiquent le trajet depuis 
 | Commande | Fonction |
 | --- | --- |
 | 1, 2, 3 sur la carte | Choisir Luciole, Givre ou Comète |
-| Tab ou Maj + Tab sur la carte | Faire défiler les tours si la liste dépasse trois modèles |
+| Tab ou Maj + Tab, puis Entrée | Parcourir les boutons de la carte ou de la pause et valider. Sur une carte à plus de trois modèles, Tab fait défiler les tours. |
 | Tab ou flèches au Centre technologique, puis Entrée | Parcourir l’arbre et valider |
 | ← et → à l’usine | Faire défiler les fiches des tours |
 | Tab, Maj + Tab, ↑ ou ↓ à l’usine, puis Entrée | Parcourir les boutons visibles et valider |
@@ -74,7 +74,7 @@ Les neuf cartes défilent sur [une seule rangée](atelier_luma/Guide/References/
 
 Ouvre **Ma ville** avec **C** avant la première vague, entre les vagues ou à la fin de la carte. Pendant une vague, la ville reste verrouillée, même en pause. **Retour**, **Échap** ou **C** permet de revenir à la partie. Les neuf cartes partagent [la même ville](atelier_luma/Guide/References/ville_complete.jpg).
 
-Tu commences à [Port-Croissant](atelier_luma/Guide/References/ville.jpg). Clique sur une ruine ou touche-la pour la sélectionner. La [fiche du lieu](atelier_luma/Guide/References/ville_fiche.jpg) montre les deux états du bâtiment, son rôle et son effet sur le bonheur. **Réparer** coûte **1 pièce d’or** et enregistre la réparation. Le socle de chaque île retrouve ses couleurs à mesure que tu restaures ses lieux.
+Tu commences à [Port-Croissant](atelier_luma/Guide/References/ville.jpg). Clique sur une ruine ou touche-la pour la sélectionner. La [fiche du lieu](atelier_luma/Guide/References/ville_fiche.jpg) indique son rôle, le bonheur gagné et le revenu par vague. Dans la fiche, **Avant / après** ou **D** permet de comparer la ruine et le bâtiment restauré. **Réparer** coûte **1 pièce d’or** et enregistre la réparation. Le socle de chaque île retrouve ses couleurs à mesure que tu restaures ses lieux.
 
 | Île | Lieux | Pour la découvrir |
 | --- | ---: | --- |
@@ -86,7 +86,7 @@ Tu commences à [Port-Croissant](atelier_luma/Guide/References/ville.jpg). Cliqu
 
 Les réparations rapportent de 1 à 3 points de bonheur par lieu, soit 75 points au total. Chaque île terminée en ajoute 5. La planète change d’expression tous les 20 points, jusqu’à **100**. Clique sur le bandeau du [bilan de bonheur](atelier_luma/Guide/References/ville_bonheur.jpg) puis sur une île pour la rejoindre.
 
-- **Repérer** montre la prochaine réparation utile. Les trois raccourcis à gauche donnent accès aux bâtiments stratégiques du port.
+- Clique sur **Repérer** ou appuie sur **R** pour cadrer le prochain lieu à restaurer. Un second appui ouvre sa fiche sans dépenser d’or. Les trois raccourcis à gauche donnent accès aux bâtiments stratégiques du port.
 - Zoome avec la molette, deux doigts ou les boutons **+** et **−**. Fais glisser la carte pour explorer l’île ou clique sur la mini-carte pour te déplacer. **0** rétablit la vue d’ensemble.
 - Au clavier, **1 à 5** cadrent les îles découvertes. Les flèches et **Tab** parcourent les lieux. **I** affiche la fiche, **Z** agrandit la vue, **Entrée** valide l’action et **B** ouvre le bilan.
 
@@ -194,7 +194,7 @@ Au premier lancement de l’archipel, tout le monde repart avec **0 or**, le por
 
 [La même carte redémarre](atelier_luma/Guide/References/retour_carte.jpg) après cinq secondes avec 12 cœurs, les socles libres et la vague 1 prête à lancer. Clique sur **Réessayer** ou appuie sur **Entrée** pour repartir plus tôt. Le décompte se met en pause si tu ouvres un autre menu.
 
-Après une victoire, **Rejouer** relance la carte avec ton solde actuel. Tu conserves tes bâtiments, tes recherches, les modèles et les améliorations de l’usine, les achats de la boutique et les records.
+Dans le menu de pause, **Recommencer** relance la carte à la vague 1 avec ton solde actuel et les emplacements libres. Après une victoire, **Rejouer** fait de même. Tu conserves tes bâtiments, tes recherches, les modèles et les améliorations de l’usine, les achats de la boutique et les records.
 
 **Nouvelle partie** se trouve en bas du [menu de pause](atelier_luma/Guide/References/pause.jpg) et des écrans de victoire et de défaite. **Annuler** ou **Échap** conserve la progression. [**Tout effacer**](atelier_luma/Guide/References/nouvelle_partie.jpg) supprime définitivement le solde, la ville et tous ses achats, les skins achetés et les records de toutes les cartes. Les préférences audio et le mode d’affichage sont conservés.
 

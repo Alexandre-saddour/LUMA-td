@@ -73,6 +73,19 @@ func _jouer() -> void:
 	root.add_child(jeu)
 	jeu.set_process(false)
 	await process_frame
+	var initial: Simulation = jeu.session.game
+	_touche(KEY_P)
+	_clic(HudLayout.MENUS.pause.close.get_center(), true)
+	_verifier(jeu.session.modal.is_empty() and jeu.session.game == initial, "La croix reprend la partie")
+	_touche(KEY_P)
+	_touche(KEY_TAB)
+	_touche(KEY_TAB)
+	_touche(KEY_ENTER)
+	_verifier(jeu.session.modal.is_empty() and jeu.session.game != initial and jeu.session.game.gold == 150 and jeu.session.city.income_per_wave == 2, "Recommencer au clavier conserve le profil")
+	_touche(KEY_TAB)
+	_touche(KEY_ENTER)
+	_verifier(jeu.session.modal == "city", "La navigation au clavier ouvre Ma ville")
+	_touche(KEY_ESCAPE)
 	var places: Array = jeu.session.game.board.slots
 	_verifier(jeu.carte.acteurs.get_child_count() == 0, "Aucune tour au départ")
 	for touche in [KEY_F1, KEY_QUESTION]:
@@ -92,6 +105,7 @@ func _jouer() -> void:
 	_verifier(jeu.session.buy == "" and jeu.session.game.gold == 0, "Fonds insuffisants")
 	_clic(Vector2(1630, 966))
 	_verifier(jeu.session.game.state == "wave", "Démarrage à la souris")
+	_verifier("city" not in jeu.hud.combat_actions() and "start" not in jeu.hud.combat_actions(), "Le clavier ignore les commandes indisponibles pendant une vague")
 	jeu.session.advance(0.7)
 	_clic(Vector2(1840, 56))
 	var horloge: float = jeu.session.game.time
@@ -99,8 +113,8 @@ func _jouer() -> void:
 	_verifier(jeu.session.game.time == horloge and jeu.session.modal == "pause", "Pause")
 	await process_frame
 	var boutons: Dictionary = jeu.hud.layout.menu_buttons("pause")
-	_verifier(boutons.size() == 7, "Sept commandes en pause")
-	for action in ["resume", "atlas", "skins", "sound", "music", "full", "new_game"]:
+	_verifier(boutons.size() == 9 and jeu.hud.hit(boutons.close.get_center()) == "back", "Neuf commandes en pause")
+	for action in ["resume", "restart", "atlas", "skins", "sound", "music", "full", "new_game"]:
 		_verifier(boutons.has(action) and jeu.hud.hit(boutons[action].get_center()) == action, "Bouton en pause • " + action)
 	_clic(boutons.skins.get_center())
 	_verifier(jeu.session.modal == "skins", "Boutique en pause")

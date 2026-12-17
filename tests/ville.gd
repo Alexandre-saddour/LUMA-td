@@ -94,6 +94,14 @@ func _gestes() -> void:
 	_pointer(p, true, true)
 	_pointer(p, false, true, true)
 	_verifier(vue.selection.is_empty(), "Annulation tactile")
+	var or_avant := s.game.gold
+	_clic(vue.REPERER.get_center())
+	_verifier(vue.carte.zoom > 1 and vue.hit(vue.REPERER.get_center()) == "objectif", "Repérer sans proposer un achat au double-clic")
+	_clic(vue.REPERER.get_center(), true)
+	_verifier(vue.panneau == "fiche" and vue.selection == s.city.next_repair() and s.game.gold == or_avant, "Le deuxième appui ouvre la fiche sans débiter l’or")
+	_touche(KEY_ESCAPE)
+	_clic(vue.FERMER.get_center())
+	_touche(KEY_0)
 
 func _point(id: String) -> Vector2:
 	# La silhouette d’une ruine n’occupe pas nécessairement son centre.
@@ -119,6 +127,10 @@ func _parcours() -> void:
 		_verifier(vue.panneau == "fiche" and vue.hit(Vector2(960, 540)) == "", "Fiche sans clic à travers")
 		_clic(Vector2(960, 565), nombre % 2 == 0)
 		_verifier(vue.panneau == "fiche" and vue.selection == id, "Lecture sans désélection • " + id)
+		_clic(vue.COMPARER.get_center())
+		_verifier(vue.panneau == "details" and vue.hit(vue._bouton_fiche().get_center()) == "", "Comparaison sans achat • " + id)
+		_touche(KEY_ESCAPE)
+		_verifier(vue.panneau == "fiche" and s.game.gold == 44 - nombre, "Retour de la comparaison • " + id)
 		if nombre % 2 == 0:
 			_clic(vue._bouton_fiche().get_center(), true)
 		else:

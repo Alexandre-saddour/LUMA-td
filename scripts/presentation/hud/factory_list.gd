@@ -64,7 +64,7 @@ func _factory_card(g: Simulation, id: String) -> void:
 	var owned := city.owns_model(id)
 	var locked := city.needs_research(id)
 	_pill(rect, 41, "dim" if locked else "card")
-	_label(info.name, x, 311, 39, skin.white, false, rect.size.x - 42)
+	_label(info.name, x, 311, 39, PAPER, false, rect.size.x - 42)
 	var center := Vector2(x, 411)
 	for i in 4:
 		draw_circle(center, 67 - i * 11, Color(tint, 0.1), true, -1, true)
@@ -75,29 +75,29 @@ func _factory_card(g: Simulation, id: String) -> void:
 		_preview_tower(style, center + Vector2(0, 42), 0.90)
 	else:
 		_tower_portrait(id, center - Vector2(0, 5), 148)
-	_label(tower.tag if tower and id != "comete" else info.cat, x, 493, 25, skin.light)
+	_label(tower.tag if tower and id != "comete" else info.cat, x, 493, 25, PALE)
 	if owned and id in CityState.PLAYABLE_TOWERS:
 		for stat in CityState.UPGRADE_LIMITS:
 			_upgrade_row(g, id, stat)
 		return
 	_line(Vector2(x - 164, 529), Vector2(x + 164, 529), Color("#ffffff35"), 2)
 	if tower and id in CityState.PLAYABLE_TOWERS:
-		_label("Construction  •  %d or" % g.build_cost(tower), x, 572, 27, skin.light)
+		_label("Construction  •  %d or" % g.build_cost(tower), x, 572, 27, PALE)
 	else:
-		_rounded(Rect2(x - 156, 547, 312, 50), 25, Color("#36204f"))
+		_rounded(Rect2(x - 156, 547, 312, 50), 25, NAVY)
 		_label("Pas encore jouable", x, 572, 26, Color("#ffdf99"))
 	if owned:
 		_glyph("check", Vector2(x - 119, 645))
-		_label("Modèle acquis", x + 21, 645, 31, skin.mint)
+		_label("Modèle acquis", x + 21, 645, 31, CYAN)
 		_paragraph(info.desc, Vector2(x, 742), rect.size.x - 66)
 		return
 	if locked:
 		_glyph("lock", Vector2(x, 634), 1.14)
 		if CityState.STRATEGIC.technologie not in city.built:
-			_label("Répare le", x, 704, 27, skin.light)
+			_label("Répare le", x, 704, 27, PALE)
 			_label("Centre technologique", x, 750, 30, Color("#ffdf99"))
 		else:
-			_label("Au Centre technologique", x, 679, 26, skin.light)
+			_label("Au Centre technologique", x, 679, 26, PALE)
 			var missing := city.research.missing_for(id)
 			for i in missing.size():
 				var y := 757 + (i - (missing.size() - 1) * 0.5) * 38
@@ -106,9 +106,9 @@ func _factory_card(g: Simulation, id: String) -> void:
 	var action := "model_" + id
 	var button := _layout.model_rect(id)
 	var affordable := g.gold >= CityState.MODEL_COST
-	var ink := skin.plum if affordable else skin.light
-	_label("Étude terminée", x, 635, 29, skin.mint)
-	_pill(button, 30, "mint" if affordable else "dim", affordable and hover == action)
+	var ink := NAVY if affordable else PALE
+	_label("Étude terminée", x, 635, 29, CYAN)
+	_pill(button, 30, "primary" if affordable else "dim", affordable and hover == action)
 	_label("Acheter", x - 61, 735, 32, ink)
 	_line(Vector2(x + 28, 714), Vector2(x + 28, 754), Color("#35225c45"), 3)
 	_coin(Vector2(x + 65, 733), 42)
@@ -123,21 +123,21 @@ func _upgrade_row(g: Simulation, id: String, stat: String) -> void:
 	var count := _session.city.upgrade_level(id, stat)
 	var limit := CityState.UPGRADE_LIMITS[stat]
 	_line(Vector2(x, y - 51), Vector2(button.end.x, y - 51), Color("#ffffff30"), 2)
-	_label(label, x, y - 19, 28, skin.white, true, 217)
+	_label(label, x, y - 19, 28, PAPER, true, 217)
 	for i in limit:
 		var bar := Rect2(x + i * (130.0 / limit), y + 13, 130.0 / limit - 5, 14)
-		_rounded(bar, 7, skin.mint if i < count else Color("#301d50"))
+		_rounded(bar, 7, CYAN if i < count else Color("041938"))
 	var value := "+%d %%" % _session.city.bonus_percent(id, stat)
 	if stat == "cap":
 		value = "%d / %d" % [CityState.BASE_CAP + count, CityState.BASE_CAP + limit]
-	_label(value, x + 144, y + 19, 24, skin.mint if count else skin.light, true)
+	_label(value, x + 144, y + 19, 24, CYAN if count else PALE, true)
 	if count >= limit:
 		_glyph("check", center - Vector2(39, 0), 0.86)
-		_label("Max.", center.x + 19, y, 27, skin.mint)
+		_label("Max.", center.x + 19, y, 27, CYAN)
 		return
 	var affordable := g.gold >= CityState.UPGRADE_COST
-	var ink := skin.plum if affordable else skin.light
-	_pill(button, 27, "mint" if affordable else "dim", affordable and hover == "improve_%s_%s" % [id, stat])
+	var ink := NAVY if affordable else PALE
+	_pill(button, 27, "primary" if affordable else "dim", affordable and hover == "improve_%s_%s" % [id, stat])
 	_label("+", center.x - 51, y + 1, 34, ink)
 	_coin(center - Vector2(9, 1), 37)
 	_label(CityState.UPGRADE_COST, center.x + 41, y + 1, 30, ink)

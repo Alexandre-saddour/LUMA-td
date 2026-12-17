@@ -3,12 +3,16 @@ extends "res://scripts/presentation/hud/shop_gallery.gd"
 ## La maquette et les contrôles partagent le repère 1672 × 941.
 ## Seule la session valide un achat, débite l’or et équipe l’apparence.
 
-const RATIO := Vector2(1920, 1080) / FORMAT
+const RATIO := 0.94
+const ORIGIN := (Vector2(1920, 1080) - FORMAT * RATIO) * 0.5
+const PAD := 48.0
+const SPACE := 16.0
 var _remaining := 0.0
 var _modal := ""
 
 func _ready() -> void:
-	scale = RATIO
+	scale = Vector2.ONE * RATIO
+	position = ORIGIN
 	set_process(false)
 
 func bind(session: GameSession, theme_data: GameSkin, boxes: HudLayout, city: CityView) -> void:
@@ -63,29 +67,30 @@ func _arrange() -> void:
 	_modal = _session.modal
 	_layout.arrange_skins(_session.game.level, skin)
 	_base = {
-		"close": Rect2(1564.5, 15.5, 63, 63),
-		"wallet": Rect2(1263, 13.5, 255, 67),
-		"wardrobe": Rect2(1005, 15.5, 226, 63),
+		"close": Rect2(1572, 31, 60, 60),
+		"wallet": Rect2(1225, 28, 314, 66),
+		"wardrobe": Rect2(969, 28, 232, 66),
 	}
+	var tab_step := (FORMAT.x - 2 * PAD + SPACE) / HudLayout.SKIN_TABS.size()
 	for i in HudLayout.SKIN_TABS.size():
-		_base["tab_%d" % i] = Rect2(33 + 405.75 * i, 121, 388.75, 98)
-	var height: int = [119, 85, 0, 119][_layout.skin_tab]
-	for i in _groups().size():
-		_base[_group_key(i)] = Rect2(18, 337 + i * (height + (6 if _layout.shows_towers else 9)), 347, height)
-	var full := _layout.skin_tab == 2
-	var left := 48.0 if full else 394.0
-	var gap := 14 if _layout.shows_buildings else 16
+		_base["tab_%d" % i] = Rect2(PAD + tab_step * i, 126, tab_step - SPACE, 80)
+	var count := _groups().size()
+	if count:
+		var step := (FORMAT.x - 2 * PAD + SPACE) / count
+		for i in count:
+			_base[_group_key(i)] = Rect2(PAD + i * step, 228, step - SPACE, 73)
 	var ids := _layout.offers.keys()
-	var count := ids.size()
-	var width := (FORMAT.x - left - (48 if full else 29) - gap * (count - 1)) / maxi(1, count)
-	for i in count:
+	var gap := 20.0
+	# Les portraits et la collection du bois sont presque carrés.
+	var left := 175.0 if _layout.shows_pilots or _layout.shows_towers else PAD
+	var step := (FORMAT.x - 2 * left + gap) / maxi(1, ids.size())
+	var y := 327.0 if count else 242.0
+	for i in ids.size():
 		var id: String = ids[i]
-		var card := Rect2(left + (width + gap) * i, 274 if full else 273, width, 557 if full else 524)
-		var inset := 13 if _layout.shows_buildings else 19
-		var y := card.end.y - (90 if _layout.shows_buildings else 87)
-		_base["skin_" + id] = Rect2(card.position.x + inset, y, width - 2 * inset, 63 if _layout.shows_buildings else 62)
+		var card := Rect2(left + step * i, y, step - gap, 830 - y)
 		_layout.offers[id] = card
 		# L’action est prioritaire sur le clic dans la fiche.
+		_base["skin_" + id] = Rect2(card.position.x + 23, card.end.y - 91, card.size.x - 46, 67)
 		_base["preview_" + id] = card
 	_arrange_dialog()
 	var buttons := _layout.menu_buttons("purchase" if _modal == "purchase" else "skins")
@@ -93,7 +98,7 @@ func _arrange() -> void:
 	var actions := _dialog if _dialog else _base
 	for action: String in actions:
 		var area: Rect2 = actions[action]
-		buttons[action] = Rect2(area.position * RATIO, area.size * RATIO)
+		buttons[action] = Rect2(ORIGIN + area.position * RATIO, area.size * RATIO)
 	queue_redraw()
 
 func _arrange_dialog() -> void:
@@ -121,7 +126,8 @@ func _arrange_dialog() -> void:
 		_dialog.close = Rect2(_panel.end.x - 81, _panel.position.y + 28, 54, 54)
 
 func hit(point: Vector2) -> String:
-	if _dialog and not _panel.has_point(point / RATIO):
+	var area := _panel if _dialog else Rect2(Vector2.ZERO, FORMAT)
+	if not area.has_point((point - ORIGIN) / RATIO):
 		return "back"
 	var action := _layout.hit(point, _session.modal, false, false)
 	if action.begins_with("skin_") and _status(action.trim_prefix("skin_")) == "done":

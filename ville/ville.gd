@@ -6,28 +6,31 @@ signal batiment_clique(identifiant: String)
 
 const COLLECTIONS := {"lagon": "Lagon", "canopee": "Canopée", "eclipse": "Éclipse"}
 const RACCOURCIS := {"technologie": "Centre", "usine": "Usine", "genetique": "Labo"}
-const OR := Color("ffdf77")
-const RETOUR := Rect2(32, 25, 187, 72)
-const SKINS := Rect2(238, 25, 176, 72)
-const BILAN := Rect2(501, 19, 918, 86)
-const OBJECTIF := Rect2(437, 938, 1046, 112)
+const RETOUR := Rect2(1711, 17, 175, 62)
+const SKINS := Rect2(1555, 17, 143, 62)
+const BILAN := Rect2(590, 4, 730, 105)
+const OBJECTIF := Rect2(419, 924, 1082, 129)
+const REPERER := Rect2(1252, 948, 223, 80)
 const BARRE := Rect2(265, 923, 1390, 130)
 const FICHE := Rect2(984, 952, 152, 72)
 const CADRER := Rect2(1151, 952, 149, 72)
 const ACTION := Rect2(1317, 952, 241, 72)
 const FERMER := Rect2(1577, 958, 60, 60)
-const FENETRE := Rect2(461, 143, 998, 794)
-const CROIX := Rect2(1358, 177, 64, 64)
+const LIEU := Rect2(507, 329, 906, 422)
+const COMPARER := Rect2(548, 664, 241, 55)
+const DETAILS := Rect2(420, 183, 1080, 714)
+const RETOUR_FICHE := Rect2(749, 794, 422, 68)
 const MINI := Rect2(1606, 123, 282, 164)
 const ZOOM := {
-	"agrandir": Rect2(1814, 407, 74, 74), "ensemble": Rect2(1814, 490, 74, 74),
-	"reduire": Rect2(1814, 573, 74, 74),
+	"agrandir": Rect2(1811, 411, 75, 74), "ensemble": Rect2(1811, 493, 75, 74),
+	"reduire": Rect2(1811, 575, 75, 74),
 }
 const CARTE := preload("res://ville/archipel/carte.gd")
 @onready var carte: CARTE = $Archipel
 
 var selection := ""
 var panneau := ""
+var _marque := ""
 var _session: GameSession
 var _ville: CityState
 var _repares := PackedStringArray()
@@ -41,6 +44,7 @@ func _ready() -> void:
 func _visibilite() -> void:
 	if not visible:
 		selection = ""
+		_marque = ""
 		panneau = ""
 		_temps = 0
 		set_process(false)
@@ -55,6 +59,8 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 func _synchroniser() -> void:
 	_repares = _ville.built.duplicate()
 	carte.configurer(_ville, _session.collection)
+	if _marque not in carte.lieux or _marque in _repares:
+		_marque = ""
 	if selection not in carte.lieux:
 		selection = ""
 		panneau = ""
@@ -77,24 +83,40 @@ func categorie() -> String:
 	return CityState.STRATEGIC.find_key(selection) if selection in CityState.STRATEGIC.values() else ""
 
 func _raccourci(i: int) -> Rect2:
-	return Rect2(32, 341 + i * 122, 114, 108)
+	return Rect2(34, 338 + i * 132, 127, 124)
+
+func _fenetre() -> Rect2:
+	if panneau == "fiche":
+		return LIEU
+	if panneau == "details":
+		return DETAILS
+	var hauteur := 453 + _ville.islands.size() * 92
+	return Rect2(460, roundf((1080 - hauteur) * 0.5), 1000, hauteur)
+
+func _croix() -> Rect2:
+	var fenetre := _fenetre()
+	return Rect2(fenetre.end.x - 83, fenetre.position.y + 24, 56, 56)
 
 func _ligne_ile(i: int) -> Rect2:
-	return Rect2(512, 427 + 85 * i, 896, 73)
+	return Rect2(493, _fenetre().position.y + 366 + 92 * i, 934, 82)
 
 func _action_possible() -> bool:
 	return selection != "" and (selection not in _repares or categorie() != "")
 
 func hit(point: Vector2) -> String:
 	if panneau != "":
-		if CROIX.has_point(point) or not FENETRE.has_point(point):
-			return "fermer"
+		if _croix().has_point(point) or not _fenetre().has_point(point):
+			return "fiche" if panneau == "details" else "fermer"
+		if panneau == "details":
+			return "fiche" if RETOUR_FICHE.has_point(point) else ""
 		if panneau == "bilan":
 			for i in _ville.islands.size():
 				if _ligne_ile(i).has_point(point):
 					return "ile_" + _ville.islands[i].id
-		elif _action_possible() and _bouton_fiche().has_point(point):
-			return "valider"
+		elif COMPARER.has_point(point):
+			return "details"
+		elif _bouton_fiche().has_point(point):
+			return "valider" if _action_possible() else "cadrer"
 		return ""
 	if RETOUR.has_point(point):
 		return "back"
@@ -123,7 +145,7 @@ func hit(point: Vector2) -> String:
 		if ACTION.has_point(point) and _action_possible():
 			return "valider"
 		return ""
-	if point.y < 110 and point.x > 1590:
+	if point.y < 119:
 		return ""
 	return carte.cible(point)
 
@@ -136,6 +158,7 @@ func navigable(p: Vector2) -> bool:
 func _choisir(id: String, ouvrir: bool) -> void:
 	if id not in carte.lieux:
 		return
+	_marque = ""
 	selection = id
 	panneau = ""
 	_temps = 0
@@ -177,45 +200,69 @@ func activer(id: String) -> void:
 	if id.is_empty() and not panneau.is_empty():
 		return
 	match id:
-		"bilan", "fiche": panneau = id
+		"bilan", "fiche", "details": panneau = id
 		"fermer": panneau = ""
 		"valider": _valider()
-		"cadrer": carte.cadrer_lieu(selection)
-		"ensemble": carte.ensemble()
+		"cadrer":
+			panneau = ""
+			carte.cadrer_lieu(selection)
+		"ensemble":
+			_marque = ""
+			carte.ensemble()
 		"agrandir", "reduire":
 			var point := carte.ZONE.get_center()
 			var cible := carte.centre
 			if id == "agrandir" and selection != "":
 				cible = carte.foyer(selection)
 			carte.zoomer(carte.zoom * (1.3 if id == "agrandir" else 1.0 / 1.3), point, cible)
-		"deselectionner", "": selection = ""
+		"deselectionner", "":
+			selection = ""
+			_marque = ""
 		"objectif":
 			var prochain := _ville.next_repair()
 			if prochain == "":
 				panneau = "bilan"
-			else:
+			elif selection == prochain or _marque == prochain:
 				_choisir(prochain, false)
+				panneau = "fiche"
+			else:
+				# Garder le bouton Fiche sous le pointeur pour éviter un achat au double-clic.
+				selection = ""
+				_marque = prochain
+				_temps = 0
 				carte.cadrer_lieu(prochain)
 		_ when id.begins_with("lieu_"):
-			_choisir(id.trim_prefix("lieu_"), true)
+			var lieu := id.trim_prefix("lieu_")
+			if (lieu == selection or lieu == _marque) and lieu not in _repares:
+				_choisir(lieu, false)
+				panneau = "fiche"
+			else:
+				_choisir(lieu, true)
 		_ when id.begins_with("ile_"):
 			panneau = ""
 			selection = ""
+			_marque = ""
 			carte.cadrer_ile(id.trim_prefix("ile_"))
 	queue_redraw()
 
 func clavier(touche: int, maj: bool) -> void:
 	if panneau != "":
-		if touche in [KEY_ESCAPE, KEY_B, KEY_I]:
+		if panneau == "details":
+			if touche in [KEY_ESCAPE, KEY_D, KEY_I, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				activer("fiche")
+		elif touche == KEY_D and panneau == "fiche":
+			activer("details")
+		elif touche in [KEY_ESCAPE, KEY_B, KEY_I]:
 			activer("fermer")
 		elif touche in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and panneau == "fiche":
-			activer("valider")
+			activer("valider" if _action_possible() else "cadrer")
 		return
 	match touche:
 		KEY_PLUS, KEY_KP_ADD, KEY_EQUAL: activer("agrandir")
 		KEY_MINUS, KEY_KP_SUBTRACT: activer("reduire")
 		KEY_HOME, KEY_0, KEY_KP_0: activer("ensemble")
 		KEY_B: activer("bilan")
+		KEY_R: activer("objectif")
 		KEY_I when selection != "": activer("fiche")
 		KEY_Z when selection != "": activer("cadrer")
 		KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_TAB:
@@ -244,87 +291,83 @@ func _illustration(cle: String, p: Vector2, largeur: float, hauteur: float) -> v
 	_image(tex, p.x, p.y, minf(largeur, hauteur * tex.get_width() / tex.get_height()))
 
 func _bouton(rect: Rect2, id: String, nom: String, actif := false) -> void:
-	_pill(rect, 29, "mint" if actif else "card", hover == id)
+	_pill(rect, 16, "primary" if actif else "card", hover == id)
 	var c := rect.get_center()
-	_label(nom, c.x, c.y, 30, skin.plum if actif else skin.white, false, rect.size.x - 26)
+	_label(nom, c.x, c.y, 29, NAVY if actif else PAPER, false, rect.size.x - 26)
 
 func _bandeau() -> void:
-	_pill(RETOUR, 35, "dark", hover == "back")
-	_line(Vector2(76, 48), Vector2(63, 61))
-	_line(Vector2(63, 61), Vector2(76, 74))
-	_label("Retour", 144, 61, 31)
-	_skins_button(SKINS)
-	_gold_balance(Vector2(1606, 22), _session.wallet.balance)
+	_top(_session.wallet.balance)
+	_symbol("fleche", 312, 31, 34)
+	_text_at("+%d" % _ville.income_per_wave, 355, 58, 31, YELLOW, 48)
+	_text_at("or / vague", 408, 56, 23, PALE, 116)
 	var b := _ville.happiness
-	_pill(BILAN, 42, "dark", hover == "bilan")
-	_illustration(b.palier.cle, Vector2(568, 62), 98, 74)
-	_label("Bonheur", 630, 50, 29, skin.white, true)
-	_label("%d / 100" % b.total, 829, 50, 29, skin.mint)
-	_rounded(Rect2(631, 77, 255, 10), 5, Color("210e41"))
-	if b.total:
-		_rounded(Rect2(631, 77, maxf(8, 2.55 * b.total), 10), 5, skin.mint)
-	for x in [917, 1128]:
-		_line(Vector2(x, 41), Vector2(x, 83), Color("a979cf"), 2)
-	_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 1022, 62, 30)
-	_label("+%d or / vague" % _ville.income_per_wave, 1245, 62, 29, OR)
-	_line(Vector2(1358, 57), Vector2(1370, 68), skin.mint, 4)
-	_line(Vector2(1370, 68), Vector2(1382, 57), skin.mint, 4)
+	_illustration(b.palier.cle, Vector2(675, 58), 120, 84)
+	_text_at("Bonheur", 757, 54, 30, PAPER, 139)
+	_text_at("%d / 100" % b.total, 1010, 54, 28, CYAN, 121, HORIZONTAL_ALIGNMENT_RIGHT)
+	_meter(Rect2(757, 72, 254, 10), b.total / 100.0)
+	draw_rect(Rect2(1042, 30, 2, 54), Color("305a8c"))
+	_symbol("flot", 1068, 34, 41)
+	_text_at("%d / %d" % [_repares.size(), _ville.sites.size()], 1181, 54, 28, PAPER, 118, HORIZONTAL_ALIGNMENT_CENTER)
+	_text_at("lieux", 1181, 81, 22, PALE, 108, HORIZONTAL_ALIGNMENT_CENTER)
+	_symbol("chevron", 1257, 39, 36)
+	_highlight(BILAN, "bilan", 24)
+	_skins_button(SKINS)
+	_pill(RETOUR, 16, "card", hover == "back")
+	_symbol("retour", 1728, 30, 36)
+	_text_at("Retour", 1776, 58, 27, PAPER, 100)
 
 func _navigation() -> void:
+	_surface(Rect2(28, 328, 139, 407), 25)
 	for i in RACCOURCIS.size():
 		var categorie_id: String = RACCOURCIS.keys()[i]
 		var id := CityState.STRATEGIC[categorie_id]
-		var r := _raccourci(i)
-		var c := r.get_center()
-		_pill(r, 30, "selected" if id == selection else "dark", hover == "lieu_" + id)
-		_illustration(carte.cle_batiment(id, true), c - Vector2(0, 14), 83, 61)
-		_label(RACCOURCIS[categorie_id], c.x, c.y + 31, 24, skin.mint if id in _repares else skin.white)
-		if id not in _repares:
-			var p := r.position + Vector2(99, 10)
-			draw_circle(p, 16, skin.plum, true, -1, true)
-			draw_circle(p, 13, OR, true, -1, true)
-			_line(p - Vector2(6, 0), p + Vector2(6, 0), skin.plum, 3)
-			_line(p - Vector2(0, 6), p + Vector2(0, 6), skin.plum, 3)
-	for id in ZOOM:
-		var r: Rect2 = ZOOM[id]
-		var c := r.get_center()
-		var actif: bool = carte.zoom > 1 if id != "agrandir" else carte.zoom < carte.plan.zoomMax
-		_pill(r, 34, "dark" if actif else "dim", actif and hover == id)
-		var couleur := skin.white if actif else skin.light
-		if id == "ensemble":
-			for coin in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-				var p: Vector2 = c + coin * 15
-				_line(p, p - Vector2(9 * coin.x, 0), couleur, 4)
-				_line(p, p - Vector2(0, 9 * coin.y), couleur, 4)
-		else:
-			_line(c - Vector2(13, 0), c + Vector2(13, 0), couleur)
-			if id == "agrandir":
-				_line(c - Vector2(0, 13), c + Vector2(0, 13), couleur)
+		var y := 334 + 132 * i
+		if i:
+			draw_rect(Rect2(47, y, 100, 2), EDGE)
+		if selection == id:
+			_rounded(_raccourci(i), 18, Color("125586"))
+		_illustration(carte.cle_batiment(id, true), Vector2(97, y + 48), 90, 86)
+		_text_at(RACCOURCIS[categorie_id], 97, y + 115, 24, PAPER, 121, HORIZONTAL_ALIGNMENT_CENTER)
+		_highlight(_raccourci(i), "lieu_" + id, 18)
+	_zoom_strip(Rect2(1807, 406, 83, 249), ZOOM, carte.zoom, carte.plan.zoomMax)
 	if carte.zoom > 1:
-		_pill(MINI, 25, "dark", hover == "mini")
+		_surface(MINI, 18)
 		carte.apercu(self, MINI.grow(-12))
+		_highlight(MINI, "mini", 18)
 
 func _objectif() -> void:
 	var prochain := _ville.next_repair()
-	var texte := "Tous les lieux sont réparés !"
-	var titre := "L’archipel"
+	var texte := "Tous les lieux ont retrouvé la vie !"
+	var titre := "Archipel de Luma"
 	var action := "Bilan"
 	var cle: String = _ville.happiness.palier.cle
 	if prochain:
 		var site := _ville.sites[prochain]
 		titre = _ville.happiness.islands[carte.lieux[prochain].ile].name
-		texte = "À réparer   ·   " + site.name
-		if prochain == "port-1" and "port-4" not in _repares:
-			texte = "Répare le phare et la gare pour ouvrir une traversée."
+		texte = "Prochaine réparation • " + site.name
+		if _ville.islands.size() == 1:
+			var cible := "le phare et la gare"
+			if "port-1" in _repares:
+				cible = "la gare"
+			elif "port-4" in _repares:
+				cible = "le phare"
+			texte = "Répare %s pour ouvrir une traversée." % cible
 		elif site.has("participeADecouverte"):
-			texte = "Prochaine traversée   ·   " + site.name
+			texte = "Prochaine traversée • " + site.name + " à réparer."
 		action = "Repérer"
-		cle = site.construit
-	_pill(OBJECTIF, 42, "dark", hover == "objectif")
-	_illustration(cle, Vector2(514, 990), 110, 93)
-	_label(titre, 589, 971, 33, skin.mint, true)
-	_label(texte, 589, 1014, 27, skin.white, true, 673)
-	_bouton(Rect2(1280, 958, 180, 71), "objectif", action, true)
+		if _marque == prochain:
+			titre = site.name
+			texte = "À réparer   •   +%d bonheur   •   +%d or / vague" % [site.bonheur, site.orParVague]
+			action = "Fiche"
+		cle = carte.cle_batiment(prochain, true)
+	_surface(OBJECTIF, 24)
+	_symbol("portRond", 439, 939, 99)
+	_illustration(cle, Vector2(490, 985), 96, 95)
+	_text_at(titre, 565, 975, 32, CYAN, 656)
+	_text_at(texte, 565, 1017, 26, PAPER, 659)
+	_pill(REPERER, 18, "primary", hover == "objectif")
+	_symbol("repere", 1274, 969, 39)
+	_text_at(action, 1326, 999, 30, NAVY, 134)
 
 func _bouton_action(r: Rect2) -> void:
 	if selection in _repares:
@@ -332,102 +375,151 @@ func _bouton_action(r: Rect2) -> void:
 			_bouton(r, "valider", "Ouvrir", true)
 		else:
 			_glyph("check", r.get_center() - Vector2(78, 0))
-			_label("Réparé", r.get_center().x + 15, r.get_center().y, 31, skin.mint)
+			_label("Réparé", r.get_center().x + 15, r.get_center().y, 31, CYAN)
 		return
 	var cout := int(_ville.sites[selection].coutOr)
 	var manque := cout - _session.wallet.balance
 	if manque > 0:
-		_pill(r, 29, "dim")
-		_label("Réparer   ·   %d or" % cout, r.get_center().x, r.get_center().y - 11, 25, skin.light, false, r.size.x - 18)
+		_pill(r, 16, "dim")
+		_label("Réparer   ·   %d or" % cout, r.get_center().x, r.get_center().y - 11, 25, PALE, false, r.size.x - 18)
 		_label("Or insuffisant", r.get_center().x, r.get_center().y + 15, 21, Color("ffbbb6"))
 		return
-	_pill(r, 29, "mint", hover == "valider")
+	_pill(r, 16, "primary", hover == "valider")
 	var c := r.get_center()
-	_label("Réparer", c.x - 41, c.y, 30, skin.plum)
+	_label("Réparer", c.x - 41, c.y, 30, NAVY)
 	_coin(c + Vector2(45, 0), 40)
-	_label(cout, c.x + 82, c.y, 30, skin.plum)
+	_label(cout, c.x + 82, c.y, 30, NAVY)
 
 func _selection() -> void:
 	var lieu := _ville.sites[selection]
-	_pill(BARRE, 43)
+	_surface(BARRE, 24)
 	_illustration(carte.cle_batiment(selection, true), Vector2(352, 985), 126, 111)
-	_label(lieu.name, 437, 964, 36, skin.white, true, 518)
+	_label(lieu.name, 437, 964, 36, PAPER, true, 518)
 	var avantages := "%s   ·   +%d bonheur   ·   +%d or / vague" % [lieu.role, lieu.bonheur, lieu.orParVague]
-	_label(avantages, 437, 1013, 26, skin.mint, true, 522)
+	_label(avantages, 437, 1013, 26, CYAN, true, 522)
 	_bouton(FICHE, "fiche", "Fiche")
 	_bouton(CADRER, "cadrer", "Zoom")
 	_bouton_action(ACTION)
 	_round_button(FERMER, "deselectionner", "x")
 
 func _repere() -> void:
-	var id := hover.trim_prefix("lieu_") if hover.begins_with("lieu_") else selection
+	var cible := _marque if selection.is_empty() else selection
+	var id := hover.trim_prefix("lieu_") if hover.begins_with("lieu_") else cible
 	if id not in carte.lieux:
 		return
 	var p := carte.ecran(carte.foyer(id))
-	if not Rect2(120, 110, 1680, 795).has_point(p):
+	if not Rect2(113, 120, 1689, 788).has_point(p):
 		return
 	var lieu := _ville.sites[id]
-	var nom: String = lieu.name
-	var largeur := skin.font.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 48
-	var decalage := clampf(lieu.largeur * carte.scale.x * 0.53, 38, 179)
-	var centre := Vector2(clampf(p.x, largeur / 2 + 20, 1900 - largeur / 2), maxf(148, p.y - decalage - 43))
-	var actif := id == selection
-	var r := Rect2(centre - Vector2(largeur / 2, 25), Vector2(largeur, 50))
-	var fond := OR if actif else skin.plum
-	_rounded(r.grow(3), 27, skin.plum if actif else skin.mint)
-	_rounded(r, 25, fond)
-	var fleche := PackedVector2Array([centre + Vector2(-13, 23), centre + Vector2(0, 39), centre + Vector2(13, 23)])
-	draw_colored_polygon(fleche, fond)
-	_label(nom, centre.x, centre.y, 25, skin.plum if actif else skin.white)
+	var rayon := clampf(carte.lieux[id].taille.x * carte.scale.x * 0.42, 42, 152)
+	var couleur := YELLOW if id == cible else CYAN
+	draw_set_transform(p, 0, Vector2(1, 0.86))
+	draw_arc(Vector2.ZERO, rayon, 0, TAU, 80, NAVY, 7, true)
+	draw_arc(Vector2.ZERO, rayon, 0, TAU, 80, couleur, 4, true)
+	draw_set_transform(Vector2.ZERO)
+	_symbol("astro", p.x - 20, p.y - rayon * 0.86 - 20, 40)
+	if id != cible:
+		var largeur := HUD_FONT.get_string_size(lieu.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 38
+		var c := Vector2(clampf(p.x, largeur * 0.5 + 15, 1905 - largeur * 0.5), maxf(147, p.y - rayon * 0.86 - 41))
+		_frame(Rect2(c - Vector2(largeur * 0.5, 22), Vector2(largeur, 44)), 14, NAVY, CYAN)
+		_label(lieu.name, c.x, c.y, 23)
 
 func _bouton_fiche() -> Rect2:
-	return Rect2(828, 799, 264, 78)
+	return Rect2(820, 649, 543, 70)
 
 func _fiche() -> void:
 	var s := _ville.sites[selection]
 	var fini := selection in _repares
-	var ile: Dictionary = _ville.happiness.islands[carte.lieux[selection].ile]
-	var nom: String = ile.name
-	_label(s.name, 960, 217, 47, skin.white, false, 742)
-	_label("%s   ·   %s   ·   %s" % [nom, s.role, "Réparé" if fini else "En ruine"], 960, 277, 29, skin.mint)
-	_illustration(s.ruine, Vector2(743, 423), 286, 203)
-	_illustration(carte.cle_batiment(selection, true), Vector2(1177, 423), 286, 203)
-	_line(Vector2(938, 427), Vector2(982, 427), OR, 7)
-	_line(Vector2(965, 410), Vector2(982, 427), OR, 7)
-	_line(Vector2(965, 444), Vector2(982, 427), OR, 7)
+	_surface(LIEU)
+	_close_button(_croix(), "fermer")
+	_symbol("portRond", 542, 395, 253)
+	_illustration(carte.cle_batiment(selection, true), Vector2(668, 506), 229, 232)
+	_bouton(COMPARER, "details", "Avant / après")
+	_text_at("Réparé" if fini else "À réparer", 820, 398, 23, CYAN, 490)
+	_text_at(s.name, 820, 450, 38, PAPER, 515)
 	var fonction: String = s.fonction
 	if selection == CityState.STRATEGIC.genetique:
 		fonction = "Les botanistes étudient les plantes de Port-Croissant."
-	_paragraph(fonction, Vector2(960, 565), 862, 27)
-	_paragraph(s.scene if fini else s.avant, Vector2(960, 644), 856, 25)
-	_label(s.detail if fini else s.degat, 960, 705, 23, skin.mint, false, 866)
-	_label("+%d bonheur    ·    +%d or par vague    ·    Île   %d / %d" % [s.bonheur, s.orParVague, ile.count, ile.capacity], 960, 751, 26, OR, false, 866)
-	_bouton_action(_bouton_fiche())
+	var ligne := ""
+	var y := 500
+	for mot in fonction.split(" "):
+		var suite: String = mot if ligne.is_empty() else ligne + " " + mot
+		if HUD_FONT.get_string_size(suite, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x > 538:
+			_text_at(ligne, 820, y, 23, PALE)
+			y += 32
+			ligne = mot
+		else:
+			ligne = suite
+	_text_at(ligne, 820, y, 23, PALE, 538)
+	_symbol("astro", 817, 590, 31)
+	_text_at("+%d bonheur" % s.bonheur, 858, 614, 23, CYAN, 210)
+	_symbol("or", 1082, 591, 30)
+	_text_at("+%d or / vague" % s.orParVague, 1122, 614, 23, YELLOW, 241)
+	var action := "valider" if _action_possible() else "cadrer"
+	var libelle := "Ouvrir" if categorie() else "Voir sur la carte"
+	if not fini:
+		libelle = "Réparer  •  %d or" % s.coutOr
+		if _session.wallet.balance < s.coutOr:
+			_bouton_action(_bouton_fiche())
+			return
+	_bouton(_bouton_fiche(), action, libelle, true)
+
+func _details() -> void:
+	var s := _ville.sites[selection]
+	var ile: Dictionary = _ville.happiness.islands[carte.lieux[selection].ile]
+	_surface(DETAILS)
+	_close_button(_croix(), "fiche")
+	_label(s.name, 960, 244, 41, PAPER, false, 858)
+	_label("%s   •   %d / %d lieux réparés" % [ile.name, ile.count, ile.capacity], 960, 297, 26, PALE)
+	draw_rect(Rect2(959, 346, 2, 396), EDGE)
+	for apres in [false, true]:
+		var x := 1215 if apres else 705
+		_label("Après" if apres else "Avant", x, 360, 28, CYAN)
+		_illustration(carte.cle_batiment(selection, true) if apres else s.ruine, Vector2(x, 482), 299, 181)
+		_paragraph(s.scene if apres else s.avant, Vector2(x, 635), 457, 24)
+		_paragraph(s.detail if apres else s.degat, Vector2(x, 728), 457, 21)
+	_bouton(RETOUR_FICHE, "fiche", "Retour à la fiche")
 
 func _bilan() -> void:
 	var b := _ville.happiness
-	_label("Bonheur de la ville", 960, 207, 48)
-	_illustration(b.palier.cle, Vector2(653, 313), 208, 146)
-	_label("%d / 100   ·   %s" % [b.total, b.palier.nom], 1060, 290, 40, OR)
-	_label("Lieux   +%d      Îles terminées   +%d" % [b.points, b.bonus], 1060, 345, 30, skin.mint)
-	_label("Île", 610, 398, 24, skin.light, true)
-	_label("Réparations", 943, 398, 24, skin.light)
-	_label("Bonheur", 1138, 398, 24, skin.light)
-	_label("Bonus", 1287, 398, 24, skin.light)
+	var fenetre := _fenetre()
+	var y := fenetre.position.y
+	_surface(fenetre)
+	_symbol("enTete", 460, y, 1000, 224)
+	_close_button(_croix(), "fermer")
+	_illustration(b.palier.cle, Vector2(611, y + 117), 223, 164)
+	_text_at("Bonheur de la ville", 758, y + 68, 42, PAPER, 585)
+	_text_at("%d / 100" % b.total, 758, y + 134, 47, CYAN, 236)
+	_text_at(b.palier.nom, 1299, y + 130, 31, PAPER, 300, HORIZONTAL_ALIGNMENT_RIGHT)
+	_meter(Rect2(760, y + 161, 543, 17), b.total / 100.0)
+	var row := y + 224
+	draw_rect(Rect2(460, row, 1000, 80), Color("0e3461"))
+	_symbol("flot", 562, row + 20, 37)
+	_text_at("Lieux réparés", 613, row + 50, 27, PAPER, 190)
+	_text_at("+%d" % b.points, 871, row + 51, 30, CYAN, 75, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_rect(Rect2(956, row + 20, 2, 40), Color("305a8c"))
+	_symbol("bonus", 1032, row + 20, 37)
+	_text_at("Îles terminées", 1084, row + 50, 27, PAPER, 197)
+	_text_at("+%d" % b.bonus, 1363, row + 51, 30, YELLOW, 84, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text_at("Île", 521, row + 124, 22, PALE)
+	_label("Réparations", 965, row + 116, 22, PALE)
+	_label("Bonheur", 1161, row + 116, 22, PALE)
+	_label("Bonus", 1308, row + 116, 22, PALE)
 	for i in _ville.islands.size():
 		var ile := _ville.islands[i]
 		var etat: Dictionary = b.islands[ile.id]
 		var ligne := _ligne_ile(i)
-		var y := ligne.get_center().y
-		_pill(ligne, 24, "card", hover == "ile_" + ile.id)
-		_illustration(ile.sol, Vector2(566, y), 76, 58)
-		_label(ile.name, 619, y, 28, skin.white, true, 237)
-		_label("%d / %d" % [etat.count, ile.sites.size()], 943, y, 29)
-		_label("+%d" % etat.points, 1138, y, 29, skin.mint)
-		_label("+%d" % etat.bonus if etat.bonus else "—", 1287, y, 29, OR if etat.bonus else skin.light)
-		_line(Vector2(1363, y - 10), Vector2(1374, y), skin.mint, 4)
-		_line(Vector2(1363, y + 10), Vector2(1374, y), skin.mint, 4)
-	_label("Une île entièrement réparée rapporte 5 points de bonheur.", 960, 881, 27, skin.light)
+		var r := ligne.position.y
+		_pill(ligne, 16, "card", hover == "ile_" + ile.id)
+		_illustration(ile.sol, Vector2(558, r + 41), 93, 62)
+		_text_at(ile.name, 626, r + 51, 27, PAPER, 238)
+		_text_at("%d / %d" % [etat.count, etat.capacity], 965, r + 40, 26, PAPER, 147, HORIZONTAL_ALIGNMENT_CENTER)
+		_meter(Rect2(898, r + 55, 134, 7), float(etat.count) / etat.capacity)
+		_label("+%d" % etat.points, 1161, r + 42, 27, CYAN)
+		_label("+%d" % etat.bonus if etat.bonus else "—", 1308, r + 42, 27, YELLOW if etat.bonus else PALE)
+		_symbol("chevronDroit", 1366, r + 23, 37)
+	_symbol("astro", 596, fenetre.end.y - 65, 34)
+	_text_at("Chaque île entièrement réparée rapporte 5 points de bonheur.", 646, fenetre.end.y - 40, 24, Color("f9e895"), 760)
 
 func _draw() -> void:
 	if not _session or not visible:
@@ -440,21 +532,22 @@ func _draw() -> void:
 		_selection()
 	if _session.modal != "city":
 		return
+	if panneau:
+		draw_rect(Rect2(0, 0, 1920, 1080), SHADE)
+		if panneau == "bilan":
+			_bilan()
+		elif panneau == "details":
+			_details()
+		else:
+			_fiche()
+		return
 	_repere()
 	if _temps > 0:
-		_pill(Rect2(614, 130, 692, 65), 32, "selected")
-		_label(_annonce, 960, 163, 30, OR, false, 648)
+		_frame(Rect2(614, 135, 692, 55), 18, NAVY, Color("3185ad"))
+		_label(_annonce, 960, 163, 26, PAPER, false, 648)
 		if selection in carte.lieux and _temps > 1.65:
 			var t := (2.4 - _temps) / 0.75
 			var centre := carte.ecran(carte.foyer(selection))
 			for j in 12:
 				var p := centre + Vector2.from_angle(j * TAU / 12) * Vector2(116, 84) * (0.45 + t)
-				_image(skin.images.etoile, p.x, p.y - t * 43, 26 + 10 * (j % 3), 1.0 - t)
-	if panneau:
-		draw_rect(Rect2(0, 0, 1920, 1080), Color("110727ae"))
-		_pill(FENETRE, 55)
-		_round_button(CROIX, "fermer", "x")
-		if panneau == "bilan":
-			_bilan()
-		else:
-			_fiche()
+				_image(SYMBOLS.astro, p.x, p.y - t * 43, 26 + 10 * (j % 3), 1.0 - t)

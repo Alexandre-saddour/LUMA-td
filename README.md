@@ -51,7 +51,7 @@ Clique sur **Ma ville** ou appuie sur **C** avant la première vague, entre les 
 
 Tu arrives à [Port-Croissant en ruine](atelier_luma/Guide/References/ville.jpg). Choisis un lieu, consulte sa [fiche](atelier_luma/Guide/References/ville_fiche.jpg), puis clique sur **Réparer**. Chacun des **44 lieux** coûte **1 pièce d’or** et rapporte **1 pièce par vague réussie**, boss compris. La ville est commune aux neuf cartes.
 
-Répare le phare et la gare des navettes pour rejoindre la Baie d’Écume. Le bouton **Repérer** t’indique la prochaine étape. À chaque réparation, le socle de l’île reprend des couleurs et les habitants reviennent. Clique sur la planète dans le bandeau pour consulter le [bonheur de chaque île](atelier_luma/Guide/References/ville_bonheur.jpg).
+Répare le phare et la gare des navettes pour rejoindre la Baie d’Écume. Clique sur **Repérer** ou appuie sur **R** pour cadrer le prochain lieu. Un second appui ouvre sa fiche. À chaque réparation, le socle de l’île reprend des couleurs et les habitants reviennent. Clique sur la planète dans le bandeau pour consulter le [bonheur de chaque île](atelier_luma/Guide/References/ville_bonheur.jpg).
 
 [![Les cinq îles et leurs 44 lieux restaurés](atelier_luma/Guide/References/ville_complete.jpg)](atelier_luma/Guide/References/ville_complete.jpg)
 
@@ -120,7 +120,7 @@ Clique sur le **portrait en bas à gauche** pour [choisir ton pilote](atelier_lu
 
 À la perte du dernier cœur, le jeu [restaure ton point de départ](atelier_luma/Guide/References/point_de_depart.jpg). Tu retrouves l’or, la ville et les skins que tu avais en arrivant sur cette carte. [La même carte redémarre](atelier_luma/Guide/References/retour_carte.jpg) après cinq secondes, avec 12 cœurs et tous les socles libres. Clique sur **Réessayer** pour repartir immédiatement.
 
-Dans le [menu de pause](atelier_luma/Guide/References/pause.jpg), **Reprendre** te ramène à la partie en cours. **Cartes et bestiaire** permet de choisir une autre carte.
+Dans le [menu de pause](atelier_luma/Guide/References/pause.jpg), **Reprendre** te ramène à la partie en cours. **Recommencer** relance la carte à la première vague avec ton solde actuel et les emplacements libres. **Cartes et bestiaire** permet de choisir une autre carte.
 
 **Nouvelle partie → Tout effacer** [réinitialise la progression](atelier_luma/Guide/References/nouvelle_partie.jpg) sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), le port en ruine, les apparences classiques et les neuf socles libres. Les réglages de son et d’affichage restent inchangés.
 

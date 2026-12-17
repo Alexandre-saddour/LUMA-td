@@ -276,6 +276,18 @@ func _key(key: int, shift: bool) -> void:
 	if _session.modal in ["skins", "purchase"]:
 		_hud.hover = _hud.shop.key(key, shift, _hud.hover)
 		return
+	if _session.modal == "pause":
+		var actions := _hud.layout.menu_buttons("pause").keys()
+		actions.erase("close")
+		actions.append("back")
+		if key in [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_TAB]:
+			var step := -1 if key in [KEY_LEFT, KEY_UP] or (key == KEY_TAB and shift) else 1
+			var index := actions.find(_hud.hover)
+			_hud.hover = actions[posmod(index + step, actions.size()) if index >= 0 else 0]
+			return
+		if key in [KEY_ENTER, KEY_KP_ENTER]:
+			_action(_hud.hover if _hud.hover in actions else "resume")
+			return
 	if _session.modal == "pilots":
 		var pilots := SkinCollection.PILOTS.keys()
 		match key:
@@ -364,10 +376,17 @@ func _key(key: int, shift: bool) -> void:
 		_action("change")
 		return
 	if key == KEY_TAB and _session.modal == "":
-		var possible := _hud.layout.can_scroll_left if shift else _hud.layout.can_scroll_right
-		if not _session.selected and possible:
-			_hud.hover = ""
-			_action("tower_prev" if shift else "tower_next")
+		# Sur les niveaux à plus de trois tours, Tab fait défiler la rangée.
+		if _hud.layout.scrollable and not _session.selected:
+			var possible := _hud.layout.can_scroll_left if shift else _hud.layout.can_scroll_right
+			if possible:
+				_hud.hover = ""
+				_action("tower_prev" if shift else "tower_next")
+		else:
+			var actions := _hud.combat_actions()
+			var index := actions.find(_hud.hover)
+			var first := actions.size() - 1 if shift else 0
+			_hud.hover = actions[posmod(index + (-1 if shift else 1), actions.size()) if index >= 0 else first]
 		return
 	if key == KEY_S and _session.modal in ["", "pause", "won", "lost"]:
 		_action("skins")
@@ -403,8 +422,8 @@ func _key(key: int, shift: bool) -> void:
 			_hud.hover = "pad%d" % (0 if hover_slot < 0 else posmod(hover_slot + direction, count))
 			if _hud.camera:
 				_hud.camera.suivre(_session.game.board.slots[hover_slot])
-		KEY_ENTER:
-			if hover_slot >= 0:
+		KEY_ENTER, KEY_KP_ENTER:
+			if not _pressed and (hover_slot >= 0 or _hud.hover in _hud.combat_actions()):
 				_action(_hud.hover)
 
 func _action(id: String) -> void:

@@ -95,7 +95,7 @@ func _jouer() -> void:
 	s.launch()
 	s.advance(0.6)
 	var temps := s.game.time
-	_clic(1390, 57)
+	_clic(HudLayout.HEADER.skins.get_center().x, HudLayout.HEADER.skins.get_center().y)
 	s.advance(2)
 	_verifier(s.modal == "skins" and s.game.time == temps, "La boutique suspend la vague")
 	_boutique("skin_luciole")

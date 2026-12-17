@@ -104,7 +104,7 @@ func _tours() -> void:
 	await _ordre_tours(0)
 	_souris(gauche, MOUSE_BUTTON_LEFT)
 	_glisser(gauche - Vector2(140, 0))
-	_verifier(jeu.hud.layout.cards.keys() == [0, 1, 2, 3] and jeu.hud.hit(Vector2(515, 970)) == "", "Quatre cartes différentes pendant le glissement")
+	_verifier(jeu.hud.layout.cards.keys() == [0, 1, 2, 3] and jeu.hud.hit(HudLayout.TOWER_ROW.position + Vector2(-7, 26)) == "", "Quatre cartes différentes pendant le glissement")
 	_souris(gauche - Vector2(210, 0), MOUSE_BUTTON_LEFT, false)
 	await _ordre_tours(1)
 	_verifier(s.chosen == 0 and not s.game.towers[0], "Glissement sans achat sur le socle choisi")

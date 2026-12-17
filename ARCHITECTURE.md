@@ -99,7 +99,9 @@ Pour chacune des huit apparences de Luciole et Comète, `head_lenses` situe la l
 
 **Outfits** référence les tenues du Guide et les [trois serres](assets/skins/serres). `GameSkin.pilot_texture` utilise aussi les quinze WebP du [kit de pilotes](assets/pilotes/portrait.gd) pour le bandeau et la sélection du pilote. La [scène de prévisualisation](assets/pilotes/portrait.tscn) reste disponible dans l’éditeur.
 
-[SkinShop](scripts/presentation/hud/skin_shop.gd) adapte la maquette de 1 672 × 941 au cadre du jeu et transmet les zones actives à `HudLayout`. Quand un aperçu ou une confirmation est ouvert, seuls ses boutons sont actifs. [La galerie](scripts/presentation/hud/shop_gallery.gd) lit les prix, le solde et l’équipement de la session. `GameSession.select_skin` et `confirm_skin` gardent la responsabilité des achats et de la sauvegarde.
+[HudCanvas](scripts/presentation/hud/hud_canvas.gd) dessine les bandeaux et les menus dans le repère 1 920 × 1 080. Les [icônes](assets/hud) et la [police Nunito Bold](assets/Nunito.ttf) sont communes au combat, à la ville et à la boutique. Les portraits et les illustrations des tours proviennent du thème équipé. [HudLayout](scripts/presentation/hud/hud_layout.gd) partage les rectangles de commande entre le dessin et la gestion des entrées.
+
+[SkinShop](scripts/presentation/hud/skin_shop.gd) centre la boutique de 1 672 × 941 à 94 % dans le cadre du jeu et applique la même transformation aux zones actives transmises à `HudLayout`. Quand un aperçu ou une confirmation est ouvert, seuls ses boutons sont actifs. [La galerie](scripts/presentation/hud/shop_gallery.gd) lit les prix, le solde et l’équipement de la session. `GameSession.select_skin` et `confirm_skin` gardent la responsabilité des achats et de la sauvegarde.
 
 [Le dessin des fiches](scripts/presentation/hud/shop_art.gd) utilise les [18 portraits illustrés](assets/boutique/pilotes) et les [six WebP du bois et des serres](assets/boutique/illustrations) de la maquette. Les tours de Jardin de minuit et Récif enchanté ont des décors séparés. Les aperçus des bâtiments et l’expression de la planète proviennent de `CityView`.
 

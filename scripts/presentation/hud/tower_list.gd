@@ -42,20 +42,28 @@ func _card(index: int, rect: Rect2, gold: int) -> void:
 	var locked := _session != null and not _session.city.can_build_tower(info.id)
 	var off := locked or gold < price
 	var chosen := _session != null and _session.buy == info.id
-	var look := "selected" if chosen else ("dim" if off else "card")
-	_pill(rect, 31, look, hover == "buy%d" % index)
-	var x := rect.position.x + 106
-	var y := rect.get_center().y
-	var width := rect.end.x - x - 13
-	_image(style.icon, rect.position.x + 54, y, style.icon_width * 0.85, 0.62 if off else 1.0)
-	_label(info.display_name, x, y - 37, 32, skin.mint if chosen else skin.white, true, width)
-	_label(info.tag, x, y + 1, 23, Color("#e7d8ff"), true, width)
+	var x := rect.position.x
+	var y := rect.position.y
+	var active := hover == "buy%d" % index
+	var border := CYAN if chosen or active else EDGE
+	var fill := Color("104d79") if chosen else Color("0e315f")
+	_frame(rect, 20, fill.lightened(0.06) if active else fill, border, 4 if chosen else 2)
+	_symbol("fond%d" % (index % 3), x + 3, y + 10, 131)
+	var tex := style.icon
+	var width := 117.0 * minf(1, float(tex.get_width()) / tex.get_height())
+	_image(tex, x + 68.5, y + 75.5, width, 0.68 if off else 1.0)
+	_text_at(info.display_name, x + 139, y + 42, 30, PAPER, 124)
+	_text_at(info.tag, x + 139, y + 78, 23, PALE, 155)
 	if locked:
-		_glyph("lock", Vector2(x + 11, y + 39), 0.70)
+		_glyph("lock", Vector2(x + 149, y + 115), 0.68)
 		var status := "Verrouillée" if _session.city.needs_research(info.id) else "À l’usine"
-		_label(status, x + 29, y + 40, 23, skin.light, true, width - 29)
+		_text_at(status, x + 168, y + 123, 23, PALE, 134)
 	elif price == 0:
-		_label("Offerte", x, y + 40, 27, skin.mint, true, width)
+		_text_at("Offerte", x + 139, y + 126, 29, CYAN, 155)
 	else:
-		_coin(Vector2(x + 16, y + 39), 32)
-		_label(price, x + 41, y + 40, 29, Color("#ffb5af") if off else Color("#ffeba0"), true, width - 41)
+		_symbol("or", x + 136, y + 97, 34)
+		_text_at(price, x + 180, y + 126, 31, Color("ffacaf") if off else YELLOW, 101)
+	if index < 9:
+		_frame(Rect2(x + 265, y + 12, 32, 32), 8, CYAN if chosen else Color("081f44"),
+				CYAN if chosen else Color("3c6592"))
+		_text_at(index + 1, x + 281, y + 36, 21, NAVY if chosen else PALE, 27, HORIZONTAL_ALIGNMENT_CENTER)

@@ -111,6 +111,25 @@ func hit(point: Vector2) -> String:
 	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
 	return "" if action == "city" and not _session.can_visit_city else action
 
+func combat_actions() -> Array:
+	var actions := HudLayout.HEADER.keys()
+	if not _session.can_visit_city:
+		actions.erase("city")
+	if camera:
+		if camera.zoom < TerrainCamera.MAXIMUM:
+			actions.append("zoom_in")
+		if camera.zoom > 1:
+			actions.append_array(["overview", "zoom_out"])
+	actions.append("pilots")
+	if _session.selected:
+		actions.append_array(HudLayout.MANAGE.keys())
+	else:
+		for slot in layout.cards:
+			actions.append("buy%d" % slot)
+	if _session.game.state == "ready":
+		actions.append("start")
+	return actions
+
 func _wave_icon() -> Texture2D:
 	var g := _session.game
 	for enemy in g.mobs:
@@ -149,67 +168,43 @@ func _draw() -> void:
 	if _session.message:
 		_toast(_session.message)
 
-
 func _camera_buttons() -> void:
-	var zone: Rect2 = HudLayout.ZOOM.zoom_in.merge(HudLayout.ZOOM.zoom_out)
-	_pill(zone, 36)
-	for id in HudLayout.ZOOM:
-		var center: Vector2 = HudLayout.ZOOM[id].get_center()
-		var available := camera.zoom < TerrainCamera.MAXIMUM if id == "zoom_in" else camera.zoom > 1.0
-		var ink := skin.white if available else Color("#ab94c4")
-		if hover == id and available:
-			draw_circle(center, 28, Color("#ffffff21"), true, -1, true)
-			ink = skin.mint
-		if id == "overview":
-			for sign_xy in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-				var corner: Vector2 = center + sign_xy * Vector2(16, 13)
-				_line(corner, corner - sign_xy * Vector2(9, 0), ink, 4)
-				_line(corner, corner - sign_xy * Vector2(0, 7), ink, 4)
-			draw_circle(center, 3.5, ink, true, -1, true)
-		else:
-			_line(center - Vector2(13, 0), center + Vector2(13, 0), ink)
-			if id == "zoom_in":
-				_line(center - Vector2(0, 13), center + Vector2(0, 13), ink)
+	_zoom_strip(Rect2(1809, 123, 84, 226), HudLayout.ZOOM, camera.zoom, TerrainCamera.MAXIMUM)
 
 func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: int) -> void:
-	_gold_balance(Vector2(32, 19), gold)
-	_pill(Rect2(335, 19, 166, 76), 38)
-	_image(skin.images.coeur, 380, 57, 49)
-	_label(life, 449, 59, 41, Color("#ffabab") if life <= 3 else skin.white)
-	_pill(Rect2(522, 19, 604, 76), 38)
-	_label("NIV. %d" % _level.number, 587, 57, 30, skin.mint, false, 103)
-	_line(Vector2(650, 39), Vector2(650, 75), Color("#ad83ce"), 2.5)
-	_label("VAGUE  %d / %d" % [n, _level.waves.size()], 765, 58, 30, skin.white, false, 206)
+	_top(gold)
+	_symbol("vie", 318, 23, 50)
+	_text_at(life, 380, 62, 40, Color("ffacaf") if life <= 3 else PAPER, 80)
+	_rounded(Rect2(723, 19, 116, 39), 12, Color("155176"))
+	_text_at("NIV. %d" % _level.number, 781, 47, 24, CYAN, 102, HORIZONTAL_ALIGNMENT_CENTER)
 	var count := _level.waves.size()
+	var caption := "Victoire !" if state == "won" else "Vague %d / %d" % [n, count]
+	_text_at(caption, 997, 52, 37, PAPER, 282, HORIZONTAL_ALIGNMENT_CENTER)
+	_symbol("drapeau", 1159, 19, 41)
 	var start := clampi(n - 6, 0, maxi(0, count - 12))
-	for i in range(start, mini(count, start + 12)):
-		var p := Vector2(892 + (i - start) * 19, 57)
-		draw_circle(p, 8, Color("#22123f"), true, -1, true)
-		if i < n - 1 or state == "won":
-			draw_circle(p, 7, skin.mint, true, -1, true)
-		elif i == n - 1:
-			_image(skin.images.etoile, p.x, p.y, 23)
-		else:
-			draw_circle(p, 6, Color("#8461a5"), true, -1, true)
-	_city_button(HudLayout.HEADER.city, state != "wave", city.visage() if _session else skin.outfits.serre)
+	var visible_count := mini(count, 12)
+	for i in visible_count:
+		var step := 516.0 / visible_count
+		var number := start + i + 1
+		var color := YELLOW if number == n and state != "won" else CYAN
+		_rounded(Rect2(704 + step * i, 76, step - 7, 11), 6, color if number <= n else Color("224c79"))
+	_city_button(HudLayout.HEADER.city, state != "wave")
 	_skins_button(HudLayout.HEADER.skins)
-	_round_button(HudLayout.HEADER.sound, "sound", "audio" if sound else "mute")
+	_round_button(HudLayout.HEADER.sound, "sound", "son" if sound else "muet")
 	_round_button(HudLayout.HEADER.speed, "speed", "×%d" % speed)
 	_round_button(HudLayout.HEADER.pause, "pause", "pause")
-
+	_symbol("bas", 0, 872, 1920, 208)
 
 func _guide(wave: WaveRun = null) -> void:
 	var title := _level.title
 	var hint := ["Choisis une tour,", "puis un socle +."]
 	if _session and _session.buy:
-		title = _level.tower(_session.buy).display_name
-		hint = ["Touche un + pour", "placer cette tour."]
+		hint = ["Place " + _level.tower(_session.buy).display_name, "sur un socle libre."]
 	elif _session and _session.game.needs_gold and _session.game.state == "ready":
 		if _level.fallback_tower.is_empty():
 			title = "À court d’or ?"
 			hint = ["Rejoue le jardin", "pour en gagner."]
 		else:
-			title = "Tour offerte"
 			var choice := "Choisis %s" % _level.tower(_level.fallback_tower).display_name
 			hint = [choice + ",", "puis un socle +."] if _session.chosen < 0 else [choice, "pour la placer."]
 	elif _session and _session.selected:
@@ -239,56 +234,51 @@ func _guide(wave: WaveRun = null) -> void:
 	elif _session and _session.game.state == "wave":
 		title = wave.definition.title
 		hint = ["En chemin", "%d sur %d" % [_session.game.mobs.size(), wave.size]]
-	_pill(Rect2(66, 902, 362, 140), 41)
 	var pilot := _session.collection.current("pilote") if _session else "pilote"
-	var portrait := HudLayout.PILOT_PORTRAIT
-	var center := portrait.get_center()
-	_image(skin.pilot_texture(pilot), center.x, center.y, portrait.size.x)
-	var badge := portrait.end - Vector2(30, 31)
-	draw_circle(badge, 24, skin.plum, true, -1, true)
-	draw_circle(badge, 20, skin.white if hover == "pilots" else skin.mint, true, -1, true)
-	for direction: int in [-1, 1]:
-		var tip := badge + Vector2(10, -5) * direction
-		_line(tip, tip - Vector2(20, 0) * direction, skin.plum, 3.5)
-		_line(tip, tip - Vector2(5, 5) * direction, skin.plum, 3.5)
-	_label(title, 188, 934, 27, skin.mint, true, 223)
-	_label(hint[0], 188, 978, 25, skin.white, true, 222)
-	_label(hint[1], 188, 1008, 25, skin.white, true, 222)
-
+	var tex := skin.pilot_texture(pilot)
+	var span := 172.0 * minf(1, float(tex.get_width()) / tex.get_height())
+	draw_circle(Vector2(102, 970), 84, Color("0d5295"), true, -1, true)
+	draw_arc(Vector2(102, 970), 84, 0, TAU, 96, CYAN if hover == "pilots" else PALE, 3, true)
+	_image(tex, 102, 970, span)
+	_frame(Rect2(133, 1005, 55, 55), 25, NAVY, CYAN)
+	_symbol("changer", 143, 1015, 35)
+	var width := 203 if layout.scrollable else 254
+	_text_at(title, 206, 944, 30, CYAN, width)
+	_text_at(hint[0], 206, 989, 26, PAPER, width)
+	_text_at(hint[1], 206, 1023, 26, PAPER, width)
 
 func _tower_arrows() -> void:
 	if layout.scrollable:
 		_arrow(HudLayout.TOWER_ARROWS.tower_prev, "tower_prev", -1, layout.can_scroll_left)
 		_arrow(HudLayout.TOWER_ARROWS.tower_next, "tower_next", 1, layout.can_scroll_right)
 
-
 func _management(tower: TowerState) -> void:
 	var info := tower.definition
 	var style := skin.towers[info.id]
 	var cost := tower.next_rank.cost if tower.next_rank else 0
-	_pill(Rect2(451, 902, 994, 140), 39)
-	_image(style.icon, 513, 970, 87)
-	_label("%s  ·  Niv. %d/%d" % [info.display_name, tower.level + 1, tower.max_level], 578, 940, 32, style.color, true, 244)
+	_pill(Rect2(478, 905, 964, 151), 20, "card")
+	_image(style.icon, 532, 976, 84)
+	_label("%s  ·  Niv. %d/%d" % [info.display_name, tower.level + 1, tower.max_level], 586, 945, 31, CYAN, true, 239)
 	var damage := "Dégâts  %d" % tower.rank.damage
 	if tower.next_rank:
 		damage += " → %d" % tower.next_rank.damage
-	_label(damage, 578, 980, 24, skin.white, true, 244)
+	_label(damage, 586, 985, 24, PAPER, true, 239)
 	var detail := info.tag
 	if tower.rank.slow > 0:
 		detail = "Ralentit de %d %%" % roundi(tower.rank.slow * 100)
 	elif tower.rank.blast > 0:
 		detail = "Dégâts de zone"
-	_label(detail, 578, 1011, 23, skin.light, true, 244)
+	_label(detail, 586, 1018, 23, PALE, true, 239)
 	var disabled := not tower.next_rank or _session.game.gold < cost
-	_pill(HudLayout.MANAGE.upgrade, 29, "dim" if disabled else "mint", hover == "upgrade")
+	_pill(HudLayout.MANAGE.upgrade, 29, "dim" if disabled else "primary", hover == "upgrade")
 	if cost > 0:
-		_label("Améliorer", 966, 952, 31, skin.white if disabled else skin.plum)
+		_label("Améliorer", 966, 952, 31, PAPER if disabled else NAVY)
 		_coin(Vector2(937, 995), 32)
-		_label(cost, 962, 997, 28, Color("#ffbcb4") if disabled else skin.plum, true)
+		_label(cost, 962, 997, 28, Color("#ffbcb4") if disabled else NAVY, true)
 	elif tower.max_level < info.ranks.size():
-		_label("Niv. %d à l’usine" % (tower.max_level + 1), 966, 971, 28, skin.light)
+		_label("Niv. %d à l’usine" % (tower.max_level + 1), 966, 971, 28, PALE)
 	else:
-		_label("Niveau max.", 966, 971, 31, skin.mint)
+		_label("Niveau max.", 966, 971, 31, CYAN)
 	_pill(HudLayout.MANAGE.sell, 29, "red" if _session.confirm_sell else "card", hover == "sell")
 	var refund := _session.game.refund(tower.slot)
 	_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), 1218, 952, 29)
@@ -296,41 +286,41 @@ func _management(tower: TowerState) -> void:
 		_coin(Vector2(1184, 996), 31)
 		_label("+%d" % refund, 1206, 997, 27, Color("#ffe9a7"), true)
 	else:
-		_label("Tour offerte", 1218, 997, 24, skin.light)
+		_label("Tour offerte", 1218, 997, 24, PALE)
 	_round_button(HudLayout.MANAGE.cancel, "cancel", "x")
 
+func _enemy_badge(texture: Texture2D) -> void:
+	var width := 130.0 * minf(1, float(texture.get_width()) / texture.get_height())
+	_image(texture, 1815, 980, width)
 
 func _wave_status(wave: WaveRun) -> void:
+	# La vague progresse avec la simulation. Son bilan arrive à la dernière créature.
 	var remaining := wave.size - wave.resolved
-	_pill(HudLayout.START, 42)
-	_image(_wave_icon(), 1538, 963, 80)
-	_label("%d créature%s" % [remaining, "" if remaining == 1 else "s"], 1598, 944, 32, skin.white, true, 256)
-	_label("restante" if remaining == 1 else "restantes", 1598, 979, 25, skin.light, true)
-	_rounded(Rect2(1505, 1008, 344, 12), 6, Color("#231643"))
-	var progress := maxf(9.0, 344.0 * wave.resolved / wave.size)
-	_rounded(Rect2(1505, 1008, progress, 12), 6, skin.mint)
-
+	_symbol("depart", 1494, 902, 395, 160)
+	_text_at("En cours", 1524, 966, 40, NAVY, 218)
+	_text_at("%d créature%s" % [remaining, "" if remaining == 1 else "s"], 1525, 1010, 26, NAVY, 215)
+	_meter(Rect2(1525, 1031, 207, 9), float(wave.resolved) / wave.size, NAVY, Color("e1b436"))
+	_enemy_badge(_wave_icon())
 
 func _launch(n: int, enemy: Species) -> void:
-	_pill(HudLayout.START, 42, "mint", hover == "start")
-	_glyph("play", Vector2(1513, 971), 1.05)
-	_label("LANCER", 1552, 948, 40, skin.plum, true)
-	_label("Vague %d" % n, 1552, 997, 28, Color("#33446a"), true, 119)
+	_symbol("depart", 1494, 902, 395, 160)
+	_symbol("lancer", 1513, 931, 49)
+	_text_at("Lancer", 1575, 971, 44, NAVY, 172)
+	_text_at("Vague %d" % n, 1529, 1022, 26, NAVY, 118)
 	var reward := _level.waves[n - 1].reward
 	if _session:
 		reward += _session.city.income_per_wave
 	if reward > 0:
-		_coin(Vector2(1694, 996), 34)
-		_label("+%d" % reward, 1717, 997, 26, skin.plum, true, 50)
-	_image(skin.creatures[enemy.id].right, 1820, 968, 98)
-
+		_symbol("or", 1650, 995, 32)
+		_text_at("+%d" % reward, 1690, 1022, 26, NAVY, 58)
+	_enemy_badge(skin.creatures[enemy.id].right)
+	_highlight(HudLayout.START, "start", 20)
 
 func _toast(message: Dictionary) -> void:
 	var fade := clampf(message.time * 3.0, 0.0, 1.0)
-	var w := minf(1250.0, skin.font.get_string_size(message.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x + 108)
-	var rect := Rect2(960 - w * 0.5, 794, w, 66)
-	var edge := Color("#ffa195") if message.bad else Color("#93f1cf")
-	var ink := Color("#ffc2ad") if message.bad else Color("#f4fcdf")
-	_rounded(rect, 33, Color(Color("#28184a"), fade * 0.94), 0, false)
-	_rounded(rect.grow(1.5), 35, Color(edge, fade), 3, false)
-	_label(message.label, 960, 828, 29, Color(ink, fade), false, w - 40)
+	var w := minf(1250.0, HUD_FONT.get_string_size(message.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 62)
+	var rect := Rect2(960 - w * 0.5, 135, w, 55)
+	var edge := Color("ff929f") if message.bad else Color("3185ad")
+	_rounded(rect, 18, Color(NAVY, fade), 0, false)
+	_rounded(rect.grow(1), 19, Color(edge, fade), 2, false)
+	_text_at(message.label, 960, 171, 25, Color(Color("ffbec2") if message.bad else PAPER, fade), w - 42, HORIZONTAL_ALIGNMENT_CENTER)
