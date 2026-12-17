@@ -95,7 +95,7 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var echelle := vue.size / vue.FORMAT
 	_touche(KEY_S)
-	_clic(Vector2(1432, 262))
+	_clic(jardin.hud.layout.menu_buttons("skins").tab_3.get_center())
 	_touche(KEY_2)
 	_verifier(s.pending_skin == "technologie_lagon" and s.game.gold == 150, "Aperçu avant achat")
 	_touche(KEY_ESCAPE)
@@ -116,14 +116,15 @@ func _jouer() -> void:
 	for theme in CityView.COLLECTIONS:
 		for i in 4:
 			var id: String = CityState.IDS[i] + "_" + theme
-			_clic(Vector2(487 + i * 315, 344), true)
+			var categorie := HudLayout.CITY_TABS.find(CityState.IDS[i])
+			_clic(jardin.hud.layout.menu_buttons("skins")["building_%d" % categorie].get_center(), true)
 			var bouton: Rect2 = jardin.hud.layout.menu_buttons("skins")["skin_" + id]
 			var avant := s.game.gold
 			var deja_achete := id in s.collection.owned
 			_clic(bouton.get_center(), i % 2 == 0)
 			if not deja_achete:
 				_verifier(s.pending_skin == id and s.game.gold == avant, "Confirmation • " + id)
-				_clic(HudLayout.MENUS.purchase.confirm_skin.get_center())
+				_clic(jardin.hud.layout.menu_buttons("purchase").confirm_skin.get_center())
 				_verifier(s.game.gold == avant - 120, "Prix • " + id)
 			_clic(bouton.get_center())
 			var lu := _relire()
@@ -153,13 +154,13 @@ func _jouer() -> void:
 	_verifier(s.modal == "city" and s.collection.current("genetique") == "genetique" and s.collection.current("banque") == "banque_canopee", "Retour au classique et mélange gratuit")
 	_combinaisons(s, vue)
 	_touche(KEY_S)
-	_clic(Vector2(960, 344), true)
+	_clic(jardin.hud.layout.menu_buttons("skins").building_2.get_center(), true)
 	_touche(KEY_2)
 	_verifier(s.modal == "skins" and s.collection.current("socle") == "socle", "Aucun achat de socle sans or")
 	s.wallet.credit(360)
 	for variante in 3:
 		var id: String = SkinCollection.VARIANTS.socle[variante]
-		_clic(Vector2(802 + variante * 315, 741), true)
+		_clic(jardin.hud.layout.menu_buttons("skins")["skin_" + id].get_center(), true)
 		_verifier(s.pending_skin == id and s.game.gold == 360 - variante * 120, "Confirmation du socle")
 		_touche(KEY_ENTER)
 		var profil := _relire()

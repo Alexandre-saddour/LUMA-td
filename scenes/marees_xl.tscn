@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/presentation/map/parallaxe.gd" id="parallaxe"]
 [ext_resource type="Texture2D" path="res://assets/ombre.webp" id="26_ombre"]
 [ext_resource type="Texture2D" path="res://assets/portail.webp" id="27_portail"]
-[ext_resource type="Texture2D" path="res://assets/serre.webp" id="28_serre"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/serre.tres" id="28_serre"]
 
 [ext_resource type="Script" path="res://scripts/presentation/map/brise.gd" id="brise"]
 

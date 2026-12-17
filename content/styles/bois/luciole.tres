@@ -1,20 +1,27 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/bois/base_luciole.webp" id="base_luciole"]
+[ext_resource type="Shader" path="res://scripts/presentation/actors/bois.gdshader" id="bois"]
+[ext_resource type="Texture2D" path="res://assets/bois/socle_luciole.tres" id="base_luciole"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_e.webp" id="luciole_tete_e"]
-[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_se.webp" id="luciole_tete_se"]
+[ext_resource type="Texture2D" path="res://assets/bois/visage_luciole.tres" id="luciole_tete_se"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_s.webp" id="luciole_tete_s"]
-[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_so.webp" id="luciole_tete_so"]
+[ext_resource type="Texture2D" path="res://assets/bois/visage_luciole_so.tres" id="luciole_tete_so"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_o.webp" id="luciole_tete_o"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_no.webp" id="luciole_tete_no"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_n.webp" id="luciole_tete_n"]
 [ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_ne.webp" id="luciole_tete_ne"]
 
+[sub_resource type="ShaderMaterial" id="couleurs"]
+shader = ExtResource("bois")
+shader_parameter/luciole = true
+
 [resource]
 script = ExtResource("skin")
+head_material = SubResource("couleurs")
 icon = ExtResource("luciole_tete_se")
 color = Color(0.772549, 0.988235, 0.466667, 1)
 bases = Array[Texture2D]([ExtResource("base_luciole")])
 heads = Array[Texture2D]([ExtResource("luciole_tete_e"), ExtResource("luciole_tete_se"), ExtResource("luciole_tete_s"), ExtResource("luciole_tete_so"), ExtResource("luciole_tete_o"), ExtResource("luciole_tete_no"), ExtResource("luciole_tete_n"), ExtResource("luciole_tete_ne")])
 effect = "laser"
+head_lenses = PackedVector2Array(0.865, 0.585, 0.759, 0.693, 0.5, 0.79, 0.241, 0.693, 0.135, 0.585, 0.21, 0.24, 0.38, 0.225, 0.87, 0.3)

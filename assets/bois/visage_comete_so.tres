@@ -1,0 +1,10 @@
+[gd_resource type="MeshTexture" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/illustration.gd" id="silhouette"]
+[ext_resource type="MeshTexture" path="res://assets/bois/visage_comete.tres" id="visage_comete"]
+
+[resource]
+image_size = Vector2(221, 192)
+script = ExtResource("silhouette")
+placements = Array[Transform2D]([Transform2D(-1, 0, 0, 1, 221, 0)])
+parts = Array[MeshTexture]([ExtResource("visage_comete")])

@@ -16,7 +16,7 @@ func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, targe
 	_layout = boxes
 	hover = target
 	in_full = full
-	visible = session.modal not in ["", "atlas", "city", "tech"]
+	visible = session.modal not in ["", "atlas", "city", "tech", "skins", "purchase"]
 	if visible:
 		queue_redraw()
 
@@ -90,10 +90,6 @@ func _draw() -> void:
 			_factory(g)
 		"pilots":
 			_pilots()
-		"skins":
-			_skins(g)
-		"purchase":
-			_confirm_skin(g)
 		"won", "lost":
 			_result(g)
 
@@ -168,26 +164,22 @@ func _factory(g: Simulation) -> void:
 	var cost := CityState.UPGRADE_COST
 	if hover.begins_with("model_"):
 		cost = CityState.MODEL_COST
-	var actions := _layout.factory_actions()
-	if g.gold < cost and actions.size() > 1:
+	if g.gold < cost and _layout.factory_actions().size() > 1:
 		var missing := cost - g.gold
 		_label("Il manque %d pièce%s d’or." % [missing, "s" if missing > 1 else ""], 1130, 917, 30, Color("#ffb9ad"))
-	elif not actions.any(func(id: String): return id.begins_with("improve_")):
-		_label("Tu gardes tes modèles d’une carte à l’autre.", 1130, 917, 29, skin.light)
 
-func _building_icon(center: Vector2, category: String, classic := false) -> void:
+func _building_icon(center: Vector2, category: String) -> void:
 	draw_circle(center + Vector2(0, 6), 82, Color("#1b103d"), true, -1, true)
 	draw_circle(center, 81, Color("#ffe4a0"), true, -1, true)
 	var id := _session.collection.current(category)
 	var texture: Texture2D
 	var origin: Vector2
 	var radius: float
-	if classic or id == category:
-		# Les quatre façades classiques font partie des illustrations de la ville.
-		var i := CityState.IDS.find(category)
-		texture = CityView.VUES[2 if i < 2 else 1]
-		origin = [Vector2(586, 207), Vector2(1168, 285), Vector2(292, 521), Vector2(1410, 504)][i]
-		radius = [205, 213, 225, 207][i]
+	if id == category:
+		var view := CityView.portrait_classique(category)
+		texture = view.atlas
+		origin = view.region.get_center()
+		radius = view.region.size.x * 0.5
 	else:
 		texture = _city.texture_apparence(id)
 		origin = texture.get_size() * Vector2(0.5, 0.53)
@@ -201,198 +193,15 @@ func _building_icon(center: Vector2, category: String, classic := false) -> void
 		uvs.append((origin + radius * direction) / texture.get_size())
 	draw_colored_polygon(points, Color.WHITE, uvs, texture)
 
-func _skin_name(g: Simulation, id: String) -> String:
-	if SkinCollection.is_classic(id):
-		return "Classique"
-	if id.begins_with("pilote_"):
-		return id.rsplit("_", true, 1)[1].capitalize()
-	var tower := skin.tower_variant(id)
-	if tower:
-		return tower.resource_name if tower.resource_name else g.level.tower(id.get_slice("_", 0)).display_name
-	if id.get_slice("_", 0) in HudLayout.CITY_TABS:
-		return CityView.COLLECTIONS[id.get_slice("_", 1)]
-	return id.get_slice("_", 1).capitalize()
-
-func _skin_preview(id: String, center: Vector2, factor := 1.0) -> void:
-	var tower := skin.tower_variant(id)
-	if tower:
-		_preview_tower(tower, center + Vector2(0, 72 * factor), 1.49 * factor)
-	elif id.get_slice("_", 0) == "socle":
-		var size := Vector2(255, 144) if factor == 1.0 else Vector2(334, 188)
-		var rect := Rect2(center - size / 2.0, size)
-		var points := _contour(rect, 20)
-		var uvs := PackedVector2Array()
-		for p in points:
-			uvs.append((p - rect.position) / rect.size)
-		draw_colored_polygon(points, Color.WHITE, uvs, _city.texture_apparence(id))
-		_rounded(rect, 20, Color("#ffe4a0"), 3)
-	elif id in CityState.IDS:
-		_building_icon(center, id, true)
-	elif id.get_slice("_", 0) in CityState.IDS:
-		var building := _city.texture_apparence(id)
-		var width := minf(249, 167.0 * building.get_width() / building.get_height())
-		_image(building, center.x, center.y, width * factor)
-	else:
-		var texture := skin.pilot_texture(id) if id.get_slice("_", 0) == "pilote" else skin.outfits[id]
-		_image(texture, center.x, center.y, 216.0 * factor * texture.get_width() / texture.get_height())
-
-func _pilot_tabs() -> void:
-	var equipped := _session.collection.current("pilote")
-	var pilots := SkinCollection.PILOTS.keys()
-	for i in pilots.size():
-		var id: String = pilots[i]
-		var active := SkinCollection.pilot_id(equipped) == id
-		var key := "pilot_%d" % i
-		var rect: Rect2 = _layout.menu_buttons("skins")[key]
-		var center := rect.get_center()
-		_pill(rect, 29, "selected" if i == _layout.pilot_tab else "dark", hover == key)
-		_image(skin.pilot_texture(equipped if active else id), center.x - 56, center.y, 44)
-		_label(SkinCollection.PILOTS[id], center.x + 12, center.y + 1, 27, skin.white, false, 84)
-		if active:
-			_glyph("check", center + Vector2(70, 0), 0.62)
-
-func _skins(g: Simulation) -> void:
-	_panel(1390, 858)
-	_glyph("shirt", Vector2(379, 168), 1.62)
-	_label("Boutique de skins", 448, 169, 54, skin.white, true)
-	_gold_balance(Vector2(1188, 131), g.gold)
-	_round_button(_layout.menu_buttons("skins").close, "back", "x")
-	for i in HudLayout.SKIN_TABS.size():
-		var tab: String = HudLayout.SKIN_TABS[i]
-		var key := "tab_%d" % i
-		var rect: Rect2 = _layout.menu_buttons("skins")[key]
-		var pos := rect.get_center()
-		var selected := _layout.skin_tab == i
-		_pill(rect, 30, "mint" if selected else "card", hover == key)
-		var icon := skin.towers[g.level.towers[0].id].icon if i == 0 else skin.outfits.get(tab) as Texture2D
-		if tab == "ville":
-			icon = _city.texture_apparence("banque_lagon")
-		elif tab == "pilote":
-			icon = skin.pilot_texture(_session.collection.current("pilote"))
-		if icon:
-			_image(icon, pos.x - 59, pos.y, 44 if tab == "pilote" else 56)
-		_label("Pilotes" if tab == "pilote" else tab.capitalize(), pos.x + 29, pos.y + 1, 32, skin.plum if selected else skin.white)
-	if _layout.shows_towers:
-		for i in _layout.tower_tabs.size():
-			_button("collection_%d" % i, _layout.tower_tabs[i], "selected" if i == _layout.tower_tab else "dark", 29)
-	elif _layout.shows_pilots:
-		_pilot_tabs()
-	elif _layout.shows_buildings:
-		for i in HudLayout.CITY_TABS.size():
-			var active := i == _layout.building_tab
-			var category: String = HudLayout.CITY_TABS[i]
-			var label := "Socle" if category == "socle" else str(CityView.NOMS[CityState.IDS.find(category)])
-			_button("building_%d" % i, label, "selected" if active else "dark", 26)
-	for id in _layout.offers:
-		_skin_card(g, id)
-	if _layout.offers.is_empty():
-		_label("Aucun skin disponible dans cette catégorie.", 960, 532, 35)
-	var hint := "Tes tours et tes skins coûtent de l’or. Tu gardes le solde pour la prochaine carte."
-	if _layout.shows_towers:
-		hint = "Tu peux mélanger les collections et changer gratuitement de skin après l’achat."
-	elif _layout.shows_pilots:
-		var outfit := _session.collection.current("pilote")
-		var pilot_name := SkinCollection.PILOTS[SkinCollection.pilot_id(outfit)]
-		hint = "En jeu   •   %s en tenue %s.   Équipe une tenue pour changer de pilote." % [pilot_name, _skin_name(g, outfit)]
-	elif _layout.shows_buildings:
-		hint = "Le skin s’applique dès la construction du bâtiment, sur toutes les cartes."
-		if HudLayout.CITY_TABS[_layout.building_tab] == "socle":
-			hint = "Le socle change le décor de ta ville. Tes bâtiments gardent leurs skins."
-	_label(hint, 960, 874, 28, skin.light, false, 1250)
-
 func _skin_glow(id: String, center: Vector2, radius: int) -> void:
 	var x := center.x
-	var tower := skin.tower_variant(id)
-	var color := tower.color if tower else (Color("#ffb26a") if id.ends_with("amanite") else skin.mint)
+	var color := Color("#ffb26a") if id.ends_with("amanite") else skin.mint
 	for i in 4:
 		draw_circle(center, radius - i * 18, Color(color, 0.075), true, -1, true)
 	draw_arc(center, radius, 0, TAU, 96, Color(color, 0.33), 3, true)
 	_image(skin.images.etoile, x - radius - 9, center.y - 68, 23 if radius < 100 else 30)
 	_image(skin.images.etoile, x + radius + 10, center.y + 67, 24)
 	_image(skin.images.etoile, x + radius - 4, center.y - 84, 16)
-
-func _skin_card(g: Simulation, id: String) -> void:
-	var collection := _session.collection
-	var rect := _layout.offers[id]
-	var x := rect.get_center().x
-	var tower := skin.tower_variant(id)
-	var category := id.get_slice("_", 0)
-	var classic := SkinCollection.is_classic(id)
-	var active := collection.current(category) == id
-	var action := "skin_" + id
-	var city := _layout.shows_buildings
-	var compact := city or _layout.shows_towers or _layout.shows_pilots
-	var status_y := 672 if compact else 658
-	_pill(rect, 41, "selected" if active else "card")
-	var title_y := 438 if compact else 371
-	var center := Vector2(x, 562 if compact else 517)
-	var radius := 88 if compact else 113
-	var factor := 0.86 if tower or _layout.shows_pilots else 1.0
-	if tower and not tower.resource_name.is_empty():
-		_label(g.level.tower(category).display_name, x, 423, 25, skin.mint)
-		title_y = 456
-		center.y = 570
-		radius = 82
-		factor = 0.78
-	_label(_skin_name(g, id), x, title_y, 35 if compact else 39, skin.white, false, rect.size.x - 42)
-	if category != "socle":
-		_skin_glow(id, center, radius)
-	_skin_preview(id, center, factor)
-	if classic or id in collection.owned:
-		if tower:
-			_label("Équipé" if active else "Débloqué", x, status_y, 26, skin.mint if active else skin.light)
-			_button(action, "Remettre le classique" if active else "Équiper", "dark" if active else "mint", 29)
-		else:
-			_label("Inclus" if classic else "Débloqué", x, status_y, 26, skin.light)
-			_button(action, "Équipé" if active else "Équiper", "dark" if active else "mint", 30)
-		return
-	var price := SkinCollection.PRICES[id]
-	var can_buy := collection.can_buy(id, g.wallet)
-	var missing := price - g.gold
-	var status := "Disponible" if can_buy else "Il manque %d pièce%s" % [missing, "s" if missing > 1 else ""]
-	_label(status, x, status_y, 26, skin.mint if can_buy else skin.light, false, rect.size.x - 24)
-	var button: Rect2 = _layout.menu_buttons("skins")[action]
-	_pill(button, 30, "mint" if can_buy else "dim", hover == action and can_buy)
-	var y := button.get_center().y
-	_label("Acheter", x - (48 if city else 69), y + 1, 27 if city else 31, skin.plum if can_buy else skin.light)
-	_coin(Vector2(x + (25 if city else 33), y - 1), 35 if city else 40)
-	_label(price, x + (76 if city else 99), y + 1, 28 if city else 32, skin.plum if can_buy else Color("#ffdf77"))
-
-func _confirm_skin(g: Simulation) -> void:
-	var id := _session.pending_skin
-	var price := SkinCollection.PRICES[id]
-	_panel(878, 626)
-	var category := id.get_slice("_", 0)
-	var family := "Serre"
-	var building := CityState.IDS.find(category)
-	var tower := skin.tower_variant(id)
-	if tower:
-		family = _layout.tower_tabs[_layout.tower_tab]
-		if tower.resource_name:
-			family += "  •  " + g.level.tower(category).display_name
-	elif category == "pilote":
-		family = "Pilotes  •  " + SkinCollection.PILOTS[SkinCollection.pilot_id(id)]
-	elif building >= 0:
-		family = CityView.NOMS[building]
-	elif id.begins_with("socle_"):
-		family = "Socle de la ville"
-	if _session.city.needs_research(category):
-		_label("Étudie cette tour au Centre technologique avant de l’acheter à l’usine.", 960, 282, 28, Color("#ffcf85"), false, 790)
-	elif not _session.city.can_build_tower(category):
-		_label("Achète aussi la tour à l’usine pour la construire.", 960, 282, 28, Color("#ffcf85"))
-	else:
-		_label(family, 960, 282, 28, skin.mint)
-	_label(_skin_name(g, id), 960, 339, 50)
-	_skin_preview(id, Vector2(960, 475), 0.84)
-	_coin(Vector2(815, 602), 45)
-	_label("%d pièces d’or" % price, 992, 605, 35, Color("#ffdf77"))
-	var left := g.gold - price
-	if g.level.can_afford_tower(left):
-		_label("Après cet achat, il te restera %d or pour tes tours." % left, 960, 650, 26, skin.light)
-	else:
-		_label("Il te restera %d or, trop peu pour acheter une tour." % left, 960, 650, 26, Color("#ffcf85"))
-	_button("back", "Annuler", "card", 32)
-	_button("confirm_skin", "Acheter et équiper", "mint", 32)
 
 func _result(g: Simulation) -> void:
 	var won := g.state == "won"

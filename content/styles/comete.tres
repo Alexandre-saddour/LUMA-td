@@ -20,3 +20,4 @@ bases = Array[Texture2D]([ExtResource("base_comete")])
 heads = Array[Texture2D]([ExtResource("comete_tete_e"), ExtResource("comete_tete_se"), ExtResource("comete_tete_s"), ExtResource("comete_tete_so"), ExtResource("comete_tete_o"), ExtResource("comete_tete_no"), ExtResource("comete_tete_n"), ExtResource("comete_tete_ne")])
 head_height = 0.96
 effect = "comet"
+head_lenses = PackedVector2Array(0.88, 0.53, 0.8, 0.68, 0.5, 0.72, 0.2, 0.68, 0.12, 0.53, 0.18, 0.135, 0.5, 0.075, 0.82, 0.135)

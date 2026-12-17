@@ -1,0 +1,11 @@
+[gd_resource type="MeshTexture" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/illustration.gd" id="silhouette"]
+[ext_resource type="MeshTexture" path="res://assets/bois/cristal.tres" id="cristal"]
+[ext_resource type="MeshTexture" path="res://assets/bois/givre_1.tres" id="givre_1"]
+
+[resource]
+image_size = Vector2(272, 294)
+script = ExtResource("silhouette")
+placements = Array[Transform2D]([Transform2D(0.86, -0.18, 0.18, 0.86, 37, 42), Transform2D(0.86, 0.18, -0.18, 0.86, 160, 20), Transform2D(1, 0, 0, 1, 0, 13)])
+parts = Array[MeshTexture]([ExtResource("cristal"), ExtResource("cristal"), ExtResource("givre_1")])

@@ -51,8 +51,10 @@ func _origine(t: TowerState, aim: Vector2) -> Vector2:
 	var style := skin.towers[t.definition.id]
 	return t.position + style.shot_origin(t.level, aim)
 
-func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> void:
-	actifs.append({"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time})
+func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> Dictionary:
+	var effet := {"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time}
+	actifs.append(effet)
+	return effet
 
 func _etoiles(t: TowerState) -> void:
 	_ajouter("etoiles", t.position - Vector2(0, 37), 0.58)
@@ -68,9 +70,11 @@ func _perte(mob: MobState) -> void:
 	_ajouter("perte", sortie - Vector2(10, 54), 0.84, mob.species.hurt)
 
 func _tir(t: TowerState, cible: MobState) -> void:
-	match skin.towers[t.definition.id].effect:
+	var style := skin.towers[t.definition.id]
+	match style.effect:
 		"laser":
-			_ajouter("rayon", _origine(t, t.aim), 0.145, _centre(cible))
+			var rayon := _ajouter("rayon", _origine(t, t.shot_aim), 0.145, _centre(cible))
+			rayon.recul = style.recoil_vector(style.direction(t.shot_aim))
 		"frost":
 			givre.lancer(t, partie.time)
 
@@ -119,6 +123,7 @@ func _draw() -> void:
 		var alpha := minf(1.0, u * 1.6)
 		match fx.nom:
 			"rayon":
+				p += fx.recul * maxf(0.0, TowerSkin.FLASH_TIME - (t - fx.debut))
 				draw_line(p, fx.valeur, Color("94ff8a", alpha * 0.30), 19, true)
 				draw_line(p, fx.valeur, Color("b3ff8e", alpha), 9, true)
 				draw_line(p, fx.valeur, Color("f9ffdc", alpha), 4.5, true)

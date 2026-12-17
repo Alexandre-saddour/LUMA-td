@@ -60,6 +60,7 @@ func _activate(tower: TowerState, mobs: Array[MobState]) -> void:
 	if tower.cooldown > 0.0:
 		return
 	tower.cooldown = tower.period
+	tower.shot_aim = tower.aim
 	tower.last_shot = time
 	_events.fired.emit(tower, first)
 	tower.definition.attack.fire(self, tower, first, nearby)

@@ -62,6 +62,11 @@ func _economie() -> void:
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 
+func _boutique(action: String) -> void:
+	var layout: HudLayout = current_scene.hud.layout
+	var rect: Rect2 = layout.menu_buttons(current_scene.session.modal)[action]
+	_clic(roundi(rect.get_center().x), roundi(rect.get_center().y))
+
 func _jouer() -> void:
 	_economie()
 	var ancien := ConfigFile.new()
@@ -93,9 +98,11 @@ func _jouer() -> void:
 	_clic(1390, 57)
 	s.advance(2)
 	_verifier(s.modal == "skins" and s.game.time == temps, "La boutique suspend la vague")
-	_clic(540, 736)
+	_boutique("skin_luciole")
 	_verifier(s.modal == "skins" and s.game.gold == 115 and "luciole" not in s.collection.owned, "Achat sans fonds refusé")
-	_clic(1548, 195)
+	_verifier(jardin.hud.shop._preview == "luciole", "Aperçu possible sans or")
+	_boutique("close")
+	_boutique("close")
 	for i in 800:
 		s.advance(0.1)
 		if s.game.state != "wave":
@@ -103,9 +110,9 @@ func _jouer() -> void:
 	_verifier(s.game.state == "ready" and s.game.gold == 195 and _relire().wallet.balance == 195, "Butin et bonus enregistrés une fois")
 	_clic(1840, 57)
 	_clic(1139, 647)
-	_clic(540, 736)
+	_boutique("skin_luciole")
 	_verifier(s.modal == "purchase" and s.game.gold == 195, "Choix avant débit")
-	_clic(730, 734)
+	_boutique("back")
 	_verifier(s.modal == "skins" and _relire().wallet.balance == 195, "Annulation sans débit")
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
@@ -113,11 +120,11 @@ func _jouer() -> void:
 	_verifier(s.modal == "skins" and achat.wallet.balance == 75 and "luciole" in achat.collection.equipped, "Débit, équipement et sauvegarde")
 	_verifier(s.game.gold == 75 and not s.game.build(4, "givre") and luciole.tete.texture in CLASSIQUE.forest.luciole.heads, "Le skin réduit le budget des tours")
 	_verifier(jardin.hud.skin.towers.luciole == CLASSIQUE.forest.luciole and CLASSIQUE.towers.luciole != CLASSIQUE.forest.luciole, "Thèmes indépendants")
-	_clic(540, 736)
+	_boutique("skin_luciole")
 	_verifier(_relire().collection.equipped.is_empty() and luciole.tete.texture in CLASSIQUE.towers.luciole.heads, "Retour au classique enregistré")
-	_clic(540, 736)
+	_boutique("skin_luciole")
 	_verifier(s.game.gold == 75 and "luciole" in s.collection.equipped, "Rééquipement gratuit")
-	_clic(1548, 195)
+	_boutique("close")
 	_verifier(s.modal == "pause", "Retour au menu précédent")
 	_clic(810, 647)
 	_clic(1546, 257)

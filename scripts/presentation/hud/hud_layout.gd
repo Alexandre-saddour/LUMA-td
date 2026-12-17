@@ -19,7 +19,6 @@ const PILOT_PORTRAIT := Rect2(14, 869, 170, 196)
 const PILOT_COLUMNS := 3
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
 const CITY_TABS := ["technologie", "usine", "socle", "banque", "genetique"]
-const CITY_TAB_WIDTHS := [286, 198, 198, 198, 286]
 const ZOOM := {
 	"zoom_in": Rect2(1814, 127, 74, 70), "overview": Rect2(1814, 201, 74, 70),
 	"zoom_out": Rect2(1814, 275, 74, 70),
@@ -55,8 +54,7 @@ const MENUS := {
 	"new_game": {"back": Rect2(579, 652, 365, 86), "erase_progress": Rect2(976, 652, 365, 86)},
 	"reset_error": {"back": Rect2(762, 582, 396, 88)},
 	"switch": {"back": Rect2(612, 581, 325, 91), "change": Rect2(981, 581, 325, 91)},
-	"skins": {"close": Rect2(1510, 131, 76, 76)},
-	"purchase": {"back": Rect2(601, 690, 275, 88), "confirm_skin": Rect2(900, 690, 419, 88)},
+	"skins": {}, "purchase": {},
 	"lost": END,
 	"won": END,
 }
@@ -117,52 +115,26 @@ func set_destinations(numbers: Array[int]) -> void:
 
 func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 	offers.clear()
-	_menus.skins = MENUS.skins.duplicate()
-	for i in SKIN_TABS.size():
-		_menus.skins["tab_%d" % i] = Rect2(341 + 315 * i, 229, 293, 64)
 	var category: String = SKIN_TABS[skin_tab]
-	if shows_buildings:
-		category = CITY_TABS[building_tab]
-		var left := 341
-		for i in CITY_TABS.size():
-			_menus.skins["building_%d" % i] = Rect2(left, 314, CITY_TAB_WIDTHS[i], 59)
-			left += CITY_TAB_WIDTHS[i] + 18
-		var variants: Array = [category] + SkinCollection.VARIANTS[category]
-		for i in variants.size():
-			var id: String = variants[i]
-			offers[id] = Rect2(341 + 315 * i, 397, 293, 417)
-			_menus.skins["skin_" + id] = Rect2(361 + 315 * i, 705, 253, 76)
-		return
 	if shows_towers:
 		var collections := skin.tower_collections()
 		tower_tabs.assign(collections.keys())
-		var step := 1260.0 / tower_tabs.size()
-		for i in tower_tabs.size():
-			_menus.skins["collection_%d" % i] = Rect2(343 + step * i, 314, step - 26, 59)
-		var variants := collections[tower_tabs[tower_tab]]
-		for id in variants:
+		for id in collections[tower_tabs[tower_tab]]:
 			if level.tower(id.get_slice("_", 0)) and id in SkinCollection.PRICES:
 				offers[id] = Rect2()
 	elif shows_pilots:
-		var pilots := SkinCollection.PILOTS.keys()
-		var step := 1260.0 / pilots.size()
-		for i in pilots.size():
-			_menus.skins["pilot_%d" % i] = Rect2(339 + step * i, 314, step - 18, 59)
-		var pilot: String = pilots[pilot_tab]
+		var pilot: String = SkinCollection.PILOTS.keys()[pilot_tab]
 		offers[pilot] = Rect2()
 		for id in SkinCollection.VARIANTS.pilote:
 			offers[pilot + id.trim_prefix("pilote")] = Rect2()
-	elif skin.outfits.has(category):
-		offers[category] = Rect2()
-		for id in SkinCollection.VARIANTS[category]:
-			if skin.outfits.has(id):
-				offers[id] = Rect2()
-	var x := 960 - 210 * offers.size()
-	var compact := shows_towers or shows_pilots
-	for id in offers:
-		offers[id] = Rect2(x + 13, 397, 394, 417) if compact else Rect2(x + 13, 322, 394, 487)
-		_menus.skins["skin_" + id] = Rect2(x + 46, 705, 328, 76) if compact else Rect2(x + 46, 695, 328, 82)
-		x += 420
+	else:
+		if shows_buildings:
+			category = CITY_TABS[building_tab]
+		if shows_buildings or skin.outfits.has(category):
+			offers[category] = Rect2()
+			for id in SkinCollection.VARIANTS[category]:
+				if shows_buildings or skin.outfits.has(id):
+					offers[id] = Rect2()
 
 func arrange_factory(city: CityState, offset: float) -> void:
 	var buttons := {}

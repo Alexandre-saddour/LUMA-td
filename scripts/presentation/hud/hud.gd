@@ -17,6 +17,7 @@ var _revision := []
 @onready var factory: FactoryList = $Menus/Usine/Cartes
 @onready var atlas: MapAtlas = $Atlas
 @onready var city: CityView = $Ville
+@onready var shop: SkinShop = $Boutique
 @onready var research_tree: ResearchTree = $Recherches
 
 func _ready() -> void:
@@ -52,7 +53,7 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	skin = theme_data
 	city.bind(session, theme_data)
 	layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
-	layout.arrange_skins(_level, skin)
+	shop.bind(session, skin, layout, city)
 	towers.setup(layout, _level, skin, _session)
 	_revision.clear()
 
@@ -80,6 +81,10 @@ func refresh() -> void:
 		else:
 			factory.hide()
 		$Menus.refresh(_session, skin, layout, hover, in_full)
+		if _session.modal in ["skins", "purchase"]:
+			shop.refresh(hover)
+		else:
+			shop.hide()
 		if _session.modal == "tech":
 			research_tree.refresh(_session, skin, layout, hover)
 		else:
@@ -95,6 +100,8 @@ func refresh() -> void:
 		queue_redraw()
 
 func hit(point: Vector2) -> String:
+	if _session.modal in ["skins", "purchase"]:
+		return shop.hit(point)
 	if _session.modal == "city":
 		return city.hit(point)
 	if camera and _session.modal == "":
@@ -103,23 +110,6 @@ func hit(point: Vector2) -> String:
 				return id
 	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
 	return "" if action == "city" and not _session.can_visit_city else action
-
-func shop_tab(index: int) -> void:
-	layout.skin_tab = posmod(index, HudLayout.SKIN_TABS.size())
-	layout.arrange_skins(_level, skin)
-	_revision.clear()
-
-func shop_building(index: int) -> void:
-	layout.building_tab = posmod(index, HudLayout.CITY_TABS.size())
-	shop_tab(HudLayout.SKIN_TABS.find("ville"))
-
-func shop_collection(index: int) -> void:
-	layout.tower_tab = posmod(index, layout.tower_tabs.size())
-	shop_tab(HudLayout.SKIN_TABS.find("tours"))
-
-func shop_pilot(index: int) -> void:
-	layout.pilot_tab = posmod(index, SkinCollection.PILOTS.size())
-	shop_tab(HudLayout.SKIN_TABS.find("pilote"))
 
 func _wave_icon() -> Texture2D:
 	var g := _session.game

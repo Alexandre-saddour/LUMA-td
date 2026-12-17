@@ -78,7 +78,7 @@ Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionn
 | Tour IEM | Stockage haute puissance, Champs électromagnétiques | Pas encore jouable |
 | Tour inhibitrice | Dispersion des fluides, Inhibiteurs cellulaires | Pas encore jouable |
 
-[Givre classique](atelier_luma/Guide/References/givre_classique.jpg) porte une couronne de glace. Suis la [boule de feu de Comète](atelier_luma/Guide/References/comete_vol.jpg) jusqu’à la [déflagration](atelier_luma/Guide/References/comete_impact.jpg). L’onde au sol indique la zone touchée.
+[Givre classique](atelier_luma/Guide/References/givre_classique.jpg) porte une couronne de glace. La [boule de feu de Comète](atelier_luma/Guide/References/comete_vol.jpg) laisse une traînée de flammes et de braises le long de sa trajectoire courbe. À la [déflagration](atelier_luma/Guide/References/comete_impact.jpg), l’onde au sol indique la zone touchée.
 
 ### Usine
 
@@ -103,7 +103,7 @@ Clique sur la **Banque** construite en bas à gauche, puis sur **Acheter un comm
 
 Un premier profil reçoit 150 pièces d’or. Chaque créature arrêtée rapporte du butin et chaque vague réussie ajoute un bonus. Le même or paie les tours, leurs améliorations, les bâtiments, les recherches, les commerces et les skins. Tu commences la carte suivante avec **exactement le solde restant**. Si tu termines le jardin avec 786 pièces et achètes un skin de pilote à 240 pièces, il te reste 546 pièces pour la suite.
 
-Ouvre **Skins** ou appuie sur **S**. Chaque achat équipe le skin sur les neuf cartes. Tu peux changer gratuitement d’apparence.
+Ouvre **Skins** ou appuie sur **S**. Clique sur une illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/boutique_apercu.jpg), puis utilise les flèches pour comparer les skins. [**Mes skins**](atelier_luma/Guide/References/boutique_equipement.jpg) affiche les dix apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les neuf cartes. Tu peux ensuite changer gratuitement d’apparence.
 
 | Onglet | Apparences et prix |
 | --- | --- |

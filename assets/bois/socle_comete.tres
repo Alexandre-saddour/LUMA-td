@@ -1,0 +1,13 @@
+[gd_resource type="MeshTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/illustrations/comete.webp" id="fiche"]
+[ext_resource type="Script" path="res://scripts/presentation/style/illustration.gd" id="silhouette"]
+
+[resource]
+base_texture = ExtResource("fiche")
+image_size = Vector2(276, 135)
+script = ExtResource("silhouette")
+frame = Rect2(64, 186, 276, 135)
+contours = Array[PackedVector2Array]([
+PackedVector2Array(69, 249, 78, 249, 86, 252, 92, 257, 91, 241, 93, 231, 99, 233, 105, 239, 109, 228, 114, 224, 118, 213, 121, 205, 129, 198, 140, 193, 145, 191, 165, 200, 186, 206, 205, 208, 229, 206, 255, 202, 274, 202, 279, 205, 284, 211, 288, 221, 296, 230, 300, 240, 305, 235, 309, 232, 311, 237, 311, 249, 314, 249, 320, 245, 331, 244, 329, 253, 325, 261, 320, 266, 327, 268, 334, 274, 329, 278, 320, 281, 317, 289, 310, 290, 304, 297, 294, 302, 282, 307, 268, 310, 251, 310, 236, 314, 215, 317, 186, 317, 146, 313, 129, 310, 117, 307, 106, 302, 99, 294, 94, 288, 86, 287, 80, 285, 77, 284, 71, 282, 71, 278, 77, 273, 84, 271, 76, 264)
+])

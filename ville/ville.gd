@@ -124,6 +124,16 @@ func _construit(i: int) -> bool:
 func _etat(cote: int) -> int:
 	return int(_construit(cote + 2)) + 2 * int(_construit(cote))
 
+# Les quatre façades classiques font partie des illustrations de la ville.
+static func portrait_classique(categorie: String) -> AtlasTexture:
+	var i := CityState.IDS.find(categorie)
+	var centre: Vector2 = [Vector2(586, 207), Vector2(1168, 285), Vector2(292, 521), Vector2(1410, 504)][i]
+	var rayon: int = [205, 213, 225, 207][i]
+	var cadre := AtlasTexture.new()
+	cadre.atlas = VUES[2 if i < 2 else 1]
+	cadre.region = Rect2(centre - Vector2.ONE * rayon, Vector2.ONE * rayon * 2)
+	return cadre
+
 func texture_apparence(id: String) -> Texture2D:
 	if id == "socle":
 		return VUES[0]

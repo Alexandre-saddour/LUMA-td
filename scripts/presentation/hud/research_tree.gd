@@ -175,7 +175,8 @@ func _draw() -> void:
 	for id in NODES:
 		if id.begins_with(_domain):
 			_node(id)
-	_legend()
+	if not _notice.is_empty():
+		_draw_notice()
 	_detail()
 	if not _dialog.is_empty():
 		draw_rect(Rect2(0, 0, 1920, 1080), Color("100525bd"))
@@ -274,20 +275,12 @@ func _node(id: String) -> void:
 	_label(Research.TECH[id].name, p.x, ribbon.get_center().y, 27, HONEY if selected else CREAM, false, ribbon.size.x - 26)
 	_badge(p + Vector2(72, 58), state, 26)
 
-func _legend() -> void:
+func _draw_notice() -> void:
 	var box := Rect2(431, 964, 634, 68)
 	_rounded(box, 34, Color("29163efb"))
 	_rounded(box, 34, Color("9668b8"), 2)
-	if _notice:
-		_badge(Vector2(472, 998), "done", 19)
-		_label(_notice, 769, 998, 24, TURQUOISE, false, 548)
-		return
-	for x in [609, 814]:
-		_line(Vector2(x, 984), Vector2(x, 1012), Color("866299"), 2)
-	for i in 3:
-		var x: int = [479, 654, 860][i]
-		_badge(Vector2(x, 998), ["done", "open", "lock"][i], 18)
-		_label(["Acquise", "Disponible", "Verrouillée"][i], x + 30, 998, 23, CREAM, true)
+	_badge(Vector2(472, 998), "done", 19)
+	_label(_notice, 769, 998, 24, TURQUOISE, false, 548)
 
 func _divider(title: String, y: float) -> void:
 	var half := skin.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x * 0.5 + 21

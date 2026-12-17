@@ -46,8 +46,8 @@ func _jouer() -> void:
 	_touche(KEY_UP)
 	_verifier(grille.offers.keys() == RECIF and grille.tower_tabs[grille.tower_tab] == "Récif enchanté", "Navigation vers le récif")
 	for i in 3:
-		_verifier(niveau.hud.hit(Vector2(540 + i * 420, 344)) == "collection_%d" % i, "Accès à chaque collection")
-		_verifier(niveau.hud.hit(Vector2(540 + i * 420, 743)) == "skin_" + RECIF[i], "Bouton • " + NOMS[i])
+		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["collection_%d" % i].get_center()) == "collection_%d" % i, "Accès à chaque collection")
+		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["skin_" + RECIF[i]].get_center()) == "skin_" + RECIF[i], "Bouton • " + NOMS[i])
 		_touche(KEY_1 + i)
 		_verifier(s.modal == "purchase" and s.pending_skin == RECIF[i], "Confirmation • " + NOMS[i])
 		_touche(KEY_ENTER)
@@ -55,7 +55,12 @@ func _jouer() -> void:
 		var acteur: Node2D = niveau.carte._tours[i]
 		_verifier(s.game.gold == [420, 240, 0][i] and s.collection.equipped.size() == 3, "Solde et exclusivité • " + NOMS[i])
 		_verifier(style == theme.reef[RECIF[i]] and style.resource_name == NOMS[i] and style.icon.get_size() == Vector2(1024, 1024), "Ressource • " + NOMS[i])
-		_verifier(acteur.base.texture == style.icon and not acteur.tete.visible, "Remplacement sur la carte • " + NOMS[i])
+		_verifier(acteur.base.texture == style.base(0) and acteur.tete.visible == (TOURS[i] != "givre"), "Remplacement sur la carte • " + NOMS[i])
+		if TOURS[i] != "givre":
+			_verifier(style.base(0) is AtlasTexture and style.base(0).atlas == style.icon, "Socle d’origine • " + NOMS[i])
+			_verifier(style.head_material != null and acteur.tete.material == style.head_material, "Matériau • " + NOMS[i])
+		else:
+			_verifier(acteur.base.texture == style.icon, "Illustration de Corail givré")
 	_touche(KEY_DOWN)
 	_touche(KEY_1)
 	_touche(KEY_DOWN)
@@ -68,6 +73,7 @@ func _jouer() -> void:
 	_touche(KEY_DOWN)
 	_touche(KEY_3)
 	_verifier(s.collection.current("comete").is_empty() and niveau.carte._tours[2].tete.visible, "Retour à Comète classique")
+	_verifier(niveau.carte._tours[2].tete.material == null, "Retrait du matériau de Nautile")
 	for i in TOURS.size():
 		_touche(KEY_1 + i)
 	_touche(KEY_S)
@@ -80,8 +86,9 @@ func _jouer() -> void:
 			niveau.actualiser(0.0)
 			_verifier(niveau.carte._tours[i].base.texture == style.base(rang), "Rang %d • %s" % [rang + 1, NOMS[i]])
 			if TOURS[i] != "givre":
-				var point := style.shot_origin(rang, Vector2.LEFT)
-				_verifier(point.x > 0 and point.y < 0 and point == style.shot_origin(rang, Vector2.RIGHT), "Point de tir • " + NOMS[i])
+				var gauche := style.shot_origin(rang, Vector2.LEFT)
+				var droite := style.shot_origin(rang, Vector2.RIGHT)
+				_verifier(gauche.x < 0 and droite.x > 0 and gauche.y < 0 and droite.y < 0, "Point de tir • " + NOMS[i])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Récif enchanté • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

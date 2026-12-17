@@ -2,6 +2,22 @@
 
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
 [ext_resource type="Texture2D" path="res://assets/skins/minuit/luciole-belle-de-nuit.png" id="image"]
+[ext_resource type="Shader" path="res://scripts/presentation/actors/belle_de_nuit.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_e.webp" id="e"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_se.webp" id="se"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_s.webp" id="s"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_so.webp" id="so"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_o.webp" id="o"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_no.webp" id="no"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_n.webp" id="n"]
+[ext_resource type="Texture2D" path="res://assets/bois/luciole_tete_ne.webp" id="ne"]
+
+[sub_resource type="AtlasTexture" id="socle"]
+atlas = ExtResource("image")
+region = Rect2(0, 590, 1024, 434)
+
+[sub_resource type="ShaderMaterial" id="petales"]
+shader = ExtResource("shader")
 
 [resource]
 resource_name = "Belle-de-nuit"
@@ -9,9 +25,13 @@ script = ExtResource("skin")
 icon = ExtResource("image")
 icon_width = 114.0
 color = Color(1, 0.488, 0.755, 1)
-bases = Array[Texture2D]([ExtResource("image")])
-base_anchor = 0.805
+bases = Array[Texture2D]([SubResource("socle")])
+heads = Array[Texture2D]([ExtResource("e"), ExtResource("se"), ExtResource("s"), ExtResource("so"), ExtResource("o"), ExtResource("no"), ExtResource("n"), ExtResource("ne")])
+head_material = SubResource("petales")
+base_anchor = 0.539908
 width = 158.0
 growth = 6.0
+head_height = 0.69
+recoil = 8.0
 effect = "laser"
-fixed_lens = Vector2(0.633, 0.451)
+head_lenses = PackedVector2Array(0.865, 0.585, 0.76, 0.705, 0.5, 0.79, 0.24, 0.705, 0.135, 0.585, 0.21, 0.24, 0.38, 0.225, 0.87, 0.3)

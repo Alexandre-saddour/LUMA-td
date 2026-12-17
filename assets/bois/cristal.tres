@@ -1,0 +1,13 @@
+[gd_resource type="MeshTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/illustrations/givre.webp" id="fiche"]
+[ext_resource type="Script" path="res://scripts/presentation/style/illustration.gd" id="silhouette"]
+
+[resource]
+base_texture = ExtResource("fiche")
+image_size = Vector2(107, 153)
+script = ExtResource("silhouette")
+frame = Rect2(160, 40, 107, 153)
+contours = Array[PackedVector2Array]([
+PackedVector2Array(161, 120, 163, 107, 166, 95, 177, 78, 191, 62, 203, 49, 211, 42, 215, 41, 221, 45, 232, 57, 248, 76, 259, 93, 262, 106, 265, 120, 242, 141, 222, 183, 211, 189, 200, 157, 186, 138)
+])

@@ -51,7 +51,7 @@ func _carte(carte: MapView, plateau: BoardLayout, marees: GroundPath) -> void:
 func _images(carte: MapView) -> void:
 	for sprite in carte.find_children("*", "Sprite2D", true, false):
 		var chemin: String = sprite.texture.resource_path
-		if chemin not in ["res://assets/portail.webp", "res://assets/serre.webp"]:
+		if chemin not in ["res://assets/portail.webp", carte.skin.outfits.serre.resource_path]:
 			_verifier(chemin.begins_with(IMAGES), "Ancien décor • " + chemin)
 	var theme := carte.skin
 	for nom in theme.images:

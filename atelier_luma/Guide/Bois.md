@@ -23,6 +23,12 @@ Les [46 images WebP du bois](../../assets/bois) proviennent de neuf illustration
 
 Les neuf cartes utilisent le même [socle violet au « + » vert](../../assets/socle_plus.webp) pour les emplacements libres. Le bois partage aussi le portail, la serre, les quatre espèces ordinaires et les tours classiques avec les autres niveaux. Le [thème du bois](../../content/styles/bois.tres) conserve la pilote, l’emblème et la police de l’interface. La [boutique de skins](References/boutique_skins.jpg) propose les variantes forestières sur toutes les cartes. Chaque achat change le dessin de la tour et de son icône. Les [trois tours](../../content/towers) conservent leurs caractéristiques.
 
+### Collection du bois en jeu
+
+Les [trois fiches de la boutique](References/boutique_skins.jpg) fournissent les socles et les têtes vues de trois quarts. Les six autres directions de Luciole et Comète reprennent les planches d’origine avec les couleurs de la collection. Les cristaux de Givre se multiplient à mesure que la tour grandit. Pour ajuster les contours, ouvre les ressources `.tres` du [dossier du bois](../../assets/bois). Les WebP des anciennes planches servent aussi aux autres collections.
+
+[![Luciole, Comète et Givre du bois devant la serre Amanite](References/bois_tir.jpg)](References/bois_tir.jpg)
+
 ## Mycélios
 
 | De 4 250 à 2 126 PV | À partir de 2 125 PV |

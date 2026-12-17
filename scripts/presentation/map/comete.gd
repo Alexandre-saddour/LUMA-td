@@ -4,12 +4,17 @@ extends Node2D
 const PLANCHE := preload("res://assets/recherche/Technologies.png")
 const EXPLOSION := Rect2(0, 314, 313, 313)
 const PERSISTANCE := 0.78
-const SILLAGE := 0.16
+const SILLAGE := 0.31
+const PAS_PAR_SECONDE := 120.0
 
 class Vol:
 	var depart: Vector2
-	var cible_initiale: Vector2
 	var cible: Vector2
+	var fleche: Vector2
+	# Tracé en coordonnées de la carte, indépendant de l'orientation du noyau.
+	var points := PackedVector2Array()
+	var dates := PackedFloat64Array()
+	var distances := PackedFloat32Array()
 	var hauteur: float
 	var duree: float
 	var age: float
@@ -23,21 +28,47 @@ class Vol:
 		var style := skin.towers[tour.definition.id]
 		depart = tour.position + style.shot_origin(tour.level, boule.aim)
 		hauteur = skin.creatures[boule.target.species.id].projectile_height
-		cible_initiale = tour.position + boule.aim * Vector2(1, projection) - Vector2(0, hauteur)
+		cible = tour.position + boule.aim * Vector2(1, projection) - Vector2(0, hauteur)
+		var delta := cible - depart
+		var axe := delta.normalized()
+		# Sur un tir vertical, incurver aussi de côté pour éviter un aller-retour sur place.
+		var cote := Vector2(axe.y * (-1.0 if axe.x < 0 else 1.0), -absf(axe.x))
+		var courbe := Vector2.UP.lerp(cote, 0.85 * (1.0 - smoothstep(0.1, 0.72, absf(axe.x))))
+		fleche = courbe.normalized() * clampf(12.0 + 0.27 * delta.length(), 18.0, 110.0)
+		points.append(depart)
+		dates.append(0.0)
+		distances.append(0.0)
 		duree = boule.duration
 		rayon = boule.radius
 		taille = clampf(1.0 + (rayon - 112.0) / 230.0, 0.9, 1.3)
 		variation = fposmod(tour.slot * 0.618 + boule.target.id * 0.37 + tour.last_shot, 1.0)
 
 	func suivre(boule: Projectile) -> void:
-		age = minf(boule.elapsed, duree)
-		cible = boule.position - Vector2(0, hauteur)
+		var fin := minf(boule.elapsed, duree)
+		if fin <= age:
+			return
+		var but := boule.position - Vector2(0, hauteur)
+		# À ×5, remplir les pas entre deux images. Une cible qui tourne ne
+		# déplace jamais les points déjà traversés, même lors de l'impact.
+		var pas := maxi(1, roundi((fin - age) * PAS_PAR_SECONDE))
+		for i in range(1, pas + 1):
+			var u := float(i) / pas
+			var instant := lerpf(age, fin, u)
+			var f := instant / duree
+			var p := depart.lerp(cible.lerp(but, u), f) + fleche * (4.0 * f * (1.0 - f))
+			distances.append(distances[-1] + points[-1].distance_to(p))
+			points.append(p)
+			dates.append(instant)
+		age = fin
+		cible = but
 
-	# Reconstituer la courbe à un instant donné garde une traînée continue même à ×5.
 	func point(temps: float) -> Vector2:
-		var f := clampf(temps / duree, 0.0, 1.0)
-		var but := cible_initiale.lerp(cible, clampf(temps / maxf(age, 0.00001), 0.0, 1.0))
-		return depart.lerp(but, f) + Vector2.UP * sin(f * PI) * 46.0
+		if temps <= 0.0:
+			return depart
+		if temps >= age:
+			return points[-1]
+		var i := dates.bsearch(temps)
+		return points[i - 1].lerp(points[i], inverse_lerp(dates[i - 1], dates[i], temps))
 
 var vols: Dictionary[Projectile, Vol] = {}
 var impacts: Array[Vol] = []
@@ -45,16 +76,29 @@ var _temps := 0.0
 var _projection := 1.0
 var _skin: GameSkin
 var _halo: Texture2D
-var _flammes: Node2D
+var _trainees: Node2D
+var _noyaux: Node2D
+var _indices := PackedInt32Array()
 
 func _ready() -> void:
 	show_behind_parent = true
+	_trainees = _plan(preload("res://scripts/presentation/map/comete_sillage.gdshader"), _rubans)
+	_trainees.show_behind_parent = true
+	_noyaux = _plan(preload("res://scripts/presentation/map/comete.gdshader"), _boules)
+
+func _plan(shader: Shader, dessin: Callable) -> Node2D:
 	var surface := ShaderMaterial.new()
-	surface.shader = preload("res://scripts/presentation/map/comete.gdshader")
-	_flammes = Node2D.new()
-	_flammes.material = surface
-	_flammes.draw.connect(_boules)
-	add_child(_flammes)
+	surface.shader = shader
+	var plan := Node2D.new()
+	plan.material = surface
+	plan.draw.connect(dessin)
+	add_child(plan)
+	return plan
+
+func _redessiner() -> void:
+	_trainees.queue_redraw()
+	queue_redraw()
+	_noyaux.queue_redraw()
 
 func reinitialiser(jeu: Simulation, style: GameSkin, lueur: Texture2D) -> void:
 	vols.clear()
@@ -63,18 +107,17 @@ func reinitialiser(jeu: Simulation, style: GameSkin, lueur: Texture2D) -> void:
 	_projection = jeu.board.route.y_scale
 	_skin = style
 	_halo = lueur
-	queue_redraw()
-	_flammes.queue_redraw()
+	_redessiner()
 
 func exploser(boule: Projectile, temps: float) -> void:
 	var vol := vols.get(boule) as Vol
 	if not vol:
 		vol = Vol.new(boule, _skin, _projection)
 	vol.suivre(boule)
+	# Les impacts attendent la synchronisation de l’horloge dans actualiser().
 	vol.impact = temps
 	impacts.append(vol)
 	vols.erase(boule)
-	_flammes.queue_redraw()
 
 func actualiser(jeu: Simulation) -> void:
 	if jeu.time == _temps:
@@ -93,19 +136,54 @@ func actualiser(jeu: Simulation) -> void:
 		vols[boule].suivre(boule)
 	while not impacts.is_empty() and _temps - impacts.front().impact >= PERSISTANCE:
 		impacts.pop_front()
-	queue_redraw()
-	_flammes.queue_redraw()
+	_redessiner()
 
 func _boules() -> void:
 	for vol in vols.values():
-		var pointe: Vector2 = vol.point(vol.age)
-		var vitesse: Vector2 = pointe - vol.point(vol.age - 0.043)
-		var longueur := clampf(pointe.distance_to(vol.depart) / 116.0, 0.0, 1.0)
 		var taille: float = vol.taille * lerpf(0.65, 1.0, smoothstep(0.0, 0.08, vol.age))
-		_flammes.draw_set_transform(pointe, vitesse.angle(), Vector2.ONE * taille)
-		var phase: float = vol.age * 1.65 + vol.variation * 0.16
-		_flammes.draw_texture_rect(_halo, Rect2(-126, -51, 180, 102), false, Color(longueur, phase, 1.0))
-	_flammes.draw_set_transform(Vector2.ZERO)
+		var r := Vector2.ONE * 56.0 * taille
+		var rect := Rect2(vol.point(vol.age) - r, 2.0 * r)
+		_noyaux.draw_texture_rect(_halo, rect, false, Color(vol.age, vol.variation, 1.0))
+
+func _rubans() -> void:
+	for vol in vols.values():
+		_ruban(vol, 0.0)
+	for vol in impacts:
+		if vol.impact > _temps:
+			break
+		_ruban(vol, _temps - vol.impact)
+
+func _ruban(vol: Vol, apres: float) -> void:
+	var t := vol.age + apres
+	var alpha := 1.0 - smoothstep(0.0, 0.17, apres)
+	if alpha <= 0.0 or vol.points.size() < 2:
+		return
+	var debut := maxi(0, vol.dates.bsearch(t - SILLAGE) - 1)
+	var sommets := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var couleurs := PackedColorArray()
+	var segments := vol.points.size() - debut - 1
+	# La topologie est la même pour tous les tirs. Réutiliser les deux triangles par segment.
+	while _indices.size() < segments * 6:
+		var j := int(_indices.size() / 3.0)
+		_indices.append_array(PackedInt32Array([j, j + 1, j + 2, j + 2, j + 1, j + 3]))
+	# Deux bords par point. La coordonnée longitudinale est la distance
+	# parcourue et non une fraction de la longueur courante du ruban.
+	for i in range(debut, vol.points.size()):
+		var p := vol.points[i]
+		var axe := vol.points[mini(i + 1, vol.points.size() - 1)] - vol.points[maxi(0, i - 1)]
+		var vie := clampf(1.0 - (t - vol.dates[i]) / SILLAGE, 0.0, 1.0)
+		var bord := axe.orthogonal().normalized() * (16.0 + 29.0 * vie) * vol.taille
+		var x := vol.distances[i] / 48.0
+		var recul := (vol.distances[-1] - vol.distances[i]) / vol.taille
+		var parametres := Color(vie, t, vol.variation, alpha * smoothstep(0.0, 24.0, recul))
+		sommets.append(p - bord)
+		sommets.append(p + bord)
+		uv.append(Vector2(x, -1.0))
+		uv.append(Vector2(x, 1.0))
+		couleurs.append(parametres)
+		couleurs.append(parametres)
+	RenderingServer.canvas_item_add_triangle_array(_trainees.get_canvas_item(), _indices.slice(0, segments * 6), sommets, couleurs, uv)
 
 func _lueur(p: Vector2, r: float, couleur: Color) -> void:
 	draw_texture_rect(_halo, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2), false, couleur)
@@ -114,12 +192,14 @@ func _etoile(p: Vector2, r: float, alpha: float) -> void:
 	draw_texture_rect(_skin.images.etoile, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2), false, Color(1.3, 1.25, 1.35, alpha))
 
 func _etincelle(p: Vector2, queue: Vector2, r: float, alpha: float, etoile: bool) -> void:
-	if r < 0.06:
+	if r < 0.06 or alpha <= 0.0:
 		return
-	var cote := queue.orthogonal().normalized() * 4.3 * r
 	_lueur(p, 14.0 * r, Color("ff540b", alpha * 0.85))
-	draw_colored_polygon(PackedVector2Array([p - queue, p + cote, p - cote]), Color("ff6921", alpha))
-	draw_circle(p, 4.3 * r, Color("ff9c15", alpha), true, -1, true)
+	var rayon := 4.3 * r
+	if queue.length_squared() > rayon * rayon:
+		var cote := queue.orthogonal().normalized() * rayon
+		draw_colored_polygon(PackedVector2Array([p - queue, p + cote, p - cote]), Color("ff6921", alpha))
+	draw_circle(p, rayon, Color("ff9c15", alpha), true, -1, true)
 	if etoile:
 		_etoile(p, 12.5 * r, alpha)
 	else:
@@ -134,21 +214,19 @@ func _sillage(vol: Vol, apres: float) -> void:
 		var flash := 1.0 - t / 0.15
 		_lueur(vol.depart, 67, Color("ff9c18", flash))
 		_etoile(vol.depart, 38.0 * flash, flash)
-	# Espacer les particules dans le temps, indépendamment du nombre d’images.
-	var derniere := floori(vol.age * 120)
-	for i in range(maxi(0, derniere - 19), derniere + 1):
-		var naissance := i / 120.0
-		var f := (t - naissance) / SILLAGE
-		if f >= 1.0:
-			continue
-		var p := vol.point(naissance)
-		var angle := i * 2.4 + vol.variation * TAU
-		var vitesse := Vector2.from_angle(angle) * (29.0 + i % 5 * 7.0)
-		var r := (1.0 - f) * vol.taille
-		_lueur(p, 31.0 * r, Color("ff4d1e", 0.48 * r))
-		p += vitesse * sqrt(f) + Vector2.DOWN * 16.0 * f * f
-		var alpha := minf(1.0, 2.1 * r) * force
-		_etincelle(p, vitesse * 0.33 * r, r, alpha, i % 4 == 0)
+	# Chaque braise part dans le repère du tir à sa naissance, puis dérive seule.
+	for i in range(maxi(1, vol.dates.bsearch(t - SILLAGE)), vol.points.size()):
+		var f := (t - vol.dates[i]) / SILLAGE
+		var axe := vol.points[i - 1].direction_to(vol.points[i])
+		var cote := axe.orthogonal() * (-1.0 if i % 2 else 1.0)
+		var grain := fposmod(i * 0.618 + vol.variation, 1.0)
+		var vitesse := cote * (20.0 + 44.0 * grain) - axe * (9.0 + 17.0 * sin(i * 1.73))
+		var p := vol.points[i] + vitesse * (1.0 - (1.0 - f) * (1.0 - f))
+		p += Vector2.DOWN * 24.0 * f * f
+		var r := (1.0 - f) * vol.taille * (0.53 + 0.55 * grain)
+		var queue := (vitesse * (1.0 - f) + Vector2.DOWN * 24.0 * f) * 0.25 * r
+		var alpha := smoothstep(0.0, 0.21, f) * minf(1.0, 2.6 * r) * force
+		_etincelle(p, queue, r, alpha, i % 7 == 0)
 
 func _onde(p: Vector2, rayon: float, age: float, angle: float) -> void:
 	var f := clampf(age / 0.45, 0.0, 1.0)
@@ -207,6 +285,8 @@ func _draw() -> void:
 	for vol in vols.values():
 		_sillage(vol, 0.0)
 	for vol in impacts:
+		if vol.impact > _temps:
+			break
 		var age := _temps - vol.impact
 		_sillage(vol, age)
 		_deflagration(vol, age)

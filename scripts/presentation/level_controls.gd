@@ -243,6 +243,9 @@ func _key(key: int, shift: bool) -> void:
 	if key in [KEY_F, KEY_M]:
 		_action("full" if key == KEY_F else "sound")
 		return
+	if _session.modal in ["skins", "purchase"]:
+		_hud.hover = _hud.shop.key(key, shift, _hud.hover)
+		return
 	if _session.modal == "pilots":
 		var pilots := SkinCollection.PILOTS.keys()
 		match key:
@@ -340,29 +343,12 @@ func _key(key: int, shift: bool) -> void:
 			_hud.hover = ""
 			_action("tower_prev" if shift else "tower_next")
 		return
-	if key == KEY_S and _session.modal in ["", "pause", "won", "lost", "skins"]:
-		_action("back" if _session.modal == "skins" else "skins")
-		return
-	if _session.modal == "skins" and key in [KEY_LEFT, KEY_RIGHT, KEY_TAB]:
-		_hud.shop_tab(_hud.layout.skin_tab + (-1 if key == KEY_LEFT else 1))
-		return
-	if _session.modal == "skins" and key in [KEY_UP, KEY_DOWN]:
-		var step := -1 if key == KEY_UP else 1
-		if _hud.layout.shows_buildings:
-			_hud.shop_building(_hud.layout.building_tab + step)
-		elif _hud.layout.shows_towers:
-			_hud.shop_collection(_hud.layout.tower_tab + step)
-		elif _hud.layout.shows_pilots:
-			_hud.shop_pilot(_hud.layout.pilot_tab + step)
-		return
-	if _session.modal == "purchase" and key in [KEY_ENTER, KEY_KP_ENTER]:
-		_action("confirm_skin")
+	if key == KEY_S and _session.modal in ["", "pause", "won", "lost"]:
+		_action("skins")
 		return
 	if (key >= KEY_1 and key <= KEY_9) or (key >= KEY_KP_1 and key <= KEY_KP_9):
 		var index := key - (KEY_KP_1 if key >= KEY_KP_1 else KEY_1)
-		if _session.modal == "skins" and index < _hud.layout.offers.size():
-			_session.select_skin(_hud.layout.offers.keys()[index])
-		elif _session.modal == "" and index < _session.game.level.towers.size():
+		if _session.modal == "" and index < _session.game.level.towers.size():
 			_hud.towers.show_card(index)
 			_action("buy%d" % index)
 		return
@@ -370,7 +356,7 @@ func _key(key: int, shift: bool) -> void:
 		if key in [KEY_ESCAPE, KEY_SPACE, KEY_P, KEY_ENTER]:
 			if _session.modal == "pause":
 				_action("resume")
-			elif _session.modal in ["switch", "skins", "purchase", "new_game", "reset_error"]:
+			elif _session.modal in ["switch", "new_game", "reset_error"]:
 				_action("back")
 			elif key == KEY_ENTER:
 				_action("restart")
@@ -396,6 +382,10 @@ func _key(key: int, shift: bool) -> void:
 				_action(_hud.hover)
 
 func _action(id: String) -> void:
+	if _session.modal in ["skins", "purchase"]:
+		_hud.shop.activate(id)
+		_hud.hover = ""
+		return
 	if id != "sell":
 		_session.confirm_sell = false
 	match id:
@@ -408,7 +398,7 @@ func _action(id: String) -> void:
 			return
 		"skins":
 			if _session.modal == "city":
-				_hud.shop_building(_hud.layout.building_tab)
+				_hud.shop.select_tab(HudLayout.SKIN_TABS.find("ville"))
 			_session.menu(id)
 		_ when id in GameSession.CITY_MENUS: _session.menu(id)
 		_ when id.begins_with("tech_") and _session.modal == "tech":
@@ -450,20 +440,6 @@ func _action(id: String) -> void:
 			_hud.atlas.select_wave(id.trim_prefix("wave_").to_int())
 		"all_waves":
 			_hud.atlas.select_wave(-1)
-		_ when id.begins_with("tab_"):
-			_hud.shop_tab(id.trim_prefix("tab_").to_int())
-		_ when id.begins_with("building_"):
-			_hud.shop_building(id.trim_prefix("building_").to_int())
-		_ when id.begins_with("collection_"):
-			_hud.shop_collection(id.trim_prefix("collection_").to_int())
-		_ when id.begins_with("pilot_"):
-			_hud.shop_pilot(id.trim_prefix("pilot_").to_int())
-		_ when id.begins_with("skin_"):
-			_session.select_skin(id.trim_prefix("skin_"))
-			return
-		"confirm_skin":
-			_session.confirm_skin()
-			return
 		"resume": _session.menu("")
 		"restart": restart_requested.emit()
 		_ when id.begins_with("level"):

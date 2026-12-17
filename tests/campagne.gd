@@ -104,6 +104,11 @@ func _suivant(x: int, numero: int, solde: int) -> void:
 	_verifier(current_scene.session.city.factory.size() == 2, "Modèles de l’usine conservés")
 	_solde(solde)
 
+func _boutique(action: String) -> void:
+	var layout: HudLayout = current_scene.hud.layout
+	var rect: Rect2 = layout.menu_buttons(current_scene.session.modal)[action]
+	_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
+
 func _jouer() -> void:
 	var debut := JARDIN.instantiate()
 	debut._storage = stockage
@@ -125,9 +130,9 @@ func _jouer() -> void:
 	_touche(KEY_2)
 	_touche(KEY_ENTER)
 	_solde(546)
-	_toucher(1118, 262)
-	_toucher(1380, 738)
-	_toucher(1090, 734)
+	_boutique("tab_2")
+	_boutique("skin_serre_amanite")
+	_boutique("confirm_skin")
 	_solde(186)
 	_apparence("pilote_lunaire", "serre_amanite")
 	_touche(KEY_S)

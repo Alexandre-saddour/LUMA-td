@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/bois/icone_givre.webp" id="icone_givre"]
-[ext_resource type="Texture2D" path="res://assets/bois/givre_01.webp" id="givre_01"]
-[ext_resource type="Texture2D" path="res://assets/bois/givre_02.webp" id="givre_02"]
-[ext_resource type="Texture2D" path="res://assets/bois/givre_03.webp" id="givre_03"]
+[ext_resource type="Texture2D" path="res://assets/bois/fleur_givre.tres" id="icone_givre"]
+[ext_resource type="Texture2D" path="res://assets/bois/givre_1.tres" id="givre_01"]
+[ext_resource type="Texture2D" path="res://assets/bois/givre_2.tres" id="givre_02"]
+[ext_resource type="Texture2D" path="res://assets/bois/givre_3.tres" id="givre_03"]
 
 [resource]
 script = ExtResource("skin")
@@ -13,5 +13,5 @@ color = Color(0.533333, 0.92549, 1.0, 1)
 bases = Array[Texture2D]([ExtResource("givre_01"), ExtResource("givre_02"), ExtResource("givre_03")])
 sparkles = true
 base_anchor = 0.856
-icon_width = 90.0
+icon_width = 99.0
 effect = "frost"

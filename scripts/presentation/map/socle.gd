@@ -66,7 +66,4 @@ func _icone(nom: String, alpha: float) -> void:
 	var style: TowerSkin = skin.towers.get(nom)
 	if not style or not style.is_valid():
 		return
-	var teinte := Color(1, 1, 1, alpha)
-	draw_texture_rect(style.base(0), style.base_rect(0), false, teinte)
-	if not style.heads.is_empty():
-		draw_texture_rect(style.heads[orientation], style.head_rect(0, orientation), false, teinte)
+	style.draw_preview(self, orientation, Color(1, 1, 1, alpha))

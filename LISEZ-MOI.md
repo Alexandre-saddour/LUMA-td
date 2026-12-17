@@ -149,6 +149,10 @@ Le montant indiqué sur **Lancer** inclut le bonus de fin de vague et le revenu 
 
 Ouvre **Skins** depuis le bandeau, la pause ou le résultat de la partie. Le temps s’arrête pendant les achats. Clique sur un onglet ou utilise **←**, **→** ou **Tab**.
 
+Clique sur l’illustration d’une fiche ou utilise **Maj + son numéro** pour [agrandir un skin](atelier_luma/Guide/References/boutique_apercu.jpg). Les flèches font défiler les apparences du groupe. Tu peux ouvrir les aperçus même si tu n’as pas assez d’or. **Échap** revient à l’écran précédent. Le **+** du compteur d’or rappelle comment gagner des pièces.
+
+Clique sur [**Mes skins**](atelier_luma/Guide/References/boutique_equipement.jpg) ou appuie sur **I** pour voir tes dix apparences actuelles. Sélectionne une ligne pour retrouver directement la collection correspondante.
+
 - **Tours** propose la [Collection du bois](atelier_luma/Guide/References/boutique_skins.jpg), [Jardin de minuit](atelier_luma/Guide/References/boutique_minuit.jpg) et [Récif enchanté](atelier_luma/Guide/References/boutique_recif.jpg). Dans chaque collection, le skin de Luciole coûte 120 pièces, celui de Givre 180 et celui de Comète 240.
 - [Pilotes](atelier_luma/Guide/References/boutique_zelie.jpg) propose six personnages. Chacun a une tenue classique gratuite et deux tenues à 240 pièces chacune, Lunaire et Amanite.
 - [Serre](atelier_luma/Guide/References/boutique_serre.jpg) propose les maisons d’arrivée Lunaire et Amanite à 360 pièces chacune.
@@ -158,6 +162,7 @@ Dans **Tours**, clique sur le nom d’une collection ou utilise **↑** et **↓
 
 | Collection | Luciole | Givre | Comète |
 | --- | --- | --- | --- |
+| [Collection du bois](atelier_luma/Guide/References/bois_tir.jpg) | Luciole | Givre | Comète |
 | [Jardin de minuit](atelier_luma/Guide/References/minuit_tir.jpg) | Belle-de-nuit | Aurore boréale | Éclipse |
 | [Récif enchanté](atelier_luma/Guide/References/recif_tir.jpg) | Perle du lagon | Corail givré | Nautile |
 
@@ -235,8 +240,10 @@ godot --headless --script res://tests/biomes.gd
 godot --headless --script res://tests/escales.gd
 godot --headless --script res://tests/portail.gd
 godot --headless --script res://tests/comete.gd
+godot --headless --script res://tests/visee.gd
 godot --headless --script res://tests/zoom.gd
 godot --headless --script res://tests/boutique.gd
+godot --headless --script res://tests/galerie.gd
 godot --headless --script res://tests/minuit.gd
 godot --headless --script res://tests/recif.gd
 godot --headless --script res://tests/pilotes.gd
@@ -262,10 +269,12 @@ godot --headless --script res://tests/atelier.gd
 - **bois** vérifie l’accès depuis les marées, les images du bois, les dimensions du chemin, la charge de Mycélios, la victoire à vitesse ×3 et la défaite sans achat.
 - **biomes** enchaîne les niveaux 4 à 9, contrôle la géométrie des pistes, les 97 emplacements libres, les 72 vagues et le solde de chaque victoire.
 - **escales** vérifie les 88 illustrations et la pause des mouvements et des lumières.
-- **comete** vérifie le tir en vol, les impacts simultanés à ×5, la pause, la revente, les skins et la nouvelle apparence de Givre.
+- **comete** vérifie la courbure des tirs horizontaux et verticaux, la stabilité de la traînée quand la cible tourne, les impacts simultanés à ×5, la pause, la revente, les skins et l’apparence de Givre.
 - **zoom** contrôle les entrées à la souris, au clavier et au toucher dans les six biomes.
 - **boutique** vérifie les récompenses des 108 vagues, la compatibilité des sauvegardes, le refus d’un achat trop cher, l’annulation, le débit unique et les apparences sur les tours existantes et nouvelles.
-- **minuit** teste les skins du bois et de Jardin de minuit, le mélange des skins, le retour au classique, les cinq rangs et le rechargement sur une autre carte.
+- **galerie** parcourt les 50 aperçus au tactile et au clavier. Il contrôle les 18 portraits, les six illustrations partagées avec le jeu et les dix raccourcis de **Mes skins**, puis teste l’achat avec le solde exact.
+- **visee** contrôle les huit directions de tir aux cinq rangs de chaque apparence de Luciole et Comète. Il teste la stabilité du socle, le point de départ du tir et le changement de cible.
+- **minuit** teste les collections du bois et de Jardin de minuit, le retour au classique, le rechargement sur une autre carte et le recul du laser à vitesse ×5.
 - **recif** vérifie les trois achats du récif, le mélange des trois collections, leur sauvegarde et les cinq rangs.
 - **pilotes** teste le choix gratuit depuis le portrait, la pause pendant une vague, la tenue mémorisée de chaque pilote, les achats, les anciennes sauvegardes, le changement de carte, la défaite et la réinitialisation.
 - **checkpoint** teste le retour à l’état initial après une défaite, la sauvegarde, le décompte, la relance volontaire et le passage à une carte XL.

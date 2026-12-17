@@ -48,6 +48,11 @@ func _profil(id: String, solde: int) -> void:
 		_verifier(s.wallet.balance == solde and s.collection.current("pilote") == id, "Choix et solde • " + id)
 		_verifier(s.collection.current("serre") == "serre_amanite", "La serre reste équipée")
 
+func _boutique(action: String) -> void:
+	var layout: HudLayout = current_scene.hud.layout
+	var rect: Rect2 = layout.menu_buttons(current_scene.session.modal)[action]
+	_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
+
 func _jouer() -> void:
 	var config := ConfigFile.new()
 	var anciens := PackedStringArray(["pilote_lunaire", "serre_amanite"])
@@ -85,12 +90,12 @@ func _jouer() -> void:
 	_verifier(s.modal.is_empty() and jardin.hud.layout.skin_tab == 0, "Fermeture sans ouvrir la boutique")
 	_profil("pilote_lunaire", 0)
 	_touche(KEY_S)
-	_toucher(802, 262)
-	_toucher(645, 344)
+	_boutique("tab_1")
+	_boutique("pilot_1")
 	_touche(KEY_2)
 	_verifier(s.modal == "skins" and s.collection.owned.size() == 2, "Pas de tenue payante sans or")
 	_profil("pilote_lunaire", 0)
-	_toucher(540, 743)
+	_boutique("skin_pilote_zelie")
 	_profil("pilote_zelie", 0)
 	s.wallet.credit(2400)
 	_verifier(stockage.save(s, jardin.level.id) == OK, "Budget des dix tenues")
@@ -101,7 +106,7 @@ func _jouer() -> void:
 	for i in PERSONNAGES.size():
 		var base := "pilote_" + str(PERSONNAGES[i])
 		var precedent := s.collection.current("pilote")
-		_toucher(645 + i * 210, 344)
+		_boutique("pilot_%d" % (i + 1))
 		_verifier(s.collection.current("pilote") == precedent and jardin.hud.layout.pilot_tab == i + 1, "Parcourir sans équiper")
 		for j in TENUES.size():
 			var id := base if j == 0 else base + "_" + str(TENUES[j])

@@ -136,7 +136,7 @@ func _city_button(rect: Rect2, available: bool) -> void:
 	_pill(rect, 34, "card" if available else "dim", available and hover == "city")
 	var center := rect.get_center()
 	if available:
-		_image(preload("res://assets/serre.webp"), center.x - 56, center.y - 2, 60)
+		_image(skin.outfits.serre, center.x - 56, center.y - 2, 60)
 	else:
 		_glyph("lock", center - Vector2(57, 0))
 	_label("Ma ville", center.x + 29, center.y, 29, skin.white if available else skin.light)
@@ -205,9 +205,7 @@ func _tower_skin(id: String) -> TowerSkin:
 func _tower_portrait(id: String, p: Vector2, span: float) -> void:
 	var look := _tower_skin(id)
 	if look:
-		var bounds := look.base_rect(0)
-		if look.heads:
-			bounds = bounds.merge(look.head_rect(0, 1))
+		var bounds := look.preview_rect()
 		var factor := 0.86 * span / maxf(bounds.size.x, bounds.size.y)
 		_preview_tower(look, p - bounds.get_center() * factor, factor)
 	else:
@@ -216,7 +214,5 @@ func _tower_portrait(id: String, p: Vector2, span: float) -> void:
 func _preview_tower(style: TowerSkin, foot: Vector2, factor: float) -> void:
 	draw_set_transform(foot, 0, Vector2.ONE * factor)
 	draw_texture_rect(skin.images.ombre, Rect2(-83, -23, 166, 58), false)
-	draw_texture_rect(style.base(0), style.base_rect(0), false)
-	if not style.heads.is_empty():
-		draw_texture_rect(style.heads[1], style.head_rect(0, 1), false)
+	style.draw_preview(self)
 	draw_set_transform(Vector2.ZERO)

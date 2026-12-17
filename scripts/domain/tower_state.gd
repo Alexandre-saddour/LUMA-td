@@ -8,6 +8,7 @@ var level := 0
 var paid: int
 var cooldown := 0.0
 var aim := Vector2.ZERO
+var shot_aim := Vector2.ZERO
 var last_shot := -INF
 var changed_at := -INF
 var _city: CityState

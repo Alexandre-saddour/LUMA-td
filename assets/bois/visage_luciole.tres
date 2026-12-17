@@ -1,0 +1,13 @@
+[gd_resource type="MeshTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/illustrations/luciole.webp" id="fiche"]
+[ext_resource type="Script" path="res://scripts/presentation/style/illustration.gd" id="silhouette"]
+
+[resource]
+base_texture = ExtResource("fiche")
+image_size = Vector2(205, 186)
+script = ExtResource("silhouette")
+frame = Rect2(114, 27, 205, 186)
+contours = Array[PackedVector2Array]([
+PackedVector2Array(121, 126, 123, 113, 128, 101, 134, 92, 141, 86, 150, 82, 159, 75, 162, 74, 152, 71, 143, 65, 139, 60, 138, 54, 145, 53, 154, 54, 161, 56, 161, 49, 164, 42, 171, 37, 178, 35, 186, 37, 193, 43, 196, 51, 196, 57, 193, 62, 205, 59, 216, 58, 228, 59, 242, 62, 253, 66, 267, 74, 279, 83, 288, 95, 294, 106, 295, 116, 303, 123, 309, 133, 312, 143, 312, 153, 310, 163, 305, 175, 298, 184, 290, 190, 282, 196, 272, 199, 263, 200, 254, 200, 244, 202, 227, 205, 208, 206, 186, 203, 170, 198, 154, 189, 142, 180, 134, 171, 126, 156, 122, 143)
+])

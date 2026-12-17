@@ -39,6 +39,36 @@ func _relire() -> GameSession:
 	stockage.read(session, "niveau_1")
 	return session
 
+func _rayon() -> void:
+	var s: GameSession = current_scene.session
+	var carte: MapView = current_scene.carte
+	var style := carte.skin.towers.luciole
+	var tour := s.game.towers[1]
+	s.advance(0.5)
+	s.speed = 5
+	s.launch()
+	for frame in 60:
+		s.advance(1.0 / 60)
+		current_scene.actualiser(1.0 / 60)
+		for effet in carte.effets.actifs:
+			if effet.nom != "rayon":
+				continue
+			var visee := tour.shot_aim
+			var tete: Sprite2D = carte._tours[1].tete
+			var depart := tour.position + style.shot_origin(tour.level, visee)
+			_verifier(visee != Vector2.ZERO and effet.p.is_equal_approx(depart), "Départ du rayon à vitesse ×5")
+			var lentille := style.head_lenses[style.direction(visee)]
+			var point := tete.transform * ((lentille - Vector2(0.5, 0.5)) * tete.texture.get_size())
+			var recul: Vector2 = effet.recul * (TowerSkin.FLASH_TIME - (s.game.time - effet.debut))
+			_verifier((effet.p + recul).is_equal_approx(tour.position + point), "Le rayon suit le recul")
+			tour.aim = -visee
+			current_scene.actualiser(0.0)
+			_verifier(tete.texture == style.heads[style.direction(visee)], "Maintien de la pose pendant le rayon")
+			carte._tours[1].actualiser(tour, tour.last_shot + 0.2, false)
+			_verifier(tete.texture == style.heads[style.direction(-visee)], "Suivi de la nouvelle cible après le tir")
+			return
+	_verifier(false, "La tour doit tirer sur la première vague")
+
 func _rangs() -> void:
 	var s: GameSession = current_scene.session
 	var carte: MapView = current_scene.carte
@@ -49,22 +79,28 @@ func _rangs() -> void:
 		var id: String = TOURS[i]
 		var style := carte.skin.towers[id]
 		_verifier(style == THEME.midnight[MINUIT[i]] and style.resource_name == NOMS[i], "Apparence • " + id)
-		_verifier(style.icon == style.base(0) and style.icon.get_size() == Vector2(1024, 1024), "PNG original • " + id)
+		_verifier(style.is_valid() and style.icon.get_size() == Vector2(1024, 1024), "PNG original • " + id)
+		if id != "givre":
+			_verifier(style.base(0) is AtlasTexture and style.base(0).atlas == style.icon, "Socle issu du PNG original")
+			_verifier(style.head_material != null and style.preview_rect().size == Vector2.ONE * style.width, "Portrait complet")
 		if i > 0:
 			_verifier(s.game.build(i + 1, id), "Nouvelle tour • " + id)
 		for rang in 5:
 			if rang > 0:
 				_verifier(s.game.improve(i + 1), "Amélioration • " + id)
 			current_scene.actualiser(0.0)
-			var tour := s.game.towers[i + 1]
 			var acteur := carte._tours[i + 1]
-			_verifier(tour.level == rang and acteur.base.texture == style.icon and not acteur.tete.visible, "Tour monobloc • %s %d" % [id, rang])
+			_verifier(s.game.towers[i + 1].level == rang and acteur.base.texture == style.base(rang), "Socle • %s %d" % [id, rang])
 			_verifier(acteur.rang.visible == (rang > 0) and acteur.rang.get_child_count() > rang, "Étoiles • " + id)
 			if id != "givre":
-				var rect := style.base_rect(rang)
-				var lentille := rect.position + rect.size * style.fixed_lens
-				_verifier(lentille.x > 0 and lentille.y < 0 and style.shot_origin(rang, Vector2.LEFT).is_equal_approx(lentille)
-						and style.shot_origin(rang, Vector2.RIGHT).is_equal_approx(lentille), "Tir depuis la lentille • " + id)
+				_verifier(acteur.tete.visible and acteur.tete.material == style.head_material, "Tête • " + id)
+			else:
+				_verifier(acteur.base.texture == style.icon and not acteur.tete.visible, "Tour monobloc • %s %d" % [id, rang])
+
+func _boutique(action: String) -> void:
+	var layout: HudLayout = current_scene.hud.layout
+	var rect: Rect2 = layout.menu_buttons(current_scene.session.modal)[action]
+	_clic(roundi(rect.get_center().x), roundi(rect.get_center().y))
 
 func _jouer() -> void:
 	var ancien := ConfigFile.new()
@@ -84,37 +120,40 @@ func _jouer() -> void:
 	_verifier(theme.towers.luciole == THEME.forest.luciole and s.game.build(1, "luciole"), "Ancien skin conservé")
 	_touche(KEY_S)
 	_verifier(jardin.hud.layout.offers.keys() == TOURS, "Collection du bois en premier")
-	_clic(960, 344)
+	_boutique("collection_1")
 	_verifier(jardin.hud.layout.offers.keys() == MINUIT, "Trois cartes de Jardin de minuit")
-	_clic(540, 743)
+	_boutique("skin_" + MINUIT[0])
 	_verifier(s.modal == "purchase" and s.pending_skin == MINUIT[0] and s.game.gold == 525, "Choix avant débit")
 	_touche(KEY_ESCAPE)
 	_verifier(s.modal == "skins" and theme.towers.luciole == THEME.forest.luciole and s.game.gold == 525, "Annulation")
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
 	var acteur: Node2D = jardin.carte._tours[1]
-	_verifier(s.game.gold == 405 and not acteur.tete.visible and acteur.base.texture == THEME.midnight.luciole_minuit.icon, "Belle-de-nuit sur la tour existante")
-	_clic(960, 743)
-	_clic(1100, 735)
+	_verifier(s.game.gold == 405 and acteur.tete.visible and acteur.base.texture == THEME.midnight.luciole_minuit.base(0), "Belle-de-nuit sur la tour existante")
+	_boutique("skin_" + MINUIT[1])
+	_boutique("confirm_skin")
 	_verifier(s.game.gold == 225 and not s.game.build(2, "givre"), "Le skin Aurore boréale ne débloque pas Givre")
-	_clic(1380, 743)
+	_boutique("skin_" + MINUIT[2])
 	_verifier(s.modal == "skins" and MINUIT[2] not in s.collection.owned and s.game.gold == 225, "Solde insuffisant")
+	_touche(KEY_ESCAPE)
 	s.wallet.credit(15)
 	_touche(KEY_3)
 	_touche(KEY_ENTER)
 	var achat := _relire()
 	_verifier(achat.wallet.balance == 0 and achat.collection.owned.size() == 4 and achat.collection.equipped.size() == 3, "Trois achats, un skin actif par tour")
 	_touche(KEY_UP)
-	_clic(540, 743)
+	_boutique("skin_luciole")
+	_verifier(acteur.tete.material == null, "Retour aux couleurs du bois")
 	_verifier(acteur.tete.visible and theme.towers.luciole == THEME.forest.luciole and theme.towers.givre == THEME.midnight.givre_minuit, "Mélange des deux collections")
 	_touche(KEY_DOWN)
-	_clic(540, 743)
-	_clic(540, 743)
+	_boutique("skin_" + MINUIT[0])
+	_boutique("skin_" + MINUIT[0])
 	_verifier(theme.towers.luciole == THEME.towers.luciole and _relire().collection.current("luciole").is_empty(), "Retour au classique")
-	_clic(540, 743)
+	_boutique("skin_" + MINUIT[0])
 	_touche(KEY_S)
 	_verifier(s.game.gold == 0 and _relire().collection.current("luciole") == MINUIT[0], "Rééquipement gratuit et sauvegardé")
 	_rangs()
+	_rayon()
 	var suite = load("res://scenes/niveau_03.tscn").instantiate()
 	suite._storage = stockage
 	change_scene_to_node(suite)
