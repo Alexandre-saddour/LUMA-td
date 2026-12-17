@@ -82,13 +82,19 @@ func handle(event: InputEvent) -> void:
 			_pinch.points[event.index] = event.position
 			var points: Array = _pinch.points.values()
 			var factor: float = _pinch.zoom * points[0].distance_to(points[1]) / _pinch.distance
-			_hud.camera.agrandir(factor, (points[0] + points[1]) * 0.5, _pinch.anchor)
+			_apply_zoom(factor, (points[0] + points[1]) * 0.5, _pinch.anchor)
 		elif event.index == _finger and _pressed:
 			_pressed.latest = event.position
 			_hover(event.position, true)
 	elif event is InputEventMagnifyGesture and _can_zoom(event.position):
-		_zoom_at(event.position, _hud.camera.zoom * event.factor)
+		_zoom_at(event.position, _zoom() * event.factor)
 	elif event is InputEventPanGesture and not _pressed:
+		if _session.modal == "city" and _terrain(event.position):
+			var city_map := _hud.city.carte
+			city_map.placer(city_map.centre + event.delta * 25.0 / city_map.scale, city_map.zoom)
+			_hud.city.queue_redraw()
+			_hover(event.position, false)
+			return
 		var row = _row_at(event.position)
 		if row:
 			_hud.hover = ""
@@ -103,8 +109,8 @@ func handle(event: InputEvent) -> void:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT: _wheel_row(row, -1, event.factor)
 				MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT: _wheel_row(row, 1, event.factor)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _can_zoom(event.position):
-			var step := maxf(event.factor, 0.1) * TerrainCamera.PAS
-			_zoom_at(event.position, _hud.camera.zoom + (step if event.button_index == MOUSE_BUTTON_WHEEL_UP else -step))
+			var step := maxf(event.factor, 0.1) * (_zoom() * 0.2 if _session.modal == "city" else TerrainCamera.PAS)
+			_zoom_at(event.position, _zoom() + (step if event.button_index == MOUSE_BUTTON_WHEEL_UP else -step))
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and _session.modal.is_empty():
 			_session.cancel()
 	elif event is InputEventMouseMotion and _finger < 0:
@@ -130,13 +136,28 @@ func _wheel_row(row, direction: int, factor: float) -> void:
 		row.scroll(direction)
 
 func _terrain(point: Vector2) -> bool:
+	if _session.modal == "city":
+		return _hud.city.navigable(point)
 	return _hud.camera != null and _session.modal == "" and TerrainCamera.TERRAIN.has_point(point) and _hud.hit(point) == ""
 
 func _can_zoom(point: Vector2) -> bool:
 	return _finger < 0 and not _pressed and _terrain(point)
 
+func _zoom() -> float:
+	return _hud.city.carte.zoom if _session.modal == "city" else _hud.camera.zoom
+
+func _anchor(point: Vector2) -> Vector2:
+	return _hud.city.carte.monde(point) if _session.modal == "city" else _map.to_local(point)
+
+func _apply_zoom(factor: float, point: Vector2, anchor: Vector2) -> void:
+	if _session.modal == "city":
+		_hud.city.carte.zoomer(factor, point, anchor)
+		_hud.city.queue_redraw()
+	else:
+		_hud.camera.agrandir(factor, point, anchor)
+
 func _zoom_at(point: Vector2, factor: float) -> void:
-	_hud.camera.agrandir(factor, point, _map.to_local(point))
+	_apply_zoom(factor, point, _anchor(point))
 	_hover(point, false)
 
 func _zoom_touch(event: InputEventScreenTouch) -> bool:
@@ -147,9 +168,9 @@ func _zoom_touch(event: InputEventScreenTouch) -> bool:
 	if event.pressed and _finger >= 0 and event.index != _finger and _pressed and _terrain(_pressed.point) and _terrain(event.position):
 		var first: Vector2 = _pressed.latest
 		_pinch = {
-			"points": {_finger: first, event.index: event.position}, "zoom": _hud.camera.zoom,
+			"points": {_finger: first, event.index: event.position}, "zoom": _zoom(),
 			"distance": maxf(1, first.distance_to(event.position)),
-			"anchor": _map.to_local((first + event.position) * 0.5),
+			"anchor": _anchor((first + event.position) * 0.5),
 		}
 		_pressed = {}
 		leave()
@@ -177,6 +198,13 @@ func _hover(point: Vector2, touch: bool) -> void:
 			_hud.hover = ""
 			if _pressed.row:
 				_pressed.row.drag(_pressed.start, delta.x, _pressed.scrollbar)
+			elif _session.modal == "city":
+				var city_map := _hud.city.carte
+				var center: Vector2 = _pressed.origin - delta / city_map.scale
+				if _pressed.id == "mini":
+					center = city_map.depuis_apercu(point, CityView.MINI.grow(-12))
+				city_map.placer(center, city_map.zoom)
+				_hud.city.queue_redraw()
 			else:
 				_hud.camera.deplacer(_pressed.origin + delta)
 			if not touch:
@@ -200,7 +228,9 @@ func _hover(point: Vector2, touch: bool) -> void:
 func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void:
 	if _pressed and (pressed or _pressed.middle != middle):
 		return
-	var movable := _terrain(point) and _hud.camera.zoom > 1
+	var city := _session.modal == "city"
+	var mini := city and _hud.city.hit(point) == "mini"
+	var movable := mini or (_terrain(point) and (city or _zoom() > 1))
 	var row = _row_at(point, true)
 	if middle and pressed and not (movable or row):
 		return
@@ -212,8 +242,8 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 		var scrollbar := _hud.hover in ["atlas_scroll", "factory_scroll"]
 		_pressed = {
 			"point": point, "latest": point, "id": _hud.hover, "drag": false,
-			"origin": _map.position, "movable": movable, "middle": middle,
-			"pan": middle or scrollbar, "scrollbar": scrollbar, "row": row,
+			"origin": _hud.city.carte.centre if city else _map.position, "movable": movable, "middle": middle,
+			"pan": middle or scrollbar or mini, "scrollbar": scrollbar, "row": row,
 			"start": row.begin_drag(point) if row else 0.0,
 		}
 		return
@@ -281,11 +311,6 @@ func _key(key: int, shift: bool) -> void:
 				if _hud.hover in actions:
 					_action(_hud.hover)
 		return
-	if _session.modal == "bank":
-		match key:
-			KEY_ESCAPE, KEY_C: _action("back")
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: _action("buy_shop")
-		return
 	if _session.modal == "factory":
 		if _pressed and key not in [KEY_ESCAPE, KEY_C]:
 			return
@@ -305,14 +330,15 @@ func _key(key: int, shift: bool) -> void:
 					_action(_hud.hover)
 		return
 	if _session.modal == "city":
-		match key:
-			KEY_ESCAPE, KEY_C: _action("back")
-			KEY_S: _action("skins")
-			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
-				_hud.hover = _hud.city.voisin(_hud.hover, key)
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				if _hud.hover.begins_with("lot_"):
-					_action(_hud.hover)
+		if _pressed and key not in [KEY_ESCAPE, KEY_C]:
+			return
+		if key == KEY_C or (key == KEY_ESCAPE and not _hud.city.panneau):
+			_action("back")
+		elif key == KEY_S and not _hud.city.panneau:
+			_action("skins")
+		else:
+			_hud.hover = ""
+			_hud.city.clavier(key, shift)
 		return
 	if key == KEY_C and _session.can_visit_city and _session.modal in ["", "pause", "won", "lost"]:
 		_action("city")
@@ -398,6 +424,9 @@ func _action(id: String) -> void:
 			return
 		"skins":
 			if _session.modal == "city":
+				var category := _hud.city.categorie()
+				if category:
+					_hud.layout.building_tab = HudLayout.CITY_TABS.find(category)
 				_hud.shop.select_tab(HudLayout.SKIN_TABS.find("ville"))
 			_session.menu(id)
 		_ when id in GameSession.CITY_MENUS: _session.menu(id)
@@ -410,12 +439,6 @@ func _action(id: String) -> void:
 			return
 		_ when id.begins_with("improve_"):
 			_session.upgrade_model(id.get_slice("_", 1), id.get_slice("_", 2))
-			return
-		"buy_shop":
-			_session.buy_shop()
-			return
-		_ when id.begins_with("lot_"):
-			_hud.city.activer(id.trim_prefix("lot_").to_int())
 			return
 		"erase_progress":
 			if _session.modal == "new_game":
@@ -467,10 +490,14 @@ func _action(id: String) -> void:
 				var index := _session.chosen if _session.chosen >= 0 else hover_slot
 				var anchor := _session.game.board.slots[index] if index >= 0 else _map.to_local(center)
 				var step := TerrainCamera.PAS if id == "zoom_in" else -TerrainCamera.PAS
-				_hud.camera.agrandir(_hud.camera.zoom + step, center, anchor)
+				_hud.camera.agrandir(_zoom() + step, center, anchor)
 				if hover_slot >= 0:
 					_hud.camera.suivre(_session.game.board.slots[hover_slot])
 		_:
+			if _session.modal == "city":
+				_hud.city.activer(id)
+				_hud.hover = ""
+				return
 			if _session.modal != "" or not _session.game.ongoing:
 				return
 			if id.begins_with("pad"):

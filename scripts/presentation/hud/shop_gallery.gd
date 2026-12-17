@@ -2,7 +2,7 @@ extends "res://scripts/presentation/hud/shop_art.gd"
 ## Catalogue, aperçus et récapitulatif des apparences équipées.
 
 const FORMAT := Vector2(1672, 941)
-const SLOTS := ["luciole", "givre", "comete", "pilote", "serre", "technologie", "usine", "socle", "banque", "genetique"]
+const SLOTS := ["luciole", "givre", "comete", "pilote", "serre", "technologie", "usine", "genetique"]
 const TABS := ["Tours", "Pilotes", "Serre", "Ville"]
 
 var _session: GameSession
@@ -40,8 +40,7 @@ func _subject(id: String) -> String:
 	match slot:
 		"pilote": return SkinCollection.PILOTS[SkinCollection.pilot_id(id)]
 		"serre": return "Serre"
-		"socle": return "Socle"
-		_ when slot in CityState.IDS: return CityView.NOMS[CityState.IDS.find(slot)]
+		_ when slot in CityState.STRATEGIC: return _session.city.sites[CityState.STRATEGIC[slot]].name
 	var tower := _session.game.level.tower(slot)
 	return tower.display_name if tower else slot.capitalize()
 
@@ -198,26 +197,23 @@ func _card(id: String) -> void:
 	var equipped := _session.collection.current(slot) == id
 	var city := _layout.shows_buildings
 	var full := slot == "serre"
-	var socle := slot == "socle"
 	var r := 32 if city else 40
 	var x := box.position.x
 	var y := box.position.y
 	var w := box.size.x
 	var h := box.size.y
 	var image_box := Rect2(x, y, w, 302 if city else (386 if full else 354))
-	if socle:
-		image_box = Rect2(x + 14, y + 31.75, 335, 188.5)
 	_box(box, r, "worn" if equipped else "card")
-	_picture(id, image_box, 21 if socle else r)
-	var edge := MINT if equipped else (Color("ffe69f") if socle else Color("bc7fe0af"))
-	_rounded(image_box.grow(1), 22 if socle else r, edge, 3)
+	_picture(id, image_box, r)
+	var edge := MINT if equipped else Color("bc7fe0af")
+	_rounded(image_box.grow(1), r, edge, 3)
 	_rounded(box.grow(2), r + 2, MINT if equipped else Color("cf88f8"), 5)
 	if hover == "preview_" + id:
-		_rounded(image_box, 21 if socle else r, Color("ffffff19"))
-		_rounded(image_box, 21 if socle else r, MILK, 2)
+		_rounded(image_box, r, Color("ffffff19"))
+		_rounded(image_box, r, MILK, 2)
 	if equipped:
-		var c := Vector2(image_box.end.x, image_box.position.y) + Vector2(-1, 1) * (25 if socle else 34)
-		var rad := 19 if socle else 22
+		var c := Vector2(image_box.end.x, image_box.position.y) + Vector2(-1, 1) * 34
+		var rad := 22
 		draw_circle(c, rad, Color("0c544f"), true, -1, true)
 		draw_arc(c, rad, 0, TAU, 48, MINT, 3, true)
 		_ticks(c, 25)
@@ -227,10 +223,7 @@ func _card(id: String) -> void:
 		_rounded(tag, 15, Color("201037ed"))
 		_rounded(tag, 15, Color("e6b3ff96"), 2)
 		_text(label, tag.get_center().x, tag.get_center().y, 22, MINT, tag.size.x - 18, HORIZONTAL_ALIGNMENT_CENTER, true)
-	if socle:
-		_text(_name(id), x + 482, y + h * .221, 34, MILK, 230)
-		_cost(id, Vector2(x + 482, y + h * .46), 227, 32)
-	elif city:
+	if city:
 		_text(_name(id), box.get_center().x, image_box.end.y + 33, 33, MILK, w - 34)
 		_cost(id, Vector2(box.get_center().x, image_box.end.y + 83), w - 40, 31)
 	else:
@@ -256,7 +249,7 @@ func _footer() -> void:
 		"Mélange les collections et change de skin gratuitement après l’achat.",
 		"%s porte la tenue %s. Équipe une tenue pour changer de pilote." % [_subject(pilot), _name(pilot)],
 		"Ton solde d’or est conservé d’une carte à l’autre.",
-		"Personnalise le socle et chaque bâtiment de ta ville.",
+		"Chaque skin apparaît sur son bâtiment une fois réparé.",
 	][_layout.skin_tab]
 	var x := 836 if _layout.skin_tab == 2 else 1018
 	var length := minf(_text_width(tip, 30), 1182)
@@ -266,10 +259,9 @@ func _footer() -> void:
 func _peek(id: String, confirm: bool) -> void:
 	var y := _panel.position.y
 	var w := _panel.size.x
-	var wide := id.get_slice("_", 0) == "socle"
-	var iw := (450 if confirm else 797) if wide else (257 if confirm else 433)
-	var ih := iw * (941.0 / 1672 if wide else (.878 if id in skin.forest else 1.0))
-	var box := Rect2(836 - iw * .5, y + (107 if confirm else (101 if wide else 109)), iw, ih)
+	var iw := 257 if confirm else 433
+	var ih := iw * (.878 if id in skin.forest else 1.0)
+	var box := Rect2(836 - iw * .5, y + (107 if confirm else 109), iw, ih)
 	var state := _status(id)
 	var price: int = SkinCollection.PRICES.get(id, 0)
 	var balance := _session.wallet.balance
@@ -340,7 +332,7 @@ func _wallet() -> void:
 	_text("Ton solde d’or", 836, 384, 44)
 	_text(_coins(_session.wallet.balance) + " or", 836, 448, 38, GOLD, 580)
 	_text("Gagne de l’or en terminant des vagues.", 836, 511, 28, WHITE, 650)
-	_text("Tes commerces rapportent aussi de l’or à chaque vague.", 836, 553, 25, WHITE, 644)
+	_text("Chaque lieu réparé rapporte de l’or par vague réussie.", 836, 553, 25, WHITE, 644)
 	_button(_dialog.back, "back", "Retour à la boutique", "active", 31)
 
 func _draw() -> void:

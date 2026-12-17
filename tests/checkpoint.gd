@@ -2,7 +2,7 @@ extends SceneTree
 ## Perte du dernier cœur, sauvegarde immédiate et relance sur la même carte.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
-const DEPART := ["luciole_minuit", "socle_lagon", "serre_lunaire"]
+const DEPART := ["luciole_minuit", "usine_lagon", "serre_lunaire"]
 var erreurs := 0
 var fichier := "user://checkpoint_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -30,7 +30,7 @@ func _perdre(s: GameSession) -> void:
 
 func _profil(s: GameSession) -> void:
 	_verifier(s.wallet.balance == 1200 and s.best == 2, "Solde et record à l’entrée")
-	_verifier(s.city.built.size() == 3 and "genetique" not in s.city.built and s.city.shop_count == 1, "Terrains et commerces")
+	_verifier(s.city.built.size() == 3 and "port-14" not in s.city.built and s.city.income_per_wave == 3 and s.city.islands.size() == 1, "Réparations et revenu de départ")
 	_verifier(s.city.research.completed() == ["luciole", "givre"] and not s.city.can_build_tower("comete"), "Technologies et modèles")
 	_verifier(s.city.factory == {"luciole": {"range": 1}, "givre": {"speed": 1}}, "Paliers de l’usine")
 	_verifier(s.collection.owned.size() == DEPART.size() and s.collection.equipped.size() == DEPART.size(), "Inventaire restauré")
@@ -44,7 +44,7 @@ func _jouer() -> void:
 	s.wallet = GoldWallet.new(1200)
 	s.best = 2
 	s.sound = false
-	s.city.restore(PackedStringArray(["technologie", "usine", "banque"]), 1, PackedStringArray(["givre"]),
+	s.city.restore(PackedStringArray(["technologie", "usine", "port-1"]), PackedStringArray(["givre"]),
 			{"luciole": {"range": 1}, "givre": {"speed": 1}})
 	s.collection.restore(PackedStringArray(DEPART), PackedStringArray(DEPART))
 	_verifier(stockage.save(s, "niveau_1") == OK, "Profil isolé")
@@ -59,9 +59,7 @@ func _jouer() -> void:
 	s.back()
 	s.menu("city")
 	_verifier(s.build_in_city("genetique"), "Nouvelle construction")
-	s.menu("bank")
-	_verifier(s.buy_shop(), "Achat de commerce")
-	s.back()
+	_verifier(s.build_in_city("port-4") and s.city.islands.size() == 2, "Découverte de la baie")
 	s.menu("tech")
 	_verifier(s.research("ARM_03") and s.research("CHI_01") and s.research("ARM_02"), "Recherche")
 	s.back()
@@ -71,14 +69,14 @@ func _jouer() -> void:
 	s.back()
 	s.back()
 	s.menu("skins")
-	for id in ["luciole_recif", "socle_eclipse", "serre_amanite"]:
+	for id in ["luciole_recif", "usine_eclipse", "serre_amanite"]:
 		s.select_skin(id)
 		s.confirm_skin()
 	s.back()
 	var avant := s.game.gold
 	_vague(s)
-	_verifier(s.game.life == 5 and s.game.gold == avant + 54 and s.city.shop_count == 2, "Une perte partielle conserve tous les achats et le bonus")
-	_verifier(s.collection.current("luciole") == "luciole_recif" and niveau.hud.city._socle == "socle_eclipse", "Skins actifs pendant la tentative")
+	_verifier(s.game.life == 5 and s.game.gold == avant + 57 and s.city.income_per_wave == 5, "Une perte partielle conserve tous les achats et le bonus")
+	_verifier(s.collection.current("luciole") == "luciole_recif" and niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
 	_verifier(s.game.build(1, "givre"), "Construction pendant la tentative")
 	niveau.actualiser(0.0)
 	s.cycle_speed()
@@ -89,7 +87,7 @@ func _jouer() -> void:
 	var relu := GameSession.new()
 	stockage.read(relu, "niveau_1")
 	_profil(relu)
-	_verifier(niveau.hud.city._socle == "socle_lagon" and niveau.hud.skin.towers.luciole == niveau.carte.skin.midnight.luciole_minuit, "Apparences sur la carte et en ville")
+	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.midnight.luciole_minuit, "Apparences sur la carte et en ville")
 	_verifier(niveau.hud.atlas.current.view.skin.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
 	var partie := s.game
 	s.advance(1.0)
@@ -109,9 +107,7 @@ func _jouer() -> void:
 	_verifier(s.game.gold == 1125, "Nouveau point de départ après relance volontaire")
 	s.advance(GameSession.RETRY_DELAY)
 	s.menu("city")
-	s.menu("bank")
-	_verifier(s.buy_shop(), "Dépense avant de changer de niveau")
-	s.back()
+	_verifier(s.build_in_city("port-4"), "Dépense avant de changer de niveau")
 	s.back()
 	niveau._changer_niveau(5)
 	await process_frame
@@ -119,11 +115,11 @@ func _jouer() -> void:
 	var suite := current_scene
 	suite.set_process(false)
 	s = suite.session
-	_verifier(s.game.gold == 1115 and s.city.shop_count == 2 and s.game.level.number == 5, "Transfert volontaire vers les marées XL")
+	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.level.number == 5, "Transfert volontaire vers les marées XL")
 	_verifier(s.game.build(0, "givre"), "Dépense sur la carte suivante")
 	_perdre(s)
 	s.advance(GameSession.RETRY_DELAY)
-	_verifier(s.game.gold == 1115 and s.city.shop_count == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre à la carte XL")
+	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre à la carte XL")
 	var sans_or := GameSession.new()
 	sans_or.wallet = GoldWallet.new(0)
 	sans_or.start(partie.level, partie.board)

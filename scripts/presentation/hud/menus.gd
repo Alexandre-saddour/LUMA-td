@@ -63,7 +63,7 @@ func _draw() -> void:
 			_image(skin.images.embleme, 960, 263, 140)
 			_label("Nouvelle partie ?", 960, 370, 56)
 			_label("Tu repartiras au jardin avec 0 or et neuf socles libres.", 960, 448, 29, skin.mint, false, 822)
-			_label("Tu perdras ta ville, tes commerces, tes recherches et tes améliorations.", 960, 508, 28, skin.light, false, 828)
+			_label("Tu perdras ta ville, tes recherches et tes améliorations.", 960, 508, 28, skin.light, false, 828)
 			_label("Ton or, tes skins et tes records seront aussi effacés.", 960, 549, 28, skin.light, false, 828)
 			_label("Cette action est irréversible.", 960, 605, 28, Color("#ffb9ad"))
 			_button("back", "Annuler", "card", 33)
@@ -79,12 +79,11 @@ func _draw() -> void:
 			_label("Tes tours restent ici. Tu emportes %d or." % g.gold, 960, 505, 30, skin.light, false, 754)
 			_button("back", "Annuler", "card", 34)
 			_button("change", "Niveau %d" % _layout.pending_level, "mint", 32)
-		"bank":
-			_bank(g)
 		"lab":
 			_panel(990, 604)
-			_building_icon(Vector2(633, 343), "genetique")
-			_label("Laboratoire génétique", 747, 343, 53, skin.white, true, 632)
+			_label("Laboratoire génétique", 960, 321, 53)
+			_image(_city.texture_apparence(_session.collection.current("genetique")), 960, 500, 220)
+			_label("Les botanistes étudient les plantes de Port-Croissant.", 960, 629, 30, skin.light)
 			_button("back", "Retour en ville", "card", 31)
 		"factory":
 			_factory(g)
@@ -114,37 +113,6 @@ func _pilots() -> void:
 			draw_circle(badge, 22, skin.plum, true, -1, true)
 			_glyph("check", badge, 0.88)
 
-func _bank(g: Simulation) -> void:
-	var city := _session.city
-	var buttons := _layout.menu_buttons("bank")
-	var cost := CityState.SHOP_COST
-	var affordable := g.gold >= cost
-	_panel(942, 632)
-	_building_icon(Vector2(640, 313), "banque")
-	_label("Banque", 751, 313, 59, skin.white, true)
-	_gold_balance(Vector2(1078, 275), g.gold)
-	var rate := CityState.INCOME_PER_SHOP
-	var description := "Chaque commerce rapporte %d pièce%s par vague réussie." % [rate, "s" if rate > 1 else ""]
-	_label(description, 960, 433, 31, skin.light, false, 808)
-
-	_pill(Rect2(560, 478, 800, 147), 36)
-	_line(Vector2(960, 505), Vector2(960, 598), Color("#906ab9"), 3)
-	_label("Commerces", 760, 517, 29, skin.light)
-	_label(city.shop_count, 760, 576, 51, skin.mint, false, 351)
-	_label("Revenu par vague", 1160, 517, 29, skin.light)
-	_label("+%d or" % city.income_per_wave, 1160, 576, 49, Color("#ffdf77"), false, 351)
-
-	if not affordable:
-		var missing := cost - g.gold
-		_label("Il manque %d pièce%s d’or." % [missing, "s" if missing > 1 else ""], 960, 655, 26, Color("#ffb9ad"))
-	_button("back", "Retour", "card", 32)
-	_pill(buttons.buy_shop, 34, "mint" if affordable else "dim", affordable and hover == "buy_shop")
-	var ink := skin.plum if affordable else skin.light
-	_label("Acheter un commerce", 1015, 731, 33, ink, false, 356)
-	_line(Vector2(1214, 710), Vector2(1214, 752), Color("#35225c45"), 3)
-	_coin(Vector2(1259, 731), 46)
-	_label(cost, 1314, 731, 35, ink)
-
 func _factory(g: Simulation) -> void:
 	_panel(1494, 932)
 	_building_icon(Vector2(362, 163), "usine")
@@ -172,26 +140,9 @@ func _building_icon(center: Vector2, category: String) -> void:
 	draw_circle(center + Vector2(0, 6), 82, Color("#1b103d"), true, -1, true)
 	draw_circle(center, 81, Color("#ffe4a0"), true, -1, true)
 	var id := _session.collection.current(category)
-	var texture: Texture2D
-	var origin: Vector2
-	var radius: float
-	if id == category:
-		var view := CityView.portrait_classique(category)
-		texture = view.atlas
-		origin = view.region.get_center()
-		radius = view.region.size.x * 0.5
-	else:
-		texture = _city.texture_apparence(id)
-		origin = texture.get_size() * Vector2(0.5, 0.53)
-		radius = texture.get_height() * 0.47
-		draw_circle(center, 75, Color("#735097"), true, -1, true)
-	var points := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for step in 64:
-		var direction := Vector2.from_angle(step * TAU / 64)
-		points.append(center + 75 * direction)
-		uvs.append((origin + radius * direction) / texture.get_size())
-	draw_colored_polygon(points, Color.WHITE, uvs, texture)
+	draw_circle(center, 75, Color("#634993"), true, -1, true)
+	var tex := _city.texture_apparence(id)
+	_image(tex, center.x, center.y, 126 * minf(1, float(tex.get_width()) / tex.get_height()))
 
 func _skin_glow(id: String, center: Vector2, radius: int) -> void:
 	var x := center.x
@@ -224,13 +175,13 @@ func _result(g: Simulation) -> void:
 	_label(stats, 960, 581, 30, skin.white, false, 854)
 	if won:
 		var income := 0
-		var shops := 0
+		var city_gold := 0
 		for wave in g.waves:
 			income += wave.income
-			shops += wave.shop_income
+			city_gold += wave.city_income
 		var foot := "Butin et bonus   +%d or" % income
-		if shops > 0:
-			foot = "Gains +%d or, dont %d des commerces" % [income, shops]
+		if city_gold > 0:
+			foot = "Gains +%d or, dont %d de la ville" % [income, city_gold]
 		foot += "     •     Record   %d / 3 étoiles" % _session.best
 		_label(foot, 960, 620, 25, Color("#d4c3fc"), false, 854)
 	else:
@@ -240,7 +191,7 @@ func _result(g: Simulation) -> void:
 	var balance := "Or conservé    %d" if won else "Or restauré    %d"
 	_label(balance % g.gold, 637, 686, 31, Color("#ffdf77"), true, 271)
 	_skins_button(_layout.menu_buttons(g.state).skins)
-	_city_button(_layout.menu_buttons(g.state).city, _session.can_visit_city)
+	_city_button(_layout.menu_buttons(g.state).city, _session.can_visit_city, _city.visage())
 	var next := g.level.number + 1 if won else -1
 	if not g.level.can_afford_tower(g.gold):
 		next = 1

@@ -132,11 +132,11 @@ func _skins_button(rect: Rect2) -> void:
 	_glyph("shirt", center - Vector2(44, 0))
 	_label("Skins", center.x + 23, center.y, 31)
 
-func _city_button(rect: Rect2, available: bool) -> void:
+func _city_button(rect: Rect2, available: bool, planet: Texture2D) -> void:
 	_pill(rect, 34, "card" if available else "dim", available and hover == "city")
 	var center := rect.get_center()
 	if available:
-		_image(skin.outfits.serre, center.x - 56, center.y - 2, 60)
+		_image(planet, center.x - 58, center.y, 63)
 	else:
 		_glyph("lock", center - Vector2(57, 0))
 	_label("Ma ville", center.x + 29, center.y, 29, skin.white if available else skin.light)

@@ -44,7 +44,7 @@ func _catalogue() -> void:
 	var prefixe := ["collection_", "pilot_", "", "building_"]
 	for tab in 4:
 		_bouton("tab_%d" % tab)
-		for groupe in [3, 6, 1, 5][tab]:
+		for groupe in [3, 6, 1, 3][tab]:
 			if tab != 2:
 				_bouton(prefixe[tab] + str(groupe))
 			var ids := hud.layout.offers.keys()
@@ -62,7 +62,7 @@ func _catalogue() -> void:
 				_verifier(hud.shop._preview == id, "Retour par le clavier • " + id)
 				_bouton("close")
 				_verifier(hud.layout.menu_buttons("skins")["skin_" + id] == zone, "Même fiche au retour • " + id)
-	_verifier(vus.size() == 50 and vus.has_all(SkinCollection.PRICES.keys()), "50 fiches dont 38 achats")
+	_verifier(vus.size() == 42 and vus.has_all(SkinCollection.PRICES.keys()), "42 fiches dont 32 achats")
 	_verifier(hud.shop.ILLUSTRATIONS.size() == 6, "Six illustrations partagées avec le jeu")
 	for id in ["luciole", "givre", "comete", "serre", "serre_lunaire", "serre_amanite"]:
 		_verifier(vus.has(id) and hud.shop.ILLUSTRATIONS.has(id), "Illustration de boutique • " + id)
@@ -136,5 +136,5 @@ func _parcourir() -> void:
 	_verifier(session.modal.is_empty() and session.game.time == temps, "Retour à la même vague")
 	niveau.queue_free()
 	await process_frame
-	print("Boutique • 50 fiches, 18 portraits, 6 illustrations partagées, 10 emplacements • %d erreur(s)" % erreurs)
+	print("Boutique • 42 fiches, 18 portraits, 6 illustrations partagées, 8 emplacements • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

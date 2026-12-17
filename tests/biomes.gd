@@ -80,7 +80,7 @@ func _jouer(n: int, session: GameSession) -> void:
 	for tour in jeu.towers:
 		if tour:
 			depenses += tour.paid
-	_verifier(jeu.gold == depart + livre.gold - depenses, "Butin et bonus")
+	_verifier(jeu.gold == depart + livre.gold + 12 * 2 - depenses, "Butin, bonus et deux lieux réparés")
 	print("Niveau %d • %d px • %d créatures • %d cœurs • %d or" % [n, roundi(jeu.board.route.length), jeu.defeated, jeu.life, jeu.gold])
 
 func _parcourir() -> void:

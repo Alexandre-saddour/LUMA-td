@@ -93,8 +93,8 @@ func _factory_card(g: Simulation, id: String) -> void:
 		return
 	if locked:
 		_glyph("lock", Vector2(x, 634), 1.14)
-		if "technologie" not in city.built:
-			_label("Construis le", x, 704, 27, skin.light)
+		if CityState.STRATEGIC.technologie not in city.built:
+			_label("Répare le", x, 704, 27, skin.light)
 			_label("Centre technologique", x, 750, 30, Color("#ffdf99"))
 		else:
 			_label("Au Centre technologique", x, 679, 26, skin.light)

@@ -49,17 +49,17 @@ Sur ces cartes de 3 200 × 1 800 px, utilise les boutons de droite, la molette o
 
 Clique sur **Ma ville** ou appuie sur **C** avant la première vague, entre les vagues ou à la fin de la carte. Pendant une vague, le cadenas reste affiché même en pause.
 
-Clique une fois sur un terrain libre pour construire le bâtiment prévu pour **10 pièces d’or**. La banque, le centre technologique, l’usine et le laboratoire génétique se construisent dans l’ordre de ton choix. [Ta ville](atelier_luma/Guide/References/ville_complete.jpg) est commune aux neuf cartes.
+Tu arrives à [Port-Croissant en ruine](atelier_luma/Guide/References/ville.jpg). Choisis un lieu, consulte sa [fiche](atelier_luma/Guide/References/ville_fiche.jpg), puis clique sur **Réparer**. Chacun des **44 lieux** coûte **1 pièce d’or** et rapporte **1 pièce par vague réussie**, boss compris. La ville est commune aux neuf cartes.
 
-[![Deux terrains disponibles, une banque et une usine](atelier_luma/Guide/References/ville.jpg)](atelier_luma/Guide/References/ville.jpg)
+Répare le phare et la gare des navettes pour rejoindre la Baie d’Écume. Le bouton **Repérer** t’indique la prochaine étape. À chaque réparation, le socle de l’île reprend des couleurs et les habitants reviennent. Clique sur la planète dans le bandeau pour consulter le [bonheur de chaque île](atelier_luma/Guide/References/ville_bonheur.jpg).
 
-Dans **Ma ville**, clique sur **Skins** pour personnaliser chaque bâtiment. Garde son apparence classique ou choisis parmi les collections [Lagon](atelier_luma/Guide/References/ville_lagon.jpg), [Canopée](atelier_luma/Guide/References/ville_canopee.jpg) et [Éclipse](atelier_luma/Guide/References/ville_eclipse.jpg). Tu peux [mélanger les quatre styles](atelier_luma/Guide/References/ville_melange.jpg) et changer gratuitement entre les apparences que tu possèdes.
+[![Les cinq îles et leurs 44 lieux restaurés](atelier_luma/Guide/References/ville_complete.jpg)](atelier_luma/Guide/References/ville_complete.jpg)
 
-Choisis [**Ville → Socle**](atelier_luma/Guide/References/boutique_socles.jpg) pour changer le décor de la ville, même si les terrains sont encore vides. Tu peux conserver les [bâtiments classiques](atelier_luma/Guide/References/socle_classiques.jpg) ou [mélanger les collections](atelier_luma/Guide/References/socle_mixte.jpg). [Lagon](atelier_luma/Guide/References/socle_lagon.jpg), [Canopée](atelier_luma/Guide/References/socle_canopee.jpg) et [Éclipse](atelier_luma/Guide/References/socle_eclipse.jpg) ont chacun une fontaine et des terrains différents.
+Dans **Ma ville**, ouvre **Skins** ou appuie sur **S**. Le [Centre technologique](atelier_luma/Guide/References/ville_centre.jpg), l’Usine et le Laboratoire génétique ont chacun un dessin classique et trois variantes à **1 pièce**. Tu peux [mélanger les collections](atelier_luma/Guide/References/ville_melange.jpg). Si tu choisis un skin avant de réparer son bâtiment, il apparaît une fois les travaux terminés.
 
 ### Centre technologique
 
-Clique sur le **Centre technologique** en haut à gauche de la ville pour explorer les onze recherches d’**Armement**, de **Chimie** et d’**Énergétique**. Chaque recherche coûte **1 pièce d’or** et prend effet immédiatement. L’arbre complet coûte donc **11 pièces**. Le [Laboratoire génétique](atelier_luma/Guide/References/laboratoire.jpg) en bas à droite est vide pour le moment.
+Répare le **Centre technologique**, puis clique sur **Centre** à gauche de la carte pour explorer les onze recherches d’**Armement**, de **Chimie** et d’**Énergétique**. Chaque recherche coûte **1 pièce d’or** et prend effet immédiatement. L’arbre complet coûte donc **11 pièces**. Le [Laboratoire génétique](atelier_luma/Guide/References/laboratoire.jpg) accueille les botanistes du port.
 
 [![L’arbre d’armement et la fiche de balistique lourde](atelier_luma/Guide/References/technologies.jpg)](atelier_luma/Guide/References/technologies.jpg)
 
@@ -82,7 +82,7 @@ Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionn
 
 ### Usine
 
-Construis l’**Usine** en haut à droite et clique dessus. Les dix modèles défilent horizontalement, deux fiches à la fois. Fais glisser la liste ou la barre en dessous, ou utilise les flèches, la molette ou le pavé tactile.
+Répare l’**Usine** à Port-Croissant et clique dessus. Les dix modèles défilent horizontalement, deux fiches à la fois. Fais glisser la liste ou la barre en dessous, ou utilise les flèches, la molette ou le pavé tactile.
 
 Chaque modèle payant coûte **10 pièces** une seule fois pour les neuf cartes. Les sept [modèles marqués « Pas encore jouable »](atelier_luma/Guide/References/modeles_usine.jpg) restent acquis dans l’usine. Seules Luciole, Givre et Comète apparaissent dans le bandeau de construction.
 
@@ -93,17 +93,11 @@ Les trois tours jouables ont leurs propres [améliorations](atelier_luma/Guide/R
 - **Portée** et **vitesse de tir** gagnent chacune 10 % par palier, jusqu’à 30 %.
 - **Niveau max.** passe de 3 à 4 puis à 5. Sélectionne ensuite chaque tour sur la carte pour la [monter au niveau 5](atelier_luma/Guide/References/niveau5.jpg).
 
-### Banque et commerces
-
-Clique sur la **Banque** construite en bas à gauche, puis sur **Acheter un commerce**. Chaque commerce coûte **10 pièces** et rapporte **1 pièce par vague réussie** à partir de la prochaine vague, boss compris. Trois commerces rapportent ainsi [3 pièces par vague](atelier_luma/Guide/References/revenu.jpg) et [36 sur une carte complète](atelier_luma/Guide/References/victoire_bois.jpg).
-
-[![La Banque et ses trois commerces](atelier_luma/Guide/References/banque.jpg)](atelier_luma/Guide/References/banque.jpg)
-
 ## Un seul solde d’or
 
-Un premier profil reçoit 150 pièces d’or. Chaque créature arrêtée rapporte du butin et chaque vague réussie ajoute un bonus. Le même or paie les tours, leurs améliorations, les bâtiments, les recherches, les commerces et les skins. Tu commences la carte suivante avec **exactement le solde restant**. Si tu termines le jardin avec 786 pièces et achètes un skin de pilote à 240 pièces, il te reste 546 pièces pour la suite.
+Tu commences avec **0 or**. Installe la première Luciole gratuitement dans le jardin. Si tu arrêtes les sept premières créatures, tu gagnes 80 pièces. Le butin des créatures, les bonus de vague et les [revenus de la ville](atelier_luma/Guide/References/revenu.jpg) alimentent le même solde. Tu commences la carte suivante avec **exactement le solde restant**.
 
-Ouvre **Skins** ou appuie sur **S**. Clique sur une illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/boutique_apercu.jpg), puis utilise les flèches pour comparer les skins. [**Mes skins**](atelier_luma/Guide/References/boutique_equipement.jpg) affiche les dix apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les neuf cartes. Tu peux ensuite changer gratuitement d’apparence.
+Ouvre **Skins** ou appuie sur **S**. Clique sur une illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/boutique_apercu.jpg), puis utilise les flèches pour comparer les skins. [**Mes skins**](atelier_luma/Guide/References/boutique_equipement.jpg) affiche les huit apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les neuf cartes. Tu peux ensuite changer gratuitement d’apparence.
 
 | Onglet | Apparences et prix |
 | --- | --- |
@@ -112,7 +106,7 @@ Ouvre **Skins** ou appuie sur **S**. Clique sur une illustration pour [agrandir 
 | Tours → [Récif enchanté](atelier_luma/Guide/References/boutique_recif.jpg) | Perle du lagon pour Luciole (120), Corail givré pour Givre (180) et Nautile pour Comète (240) |
 | [Pilotes](atelier_luma/Guide/References/boutique_zelie.jpg) | Six pilotes en tenue classique gratuite. Lunaire et Amanite coûtent chacune 240 pièces par pilote. |
 | [Serre](atelier_luma/Guide/References/boutique_serre.jpg) | Lunaire ou Amanite pour 360 pièces chacune |
-| [Ville](atelier_luma/Guide/References/boutique_ville.jpg) | Lagon, Canopée et Éclipse pour le socle et les quatre bâtiments, 120 pièces par skin |
+| [Ville](atelier_luma/Guide/References/boutique_ville.jpg) | Lagon, Canopée et Éclipse pour le Centre, l’Usine et le Laboratoire, 1 pièce par skin |
 
 Choisis une collection avec **↑** ou **↓** dans l’onglet **Tours**. Tu peux équiper [Jardin de minuit](atelier_luma/Guide/References/minuit_tir.jpg), [Récif enchanté](atelier_luma/Guide/References/recif_tir.jpg) ou mélanger les trois collections. Utilise **Remettre le classique** sur la carte du skin actif pour retrouver l’apparence d’origine.
 
@@ -128,13 +122,13 @@ Clique sur le **portrait en bas à gauche** pour [choisir ton pilote](atelier_lu
 
 Dans le [menu de pause](atelier_luma/Guide/References/pause.jpg), **Reprendre** te ramène à la partie en cours. **Cartes et bestiaire** permet de choisir une autre carte.
 
-**Nouvelle partie → Tout effacer** [réinitialise la progression](atelier_luma/Guide/References/nouvelle_partie.jpg) sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), une ville vide, les apparences classiques et les neuf socles libres. Les réglages de son et d’affichage restent inchangés.
+**Nouvelle partie → Tout effacer** [réinitialise la progression](atelier_luma/Guide/References/nouvelle_partie.jpg) sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), le port en ruine, les apparences classiques et les neuf socles libres. Les réglages de son et d’affichage restent inchangés.
 
 ## Niveau 1 · Le jardin d’éveil
 
 Si tu as moins de 75 pièces et aucune tour dans le jardin, sélectionne **Luciole** et place-la gratuitement sur le socle de ton choix. Elle peut arrêter les sept premières créatures et te rapporter 80 pièces avec le bonus de vague.
 
-[![Le jardin et ses neuf socles libres](atelier_luma/Guide/References/jeu_niveau_01.jpg)](atelier_luma/Guide/References/jeu_niveau_01.jpg)
+[![Le jardin et ses neuf socles libres](atelier_luma/Guide/References/zero_jardin.jpg)](atelier_luma/Guide/References/zero_jardin.jpg)
 
 ## Niveau 2 · La lune des marées
 

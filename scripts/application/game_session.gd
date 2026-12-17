@@ -11,8 +11,9 @@ signal feedback(cue: String)
 const STEP := 1.0 / 60.0
 const MAX_SPEED := 5
 const RETRY_DELAY := 5.0
+const SUBMENUS := ["switch", "skins", "purchase", "atlas", "new_game", "city", "pilots"]
 const CITY_MENUS: Dictionary[String, String] = {
-	"bank": "banque", "tech": "technologie", "factory": "usine", "lab": "genetique",
+	"tech": CityState.STRATEGIC.technologie, "factory": CityState.STRATEGIC.usine, "lab": CityState.STRATEGIC.genetique,
 }
 
 var game: Simulation
@@ -93,10 +94,12 @@ func menu(name: String) -> void:
 	if name in CITY_MENUS:
 		if modal != "city" or not can_visit_city or CITY_MENUS[name] not in city.built:
 			return
-	if name in CITY_MENUS or name in ["switch", "skins", "purchase", "atlas", "new_game", "city", "pilots"]:
+	if name in CITY_MENUS or name in SUBMENUS:
 		_menu_history.append(modal)
-	else:
+	elif name in ["", "pause", "won", "lost"]:
 		_menu_history.clear()
+	else:
+		return
 	_show_menu(name)
 
 func _show_menu(name: String) -> void:
@@ -122,18 +125,13 @@ func build_in_city(id: String) -> bool:
 	feedback.emit("build")
 	return true
 
-func buy_shop() -> bool:
-	if modal != "bank" or not can_visit_city:
-		return false
-	return _city_purchase(city.buy_shop(wallet))
-
 func research(id: String) -> bool:
-	if modal != "tech" or not can_visit_city or "technologie" not in city.built:
+	if modal != "tech" or not can_visit_city or CityState.STRATEGIC.technologie not in city.built:
 		return false
 	return _city_purchase(city.research.learn(id, wallet))
 
 func reset_research() -> void:
-	if modal != "tech" or not can_visit_city or "technologie" not in city.built:
+	if modal != "tech" or not can_visit_city or CityState.STRATEGIC.technologie not in city.built:
 		return
 	city.research.restore()
 	preferences_changed.emit()
@@ -323,11 +321,11 @@ func _on_charge(mob: MobState) -> void:
 
 func _on_clear(number: int, reward: int) -> void:
 	preferences_changed.emit()
-	var shops := game.current_wave.shop_income
-	var loot := game.current_wave.income - reward - shops
+	var city_gold := game.current_wave.city_income
+	var loot := game.current_wave.income - reward - city_gold
 	var summary := "Vague %d réussie     •     Butin +%d or     •     Bonus +%d or" % [number, loot, reward]
-	if shops > 0:
-		summary += "     •     Commerces +%d or" % shops
+	if city_gold > 0:
+		summary += "     •     Ville +%d or" % city_gold
 	_notify(summary, false, 2.4)
 
 func _on_finish(won: bool) -> void:

@@ -55,10 +55,10 @@ func _economie() -> void:
 		_verifier(boss == 1, "Un seul boss • " + nom)
 	_verifier(total == 22990, "Butin et bonus des 108 vagues")
 	var collection := SkinCollection.new()
-	var wallet := GoldWallet.new(7020)
+	var wallet := GoldWallet.new(5229)
 	for id in SkinCollection.PRICES:
 		_verifier(collection.purchase(id, wallet) and not collection.purchase(id, wallet), "Achat unique • " + id)
-	_verifier(wallet.balance == 0 and collection.owned.size() == 38 and collection.equipped.size() == 10, "Trente-huit skins pour dix emplacements")
+	_verifier(wallet.balance == 0 and collection.owned.size() == 32 and collection.equipped.size() == 8, "Trente-deux skins pour huit emplacements")
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 
@@ -74,7 +74,7 @@ func _jouer() -> void:
 	ancien.set_value("audio", "sons", false)
 	_verifier(ancien.save(fichier) == OK, "Création du profil antérieur à la boutique")
 	var profil := _relire()
-	_verifier(not profil.wallet and profil.collection.owned.is_empty() and profil.best == 2, "Ancienne sauvegarde compatible")
+	_verifier(profil.wallet.balance == 0 and profil.collection.owned.is_empty() and profil.best == 2, "Ancienne sauvegarde compatible")
 	ancien.set_value("collection", "or", 190)
 	ancien.set_value("collection", "bois", PackedStringArray(["comete"]))
 	_verifier(ancien.save(fichier) == OK, "Profil avec l’ancienne boutique")

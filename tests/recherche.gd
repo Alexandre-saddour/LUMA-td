@@ -46,9 +46,9 @@ func _regles() -> void:
 	var ville := CityState.new()
 	var arbre := ville.research
 	var donnees := PackedStringArray(["ENE_02", "CHI_03", "CHI_03", "inconnue"])
-	ville.restore(PackedStringArray(), 0, null, null, donnees)
+	ville.restore(PackedStringArray(), null, null, donnees)
 	_verifier(arbre.learned.is_empty(), "Centre absent")
-	ville.restore(PackedStringArray(["technologie"]), 0, null, null, donnees)
+	ville.restore(PackedStringArray(["technologie"]), null, null, donnees)
 	_verifier(arbre.learned == PackedStringArray(["CHI_03"]), "Données incohérentes et doublons filtrés")
 	donnees.append("ENE_01")
 	arbre.restore(donnees)
@@ -62,7 +62,7 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(31)
+	s.wallet = GoldWallet.new(4)
 	s.sound = false
 	root.add_child(niveau)
 	current_scene = niveau

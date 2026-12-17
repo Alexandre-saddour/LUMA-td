@@ -92,12 +92,12 @@ func _jouer() -> void:
 	_verifier(sans_achat.state == "lost", "Défaite sans renforts")
 	_vagues(jeu, PLAN)
 	_verifier(niveau.session.modal == "won" and jeu.life == 12 and niveau.session.best == 3, "Victoire parfaite")
-	_verifier(jeu.gold == 854 and jeu.defeated == 262, "Récompenses des marées")
+	_verifier(jeu.gold == 854 + 12 * 2 and jeu.defeated == 262, "Récompenses des marées")
 	niveau.actualiser(0.0)
 	_clic(Vector2(990, 790))
 	await process_frame
 	await process_frame
 	_verifier(current_scene != null and current_scene.level == premier and current_scene.session.best == 0, "Retour au jardin avec un record indépendant")
-	_verifier(current_scene.session.game.gold == 854, "L’or revient au jardin")
+	_verifier(current_scene.session.game.gold == 854 + 12 * 2, "L’or revient au jardin")
 	print("La lune des marées • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

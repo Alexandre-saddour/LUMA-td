@@ -21,7 +21,7 @@ var failures := 0
 # Profil de référence pour tester les tours à budget constant après déblocage.
 static func ville_equipee() -> CityState:
 	var ville := CityState.new()
-	ville.restore(PackedStringArray(["technologie", "usine"]), 0,
+	ville.restore(PackedStringArray(["technologie", "usine"]),
 			PackedStringArray(["explosif", "givre"]), {"givre": {}, "comete": {}})
 	return ville
 
@@ -92,12 +92,12 @@ func _check_all() -> bool:
 	for plan in [COMET_FIRST, LASER_FIRST]:
 		var result := _run(plan)
 		_check(result.state == "won" and result.life == 12, "Victoire parfaite attendue.")
-		_check(result.gold == 831, "Économie de référence modifiée.")
+		_check(result.gold == 831 + 12 * 2, "Économie de référence modifiée.")
 		_check(result.defeated == 244, "Les 244 créatures doivent être arrêtées.")
 		_check(not result.sell(1) and not result.launch(), "La victoire doit clore la partie.")
 	var loss := _run([])
 	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 2, "Défaite sans tour attendue à la vague 2.")
-	_check(loss.gold == 202 and loss.defeated == 0, "Défaite de référence modifiée.")
+	_check(loss.gold == 202 + 2 and loss.defeated == 0, "Défaite de référence modifiée.")
 	return true
 
 

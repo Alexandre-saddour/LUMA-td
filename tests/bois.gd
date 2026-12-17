@@ -99,7 +99,7 @@ func _vagues(session: GameSession) -> void:
 				break
 		_verifier(jeu.state != "wave", "La vague %d ne se termine pas." % jeu.wave)
 	_verifier(charges == ["mycelios"], "Une seule annonce de charge dans la partie")
-	_verifier(jeu.gold == 606 and jeu.defeated == 296, "Récompenses du bois")
+	_verifier(jeu.gold == 606 + 12 * 2 and jeu.defeated == 296, "Récompenses du bois")
 	_verifier(session.modal == "won" and jeu.life == 12 and session.best == 3, "Victoire parfaite")
 	print("%d créatures arrêtées • %d cœurs • %d or" % [jeu.defeated, jeu.life, jeu.gold])
 
@@ -145,6 +145,6 @@ func _jouer() -> void:
 	await process_frame
 	await process_frame
 	_verifier(current_scene != null and current_scene.level == precedent and current_scene.session.best == 0, "Retour aux marées")
-	_verifier(current_scene.session.game.gold == 606, "Solde du bois conservé aux marées")
+	_verifier(current_scene.session.game.gold == 606 + 12 * 2, "Solde du bois conservé aux marées")
 	print("Le bois des lanternes • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

@@ -18,7 +18,7 @@ const FACTORY_SCROLLBAR := Rect2(714, 848, 492, 32)
 const PILOT_PORTRAIT := Rect2(14, 869, 170, 196)
 const PILOT_COLUMNS := 3
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
-const CITY_TABS := ["technologie", "usine", "socle", "banque", "genetique"]
+const CITY_TABS := ["technologie", "usine", "genetique"]
 const ZOOM := {
 	"zoom_in": Rect2(1814, 127, 74, 70), "overview": Rect2(1814, 201, 74, 70),
 	"zoom_out": Rect2(1814, 275, 74, 70),
@@ -47,7 +47,6 @@ const MENUS := {
 	},
 	"atlas": {},
 	"pilots": {"close": Rect2(1396, 126, 76, 76)},
-	"bank": {"back": Rect2(560, 686, 222, 90), "buy_shop": Rect2(805, 686, 555, 90)},
 	"tech": {"back": Rect2(46, 31, 86, 81)},
 	"factory": {"back": Rect2(278, 879, 330, 76)},
 	"lab": {"back": Rect2(782, 686, 356, 84)},

@@ -1,8 +1,8 @@
 class_name SkinCollection
 extends RefCounted
-## Une seule apparence active par tour, par bâtiment, pour le pilote, la serre et le socle.
+## Une seule apparence active par tour, par bâtiment, pour le pilote, la serre.
 
-const BUILDING_PRICE := 120
+const BUILDING_PRICE := 1
 const PILOT_PRICE := 240
 # L’identifiant du pilote correspond à sa tenue classique, toujours incluse.
 const PILOTS: Dictionary[String, String] = {
@@ -22,18 +22,14 @@ const PRICES: Dictionary[String, int] = {
 	"serre_lunaire": 360, "serre_amanite": 360,
 	"technologie_lagon": BUILDING_PRICE, "technologie_canopee": BUILDING_PRICE, "technologie_eclipse": BUILDING_PRICE,
 	"usine_lagon": BUILDING_PRICE, "usine_canopee": BUILDING_PRICE, "usine_eclipse": BUILDING_PRICE,
-	"banque_lagon": BUILDING_PRICE, "banque_canopee": BUILDING_PRICE, "banque_eclipse": BUILDING_PRICE,
 	"genetique_lagon": BUILDING_PRICE, "genetique_canopee": BUILDING_PRICE, "genetique_eclipse": BUILDING_PRICE,
-	"socle_lagon": BUILDING_PRICE, "socle_canopee": BUILDING_PRICE, "socle_eclipse": BUILDING_PRICE,
 }
 const VARIANTS := {
 	"pilote": ["pilote_lunaire", "pilote_amanite"],
 	"serre": ["serre_lunaire", "serre_amanite"],
 	"technologie": ["technologie_lagon", "technologie_canopee", "technologie_eclipse"],
 	"usine": ["usine_lagon", "usine_canopee", "usine_eclipse"],
-	"banque": ["banque_lagon", "banque_canopee", "banque_eclipse"],
 	"genetique": ["genetique_lagon", "genetique_canopee", "genetique_eclipse"],
-	"socle": ["socle_lagon", "socle_canopee", "socle_eclipse"],
 }
 
 var owned := PackedStringArray()

@@ -6,8 +6,8 @@ var definition: WaveDefinition
 var boss: Species
 var resolved := 0
 var income := 0
-## Part du revenu total versée par la banque à la fin de cette vague.
-var shop_income := 0
+## Part du revenu total versée par la ville à la fin de cette vague.
+var city_income := 0
 var _species: Array[Species] = []
 var _times := PackedFloat64Array()
 var _elapsed := 0.0

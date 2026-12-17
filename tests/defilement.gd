@@ -170,7 +170,7 @@ func _usine() -> void:
 	var centre := HudLayout.FACTORY_ROW.get_center()
 	var zoom := hud.camera.zoom
 	var solde := s.game.gold
-	s.city.restore(PackedStringArray(["technologie", "usine"]), 0, null, null, PackedStringArray(Research.TECH.keys()))
+	s.city.restore(PackedStringArray(["technologie", "usine"]), null, null, PackedStringArray(Research.TECH.keys()))
 	s.menu("city")
 	s.menu("factory")
 	jeu.actualiser(0.0)

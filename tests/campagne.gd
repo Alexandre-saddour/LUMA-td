@@ -55,16 +55,22 @@ func _debloquer_tours() -> void:
 	var s: GameSession = current_scene.session
 	var avant := s.game.gold
 	_touche(KEY_C)
-	_toucher(609, 344)
-	_toucher(609, 344)
+	# La traversée suivante commence avec une Comète à 150 or après deux achats de skins.
+	_touche(KEY_TAB)
+	_touche(KEY_ENTER)
+	_verifier("port-1" in s.city.built, "Le phare finance la suite de la campagne")
+	_toucher(89, 395)
+	_toucher(1437, 988)
+	_toucher(89, 395)
 	for action in ["tech_select_ARM_01", "tech_study", "tech_select_ARM_03", "tech_study", "tech_tab_CHI", "tech_select_CHI_01", "tech_study",
 			"tech_select_CHI_02", "tech_study", "tech_select_CHI_04", "tech_study"]:
 		var rect: Rect2 = current_scene.hud.layout.menu_buttons("tech")[action]
 		_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
 	_verifier(s.modal == "tech" and s.city.research.completed() == ["luciole", "comete", "givre"], "Deux études terminées au Centre")
 	_touche(KEY_ESCAPE)
-	_toucher(1344, 344)
-	_toucher(1344, 344)
+	_toucher(89, 517)
+	_toucher(1437, 988)
+	_toucher(89, 517)
 	_touche(KEY_RIGHT)
 	_touche(KEY_TAB)
 	for id in ["model_comete", "model_givre"]:
@@ -73,7 +79,7 @@ func _debloquer_tours() -> void:
 	_verifier(s.modal == "factory" and s.city.factory.size() == 2, "Achat des deux modèles à l’usine")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
-	_solde(avant - 45)
+	_solde(avant - 28)
 
 func _victoire(plan: Array, solde: int) -> void:
 	var s: GameSession = current_scene.session
@@ -118,22 +124,23 @@ func _jouer() -> void:
 	debut.set_process(false)
 	await process_frame
 	_verifier(debut.session.game.towers.count(null) == 9, "Première carte sans tours")
-	_victoire(PLAN_JARDIN, 786)
+	_verifier(debut.session.game.gold == 0, "Premier profil de l’archipel à zéro or")
+	_victoire(PLAN_JARDIN, 758)
 	_touche(KEY_B)
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
 	_touche(KEY_TAB)
 	_touche(KEY_2)
 	_touche(KEY_ESCAPE)
-	_solde(786)
+	_solde(758)
 	_apparence("pilote", "serre")
 	_touche(KEY_2)
 	_touche(KEY_ENTER)
-	_solde(546)
+	_solde(518)
 	_boutique("tab_2")
 	_boutique("skin_serre_amanite")
 	_boutique("confirm_skin")
-	_solde(186)
+	_solde(158)
 	_apparence("pilote_lunaire", "serre_amanite")
 	_touche(KEY_S)
 	_touche(KEY_B)
@@ -144,12 +151,12 @@ func _jouer() -> void:
 		var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
 		_verifier(maison.texture == page.theme.outfits.serre_amanite, "Mise à jour des aperçus")
 	_touche(KEY_ESCAPE)
-	await _suivant(990, 2, 186)
+	await _suivant(990, 2, 158)
 	_apparence("pilote_lunaire", "serre_amanite")
 	var plan := []
 	for action in PLAN_MAREES:
 		plan.append([action])
-	_victoire(plan, 890)
+	_victoire(plan, 898)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
 	_touche(KEY_3)
@@ -165,11 +172,11 @@ func _jouer() -> void:
 	_touche(KEY_3)
 	_touche(KEY_RIGHT)
 	_touche(KEY_2)
-	_solde(290)
+	_solde(298)
 	_touche(KEY_ESCAPE)
-	await _suivant(1230, 3, 290)
+	await _suivant(1230, 3, 298)
 	_apparence("pilote_amanite", "serre_lunaire")
-	_victoire(PLAN_BOIS, 746)
+	_victoire(PLAN_BOIS, 790)
 	_toucher(1160, 892)
 	_verifier(current_scene.session.modal == "new_game", "Nouvelle partie depuis la victoire")
 	_toucher(760, 695)
@@ -180,7 +187,7 @@ func _jouer() -> void:
 	await process_frame
 	await process_frame
 	_apparence("pilote_amanite", "serre_lunaire")
-	_solde(746)
+	_solde(790)
 	_verifier(retour.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies rechargées")
 	_verifier(retour.session.collection.owned.size() == 4 and retour.session.collection.equipped.size() == 2, "Quatre achats, deux skins actifs")
 	retour.set_process(false)
@@ -226,7 +233,7 @@ func _jouer() -> void:
 	_verifier(relance.session.game.towers[1] != null and relance.session.game.towers.count(null) == 8, "Première Luciole placée à la main")
 	_solde(0)
 	# La première Luciole vient d’être placée à la main.
-	_victoire([[]] + PLAN_JARDIN.slice(1), 711)
+	_victoire([[]] + PLAN_JARDIN.slice(1), 758)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Campagne et skins • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

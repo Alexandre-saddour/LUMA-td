@@ -51,7 +51,7 @@ func _jouer() -> void:
 	var s: GameSession = niveau.session
 	s.wallet = GoldWallet.new(10000)
 	s.sound = false
-	s.city.restore(PackedStringArray(["technologie", "usine"]), 0, PackedStringArray(["explosif", "givre"]),
+	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["explosif", "givre"]),
 			{"comete": {"cap": 2, "range": 3, "speed": 3}, "givre": {}})
 	root.add_child(niveau)
 	current_scene = niveau

@@ -9,7 +9,6 @@ const ICONS := {
 	"tours": preload("res://assets/boutique/icones/tours.webp"),
 	"pilote": preload("res://assets/boutique/icones/pilotes.webp"),
 	"serre": preload("res://assets/boutique/icones/serre.webp"),
-	"ville": preload("res://assets/boutique/icones/ville.webp"),
 	"bois": preload("res://assets/boutique/icones/bois.webp"),
 	"minuit": preload("res://assets/boutique/icones/minuit.webp"),
 	"recif": preload("res://assets/boutique/icones/recif.webp"),
@@ -92,7 +91,9 @@ func _text(value: String, x: float, y: float, px: int, ink := MILK, limit := 165
 	draw_string(skin.font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
 func _icon(id: String, center: Vector2, width: float) -> void:
-	var tex: Texture2D = ICONS[id]
+	var tex: Texture2D = city_view.visage() if id == "ville" else ICONS[id]
+	if id == "ville":
+		width *= 0.9
 	_image(tex, center.x, center.y + 3, width, 0.24)
 	_image(tex, center.x, center.y, width)
 
@@ -188,31 +189,19 @@ func _building(id: String, box: Rect2, radius: int) -> void:
 		for j in range(1, 24):
 			var pos := Vector2(.045 + (j * 67 % 103) / 114.0, .065 + (j * 29 % 101) / 118.0)
 			draw_circle(box.position + pos * box.size, d * (.0018 + .0016 * (j % 3)), Color(light, .58), true, -1, true)
-	if index == 0:
-		var frame := CityView.portrait_classique(id)
-		var r := d * (0.498 if small else 0.386)
-		var rect := Rect2(center - Vector2.ONE * r, Vector2.ONE * r * 2)
-		if not small:
-			draw_circle(center, r * 1.053, Color("ffe6a3"), true, -1, true)
-		var source := frame.atlas.get_size()
-		_crop(frame.atlas, rect, ceili(r), Rect2(frame.region.position / source, frame.region.size / source))
-	else:
-		var tex := city_view.texture_apparence(id)
-		var size := tex.get_size() * minf(box.size.x * (0.86 if small else 0.965) / tex.get_width(), box.size.y * 0.81 / tex.get_height())
-		var pos := center - size * 0.5 + Vector2.DOWN * d * .02
-		_shadow_floor(Vector2(center.x, pos.y + size.y - d * .018), size.x * .98)
-		draw_texture_rect(tex, Rect2(pos + Vector2.DOWN * d * .016, size), false, Color("0807246e"))
-		draw_texture_rect(tex, Rect2(pos, size), false)
+	var tex := city_view.texture_apparence(id)
+	var size := tex.get_size() * minf(box.size.x * 0.87 / tex.get_width(), box.size.y * 0.81 / tex.get_height())
+	var pos := center - size * 0.5
+	_shadow_floor(Vector2(center.x, pos.y + size.y - d * .012), size.x * .98)
+	draw_texture_rect(tex, Rect2(pos + Vector2.DOWN * d * .016, size), false, Color("0807246e"))
+	draw_texture_rect(tex, Rect2(pos, size), false)
 
 func _picture(id: String, box: Rect2, radius: int) -> void:
 	var slot := id.get_slice("_", 0)
 	if slot == "pilote":
 		_cover(PORTRAITS[id], box, radius, 0.03)
 		return
-	if slot == "socle":
-		_cover(city_view.texture_apparence(id), box, radius)
-		return
-	if slot in CityState.IDS:
+	if slot in CityState.STRATEGIC:
 		_building(id, box, radius)
 		return
 	if id in ILLUSTRATIONS:

@@ -384,7 +384,7 @@ func _roster() -> void:
 	_label("%d créatures" % book.total if book.total > 1 else "1 créature", 492, 841, 29)
 	_label("•", 638, 841, 26, skin.mint)
 	_coin(Vector2(678, 840), 40)
-	var gain := "%d de base" % book.gold if _session.city.shop_count > 0 else "%d max." % book.gold
+	var gain := "%d de base" % book.gold if _session.city.income_per_wave > 0 else "%d max." % book.gold
 	_label(gain, 779, 841, 28, GOLD, false, 145)
 	var label := "Jouer au niveau %d" % book.level.number
 	if book.level == _session.game.level:

@@ -66,7 +66,7 @@ func refresh() -> void:
 		g.state, g.gold, g.needs_gold, g.life, g.wave, g.defeated, g.mobs.size(), camera.zoom if camera else 1.0,
 		_wave_icon() if g.state == "wave" else null,
 		_session.modal, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
-		_session.speed, _session.sound, _session.music, in_full, _session.best, _session.city.shop_count,
+		_session.speed, _session.sound, _session.music, in_full, _session.best, _session.city.built.size(),
 		_session.city.research.learned.size(), layout.can_scroll_left, layout.can_scroll_right,
 		t, t.level if t else 0, msg.label if msg else "",
 		msg.bad if msg else false, minf(msg.time * 3.0, 1.0) if msg else 0.0,
@@ -96,7 +96,7 @@ func refresh() -> void:
 		city.visible = _session.visiting_city
 		if city.visible:
 			city.hover = hover if _session.modal == "city" else ""
-			city.queue_redraw()
+			city.actualiser()
 		queue_redraw()
 
 func hit(point: Vector2) -> String:
@@ -191,7 +191,7 @@ func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: in
 			_image(skin.images.etoile, p.x, p.y, 23)
 		else:
 			draw_circle(p, 6, Color("#8461a5"), true, -1, true)
-	_city_button(HudLayout.HEADER.city, state != "wave")
+	_city_button(HudLayout.HEADER.city, state != "wave", city.visage() if _session else skin.outfits.serre)
 	_skins_button(HudLayout.HEADER.skins)
 	_round_button(HudLayout.HEADER.sound, "sound", "audio" if sound else "mute")
 	_round_button(HudLayout.HEADER.speed, "speed", "×%d" % speed)
@@ -234,8 +234,8 @@ func _guide(wave: WaveRun = null) -> void:
 		title = "Vague %d réussie" % _session.game.wave
 		var previous := _session.game.current_wave
 		hint = ["+%d or" % previous.income, "Bonus inclus"]
-		if previous.shop_income > 0:
-			hint[1] = "dont %d de la banque" % previous.shop_income
+		if previous.city_income > 0:
+			hint[1] = "dont %d de la ville" % previous.city_income
 	elif _session and _session.game.state == "wave":
 		title = wave.definition.title
 		hint = ["En chemin", "%d sur %d" % [_session.game.mobs.size(), wave.size]]

@@ -1,9 +1,8 @@
 extends SceneTree
-## Contrôle les douze scènes statiques et leurs points d’animation.
-const THEMES := ["lagon", "canopee", "eclipse"]
-const TYPES := ["banque", "technologie", "usine", "genetique"]
+## Cohérence du pack, des pivots et des deux terrains superposés de chaque île.
+
+const CARTE := preload("res://ville/archipel/carte.gd")
 var erreurs := 0
-var pieces := 0
 
 func _initialize() -> void:
 	_verifier.call_deferred()
@@ -14,67 +13,45 @@ func _exiger(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _verifier() -> void:
-	for theme in THEMES:
-		var chemin_socle: String = "res://ville/skins/socles/" + theme
-		var socle := (load(chemin_socle + ".tscn") as PackedScene).instantiate()
-		_exiger(socle.get_node("Decor").texture.get_size() == CityView.FORMAT, "Socle • " + theme)
-		_exiger(socle.get_node("Reflets").get_child_count() == 5 and not socle.get_node("AnimationPlayer").is_playing(), "Reflets au repos")
-		for type in TYPES:
-			_exiger(socle.has_node("Terrains/" + type), "Point d’appui • " + type)
-		socle.free()
-		for type in TYPES:
-			var chemin := "res://ville/skins/%s/%s" % [theme,type]
-			var scene := load(chemin + ".tscn") as PackedScene
-			var skin := scene.instantiate()
-			root.add_child(skin)
-			await process_frame
-			var original: Texture2D = load(chemin + ".png")
-			_exiger(skin.get_node("Structure").texture.get_size() == original.get_size(), chemin)
-			_exiger(skin.get_node("Reperes").get_child_count() == 4, chemin + " marqueurs")
-			_exiger(not skin.get_node("AnimationPlayer").is_playing(), chemin + " état statique")
-			var elements: Array
-			match type:
-				"banque": elements = ["Volant"]
-				"usine": elements = {
-					"lagon": ["Roue", "Palan"],
-					"canopee": ["Pales", "Vapeur"],
-					"eclipse": ["Engrenage", "VapeurGauche", "VapeurDroite", "ColisGauche", "ColisDroit"]
-				}[theme]
-				"technologie": elements = ["Puce", "Lentille" if theme == "eclipse" else "Parabole"]
-				"genetique": elements = ["GoutteADN", "Fioles"] if theme == "canopee" else ["CuveADN"]
-			if type == "usine" and theme == "canopee":
-				var fond: Sprite2D = skin.get_node("FondPales")
-				var pales: Sprite2D = skin.get_node("Pales")
-				_exiger(fond.position == pales.position + pales.offset, chemin + " fond du moulin")
-				_exiger(fond.texture.get_size() == pales.texture.get_size(), chemin + " taille du fond")
-			if type == "usine" and theme == "eclipse":
-				_exiger(skin.get_node("FondEngrenage").position == skin.get_node("Engrenage").position, chemin + " centre du pignon")
-				for id in ["FondColisGauche", "FondColisDroit", "FondMontant", "FondTapis"]:
-					var support: Sprite2D = skin.get_node(id)
-					_exiger(support.region_enabled and support.texture == skin.get_node("Structure").texture, chemin + " " + id)
-					_exiger(Rect2(Vector2.ZERO, original.get_size()).encloses(support.region_rect), chemin + " fond du convoyeur")
-				for cote in ["Gauche", "Droite"]:
-					_exiger(skin.get_node("Reperes/Cheminee" + cote).position == skin.get_node("Vapeur" + cote).position, chemin + " cheminée " + cote)
-			for nom in elements:
-				var mobile: Sprite2D = skin.get_node(nom)
-				pieces += 1
-				_exiger(mobile.texture != null and not mobile.centered, chemin + " " + nom)
-				_exiger(mobile.get_rect().has_point(Vector2.ZERO), chemin + " pivot " + nom)
-				_exiger((mobile.position + mobile.offset).is_equal_approx((mobile.position + mobile.offset).round()), chemin + " pixels")
-				if nom in ["Lentille", "Puce", "CuveADN", "GoutteADN", "Fioles"]:
-					var effet: ShaderMaterial = mobile.material
-					_exiger(effet.resource_local_to_scene and effet.get_shader_parameter("intensite") == 0.0, chemin + " effet inactif")
-				elif nom in ["ColisGauche", "ColisDroit"]:
-					var depart := mobile.position
-					mobile.position.x += 40
-					_exiger(mobile.position.y == depart.y and mobile.position.x < skin.get_node("Reperes/SortieConvoyeur").position.x, chemin + " trajet " + nom)
-					mobile.position = depart
-				else:
-					var centre := mobile.global_position
-					mobile.rotation = 0.04
-					_exiger(mobile.global_position.is_equal_approx(centre), chemin + " axe fixe")
-					mobile.rotation = 0.0
-			skin.free()
-	_exiger(pieces == 22, "Nombre de pièces")
-	print("12 bâtiments et 3 socles • %d calques mobiles ou lumineux • %d erreur(s)" % [pieces,erreurs])
-	quit(0 if erreurs == 0 else 1)
+	var carte := CARTE.new()
+	root.add_child(carte)
+	var ville := CityState.new()
+	var collection := SkinCollection.new()
+	var or_dispo := GoldWallet.new(44)
+	var pack := CityState.ARCHIPEL
+	_exiger(pack.svg.size() == 213 and pack.plan.assets.size() == 213, "213 dessins")
+	for cle in pack.plan.assets:
+		var img := carte.pinceau.rasteriseur(cle, 128)
+		_exiger(absi(img.get_width() - 128) < 2 and img.get_used_rect().has_area(), "SVG lisible • " + cle)
+	var accessoires := 0
+	for ile in pack.plan.iles:
+		carte.configurer(ville, collection)
+		var commandes := carte._commandes
+		_exiger(commandes.any(func(d): return d.cle == ile.abandon) and not commandes.any(func(d): return d.cle == ile.sol), "Terrain initial • " + ile.name)
+		for objet in ile.accessoires:
+			accessoires += 1
+			_exiger(commandes.any(func(d): return d.cle == objet.ruine and d.id == objet.id), "Accessoire en ruine • " + objet.id)
+		for site in ile.sites:
+			var id: String = site.id
+			var avant: Dictionary = commandes.filter(func(d): return d.cle == site.ruine)[0]
+			_exiger(not commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Lieu désert • " + id)
+			_exiger(ville.build(id, or_dispo), "Réparation • " + id)
+			carte.configurer(ville, collection)
+			var apres: Dictionary = commandes.filter(func(d): return d.cle == site.construit)[0]
+			_exiger(avant.cadre == apres.cadre and avant.z == apres.z, "Pivot inchangé • " + id)
+			var proportion: float = float(ville.happiness.islands[ile.id].count) / ile.sites.size()
+			var terrain: Dictionary = commandes.filter(func(d): return d.cle == ile.sol)[0]
+			_exiger(is_equal_approx(terrain.opacity, proportion), "Retour des couleurs • " + id)
+			_exiger(commandes.any(func(d): return d.cle == ile.abandon) == (proportion < 1), "Fin de restauration • " + id)
+		for objet in ile.accessoires:
+			_exiger(commandes.any(func(d): return d.cle == objet.construit and d.id == objet.id), "Accessoire restauré • " + objet.id)
+	_exiger(accessoires == 44 and or_dispo.balance == 0, "44 accessoires")
+	for id in ["port-1", "port-13", "ecume-6", "petales-6", "veille-5"]:
+		carte.cadrer_lieu(id)
+		_exiger(carte.zoom > 1 and carte.zoom <= 5, "Zoom borné • " + id)
+		var point := carte.foyer(id)
+		_exiger(carte.monde(carte.ecran(point)).distance_to(point) < 0.1, "Conversion des coordonnées • " + id)
+		_exiger(carte.ZONE.has_point(carte.ecran(point)), "Lieu dans le cadre • " + id)
+	carte.free()
+	print("Archipel • 213 dessins • deux terrains par île • %d erreur(s)" % erreurs)
+	quit(1 if erreurs else 0)

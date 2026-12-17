@@ -69,7 +69,7 @@ func _arrange() -> void:
 	}
 	for i in HudLayout.SKIN_TABS.size():
 		_base["tab_%d" % i] = Rect2(33 + 405.75 * i, 121, 388.75, 98)
-	var height: int = [119, 85, 0, 101][_layout.skin_tab]
+	var height: int = [119, 85, 0, 119][_layout.skin_tab]
 	for i in _groups().size():
 		_base[_group_key(i)] = Rect2(18, 337 + i * (height + (6 if _layout.shows_towers else 9)), 347, height)
 	var full := _layout.skin_tab == 2
@@ -82,12 +82,8 @@ func _arrange() -> void:
 		var id: String = ids[i]
 		var card := Rect2(left + (width + gap) * i, 274 if full else 273, width, 557 if full else 524)
 		var inset := 13 if _layout.shows_buildings else 19
-		if id.get_slice("_", 0) == "socle":
-			card = Rect2(left + (i % 2) * 634.5, 273 + floori(i / 2.0) * 272, 614.5, 252)
-			_base["skin_" + id] = Rect2(card.position + Vector2(364, 164), Vector2(236.5, 63))
-		else:
-			var y := card.end.y - (90 if _layout.shows_buildings else 87)
-			_base["skin_" + id] = Rect2(card.position.x + inset, y, width - 2 * inset, 63 if _layout.shows_buildings else 62)
+		var y := card.end.y - (90 if _layout.shows_buildings else 87)
+		_base["skin_" + id] = Rect2(card.position.x + inset, y, width - 2 * inset, 63 if _layout.shows_buildings else 62)
 		_layout.offers[id] = card
 		# L’action est prioritaire sur le clic dans la fiche.
 		_base["preview_" + id] = card
@@ -107,17 +103,16 @@ func _arrange_dialog() -> void:
 		_dialog.back = Rect2(498.5, 713.5, 239, 75)
 		_dialog.confirm_skin = Rect2(759.5, 713.5, 414, 75)
 	elif _layer == "preview":
-		var wide := _preview.get_slice("_", 0) == "socle"
-		var w := 1060 if wide else 761
+		var w := 761
 		_panel = Rect2(836 - w * .5, 60.5, w, 820)
-		var y: float = _panel.position.y + (325 if wide else (299 if _preview in skin.forest else 325.5))
+		var y: float = _panel.position.y + (299 if _preview in skin.forest else 325.5)
 		_dialog.previous = Rect2(_panel.position.x + 34, y - 33, 66, 66)
 		_dialog.next = Rect2(_panel.end.x - 100, y - 33, 66, 66)
 		_dialog["skin_" + _preview] = Rect2(_panel.position.x + 64, _panel.end.y - 120, w - 128, 73)
 	elif _layer == "wardrobe":
 		_panel = Rect2(291, 52.5, 1090, 836)
 		for i in SLOTS.size():
-			_dialog["slot_" + SLOTS[i]] = Rect2(328 + i % 2 * 523, 215.5 + floori(i / 2.0) * 105, 494, 94)
+			_dialog["slot_" + SLOTS[i]] = Rect2(328 + i % 2 * 523, 215.5 + floori(i / 2.0) * 131, 494, 94)
 		_dialog.back = Rect2(594, 776.5, 484, 73)
 	elif _layer == "wallet":
 		_panel = Rect2(482, 211.5, 708, 518)

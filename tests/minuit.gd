@@ -72,7 +72,7 @@ func _rayon() -> void:
 func _rangs() -> void:
 	var s: GameSession = current_scene.session
 	var carte: MapView = current_scene.carte
-	s.city.restore(PackedStringArray(["technologie", "usine"]), 0, PackedStringArray(["givre", "explosif"]),
+	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre", "explosif"]),
 			{"luciole": {"cap": 2}, "givre": {"cap": 2}, "comete": {"cap": 2}})
 	s.wallet.credit(5000)
 	for i in TOURS.size():

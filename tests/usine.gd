@@ -15,7 +15,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _achats() -> void:
 	var ville := CityState.new()
-	var solde := GoldWallet.new(51)
+	var solde := GoldWallet.new(33)
 	_verifier(ville.can_build_tower("luciole") and not ville.upgrade_model("luciole", "range", solde), "Luciole seule au départ")
 	_verifier(ville.build("technologie", solde) and ville.research.learn("CHI_04", solde), "Cryogénie au Centre")
 	_verifier(ville.needs_research("givre") and ville.research.learn("CHI_02", solde), "Dispersion des fluides complète Givre")
@@ -29,9 +29,9 @@ func _achats() -> void:
 	solde.credit(1)
 	_verifier(ville.upgrade_model("givre", "range", solde) and solde.balance == 0, "Achat avec le solde exact")
 	var donnees := {"givre": {"range": 7, "speed": -3, "cap": "5"}, "comete": {}, "inconnu": {}}
-	ville.restore(PackedStringArray(["usine", "technologie"]), 0, PackedStringArray(["givre"]), donnees)
+	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]), donnees)
 	_verifier(ville.factory == {"givre": {"range": 3}}, "Filtrage des valeurs incorrectes et des modèles sans technologie")
-	ville.restore(PackedStringArray(["usine", "technologie"]), 0, PackedStringArray(["givre"]))
+	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]))
 	_verifier(ville.factory.is_empty() and not ville.can_build_tower("givre"), "Sauvegarde antérieure à l’usine")
 
 func _combat(carte: BoardLayout) -> void:
@@ -89,7 +89,7 @@ func _catalogue(stockage: Preferences) -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(100)
+	s.wallet = GoldWallet.new(82)
 	s.sound = false
 	root.add_child(niveau)
 	current_scene = niveau
@@ -165,7 +165,10 @@ func _jouer() -> void:
 	s.improve()
 	s.improve()
 	_verifier(not s.upgrade_model("luciole", "cap"), "Achat impossible depuis la carte")
-	for code in [KEY_C, KEY_RIGHT, KEY_RIGHT, KEY_ENTER, KEY_TAB, KEY_ENTER]:
+	_touche(KEY_C)
+	for i in 10:
+		_touche(KEY_TAB)
+	for code in [KEY_ENTER, KEY_TAB, KEY_ENTER]:
 		_touche(code)
 	_verifier(s.modal == "factory" and s.city.upgrade_level("luciole", "range") == 1, "Portée de Luciole au clavier")
 	_clic("improve_luciole_speed")

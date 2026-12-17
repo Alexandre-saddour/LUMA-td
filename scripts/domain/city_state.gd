@@ -2,10 +2,11 @@ class_name CityState
 extends RefCounted
 ## Les bâtiments et leurs achats sont communs à toutes les cartes.
 
-const IDS := ["technologie", "usine", "banque", "genetique"]
-const COST := 10
-const SHOP_COST := 10
-const INCOME_PER_SHOP := 1
+const ARCHIPEL := preload("res://ville/archipel/archipel.tres")
+# Les catégories de la boutique gardent leurs noms, les réparations utilisent les clés du plan.
+const STRATEGIC: Dictionary[String, String] = {
+	"technologie": "port-13", "usine": "port-10", "genetique": "port-14",
+}
 const LEGACY_TECHNOLOGIES: Dictionary[String, String] = {"explosif": "comete", "givre": "givre"}
 const PLAYABLE_TOWERS := ["luciole", "givre", "comete"]
 const FACTORY_TOWERS := PLAYABLE_TOWERS + [
@@ -18,29 +19,78 @@ const BONUS_PERCENT := 10
 const BASE_CAP := 3
 
 var built := PackedStringArray()
-var shop_count := 0
+var islands: Array[Dictionary] = []
+var sites: Dictionary[String, Dictionary] = {}
+var happiness := {}
+var income_per_wave := 0
 var research := Research.new()
 # Une entrée par modèle acheté, avec ses paliers. Luciole est disponible d’office.
 var factory: Dictionary[String, Dictionary] = {}
-var income_per_wave: int:
-	get:
-		return shop_count * INCOME_PER_SHOP if "banque" in built else 0
 
-func restore(saved: Variant, saved_shops: Variant = 0, legacy_tech: Variant = null,
+func _init() -> void:
+	for island in ARCHIPEL.plan.iles:
+		for site in island.sites:
+			sites[site.id] = site
+	_rebuild(PackedStringArray())
+
+# Les îles sont dans l’ordre du voyage. Une condition ne peut être satisfaite
+# que par un lieu réparé sur une île déjà accessible, même au rechargement.
+func _rebuild(repairs: PackedStringArray) -> void:
+	built = PackedStringArray()
+	islands.clear()
+	income_per_wave = 0
+	var points := 0
+	var bonus := 0
+	var progress := {}
+	for island in ARCHIPEL.plan.iles:
+		if not island.needs.all(func(id): return id in built):
+			continue
+		islands.append(island)
+		var count := 0
+		var contribution := 0
+		for site in island.sites:
+			if site.id in repairs:
+				built.append(site.id)
+				count += 1
+				contribution += int(site.bonheur)
+				income_per_wave += int(site.orParVague)
+		var complete: bool = count == island.sites.size()
+		var extra := int(island.bonusBonheur) if complete else 0
+		points += contribution
+		bonus += extra
+		progress[island.id] = {"name": island.name, "capacity": island.sites.size(),
+			"count": count, "points": contribution, "bonus": extra}
+	var total := points + bonus
+	for tier in ARCHIPEL.plan.bonheur.paliers:
+		if tier.min <= total and total <= tier.max:
+			happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress, "palier": tier}
+			break
+
+func next_repair() -> String:
+	if islands.size() < ARCHIPEL.plan.iles.size():
+		var next: Dictionary = ARCHIPEL.plan.iles[islands.size()]
+		for id in next.needs:
+			if id not in built:
+				return id
+	for id in sites:
+		if id not in built:
+			return id
+	return ""
+
+func restore(saved: Variant, legacy_tech: Variant = null,
 		saved_factory: Variant = null, saved_research: Variant = null) -> void:
-	built.clear()
+	var repairs := PackedStringArray()
 	if saved is PackedStringArray:
-		for id in IDS:
-			if id in saved:
-				built.append(id)
-	shop_count = maxi(0, saved_shops) if saved_shops is int and "banque" in built else 0
+		for id in saved:
+			repairs.append(STRATEGIC.get(id, id))
+	_rebuild(repairs)
 	_restore_research(saved_research, legacy_tech)
 	factory.clear()
-	if "usine" in built and saved_factory is Dictionary:
+	if STRATEGIC.usine in built and saved_factory is Dictionary:
 		for tower in FACTORY_TOWERS:
 			if not saved_factory.get(tower) is Dictionary:
 				continue
-			if tower != "luciole" and "technologie" not in built:
+			if tower != "luciole" and STRATEGIC.technologie not in built:
 				continue
 			# Seuls les anciens profils exigeaient une technologie achetée à part.
 			if legacy_tech is PackedStringArray and needs_research(tower):
@@ -55,10 +105,10 @@ func restore(saved: Variant, saved_shops: Variant = 0, legacy_tech: Variant = nu
 
 func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 	# Conserver aussi les études des anciens profils qui n’avaient que le laboratoire.
-	if "technologie" not in built and "genetique" not in built:
+	if STRATEGIC.technologie not in built and STRATEGIC.genetique not in built:
 		research.restore()
 		return
-	if "technologie" in built and legacy_tech is PackedStringArray:
+	if STRATEGIC.technologie in built and legacy_tech is PackedStringArray:
 		# La mécanique d’armement était fournie avec l’ancien Centre.
 		var merged := PackedStringArray(["ARM_01"])
 		if saved is PackedStringArray:
@@ -71,31 +121,33 @@ func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 	research.restore(saved)
 
 func build(id: String, wallet: GoldWallet) -> bool:
-	if id not in IDS or id in built or not wallet.spend(COST):
+	id = STRATEGIC.get(id, id)
+	if not sites.has(id) or id in built:
 		return false
-	built.append(id)
-	return true
-
-func buy_shop(wallet: GoldWallet) -> bool:
-	if "banque" not in built or not wallet.spend(SHOP_COST):
+	var site := sites[id]
+	if not islands.any(func(island): return site in island.sites):
 		return false
-	shop_count += 1
+	if not wallet.spend(int(site.coutOr)):
+		return false
+	var repairs := built.duplicate()
+	repairs.append(id)
+	_rebuild(repairs)
 	return true
 
 func owns_model(tower: String) -> bool:
-	return tower == "luciole" or (tower in factory and "usine" in built)
+	return tower == "luciole" or (tower in factory and STRATEGIC.usine in built)
 
 func needs_research(tower: String) -> bool:
 	if tower not in FACTORY_TOWERS or owns_model(tower):
 		return false
-	return "technologie" not in built or not research.missing_for(tower).is_empty()
+	return STRATEGIC.technologie not in built or not research.missing_for(tower).is_empty()
 
 func can_build_tower(tower: String) -> bool:
 	# Les tours propres à une carte personnalisée restent indépendantes du catalogue.
 	return tower not in Research.TOWERS or (tower in PLAYABLE_TOWERS and owns_model(tower))
 
 func buy_model(tower: String, wallet: GoldWallet) -> bool:
-	if "usine" not in built or tower not in FACTORY_TOWERS or owns_model(tower):
+	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or owns_model(tower):
 		return false
 	if needs_research(tower) or not wallet.spend(MODEL_COST):
 		return false
@@ -106,7 +158,7 @@ func upgrade_level(tower: String, stat: String) -> int:
 	return factory[tower].get(stat, 0) if tower in factory else 0
 
 func upgrade_model(tower: String, stat: String, wallet: GoldWallet) -> bool:
-	if "usine" not in built or tower not in PLAYABLE_TOWERS or not owns_model(tower):
+	if STRATEGIC.usine not in built or tower not in PLAYABLE_TOWERS or not owns_model(tower):
 		return false
 	var current := upgrade_level(tower, stat)
 	if current >= UPGRADE_LIMITS.get(stat, 0) or not wallet.spend(UPGRADE_COST):

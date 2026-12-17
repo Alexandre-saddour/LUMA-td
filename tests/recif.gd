@@ -30,7 +30,7 @@ func _jouer() -> void:
 	var s: GameSession = niveau.session
 	s.wallet = GoldWallet.new(865)
 	s.sound = false
-	s.city.restore(PackedStringArray(["technologie", "usine"]), 0, PackedStringArray(["givre", "explosif"]),
+	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre", "explosif"]),
 			{"luciole": {"cap": 2}, "givre": {"cap": 2}, "comete": {"cap": 2}})
 	var anciens := PackedStringArray(["luciole", "givre_minuit", "comete_minuit"])
 	s.collection.restore(anciens, anciens)

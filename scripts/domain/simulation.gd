@@ -101,8 +101,8 @@ func _leak(mob: MobState) -> void:
 func _end_wave() -> void:
 	projectiles.clear()
 	var reward := current_wave.definition.reward
-	current_wave.shop_income = _city.income_per_wave
-	var payout := reward + current_wave.shop_income
+	current_wave.city_income = _city.income_per_wave
+	var payout := reward + current_wave.city_income
 	wallet.credit(payout)
 	current_wave.income += payout
 	if wave == waves.size():
