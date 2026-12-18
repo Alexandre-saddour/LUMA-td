@@ -6,8 +6,12 @@
 script = ExtResource("species")
 id = "meduse"
 display_name = "Méduse"
-guide = "Elle flotte au-dessus de la piste. Givre peut\nla ralentir même en plein vol."
-hp = 83
+hp = 65
 speed = 140
-loot = 6
+loot = 5
 hurt = 1
+role = "Percée"
+guide = "Elle combine endurance et vitesse.\nGivre la ralentit même en plein vol."
+rule = "Elle associe vitesse et résistance. Une défense légère près de la serre peut manquer de temps pour la finir."
+strategy = "Givre donne au Canon lourd le temps de préparer son prochain tir. Cherche un coude qui prolonge leur portée commune."
+alternative = "Croise les tirs rapides dans les virages. Sur les longues files, ajoute le Railgun dans l’axe du chemin."

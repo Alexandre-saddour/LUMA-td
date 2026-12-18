@@ -168,7 +168,7 @@ func _run() -> void:
 	await process_frame
 	_key(KEY_ENTER)
 	_check(session.game.towers[0] == null and session.game.gold == 17, "Nouvelle carte, solde conservé.")
-	_check(LEVEL.towers.size() == 3 and SKIN.towers.size() == 3 and SKIN.creatures.size() == 5,
+	_check(LEVEL.towers.size() == 3 and SKIN.towers.size() == 3 and not SKIN.creatures.has("nuage") and SKIN.creatures.size() == 34,
 			"Aucun effet sur les ressources partagées du jardin.")
 	_scene.queue_free()
 	await process_frame

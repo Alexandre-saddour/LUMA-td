@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "lampion"
+display_name = "Lampion"
+hp = 72
+speed = 113
+loot = 5
+hurt = 1
+strategic = true
+role = "Accélération de groupe"
+guide = "Sa lanterne accélère les voisins.\nVise ce soutien ou gèle le groupe."
+rule = "Quand sa lanterne s’allume, les autres ennemis proches accélèrent. Ils retrouvent leur allure habituelle en quittant la lumière. Plusieurs Lampions ne cumulent pas leurs effets. Filou reste le plus rapide du jeu."
+strategy = "Confie le papillon au Sniper avant le virage ou installe Givre là où son escorte reste groupée. Les coureurs passent alors plus longtemps devant tes tours."
+alternative = "Croise les tirs de plusieurs Lucioles sur le virage. Un Canon lourd à la sortie peut achever les ennemis résistants qui auront traversé la lumière."

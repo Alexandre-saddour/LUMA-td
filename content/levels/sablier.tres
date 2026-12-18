@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/level_definition.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Resource" path="res://content/biomes/desert.tres" id="roster"]
+[ext_resource type="Resource" path="res://content/towers/luciole.tres" id="luciole"]
+[ext_resource type="Resource" path="res://content/towers/givre.tres" id="givre"]
+[ext_resource type="Resource" path="res://content/towers/comete.tres" id="comete"]
+
+[resource]
+script = ExtResource("level")
+id = "niveau_sablier"
+number = 14
+title = "Le sablier solaire"
+biome = "Désert solaire"
+start_life = 12
+start_gold = 150
+resale_factor = 0.75
+towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete")])
+roster = ExtResource("roster")
+defeat_hint = "Les deux diagonales se croisent au centre.\nGarde une tour près du dernier virage."

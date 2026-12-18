@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "galeo"
+display_name = "Galéo"
+hp = 75
+speed = 101
+loot = 5
+hurt = 1
+role = "Armure physique"
+guide = "Son grès absorbe 5 dégâts par impact.\nPrivilégie les gros tirs de Comète."
+rule = "Sa plaque de grès retranche une part fixe à chaque impact. Les petits tirs perdent une grande partie de leur efficacité, mais ils infligent toujours des dégâts."
+strategy = "Privilégie le Canon lourd. La protection absorbe une part bien plus faible d’un gros projectile."
+alternative = "Multiplie les tirs puissants à longue portée et utilise le Railgun pour traverser les colonnes. Plusieurs canons peuvent couvrir les virages."

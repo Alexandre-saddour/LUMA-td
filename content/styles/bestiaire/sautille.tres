@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/sautille.webp" id="sautille"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/sautille_elan.webp" id="sautille_elan"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("sautille")
+pivot = Vector2(92, 118)
+hit_height = 34.0
+projectile_height = 34.0
+variants = Dictionary[String, Texture2D]({
+"sautille_elan": ExtResource("sautille_elan")
+})
+portraits = Dictionary[String, Texture2D]({
+"Appel du saut": ExtResource("sautille_elan")
+})

@@ -6,4 +6,8 @@ extends Resource
 func supports(_rank: TowerRank) -> bool:
 	return true
 
+## Les attaques qui frappent toute leur zone peuvent ignorer la cible principale.
+func uses_target() -> bool:
+	return true
+
 @abstract func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState]) -> void

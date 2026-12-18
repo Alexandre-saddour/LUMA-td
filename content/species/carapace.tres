@@ -6,8 +6,12 @@
 script = ExtResource("species")
 id = "carapace"
 display_name = "Carapace"
-guide = "Sa carapace encaisse de nombreux tirs.\nAméliore Luciole pour en venir à bout."
 hp = 151
 speed = 86
 loot = 9
 hurt = 2
+role = "Endurance"
+guide = "Beaucoup de vie, aucune armure.\nRenforce Luciole entre deux virages."
+rule = "Il avance lentement, a beaucoup de vie et coûte plus de cœurs qu’un Pom s’il atteint la serre. Sa carapace ne réduit pas les dégâts."
+strategy = "Place le Canon lourd à cheval sur deux portions du chemin. Il peut revenir sur la même cible après son rechargement."
+alternative = "Plusieurs Lucioles améliorées et des flaques sur les virages exploitent le temps qu’il passe à portée."

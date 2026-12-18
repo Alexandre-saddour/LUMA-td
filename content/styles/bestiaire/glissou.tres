@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/glissou.webp" id="glissou"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/trainee.webp" id="trainee"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("glissou")
+pivot = Vector2(101, 62)
+hit_height = 27.0
+projectile_height = 27.0
+portraits = Dictionary[String, Texture2D]({
+"Traînée de glace": ExtResource("trainee")
+})

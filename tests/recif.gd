@@ -47,7 +47,7 @@ func _jouer() -> void:
 	_verifier(grille.offers.keys() == RECIF and grille.tower_tabs[grille.tower_tab] == "Récif enchanté", "Navigation vers le récif")
 	for i in 3:
 		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["collection_%d" % i].get_center()) == "collection_%d" % i, "Accès à chaque collection")
-		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["skin_" + RECIF[i]].get_center()) == "skin_" + RECIF[i], "Bouton • " + NOMS[i])
+		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["pick_" + RECIF[i]].get_center()) == "pick_" + RECIF[i], "Bouton • " + NOMS[i])
 		_touche(KEY_1 + i)
 		_verifier(s.modal == "purchase" and s.pending_skin == RECIF[i], "Confirmation • " + NOMS[i])
 		_touche(KEY_ENTER)

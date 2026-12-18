@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/frisson.webp" id="frisson"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/frisson_recharge.webp" id="frisson_recharge"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("frisson")
+pivot = Vector2(93, 74)
+flying = true
+hit_height = 49.0
+projectile_height = 49.0
+variants = Dictionary[String, Texture2D]({
+"frisson_recharge": ExtResource("frisson_recharge")
+})
+portraits = Dictionary[String, Texture2D]({
+"Recharge": ExtResource("frisson_recharge")
+})

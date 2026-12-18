@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "frisson"
+display_name = "Frisson"
+hp = 39
+speed = 143
+loot = 5
+hurt = 1
+role = "Phase fantôme"
+guide = "Blessé, il devient brièvement invulnérable.\nÉchelonne tes tours sur la piste."
+rule = "Il a peu de vie. Le premier coup lui inflige tous ses dégâts. S’il survit, il devient temporairement invulnérable et continue d’avancer. À sa réapparition, sa capacité doit se recharger avant de pouvoir se déclencher de nouveau."
+strategy = "Ouvre avec le Canon lourd ou le Sniper pour le vaincre d’un coup. Tu peux aussi provoquer la phase tôt et viser son retour. L’IEM pourrait interrompre ou empêcher la phase."
+alternative = "Échelonne les tirs sur tout le trajet. Pendant la phase, les tours passent aux autres ennemis. Une ligne renforcée le reprend dès sa réapparition, avant la recharge."

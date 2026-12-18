@@ -1,36 +1,19 @@
 class_name ResearchTree
-extends "res://scripts/presentation/hud/research_canvas.gd"
-## Arbre interactif, catalogue et fiches du Centre technologique.
+extends "res://scripts/presentation/hud/research_boards.gd"
+## Les trois domaines sont visibles simultanément. Seule la session achète une recherche.
 
-const WORKSHOP := preload("res://assets/recherche/Atelier.png")
-const INITIAL := {"ARM": "ARM_01", "CHI": "CHI_04", "ENE": "ENE_02"}
-const TABS := [Rect2(261, 166, 321, 87), Rect2(602, 166, 276, 87), Rect2(898, 166, 321, 87)]
-const NODES := {
-	"ARM_01": Vector2(749, 404), "ARM_02": Vector2(409, 722),
-	"ARM_03": Vector2(749, 722), "ARM_04": Vector2(1088, 722),
-	"CHI_01": Vector2(409, 404), "CHI_02": Vector2(749, 404), "CHI_03": Vector2(1088, 404),
-	"CHI_04": Vector2(574, 722), "CHI_05": Vector2(923, 722),
-	"ENE_01": Vector2(749, 404), "ENE_02": Vector2(749, 722),
-}
-const DETAIL := Rect2(1265, 162, 606, 859)
-const STUDY := Rect2(1310, 913, 515, 85)
-const CATALOG := Rect2(295, 114, 1330, 845)
-const FILE := Rect2(450, 150, 1020, 780)
-const SUMMARY := Rect2(480, 202, 960, 676)
-const RESET := Rect2(522, 307, 876, 466)
+const INITIAL := {"ARM": "ARM_01", "CHI": "CHI_04", "ENE": "ENE_01"}
+const CATALOG := Rect2(203, 122, 1514, 836)
+const RESET := Rect2(580, 358, 760, 363)
+const WINDOWS := {"catalog": CATALOG, "reset": RESET, "zoom": CATALOG}
 
-var _session: GameSession
-var _research: Research
+var _layout: HudLayout
 var _areas: Dictionary
-var _tree := {}
-var _domain := "ARM"
 var _selection := INITIAL.duplicate()
-var _tech: String:
-	get: return _selection[_domain]
+var _history: Array[String] = []
 var _dialog := ""
-var _tower := ""
-var _from_catalog := false
 var _notice := ""
+var _new_models: Array[String] = []
 var _remaining := 0.0
 
 func _ready() -> void:
@@ -39,400 +22,362 @@ func _ready() -> void:
 func refresh(session: GameSession, theme_data: GameSkin, layout: HudLayout, target: String) -> void:
 	if not visible or _session != session:
 		_dialog = ""
-		_notice = ""
-		set_process(false)
+		_tower = ""
+		_scope = 0
+		_detail = false
+		_from_catalog = false
+		_related_page = 0
+		_history.clear()
+		_clear_notice()
 	_session = session
 	_research = session.city.research
-	_areas = layout.menu_buttons("tech")
+	_layout = layout
+	_page = session.modal
+	_areas = layout.menu_buttons(_page)
 	skin = theme_data
-	hover = target
+	_focus(target)
 	visible = true
 	_arrange()
 	queue_redraw()
 
+func _clear_notice() -> void:
+	_remaining = 0
+	_notice = ""
+	_new_models.clear()
+	set_process(false)
+
 func _process(dt: float) -> void:
+	var celebrating := _remaining > .7
 	_remaining -= dt
 	if _remaining <= 0 or not visible:
-		set_process(false)
-		_notice = ""
+		_clear_notice()
+		queue_redraw()
+	elif celebrating and _remaining <= .7:
 		queue_redraw()
 
 func _announce(text: String) -> void:
 	_notice = text
-	_remaining = 2.4
+	_remaining = 3.1
 	set_process(true)
-
-func _status(id: String) -> String:
-	if id in _research.learned:
-		return "done"
-	return "open" if _research.can_learn(id) else "lock"
-
-func _ribbon(id: String) -> Rect2:
-	var width := HUD_FONT.get_string_size(Research.TECH[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 46
-	width = clampf(width, 247, 444 if _domain == "ENE" else 330)
-	return Rect2(NODES[id] + Vector2(-width * 0.5, 80), Vector2(width, 60))
 
 func _arrange() -> void:
 	_tree = HudLayout.MENUS.tech.duplicate()
-	_tree.tech_summary = Rect2(152, 38, 244, 68)
-	_tree.tech_catalog = Rect2(1575, 31, 288, 81)
-	for i in Research.DOMAINS.size():
-		_tree["tech_tab_" + Research.DOMAINS.keys()[i]] = TABS[i]
-	for id in NODES:
-		if id.begins_with(_domain):
-			_tree["tech_select_" + id] = _ribbon(id).grow_side(SIDE_TOP, 172)
-	for req in Research.TECH[_tech].req:
-		_tree["tech_link_" + req] = Rect2(1310, 522, 515, 56)
-	var towers := _research.associated(_tech)
-	for i in towers.size():
-		_tree["tech_tower_" + towers[i]] = Rect2(1304, (644 if towers.size() == 3 else 655) + 85 * i, 527, 77)
-	if towers.is_empty():
-		_tree.tech_link_ENE_02 = Rect2(1304, 655, 527, 84)
-	if _research.can_learn(_tech) and _session.game.gold >= Research.COST:
-		_tree.tech_study = STUDY
-	# Une fenêtre ouverte remplace toutes les zones cliquables de l’arbre.
+	var nav_x := 113
+	for page in PAGES:
+		if page != _page and GameSession.CITY_MENUS[page] in _session.city.built:
+			_tree["tech_page_" + page] = Rect2(nav_x, 18, 187, 64)
+			nav_x += 197
+	if _page == "lab":
+		_tree.erase("back")
+		_arrange_lab()
+	elif _page == "workshop":
+		_arrange_shop()
+	else:
+		_current = _tech
+		_tree.tech_reset = Rect2(34, 976, 224, 64)
+		for domain in TABS:
+			_tree["tech_tab_" + domain] = TABS[domain]
+		for id in NODES:
+			var r := _ribbon(id)
+			var top: float = NODES[id].y - (58 if _large(id) else 51)
+			_tree["tech_select_" + id] = Rect2(r.position.x, top, r.size.x, r.end.y - top)
+	_arrange_sheet()
+	# Les dialogues remplacent toutes les commandes du tableau, y compris les raccourcis.
 	_areas.clear()
 	match _dialog:
+		"zoom":
+			_areas.tech_close = Rect2(1615, 160, 58, 58)
 		"catalog":
-			_add_close(CATALOG)
+			_areas.tech_close = Rect2(1615, 160, 58, 58)
 			for i in Research.TOWERS.size():
 				var id: String = Research.TOWERS.keys()[i]
-				_areas["tech_tower_" + id] = Rect2(348 + i % 5 * 249, 284 + floori(i / 5.0) * 314, 225, 290)
-		"tower":
-			_add_close(FILE)
-			_areas.tech_catalog = Rect2(492, 192, 230, 64)
-			var req: Array = Research.TOWERS[_tower].req
-			for i in req.size():
-				_areas["tech_link_" + req[i]] = Rect2(555, 622 + i * 81, 810, 68)
-		"summary":
-			_add_close(SUMMARY)
-			for i in Research.DOMAINS.size():
-				_areas["tech_tab_" + Research.DOMAINS.keys()[i]] = Rect2(554, 378 + i * 98, 812, 82)
-			_areas.tech_reset = Rect2(680, 752, 560, 78)
+				_areas["tech_tower_" + id] = Rect2(247 + i % 5 * 288.4, 300 + floori(i / 5.0) * 314, 272.4, 298)
 		"reset":
-			_areas.tech_close = Rect2(594, 605, 334, 82)
-			_areas.tech_confirm = Rect2(960, 605, 366, 82)
+			_areas.tech_close = Rect2(1228, 395, 58, 58)
+			_areas.tech_cancel = Rect2(764, 604, 170, 72)
+			_areas.tech_confirm = Rect2(948, 604, 209, 72)
 		_:
 			_areas.merge(_tree)
 
-func _add_close(rect: Rect2) -> void:
-	_areas.tech_close = Rect2(rect.end.x - 113, rect.position.y + 43, 62, 62)
+func outside_dialog(point: Vector2) -> bool:
+	return _dialog != "" and not WINDOWS[_dialog].has_point(point)
+
+func _select(id: String, remember := true) -> void:
+	var page := "tech" if id in Research.TECH else ("lab" if id in Research.GEN else "workshop")
+	if GameSession.CITY_MENUS[page] not in _session.city.built:
+		_announce("Construis d’abord le bâtiment · " + PAGES[page][2])
+		return
+	if remember and _current and _current != id:
+		_history.append(_current)
+		if _history.size() > 36:
+			_history.pop_front()
+	if page == "tech":
+		_tech = id
+		_selection[id.get_slice("_", 0)] = id
+	elif page == "lab":
+		_specimen = id
+	else:
+		_module = id
+		_family = Research.MODULES[id].family
+		if not _matches(id):
+			_scope = 0
+	_switch(page)
+
+func _switch(page: String) -> void:
+	_related_page = 0
+	if _page != page:
+		_page = page
+		_areas = _layout.menu_buttons(page)
+		_session.change_research_building(page)
+	_tower = ""
+	_from_catalog = false
+	_dialog = ""
+
+func _stop_tracking() -> void:
+	_tower = ""
+	_dialog = "catalog" if _from_catalog else ""
+	_from_catalog = false
+
+func _study() -> void:
+	var before := _research.completed()
+	if not _session.research(_current):
+		return
+	var names := PackedStringArray()
+	for id in _research.completed():
+		if id not in before:
+			_new_models.append(id)
+			names.append(Research.TOWERS[id].name)
+	if names.is_empty():
+		_announce(("Module fabriqué   •   " if _page == "workshop" else "Recherche terminée   •   ") + Research.entry(_current).name)
+	else:
+		_announce("Études terminées   •   " + "   ·   ".join(names))
 
 func activate(action: String) -> void:
-	if action not in _areas or _session.modal != "tech":
+	if action not in _areas or _session.modal != _page:
 		return
-	_notice = ""
+	_clear_notice()
 	match action:
-		"tech_close":
-			if _dialog == "tower" and _from_catalog:
-				_dialog = "catalog"
-			elif _dialog == "reset":
-				_dialog = "summary"
-			else:
-				_dialog = ""
+		"tech_close", "tech_cancel":
+			_dialog = ""
 		"tech_catalog": _dialog = "catalog"
-		"tech_summary": _dialog = "summary"
 		"tech_reset": _dialog = "reset"
 		"tech_confirm":
 			_session.reset_research()
 			_selection = INITIAL.duplicate()
-			_domain = "ARM"
-			_dialog = ""
+			_history.clear()
+			_select(INITIAL.ARM, false)
 			_announce("Recherches réinitialisées")
-		"tech_study":
-			var before := _research.completed()
-			if _session.research(_tech):
-				var added := PackedStringArray()
-				for id in _research.completed():
-					if id not in before:
-						added.append(Research.TOWERS[id].name)
-				_announce("Recherche acquise   •   " + Research.TECH[_tech].name if added.is_empty()
-						else "Étude terminée   •   " + ", ".join(added))
+		"tech_study": _study()
+		"tech_more": _related_page = (_related_page + 1) % ceili(_related_ids.size() / 6.0)
+		"tech_zoom": _dialog = "zoom"
+		"tech_detail": _detail = not _detail
+		"tech_prev", "tech_next_item":
+			var options := _known if _page == "lab" else _listed.filter(_matches)
+			_select(options[posmod(options.find(_current) + (-1 if action == "tech_prev" else 1), options.size())])
+		_ when action.begins_with("tech_page_"):
+			if _current:
+				_history.append(_current)
+			_switch(action.trim_prefix("tech_page_"))
+		_ when action in _diagram:
+			_select(_diagram[action].id)
+		_ when action.begins_with("tech_family_"):
+			_family = _families[action.get_slice("_", 2).to_int()]
+			_tower = ""
+			_detail = false
+		_ when action.begins_with("tech_filter_"):
+			_scope = action.get_slice("_", 2).to_int()
+			_tower = ""
+		"tech_previous", "back":
+			if action == "tech_previous" and _page != "lab" and _tower:
+				_stop_tracking()
+			elif action == "tech_previous" and _page != "lab" and _history:
+				_select(_history.pop_back(), false)
+			else:
+				_session.back()
+				_session.feedback.emit("ui")
+				return
+		"tech_return", "tech_untrack": _stop_tracking()
+		"tech_required", "tech_next": _select(_first_link)
 		_ when action.begins_with("tech_tower_"):
 			_tower = action.trim_prefix("tech_tower_")
 			_from_catalog = _dialog == "catalog"
-			_dialog = "tower"
+			_dialog = ""
 		_ when action.begins_with("tech_tab_"):
-			_domain = action.trim_prefix("tech_tab_")
-			_dialog = ""
-		_:
-			var id := action.trim_prefix("tech_select_").trim_prefix("tech_link_")
-			_domain = id.get_slice("_", 0)
-			_selection[_domain] = id
-			_dialog = ""
+			_select(_selection[action.trim_prefix("tech_tab_")])
+		_ when action.begins_with("tech_select_") or action.begins_with("tech_link_"):
+			_select(action.trim_prefix("tech_select_").trim_prefix("tech_link_"))
 	if action != "tech_study":
 		_session.feedback.emit("ui")
 	hover = ""
 	_arrange()
 	queue_redraw()
 
+func _neighbor(direction: Vector2) -> String:
+	var best := _tech
+	var distance := INF
+	for id in NODES:
+		var delta: Vector2 = NODES[id] - NODES[_tech]
+		var advance := delta.dot(direction)
+		var score := advance + absf(delta.cross(direction)) * 1.35
+		if advance > 0 and score < distance:
+			distance = score
+			best = id
+	return best
+
+func key(code: int, shift: bool, focus: String) -> String:
+	if code == KEY_ESCAPE:
+		if _dialog:
+			activate("tech_close")
+		elif _page == "lab":
+			activate("tech_previous")
+		else:
+			activate("tech_return" if _tower else "back")
+		return ""
+	if code == KEY_C:
+		_session.back()
+		return ""
+	var directions := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_DOWN: Vector2.DOWN, KEY_UP: Vector2.UP}
+	if not _dialog:
+		if code == KEY_T:
+			activate("tech_catalog")
+			return ""
+		var number := code - (KEY_KP_1 if code >= KEY_KP_1 else KEY_1)
+		if _page == "tech" and number >= 0 and number < TABS.size():
+			activate("tech_tab_" + TABS.keys()[number])
+			return "tech_select_" + _tech
+		if _page == "tech" and code in directions:
+			var next := _neighbor(directions[code])
+			activate("tech_select_" + next)
+			return "tech_select_" + next
+	if code == KEY_TAB or code in directions:
+		var keys := _areas.keys()
+		var step := -1 if code in [KEY_LEFT, KEY_UP] or (code == KEY_TAB and shift) else 1
+		var index := keys.find(focus)
+		if index < 0:
+			return keys[-1] if step < 0 else keys[0]
+		return keys[posmod(index + step, keys.size())]
+	if code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if focus in _areas:
+			activate(focus)
+		return ""
+	return focus
+
 func _draw() -> void:
 	if not _research:
 		return
-	draw_texture_rect(WORKSHOP, Rect2(0, 0, 1920, 1080), false)
-	_header()
-	_links()
-	for id in NODES:
-		if id.begins_with(_domain):
-			_node(id)
-	if not _notice.is_empty():
+	if _page == "tech":
+		# Recadrer le décor pour dégager la première colonne de l’arbre.
+		var size := ART.decor.get_size()
+		var crop := size.x * .11
+		draw_texture_rect_region(ART.decor, Rect2(0, 0, 1920, 1080), Rect2(crop, 0, size.x - crop, size.y))
+	else:
+		_image(ART.decor, 960, 540, 1920)
+	_header(_tree, _session.wallet.balance, _page)
+	if _page == "lab":
+		_lab()
+	elif _page == "workshop":
+		_shop()
+	else:
+		_box(_tree.tech_reset, "tech_reset")
+		_art("relancer", Vector2(70, 1008), 32)
+		_label("Réinitialiser", 164, 1008, 23)
+		_art("bravo" if _remaining > .7 else "robot", Vector2(442, 816), 164)
+		var target := _tower
+		if not target and not _dialog and hover.begins_with("tech_tower_"):
+			target = hover.trim_prefix("tech_tower_")
+		var path: Array = _path(target) if target else []
+		var direct: Array = Research.TOWERS[target].req if target else []
+		for domain in TABS:
+			var chosen := _tech.begins_with(domain)
+			if _tower:
+				chosen = path.any(func(id): return id.begins_with(domain))
+			_tab(domain, TABS[domain], chosen)
+		_links()
+		for id in NODES:
+			_node(id, not _tower and _tech == id, direct, path)
+	_sheet()
+	if _notice:
 		_draw_notice()
-	_detail()
-	if not _dialog.is_empty():
-		draw_rect(Rect2(0, 0, 1920, 1080), SHADE)
+	elif _tower:
+		_tracking()
+	if _dialog:
+		draw_rect(Rect2(0, 0, 1920, 1080), Color("000f32bc"))
+		_surface(WINDOWS[_dialog], 32)
+		_close_button(_areas.tech_close, "tech_close")
 		match _dialog:
+			"zoom": _zoom()
 			"catalog": _catalog()
-			"tower": _file()
-			"summary": _summary()
 			"reset": _reset()
-		if _dialog != "reset":
-			_close_button(_areas.tech_close, "tech_close")
 
-func _count(x: float, y: float, value: String, active := false, width := 65) -> void:
-	_rounded(Rect2(x - width * 0.5, y - 19, width, 38), 19, Color("125586") if active else NAVY)
-	_label(value, x, y, 23, PAPER if active else PALE, false, width - 10)
-
-func _header() -> void:
-	_pill(_tree.back, 28, "card", hover == "back")
-	_image(SYMBOLS.retour, 89, 72, 47)
-	_pill(_tree.tech_summary, 26, "card", hover == "tech_summary")
-	_label("Vue d’ensemble", 274, 72, 26, PAPER, false, 218)
-	_title("Centre technologique", Vector2(834, 69), 64, 680)
-	for dir in [-1, 1]:
-		_diamond(Vector2(834 + dir * 357, 73), 10)
-		_line(Vector2(834 + dir * 379, 73), Vector2(834 + dir * 411, 73), YELLOW, 3)
-	_gold_balance(Vector2(1268, 34), _session.game.gold)
-	_pill(_tree.tech_catalog, 29, "card", hover == "tech_catalog")
-	_art(10, Vector2(1624, 71), 90, TOWER_ART)
-	_label("Tours", 1720, 71, 33)
-	_count(1809, 71, "%d / %d" % [_research.completed().size(), Research.TOWERS.size()], false, 87)
-	for i in TABS.size():
-		var key: String = Research.DOMAINS.keys()[i]
-		var rect: Rect2 = TABS[i]
-		var active := key == _domain
-		_pill(rect, 29, "primary" if active else "card", hover == "tech_tab_" + key)
-		if active:
-			var tip := rect.get_center() + Vector2(0, 44)
-			draw_colored_polygon(PackedVector2Array([tip - Vector2(14, 2), tip + Vector2(14, -2), tip + Vector2(0, 13)]), YELLOW)
-		_art(i + 12, Vector2(rect.position.x + 45, 208), 77)
-		_label(Research.DOMAINS[key], rect.get_center().x - 3, 210, 29, NAVY if active else PAPER, false, rect.size.x - 174)
-		_count(rect.end.x - 48, 210, _research.progress(key), active)
-
-func _links() -> void:
-	if _domain == "CHI":
-		return
-	var ready := (_domain + "_01") in _research.learned
-	var colors := [NAVY, EDGE, CYAN] if ready else [NAVY, EDGE, PALE]
-	for i in 3:
-		var w: float = [21.0, 13.0, 6.0][i]
-		var ink: Color = colors[i]
-		_line(Vector2(749, 532), Vector2(749, 649), ink, w)
-		if _domain == "ARM":
-			_line(Vector2(435, 589), Vector2(1062, 589), ink, w)
-			draw_arc(Vector2(435, 615), 26, PI, 1.5 * PI, 20, ink, w, true)
-			draw_arc(Vector2(1062, 615), 26, -0.5 * PI, 0, 20, ink, w, true)
-			for x in [409, 1088]:
-				_line(Vector2(x, 615), Vector2(x, 653), ink, w)
-	_diamond(Vector2(749, 589), 13)
-
-func _node(id: String) -> void:
-	var p: Vector2 = NODES[id]
-	var selected := _tech == id
-	var lit := hover == "tech_select_" + id
-	var state := _status(id)
-	var acquired := state == "done"
-	var rim := CYAN if acquired else PALE
-	var scheme := "selected" if acquired else "card"
-	if selected:
-		for i in 4:
-			draw_circle(p, 126 - i * 7, Color("ffae3410"), true, -1, true)
-		draw_arc(p, 97, 0, TAU, 96, YELLOW, 5, true)
-		_shine(p + Vector2(-119, -42), 34)
-		_shine(p + Vector2(98, -76), 28)
-		_shine(p + Vector2(116, 10), 18)
-		rim = YELLOW
-		scheme = "primary"
-	draw_circle(p, 93, NAVY, true, -1, true)
-	draw_circle(p, 89, PAPER if lit else rim, true, -1, true)
-	draw_arc(p, 87, PI, TAU, 60, Color("fff7e780"), 4, true)
-	draw_circle(p, 81, NAVY, true, -1, true)
-	var fill := Color("125586") if acquired else Color("103563")
-	if selected:
-		fill = Color("224c79")
-	if lit:
-		fill = fill.lightened(0.13)
-	draw_circle(p, 76, fill, true, -1, true)
-	draw_arc(p, 71, 0, TAU, 64, Color("f7deff27"), 2, true)
-	for i in 5:
-		draw_circle(p + Vector2(0, 7), 64.0 - i * 8, Color(rim, 0.06), true, -1, true)
-	_art(Research.TECH[id].icon, p, 147)
-	var ribbon := _ribbon(id)
-	_pill(ribbon, 19, scheme, lit)
-	_label(Research.TECH[id].name, p.x, ribbon.get_center().y, 27, NAVY if selected else PAPER, false, ribbon.size.x - 26)
-	_badge(p + Vector2(72, 58), state, 26)
+func _tracking() -> void:
+	var title: String = Research.TOWERS[_tower].name
+	var width := maxf(546, _width(title, 23) + _width(_progress, 23) + 145)
+	var box := Rect2(1028 - width, 906, width, 48)
+	_box(box, "", Color("072756"), Color("4680bb"), 21)
+	_art("viseur", Vector2(box.position.x + 30, 930), 27)
+	_label(title, box.position.x + 54, 930, 23, YELLOW, true)
+	_text_at(_progress, 962, 938, 23, PAPER, 283, HORIZONTAL_ALIGNMENT_RIGHT)
+	_art("fermer", _tree.tech_untrack.get_center(), 34)
+	_highlight(_tree.tech_untrack, "tech_untrack", 15)
 
 func _draw_notice() -> void:
-	var box := Rect2(431, 964, 634, 68)
-	_rounded(box, 34, NAVY)
-	_rounded(box, 34, EDGE, 2)
-	_badge(Vector2(472, 998), "done", 19)
-	_label(_notice, 769, 998, 24, CYAN, false, 548)
+	var icons := _new_models.size() * 52
+	var w := minf(1118, _width(_notice, 23) + 56 + icons)
+	_box(Rect2(757 - w * .5, 904, w, 52), "", NAVY, Color("26caad"), 19)
+	for i in _new_models.size():
+		_tower_portrait(_new_models[i], Vector2(801 - w * .5 + i * 52, 930), 49)
+	_label(_notice, 757 + icons * .5, 930, 23, MINT, false, w - icons - 40)
 
-func _divider(title: String, y: float) -> void:
-	var half := HUD_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x * 0.5 + 21
-	for dir in [-1, 1]:
-		_line(Vector2(1567 + dir * half, y), Vector2(1567 + dir * 234, y), Color(YELLOW, 0.6), 2)
-	_label(title, 1567, y, 25, YELLOW)
-
-func _detail() -> void:
-	_surface(DETAIL)
-	_burst(Vector2(1567, 259))
-	var info: Dictionary = Research.TECH[_tech]
-	_art(info.icon, Vector2(1567, 258), 178)
-	_title(info.name, Vector2(1567, 368), 44, 535)
-	_paragraph(info.desc, Vector2(1567, 434), 520)
-	_divider("Prérequis de recherche", 503)
-	if info.req.is_empty():
-		_label("Aucun prérequis", 1567, 550, 24, PALE)
-	else:
-		for id in info.req:
-			var action: String = "tech_link_" + id
-			if action == hover:
-				_rounded(_tree[action], 21, Color("fff1cb20"))
-			_badge(Vector2(1390, 550), _status(id), 18)
-			_label(Research.TECH[id].name, 1575, 550, 24, PAPER, false, 310)
-			_arrow_right(Vector2(1751, 550))
-	var linked := _research.associated(_tech)
-	if linked.is_empty():
-		_divider("Recherche associée", 612)
-		_requirement("ENE_02", _tree.tech_link_ENE_02)
-	else:
-		_divider("Tours associées" if linked.size() > 1 else "Tour associée", 612)
-		for id in linked:
-			_related(id)
-		if linked.size() == 1:
-			_paragraph(Research.TOWERS[linked[0]].desc, Vector2(1567, 805), 486)
-	_study()
-
-func _related(id: String) -> void:
-	var action := "tech_tower_" + id
-	var rect: Rect2 = _tree[action]
-	var y := rect.get_center().y
-	var info: Dictionary = Research.TOWERS[id]
-	_rounded(rect, 20, Color("125586") if action == hover else Color("103563"))
-	_rounded(rect, 20, YELLOW if action == hover else EDGE, 2)
-	_tower_portrait(id, Vector2(1347, y), 70)
-	_label(info.name, 1392, y - 15, 25, PAPER, true, 390)
-	var missing := _research.missing_for(id)
-	var note := "Étude terminée" if missing.is_empty() else "Dès la fin de cette recherche"
-	if id == "luciole":
-		note = "Disponible dès le départ"
-	missing.erase(_tech)
-	if not missing.is_empty():
-		var names := PackedStringArray()
-		for req in missing:
-			names.append(Research.TECH[req].name)
-		note = ("Il faut " if _tech in _research.learned else "Il faut aussi ") + " et ".join(names)
-	_label(note, 1392, y + 15, 20, CYAN if missing.is_empty() else PALE, true, 393)
-	_arrow_right(Vector2(1803, y))
-
-func _study() -> void:
-	var state := _status(_tech)
-	if state == "open":
-		var affordable := _tree.has("tech_study")
-		_pill(STUDY, 31, "primary" if affordable else "dim", affordable and hover == "tech_study")
-		_art(11, Vector2(1369, 956), 73, TOWER_ART)
-		var title := "Rechercher" if affordable else "Or insuffisant"
-		_label(title, 1532, 954, 37, NAVY if affordable else PALE, false, 248)
-		_line(Vector2(1678, 933), Vector2(1678, 977), EDGE, 3)
-		_coin(Vector2(1724, 955), 48)
-		_label(Research.COST, 1778, 955, 38, NAVY if affordable else Color("ffb9ad"))
-	else:
-		var done := state == "done"
-		_pill(STUDY, 31, "selected" if done else "dim")
-		_badge(Vector2(1443 if done else 1383, 955), state, 24)
-		_label("Acquise" if done else "Recherche verrouillée", 1597, 955, 34, CYAN if done else PALE, false, 351)
+func _dialog_title(icon: String, title: String, y: int) -> void:
+	var w := _width(title, 41)
+	_art(icon, Vector2(952 - w * .5, y), 55)
+	_label(title, 995, y, 41)
 
 func _catalog() -> void:
-	_surface(CATALOG)
 	var ready := _research.completed()
-	_title("Tours étudiées   •   %d / %d" % [ready.size(), Research.TOWERS.size()], Vector2(960, 199), 53, 980)
+	_dialog_title("livre", "Tours  ·  %d / %d" % [ready.size(), Research.TOWERS.size()], 191)
+	_label("Choisis une tour pour repérer les recherches nécessaires dans les trois arbres.", 960, 257, 24, LIGHT)
 	for id in Research.TOWERS:
 		var info: Dictionary = Research.TOWERS[id]
 		var complete: bool = id in ready
 		var action: String = "tech_tower_" + id
-		var rect: Rect2 = _areas[action]
-		var p := rect.get_center()
-		_pill(rect, 27, "card", hover == action)
+		var r: Rect2 = _areas[action]
+		var x := r.get_center().x
+		var y := r.position.y
 		if complete:
-			_rounded(rect, 27, YELLOW if hover == action else CYAN, 3)
-		_tower_portrait(id, p - Vector2(0, 40), 168)
-		_badge(p + Vector2(76, -109), "done" if complete else "lock", 20)
-		_label(info.name, p.x, p.y + 68, 24, PAPER, false, 201)
+			_box(r, action, Color("0d425b"), Color("37dca7"))
+		else:
+			_box(r, action)
+		_tower_portrait(id, Vector2(x, y + 84), 146)
+		_label(info.name, x, y + 169, 26, PAPER, false, 252)
+		_label(info.cat, x, y + 203, 21, LIGHT)
 		var total: int = info.req.size()
-		var status := "Étude terminée" if complete else "%d / %d prérequis" % [total - _research.missing_for(id).size(), total]
-		_label(status, p.x, p.y + 108, 22, CYAN if complete else PALE)
-	_label("Tours jouables sur la carte   •   Luciole, Givre et Comète", 960, 920, 23, PALE)
-
-func _requirement(id: String, rect: Rect2) -> void:
-	var p := rect.get_center()
-	_pill(rect, 20, "card", hover == "tech_link_" + id)
-	_badge(Vector2(rect.position.x + 43, p.y), _status(id), 19)
-	_art(Research.TECH[id].icon, Vector2(rect.position.x + 112, p.y), 67)
-	_label(Research.TECH[id].name, rect.position.x + 166, p.y, 26, PAPER, true, rect.size.x - 222)
-	_arrow_right(Vector2(rect.end.x - 31, p.y))
-
-func _file() -> void:
-	_surface(FILE)
-	_pill(_areas.tech_catalog, 23, "card", hover == "tech_catalog")
-	_art(10, Vector2(530, 223), 61, TOWER_ART)
-	_label("Catalogue", 629, 224, 25)
-	_burst(Vector2(960, 286))
-	_tower_portrait(_tower, Vector2(960, 282), 210)
-	var info: Dictionary = Research.TOWERS[_tower]
-	_title(info.name, Vector2(960, 421), 52, 740)
-	_label(info.cat, 960, 478, 26, YELLOW)
-	_paragraph(info.desc, Vector2(960, 540), 768, 26)
-	if info.req.is_empty():
-		_label("Aucun prérequis", 960, 680, 29, CYAN)
-	for id in info.req:
-		_requirement(id, _areas["tech_link_" + id])
-	var status: String
-	if _tower == "luciole":
-		status = "Jouable dès le début de la partie"
-	elif _session.city.owns_model(_tower):
-		status = "Modèle acquis" if not _session.city.can_build_tower(_tower) else "Modèle disponible sur la carte"
-	elif _session.city.needs_research(_tower):
-		status = "Termine les recherches pour acheter ce modèle à l’usine."
-	else:
-		status = "Modèle disponible à l’usine pour %d or" % CityState.MODEL_COST
-	if _tower not in CityState.PLAYABLE_TOWERS:
-		status += "   •   Pas encore jouable"
-	_label(status, 960, 889, 23, PALE, false, 918)
-
-func _summary() -> void:
-	_surface(SUMMARY)
-	_title("Vue d’ensemble", Vector2(960, 287), 49, 640)
-	_label("%d / %d recherches acquises" % [_research.learned.size(), Research.TECH.size()], 960, 342, 26, CYAN)
-	for i in Research.DOMAINS.size():
-		var key: String = Research.DOMAINS.keys()[i]
-		var action := "tech_tab_" + key
-		var rect: Rect2 = _areas[action]
-		var y := rect.get_center().y
-		_pill(rect, 25, "card", hover == action)
-		_art(i + 12, Vector2(611, y), 74)
-		_label(Research.DOMAINS[key], 678, y, 30, PAPER, true)
-		_count(1256, y, _research.progress(key), false, 100)
-		_arrow_right(Vector2(1332, y))
-	_label("%d pièce d’or par recherche" % Research.COST, 960, 703, 26, YELLOW)
-	_pill(_areas.tech_reset, 26, "card", hover == "tech_reset")
-	_label("Réinitialiser les recherches", 960, 791, 29)
+		var n := total - _research.missing_for(id).size()
+		var status := "%d / %d recherche%s" % [n, total, "" if total == 1 else "s"]
+		if complete:
+			status = "Disponible au départ" if id == "luciole" else "Études terminées"
+		_label(status, x, y + 243, 21, MINT if complete else CYAN, false, 252)
+		_meter(Rect2(x - 91.5, y + 267, 183, 8), 1.0 if complete else float(n) / total, MINT)
 
 func _reset() -> void:
-	_surface(RESET)
-	_title("Réinitialiser les recherches ?", Vector2(960, 406), 42, 786)
-	_paragraph("Les recherches seront effacées sans remboursement. Tu garderas tes modèles et leurs améliorations.", Vector2(960, 512), 736, 26)
-	_pill(_areas.tech_close, 27, "card", hover == "tech_close")
-	_label("Annuler", 761, 646, 31)
-	_pill(_areas.tech_confirm, 27, "red", hover == "tech_confirm")
-	_label("Réinitialiser", 1143, 646, 31)
+	_label("Réinitialiser le centre ?", 960, 426, 36)
+	_paragraph("Les recherches techniques seront effacées sans remboursement. Tu garderas tes bâtiments, tes études génétiques, tes modules et tes tours.", Vector2(960, 525), 650, 26)
+	_box(_areas.tech_cancel, "tech_cancel")
+	_label("Annuler", 849, 640, 26)
+	_box(_areas.tech_confirm, "tech_confirm", YELLOW, Color("fff396"), 18)
+	_label("Réinitialiser", 1053, 640, 27, NAVY)
+
+
+func _zoom() -> void:
+	var info: Dictionary = Research.TOWERS[_tower] if _tower else Research.entry(_current)
+	_label(info.name, 960, 204, 42)
+	if _tower:
+		_tower_portrait(_tower, Vector2(960, 578), 570)
+	elif _current in Research.MODULES:
+		_art(_current, Vector2(565, 551), 486)
+		_label("Exemple", 1230, 325, 32, CYAN)
+		_paragraph(info.example, Vector2(1230, 451), 700, 26)
+		_label("Limites", 1230, 607, 32, CYAN)
+		_paragraph(info.limit, Vector2(1230, 728), 700, 26)
+	else:
+		_art(_current, Vector2(960, 578), 570)

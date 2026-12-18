@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WaveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/spawn_group.gd" id="group"]
+[ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
+[ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+
+[sub_resource type="Resource" id="Group_7_1"]
+script = ExtResource("group")
+species = ExtResource("carapace")
+count = 5
+interval = 0.89
+
+[sub_resource type="Resource" id="Group_7_2"]
+script = ExtResource("group")
+species = ExtResource("filou")
+count = 7
+interval = 0.39
+delay = 0.45
+
+[sub_resource type="Resource" id="Group_7_3"]
+script = ExtResource("group")
+species = ExtResource("meduse")
+count = 7
+interval = 0.53
+delay = 0.9
+
+[sub_resource type="Resource" id="Group_7_4"]
+script = ExtResource("group")
+species = ExtResource("carapace")
+count = 3
+interval = 0.84
+delay = 0.6
+
+[resource]
+script = ExtResource("wave")
+title = "Marée cosmique"
+hint = "Mélange tirs directs et dégâts de zone."
+power = 2.48
+reward = 45
+groups = Array[ExtResource("group")]([SubResource("Group_7_1"), SubResource("Group_7_2"), SubResource("Group_7_3"), SubResource("Group_7_4")])

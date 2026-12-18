@@ -1,6 +1,6 @@
 class_name Bestiary
 extends RefCounted
-## Une fiche par espèce, dans l’ordre d’apparition sur cette carte.
+## Une fiche par espèce programmée, dans l’ordre de découverte du biome.
 
 class Entry:
 	var species: Species
@@ -36,6 +36,12 @@ func _init(definition: LevelDefinition) -> void:
 			var id := group.species.id
 			if not by_id.has(id):
 				by_id[id] = Entry.new(group.species, level.waves.size())
-				entries.append(by_id[id])
 			by_id[id].add(i, group.count, wave.power)
 			total += group.count
+	# La première vague peut commencer par la nouvelle rencontre.
+	if level.roster:
+		for unit in level.roster.units:
+			if by_id.has(unit.id):
+				entries.append(by_id[unit.id])
+	else:
+		entries.assign(by_id.values())

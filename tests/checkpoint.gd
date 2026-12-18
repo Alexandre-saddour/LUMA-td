@@ -2,7 +2,7 @@ extends SceneTree
 ## Perte du dernier cœur, sauvegarde immédiate et relance sur la même carte.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
-const DEPART := ["luciole_minuit", "usine_lagon", "serre_lunaire"]
+const DEPART := ["luciole_minuit", "usine_lagon", "serre_lagon"]
 var erreurs := 0
 var fichier := "user://checkpoint_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -69,7 +69,7 @@ func _jouer() -> void:
 	s.back()
 	s.back()
 	s.menu("skins")
-	for id in ["luciole_recif", "usine_eclipse", "serre_amanite"]:
+	for id in ["luciole_recif", "usine_eclipse", "serre_canopee"]:
 		s.select_skin(id)
 		s.confirm_skin()
 	s.back()
@@ -115,11 +115,11 @@ func _jouer() -> void:
 	var suite := current_scene
 	suite.set_process(false)
 	s = suite.session
-	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.level.number == 5, "Transfert volontaire vers les marées XL")
+	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.level.number == 5, "Transfert volontaire vers le croissant de lune")
 	_verifier(s.game.build(0, "givre"), "Dépense sur la carte suivante")
 	_perdre(s)
 	s.advance(GameSession.RETRY_DELAY)
-	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre à la carte XL")
+	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre au croissant de lune")
 	var sans_or := GameSession.new()
 	sans_or.wallet = GoldWallet.new(0)
 	sans_or.start(partie.level, partie.board)

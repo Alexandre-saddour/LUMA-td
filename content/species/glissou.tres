@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "glissou"
+display_name = "Glissou"
+hp = 68
+speed = 109
+loot = 5
+hurt = 1
+role = "Ligne droite"
+guide = "Il accélère dans les lignes droites.\nGivre lui fait perdre son élan."
+rule = "Il prend son élan en ligne droite et le perd dans les virages ou sous Givre. Il peut dépasser les soutiens qui devaient le protéger."
+strategy = "Place Givre sur la ligne droite et Luciole au coude où le patineur ralentit naturellement."
+alternative = "Aligne plusieurs tirs traversants avec le chemin. Les Lucioles en sortie de ligne rattrapent ce qui a survécu."

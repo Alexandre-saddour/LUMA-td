@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/petales.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/petales.tres" id="level"]
+
+[node name="Niveau_21" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
+level = ExtResource("level")
+carte = NodePath("Petales")
+
+[node name="Petales" parent="." index="0" instance=ExtResource("map")]

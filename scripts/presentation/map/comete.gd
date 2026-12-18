@@ -47,7 +47,7 @@ class Vol:
 		var fin := minf(boule.elapsed, duree)
 		if fin <= age:
 			return
-		var but := boule.position - Vector2(0, hauteur)
+		var but := boule.position - Vector2(0, hauteur + boule.target.jump_height)
 		# À ×5, remplir les pas entre deux images. Une cible qui tourne ne
 		# déplace jamais les points déjà traversés, même lors de l'impact.
 		var pas := maxi(1, roundi((fin - age) * PAS_PAR_SECONDE))

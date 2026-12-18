@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "perline"
+display_name = "Perline"
+hp = 52
+speed = 113
+loot = 5
+hurt = 1
+role = "Bouclier à charges"
+guide = "Ses cinq perles absorbent cinq impacts.\nOuvre la voie avec une Luciole."
+rule = "Un nombre fixe de coups est entièrement absorbé, quelle que soit leur puissance. Chaque impact de dégâts enlève une perle, même une explosion. Le dernier impact absorbé brise le bouclier. Les suivants touchent sa vie."
+strategy = "Une Luciole épuise les perles à faible coût. Si tu as déjà la Tour IEM, elle supprime directement le bouclier. Place les gros tirs après cette ouverture."
+alternative = "Ajoute des angles de tir et améliore la cadence. Même si les premiers impacts sont perdus, les suivants atteindront la cible avant sa sortie."

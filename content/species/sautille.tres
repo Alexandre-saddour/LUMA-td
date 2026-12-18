@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "sautille"
+display_name = "Sautille"
+hp = 64
+speed = 131
+loot = 5
+hurt = 1
+role = "Raccourci lunaire"
+guide = "Ses oreilles dorées annoncent un saut.\nVise aussi la zone d’atterrissage."
+rule = "À un endroit précis de la carte, Sautille coupe une boucle en sautant sur le tronçon d’en face, plus loin sur le même chemin. Il suit alors ce tronçon en direction de la serre. Il reste vulnérable pendant le saut et les dégâts ne l’interrompent pas. Ce saut unique par trajet ne se recharge pas."
+strategy = "Place une Luciole entre les deux tronçons pour couvrir à la fois le point d’appel et la zone d’atterrissage."
+alternative = "Renforce la zone d’atterrissage avec une Luciole améliorée. Un Sniper peut continuer à viser Sautille lorsqu’il s’éloigne vers la serre."

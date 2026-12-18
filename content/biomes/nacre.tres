@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
+[ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
+[ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/species/sautille.tres" id="sautille"]
+[ext_resource type="Resource" path="res://content/species/roi.tres" id="roi"]
+
+[resource]
+script = ExtResource("roster")
+units = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("filou"), ExtResource("carapace"), ExtResource("sautille"), ExtResource("roi")])

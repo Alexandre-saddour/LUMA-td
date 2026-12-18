@@ -4,7 +4,7 @@
 
 Le meilleur point de départ pour une nouvelle tour est la tour du niveau 1 qui lui ressemble le plus. Garde son point de vue, ses proportions de base et sa lumière. Ajoute une idée que l’on distingue immédiatement en petit. Pour une tour Fleur, par exemple, trois pétales ouverts autour d’un cœur doré forment un signe lisible, même lorsque la couleur disparaît.
 
-Les planches de **References** sont des dessins de production. Certaines variantes de tours y figurent à titre de recherche. Pour la taille à l’écran et les découpes réellement utilisées, regarde **jeu_niveau_01.png** et les fichiers du projet. Cette vue d’ensemble est une reconstitution des commandes de dessin de Godot. Les PNG du dossier **Exemples** sont des dessins plus grands que leur taille en jeu.
+Les planches de **References** sont des dessins de production. Certaines variantes de tours y figurent à titre de recherche. Pour la taille à l’écran et les découpes réellement utilisées, regarde **jeu_niveau_01.png** et les fichiers du projet. Cette vue d’ensemble est une capture du jeu dans Godot. Les PNG du dossier **Exemples** sont des dessins plus grands que leur taille en jeu.
 
 ### Si tu utilises un générateur d’images
 
@@ -43,8 +43,8 @@ Ces valeurs sont exprimées dans le plan Godot de 1 920 × 1 080 px. Elles dési
 | Base de tour | 120, 125, puis 130 px de large | Centre horizontal, 76 % de la hauteur depuis le haut. |
 | Tête de Luciole | Environ 89 px de haut au premier rang | Centre horizontal, 89 % de sa hauteur au point d’attache. |
 | Givre | 120 px de large au premier rang | Centre horizontal, 82 % de la hauteur. |
-| Filou, Pom, Méduse, Carapace | Respectivement 65, 68, 71 et 84 px de large | Centre horizontal, 94 % de la hauteur avant l’animation. |
-| Roi Pom | 131 px de large | Le pied garde le même rôle que pour les petites créatures. |
+| Filou, Pom, Méduse, Carapace | 68 px de large, 79 pour Carapace | Pivot du WebP indiqué par la ressource CreatureSkin. |
+| Roi Pom | 144 px de large | Le pied garde le même rôle que pour les petites créatures. |
 | Socle libre | Environ 116 × 72 px | Le repère Marker2D fixe le point sur le terrain. |
 | Chemin | 88 px de largeur nominale | La carte comprime la profondeur par un facteur de 0,8. |
 
@@ -55,7 +55,7 @@ Pour le tracé et les portées, le facteur vertical de 0,8 s’applique au plan 
 - **Tour orientable.** Réutilise une base fixe. Une fois la première vue validée, décline la tête en huit orientations. Dans le code, suis cet ordre en tournant dans le sens horaire à partir de la droite (E, SE, S, SO, O, NO, N, NE). La planche **pieces_luciole.png** les range autour du socle selon leur direction. Une simple rotation du dessin ferait tourner les reflets et l’ellipse de la tête.
 - **Tour fixe.** [Givre classique](References/givre_classique.jpg) utilise la quatrième vignette de la deuxième ligne de la [planche du Centre technologique](../../assets/recherche/Tours.png). Sa largeur augmente de 5 px par rang, en gardant le même point d’ancrage.
 - **Lance-acide.** Le [skin de base](../../content/styles/acide.tres) cadre le [PNG transparent](../../assets/acide.png) pour le catalogue, la fiche de la tour et les aperçus de Chimie. Ajuste la région de l’`AtlasTexture` pour modifier ces trois vues ensemble.
-- **Créature.** Prévois droite, gauche et surprise pour suivre le modèle des créatures ordinaires. Place les pieds au même niveau et garde une taille de visage comparable. Si tu retournes un dessin en miroir, replace les reflets du côté éclairé.
+- **Créature.** Le [bestiaire](../../assets/bestiaire) utilise des WebP orientés vers la droite. Donne aux variantes le même canevas et le même pivot. Le jeu retourne le corps dans les virages et ajoute séparément l’ombre, les effets et la barre de vie.
 - **Décor.** Prépare une version basse, une silhouette haute et une retombée de falaise. Réutilise des groupes de deux ou trois éléments de tailles différentes.
 - **Interface.** Garde Nunito, les fonds prune et les textes crème. Conserve les prix, les chiffres et les libellés dans Godot pour les actualiser sans redessiner les boutons.
 

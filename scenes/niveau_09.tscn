@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
-[ext_resource type="PackedScene" path="res://scenes/volcan.tscn" id="map"]
-[ext_resource type="Resource" path="res://content/levels/volcan.tres" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/farandole.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/farandole.tres" id="level"]
 
 [node name="Niveau_09" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
 level = ExtResource("level")
-carte = NodePath("Volcan")
+carte = NodePath("Farandole")
 
-[node name="Volcan" parent="." index="0" instance=ExtResource("map")]
+[node name="Farandole" parent="." index="0" instance=ExtResource("map")]

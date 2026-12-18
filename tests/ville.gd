@@ -52,7 +52,18 @@ func _regles() -> void:
 	_verifier(ville.islands.size() == 1 and ville.income_per_wave == 1, "La gare seule ne suffit pas")
 	ville.restore(PackedStringArray(["inconnu", "veille-1", "port-1", "port-1", "ecume-6"]))
 	_verifier(ville.built == PackedStringArray(["port-1"]) and ville.islands.size() == 1, "Sauvegarde avec doublons et îles cachées")
+	ville.restore(PackedStringArray(["port-8"]))
+	_verifier(CityState.STRATEGIC.atelier in ville.built and ville.happiness.total == 2 and ville.income_per_wave == 1,
+			"Une résidence déjà réparée devient un atelier sans perte de bonheur ni de revenu")
 	var ids := ville.sites.keys()
+	for cas in [
+		[ids.slice(0, 15), 24, 0], [ids.slice(0, 15) + ["port-18"], 25, 10],
+		[ids.slice(0, 24) + ["ecume-6"], 49, 10], [ids.slice(0, 25), 50, 20],
+		[ids.slice(0, 34), 74, 20], [ids.slice(0, 35), 75, 30],
+		[ids.slice(0, 43), 94, 30], [ids, 100, 40],
+	]:
+		ville.restore(PackedStringArray(cas[0]))
+		_verifier(ville.happiness.total == cas[1] and ville.happiness_income == cas[2], "Revenu à %d de bonheur" % cas[1])
 	var a79 := ids.slice(0, 32) + ["petales-1", "petales-2", "petales-3", "petales-5", "petales-6", "veille-4"]
 	for cas in [
 		[[], 0, "triste"], [ids.slice(0, 12), 19, "triste"], [ids.slice(0, 13), 20, "espoir"],
@@ -63,7 +74,7 @@ func _regles() -> void:
 	]:
 		ville.restore(PackedStringArray(cas[0]))
 		_verifier(ville.happiness.total == cas[1] and ville.happiness.palier.slug == cas[2], "Palier %d" % cas[1])
-	_verifier(ville.happiness.points == 75 and ville.happiness.bonus == 25 and ville.income_per_wave == 44, "Plafond unique")
+	_verifier(ville.happiness.points == 75 and ville.happiness.bonus == 25 and ville.site_income == 44 and ville.income_per_wave == 84, "Plafond unique")
 
 func _gestes() -> void:
 	var p := Vector2(955, 548)
@@ -118,7 +129,10 @@ func _parcours() -> void:
 	var carte := vue.carte
 	var nombre := 0
 	var iles := 1
-	for id in s.city.sites:
+	var ordre := s.city.sites.keys()
+	ordre.erase(CityState.STRATEGIC.usine)
+	ordre.append(CityState.STRATEGIC.usine)
+	for id in ordre:
 		var site := s.city.sites[id]
 		_verifier(vue.carte.cle_batiment(id) == site.ruine, "Ruine • " + id)
 		_clic(_point(id), nombre % 2 == 0)
@@ -140,8 +154,10 @@ func _parcours() -> void:
 		if id in ["port-4", "ecume-6", "alizes-6", "petales-6"]:
 			iles += 1
 		_verifier(id in s.city.built and s.city.islands.size() == iles and carte.lieux.size() == 20 + 6 * (iles - 1), "Découverte • " + id)
-		_verifier(s.city.income_per_wave == nombre and not s.build_in_city(id), "Revenu sans double débit • " + id)
+		var revenu := nombre + 10 * floori(s.city.happiness.total / 25.0)
+		_verifier(s.city.income_per_wave == revenu and not s.build_in_city(id), "Revenu sans double débit • " + id)
 		var lu := _relire()
+		_verifier(lu.city.income_per_wave == revenu, "Revenu après relecture • " + id)
 		_verifier(lu.city.built == s.city.built and lu.wallet.balance == 44 - nombre and lu.city.happiness == s.city.happiness, "Sauvegarde • " + id)
 		_verifier(carte._commandes[0].cle == s.city.happiness.palier.cle and carte.cle_batiment(id) == site.construit, "Apparence • " + id)
 		_verifier(carte._commandes.filter(func(d): return d.id == id and d.cle.begins_with("details/")).size() == 1, "Accessoire unique • " + id)
@@ -149,11 +165,35 @@ func _parcours() -> void:
 		_clic(_point(id), nombre % 2 == 1)
 		if id in GameSession.CITY_MENUS.values():
 			_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Menu stratégique • " + id)
+			if s.modal == "tech":
+				s.wallet.credit(1)
+				_verifier(s.research("ARM_01"), "Préparation de la reconstruction de l’Usine")
 			_touche(KEY_C)
 		_verifier(s.modal == "city" and s.game.gold == 44 - nombre, "Aucun nouvel achat")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/pilote-")).size() == 57, "57 habitants")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/navette-")).size() == 2, "Deux navettes")
 	_verifier(s.city.happiness.total == 100 and s.city.next_repair() == "", "Archipel complet")
+
+func _atelier() -> void:
+	var id := CityState.STRATEGIC.atelier
+	var disposition: HudLayout = current_scene.hud.layout
+	var boutons := disposition.menu_buttons("workshop")
+	var lieu: Dictionary = vue.carte.lieux[id]
+	var module := vue.carte.ecran(lieu.pied - Vector2(0, lieu.taille.y * 0.74))
+	_verifier(vue.hit(module) == "lieu_" + id, "Le module doré fait partie de la zone cliquable")
+	_clic(vue._raccourci(3).get_center(), true)
+	_verifier(vue.selection == id and s.modal == "workshop" and "tech_filter_0" in boutons and "tech_find" not in boutons and "tech_family_0" in boutons and "back" in boutons, "Atelier avec familles et retour en ville")
+	_clic(vue._raccourci(1).get_center())
+	_verifier(s.modal == "workshop" and vue.selection == id, "Pas de clic à travers l’atelier")
+	_clic(boutons.back.get_center(), true)
+	_verifier(s.modal == "city" and vue.selection == id, "Retour tactile à l’atelier sélectionné")
+	_touche(KEY_ENTER)
+	_verifier(s.modal == "workshop", "Ouverture de l’atelier au clavier")
+	_touche(KEY_ESCAPE)
+	_touche(KEY_S)
+	_verifier(s.modal == "skins" and disposition.shows_buildings and disposition.building_tab == HudLayout.CITY_TABS.find("atelier")
+			and disposition.offers.keys() == ["atelier", "atelier_lagon", "atelier_canopee", "atelier_eclipse"], "Accès direct aux apparences de l’atelier")
+	_touche(KEY_ESCAPE)
 
 func _jouer() -> void:
 	_regles()
@@ -171,12 +211,14 @@ func _jouer() -> void:
 	_verifier(not s.build_in_city("port-1"), "Aucun achat depuis la carte")
 	_clic(acces)
 	s.menu("tech")
+	s.menu("workshop")
 	_verifier(s.modal == "city" and vue.visible and vue.carte.lieux.size() == 20, "Seul le port est accessible")
 	_touche(KEY_M)
 	_verifier(s.sound and s.modal == "city", "Son accessible dans la ville")
 	_touche(KEY_M)
 	_gestes()
 	_parcours()
+	_atelier()
 	_clic(vue.BILAN.get_center())
 	_verifier(vue.panneau == "bilan", "Bonheur et îles")
 	_clic(vue._ligne_ile(4).get_center(), true)
@@ -195,7 +237,7 @@ func _jouer() -> void:
 		s.advance(0.1)
 		if s.game.state != "wave":
 			break
-	_verifier(s.game.gold == 124 and s.game.current_wave.city_income == 44, "Butin, bonus et revenu maximal")
+	_verifier(s.game.gold == 164 and s.game.current_wave.city_income == 84, "Butin, bonus et revenu maximal")
 	_touche(KEY_C)
 	var temps := s.game.time
 	_touche(KEY_RIGHT)

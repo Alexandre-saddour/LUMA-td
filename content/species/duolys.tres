@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "duolys"
+display_name = "Duolys"
+hp = 166
+speed = 99
+loot = 7
+hurt = 2
+role = "Vie partagée"
+guide = "Deux fleurs, une seule barre de vie.\nComète peut les toucher toutes les deux."
+rule = "Deux fleurs liées partagent une barre de vie. Si une même attaque touche les deux fleurs, les deux impacts comptent. La première qui atteint la serre emporte la paire avec elle."
+strategy = "Dans un coude, Comète peut atteindre les deux fleurs. Sur la traversée centrale, le Railgun peut traverser toute la paire."
+alternative = "Accumule les zones d’acide aux deux extrémités du jardin. Des canons améliorés peuvent vider la réserve commune en tirant sur la fleur la plus exposée."

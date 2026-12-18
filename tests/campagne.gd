@@ -2,13 +2,18 @@ extends SceneTree
 ## Trois victoires sur le même profil. Les achats entre les cartes sont faits dans le HUD.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
-const BOIS := preload("res://scenes/niveau_03.tscn")
+const CRATERES := preload("res://scenes/niveau_03.tscn")
 const PLAN_JARDIN := [
-	[[1, "luciole"]], [[4, "luciole"]], [], [[6, "comete"]], [[1]], [[6]],
-	[[6]], [[4], [1]], [[7, "givre"], [7]], [[7]], [[4]], []
+	[[1, "luciole"]], [[7, "luciole"]], [], [[6, "comete"]],
+	[[1]], [[6]], [[6]], [[7], [1]],
+	[[2, "givre"], [2]], [[2]], [[7]], [],
 ]
-const PLAN_MAREES := preload("res://tests/marees.gd").PLAN
-const PLAN_BOIS := preload("res://tests/bois.gd").PLAN
+const PLAN_OPALE := preload("res://tests/opale.gd").PLAN
+const PLAN_CRATERES := [
+	[[4, "comete"]], [[6, "luciole"]], [], [[4], [6]],
+	[], [[4]], [[6], [8, "luciole"]], [[1, "luciole"], [10, "luciole"], [5, "givre"]],
+	[[8]], [[8], [1]], [[1], [10]], [[10], [5]],
+]
 var erreurs := 0
 var fichier := "user://campagne_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -55,14 +60,14 @@ func _debloquer_tours() -> void:
 	var s: GameSession = current_scene.session
 	var avant := s.game.gold
 	_touche(KEY_C)
-	# La traversée suivante commence avec une Comète à 150 or après deux achats de skins.
+	# Les trois lieux réparés rapportent chacun 1 or par vague.
 	_touche(KEY_TAB)
 	_touche(KEY_ENTER)
 	_verifier("port-1" in s.city.built, "Le phare finance la suite de la campagne")
 	_toucher(89, 395)
 	_toucher(1437, 988)
 	_toucher(89, 395)
-	for action in ["tech_select_ARM_01", "tech_study", "tech_select_ARM_03", "tech_study", "tech_tab_CHI", "tech_select_CHI_01", "tech_study",
+	for action in ["tech_study", "tech_select_ARM_03", "tech_study", "tech_tab_CHI", "tech_select_CHI_01", "tech_study",
 			"tech_select_CHI_02", "tech_study", "tech_select_CHI_04", "tech_study"]:
 		var rect: Rect2 = current_scene.hud.layout.menu_buttons("tech")[action]
 		_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
@@ -104,7 +109,7 @@ func _suivant(x: int, numero: int, solde: int) -> void:
 	await process_frame
 	await process_frame
 	current_scene.set_process(false)
-	_verifier(current_scene.level.number == numero and current_scene.session.game.towers.count(null) == 9,
+	_verifier(current_scene.level.number == numero and current_scene.session.game.towers.count(null) == current_scene.session.game.board.slots.size(),
 			"Nouvelle carte sans tours")
 	_verifier(current_scene.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies conservées")
 	_verifier(current_scene.session.city.factory.size() == 2, "Modèles de l’usine conservés")
@@ -124,7 +129,7 @@ func _jouer() -> void:
 	debut.set_process(false)
 	await process_frame
 	_verifier(debut.session.game.towers.count(null) == 9, "Première carte sans tours")
-	_verifier(debut.session.game.gold == 0, "Premier profil de l’archipel à zéro or")
+	_verifier(debut.session.game.gold == 0, "Premier profil de la Citadelle à zéro or")
 	_victoire(PLAN_JARDIN, 758)
 	_touche(KEY_B)
 	_touche(KEY_ESCAPE)
@@ -138,10 +143,11 @@ func _jouer() -> void:
 	_touche(KEY_ENTER)
 	_solde(518)
 	_boutique("tab_2")
-	_boutique("skin_serre_amanite")
+	_boutique("pick_serre_canopee")
+	_boutique("skin_serre_canopee")
 	_boutique("confirm_skin")
-	_solde(158)
-	_apparence("pilote_lunaire", "serre_amanite")
+	_solde(517)
+	_apparence("pilote_lunaire", "serre_canopee")
 	_touche(KEY_S)
 	_touche(KEY_B)
 	for i in debut.hud.atlas.pages.size():
@@ -149,14 +155,11 @@ func _jouer() -> void:
 		var page: MapAtlas.Page = debut.hud.atlas.current
 		_verifier(page.simulation.towers.count(null) == page.simulation.board.slots.size(), "Aperçu sans tour • " + page.book.level.title)
 		var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
-		_verifier(maison.texture == page.theme.outfits.serre_amanite, "Mise à jour des aperçus")
+		_verifier(maison.texture == page.theme.outfits.serre_canopee, "Mise à jour des aperçus")
 	_touche(KEY_ESCAPE)
-	await _suivant(990, 2, 158)
-	_apparence("pilote_lunaire", "serre_amanite")
-	var plan := []
-	for action in PLAN_MAREES:
-		plan.append([action])
-	_victoire(plan, 898)
+	await _suivant(990, 2, 517)
+	_apparence("pilote_lunaire", "serre_canopee")
+	_victoire(PLAN_OPALE, 769)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
 	_touche(KEY_3)
@@ -164,7 +167,7 @@ func _jouer() -> void:
 	_touche(KEY_RIGHT)
 	_touche(KEY_2)
 	_touche(KEY_ENTER)
-	_apparence("pilote_amanite", "serre_lunaire")
+	_apparence("pilote_amanite", "serre_lagon")
 	_touche(KEY_1)
 	_touche(KEY_LEFT)
 	_touche(KEY_1)
@@ -172,22 +175,22 @@ func _jouer() -> void:
 	_touche(KEY_3)
 	_touche(KEY_RIGHT)
 	_touche(KEY_2)
-	_solde(298)
+	_solde(528)
 	_touche(KEY_ESCAPE)
-	await _suivant(1230, 3, 298)
-	_apparence("pilote_amanite", "serre_lunaire")
-	_victoire(PLAN_BOIS, 790)
+	await _suivant(1230, 3, 528)
+	_apparence("pilote_amanite", "serre_lagon")
+	_victoire(PLAN_CRATERES, 750)
 	_toucher(1160, 892)
 	_verifier(current_scene.session.modal == "new_game", "Nouvelle partie depuis la victoire")
 	_toucher(760, 695)
 	_verifier(current_scene.session.modal == "won" and stockage.records().size() == 3, "Annuler conserve les trois records")
-	var retour := BOIS.instantiate()
+	var retour := CRATERES.instantiate()
 	retour._storage = stockage
 	change_scene_to_node(retour)
 	await process_frame
 	await process_frame
-	_apparence("pilote_amanite", "serre_lunaire")
-	_solde(790)
+	_apparence("pilote_amanite", "serre_lagon")
+	_solde(750)
 	_verifier(retour.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies rechargées")
 	_verifier(retour.session.collection.owned.size() == 4 and retour.session.collection.equipped.size() == 2, "Quatre achats, deux skins actifs")
 	retour.set_process(false)

@@ -1,60 +1,117 @@
 extends Node2D
 ## Le pied de l’image reste le point de tri en profondeur.
 
+const PERLE := preload("res://assets/bestiaire/perle.webp")
+const CHAMP := preload("res://assets/bestiaire/bouclier.webp")
+const LIEN := preload("res://assets/bestiaire/lien.webp")
+const FANIONS := preload("res://assets/bestiaire/fanions.webp")
+const TRAINEE := preload("res://assets/bestiaire/trainee.webp")
+
 @onready var corps: Sprite2D = $Corps
 @onready var ombre: Sprite2D = $Ombre
 @onready var flocon: Sprite2D = $Flocon
-var _barre := Vector2.ZERO
-var _proportion := 1.0
-var _largeur := 68.0
 
 var _style: CreatureSkin
+var _mob: MobState
+var _temps := 0.0
+var _barre := Vector2.ZERO
+var _facteur := 1.0
+var _projection := 0.8
 
-func configure(style: CreatureSkin, shadow: Texture2D, frost: Texture2D) -> void:
+func configure(style: CreatureSkin, shadow: Texture2D, frost: Texture2D, projection := 0.8) -> void:
 	_style = style
 	ombre.texture = shadow
 	flocon.texture = frost
+	_projection = projection
+	corps.centered = false
 
 func actualiser(m: MobState, temps: float, longueur: float) -> void:
+	_mob = m
+	_temps = temps
 	position = m.position
 	var gauche := cos(m.angle) < -0.09
-	var touche := temps - m.last_hit < 0.037
+	var touche := temps - m.last_hit < 0.055
 	var onde := temps * m.species.speed * 0.096 + m.id * 4
+	var immobile := m.phase in ["buried", "signal"] or m.species.id == "bourgeon"
 	var saut := 22.0 + sin(onde * 0.24) * 9.0 if _style.flying else absf(sin(onde)) * 5.3
-	var facteur := clampf(minf((temps - m.spawned_at) * 6.4, (longueur - m.distance) / 54.0), 0.001, 1.0)
-	var w := _style.width * facteur
-	corps.texture = _style.left if gauche and _style.left else _style.right
-	corps.flip_h = not _style.left and gauche
+	saut = 0.0 if immobile else saut + m.jump_height
+	var reste := m.distance if m.returning else longueur - m.distance
+	if m.species.id in ["chapardeur", "fourgon"] and not m.returning:
+		reste = longueur
+	_facteur = clampf(minf((temps - m.spawned_at) * 6.4, reste / 54.0), 0.001, 1.0)
+	if m.twin or m.species.id == "wagon":
+		_facteur = minf(_facteur, m.distance / 50.0)
+	visible = _facteur > 0.001
+	if not visible:
+		return
+	var w := _style.width * _facteur
+	corps.texture = _style.frame(m, temps)
 	if touche and _style.hit:
 		corps.texture = _style.hit
-	elif m.charging and _style.charge:
-		corps.texture = _style.charge
-		corps.flip_h = gauche
-	corps.scale = Vector2.ONE * w / corps.texture.get_width()
-	corps.rotation = cos(onde) * 0.061
-	var h := corps.texture.get_height() * corps.scale.y
-	corps.position = Vector2(0, -saut - h * 0.44)
+	elif gauche and _style.left:
+		corps.texture = _style.left
+	var taille := corps.texture.get_size()
+	var pivot := _style.pivot if _style.pivot != Vector2.ZERO else taille * 0.5
+	var echelle := w / taille.x
+	corps.offset = -pivot
+	corps.scale = Vector2(-1 if gauche and not _style.left else 1, 1) * echelle
+	corps.rotation = 0.0 if immobile else cos(onde) * 0.061
+	corps.position = Vector2(0, -saut - (taille.y - pivot.y) * echelle + 3.0)
 	ombre.scale = Vector2.ONE * w / ombre.texture.get_width() * (0.75 if _style.flying else 1.0)
+	ombre.modulate.a = 1.0 - m.jump_height / 170.0
 	flocon.visible = m.slow > 0
 	flocon.position = Vector2(w * 0.38, -16 - saut)
 	corps.self_modulate = Color(0.71, 0.95, 1.2) if flocon.visible else Color.WHITE
+	if m.shield:
+		corps.self_modulate = Color(0.78, 1.15, 1.32)
 	if touche and not _style.hit:
-		corps.self_modulate = Color(1.25, 1.1, 1.0)
-	_largeur = _style.bar_width
-	_barre = Vector2(0, -saut - h - 6)
-	_proportion = clampf(float(m.hp) / m.max_hp, 0.0, 1.0) if facteur >= 0.8 else 1.0
+		corps.self_modulate = Color(1.38, 1.13, 1.0)
+	if m.phase == "ghost":
+		corps.self_modulate.a = 0.37
+	_barre = Vector2(0, -saut - taille.y * echelle - 7)
 	queue_redraw()
 
 func _draw() -> void:
-	if _proportion >= 1.0:
+	if not _mob or not visible:
 		return
-	var a := _barre - Vector2(_largeur * 0.5 - 4.5, 0)
-	var b := _barre + Vector2(_largeur * 0.5 - 4.5, 0)
+	var m := _mob
+	if m.twin or m.species.id == "wagon":
+		var delta := m.link_position - position
+		var fil := LIEN if m.twin else FANIONS
+		var marge := 19.0 if m.twin else 32.0
+		draw_set_transform(Vector2(0, -32), delta.angle())
+		draw_texture_rect(fil, Rect2(marge, -11, maxf(0, delta.length() - 2 * marge), 22), false)
+		draw_set_transform(Vector2.ZERO)
+	if m.species.id in ["boreole", "floe", "umbro"] and m.field_active(_temps):
+		var rayon := MobState.FIELD_RADIUS * Vector2(1, _projection)
+		draw_texture_rect(CHAMP, Rect2(-rayon - Vector2(0, 25), rayon * 2), false, Color(1, 1, 1, 0.75))
+	if m.boosted or m.phase == "ring" or _temps - m.healed_at < 0.45:
+		var teinte := Color("ffe67a") if m.boosted else Color("83ffad")
+		draw_arc(Vector2(0, -22), 43, 0, TAU, 48, teinte, 3.0, true)
+	if m.glide > 0.1:
+		draw_set_transform(Vector2.ZERO, m.angle)
+		var longueur := m.glide * 104.0
+		draw_texture_rect(TRAINEE, Rect2(-longueur - 7, -21, longueur, 23), false)
+		draw_set_transform(Vector2.ZERO)
+	if m.species.id == "noctin":
+		for i in m.charges:
+			var p := -Vector2.from_angle(m.angle) * (51 + 36 * i) - Vector2(0, 27)
+			draw_texture_rect(_style.variants.noctin_ombre, Rect2(p - Vector2(19, 17), Vector2(38, 34)), false)
+	var barre := _barre
+	if m.species.id == "perline" and m.charges > 0:
+		for i in m.charges:
+			var p := barre + Vector2(14 * (i - 2), 1.6 * (i - 2) * (i - 2))
+			draw_texture_rect(PERLE, Rect2(p - Vector2(7, 7), Vector2(14, 14)), false)
+		barre.y -= 19
+	if m.twin or m.hp >= m.max_hp or _facteur < 0.8:
+		return
+	var proportion := float(m.hp) / m.max_hp
+	var a := barre - Vector2(_style.bar_width * 0.5 - 4.5, 0)
+	var b := barre + Vector2(_style.bar_width * 0.5 - 4.5, 0)
 	_trait(a, b, Color("391a4b"), 15)
-	_trait(a, a.lerp(b, _proportion), Color("ff8979") if _proportion < 0.28 else Color("94ed77"), 9)
+	_trait(a, a.lerp(b, proportion), Color("ff8979") if proportion < 0.28 else Color("94ed77"), 9)
 
 func _trait(a: Vector2, b: Vector2, couleur: Color, epaisseur: float) -> void:
 	draw_line(a, b, couleur, epaisseur, true)
 	draw_circle(a, epaisseur / 2.0, couleur, true, -1, true)
 	draw_circle(b, epaisseur / 2.0, couleur, true, -1, true)
-

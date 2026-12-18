@@ -1,6 +1,6 @@
 # La nacre de La lune des marées
 
-[La nacre](../../assets/nacre.webp) marque le milieu de la rive supérieure. Dans la [capture du niveau 2](References/jeu_niveau_02.jpg), elle occupe environ 204 × 136 px au-dessus de la première traversée. Le sprite reste indépendant de la piste et des tours.
+[La nacre](../../assets/nacre.webp) marque le milieu de la rive supérieure. Dans la [capture de l’ancien niveau 2](References/ancienne_lune_des_marees.jpg), elle occupe environ 204 × 136 px au-dessus de la première traversée. Le sprite reste indépendant de la piste et des tours.
 
 ## Création du dessin
 

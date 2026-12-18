@@ -151,7 +151,7 @@ func _jouer() -> void:
 		await _fin_vague()
 		print("Vague %d • %d cœurs • %d or" % [jeu.session.game.wave, jeu.session.game.life, jeu.session.game.gold])
 	_verifier(jeu.session.modal == "won" and jeu.session.game.life == 12 and jeu.session.game.gold == 855 and jeu.session.best == 3, "Victoire parfaite")
-	_verifier(vus.size() == 5 and jeu.session.game.defeated == 244, "Les cinq espèces et les 244 créatures")
+	_verifier(vus.keys() == ["pom"] and jeu.session.game.defeated == 244, "Seuls les 244 Pom du jardin")
 	_clic(Vector2(1245, 684))
 	_verifier(jeu.session.modal == "city", "Ville depuis la victoire")
 	_touche(KEY_ESCAPE)

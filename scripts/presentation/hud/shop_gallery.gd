@@ -1,8 +1,8 @@
 extends "res://scripts/presentation/hud/shop_art.gd"
 ## Catalogue, aperçus et récapitulatif des apparences équipées.
 
-const FORMAT := Vector2(1672, 941)
-const SLOTS := ["luciole", "givre", "comete", "pilote", "serre", "technologie", "usine", "genetique"]
+const FORMAT := Vector2(1920, 1080)
+const SLOTS := ["luciole", "givre", "comete", "pilote", "serre"] + HudLayout.CITY_TABS
 const TABS := ["Tours", "Pilotes", "Serre", "Ville"]
 
 var _session: GameSession
@@ -12,6 +12,18 @@ var _dialog := {}
 var _panel: Rect2
 var _layer := ""
 var _preview := ""
+var _chosen := {}
+var _bag_tab := 0
+var _bag_page := 0
+var _items: Array[String] = []
+const BAG_TABS := ["Équipés"] + TABS
+const PAGE_SIZE := 9
+const NOTES := [
+	"Tu peux combiner les skins de plusieurs collections.",
+	"Équiper une tenue sélectionne aussi ce pilote.",
+	"Ta serre apparaît sur toutes les cartes.",
+	"Ce skin apparaît après la réparation du bâtiment."
+]
 var _notice := ""
 
 func _groups() -> Array:
@@ -50,7 +62,7 @@ func _name(id: String) -> String:
 	var tower := skin.tower_variant(id)
 	if tower:
 		return tower.resource_name if tower.resource_name else _subject(id)
-	if id.get_slice("_", 0) in HudLayout.CITY_TABS:
+	if id.begins_with("serre_") or id.get_slice("_", 0) in HudLayout.CITY_TABS:
 		return CityView.COLLECTIONS[id.get_slice("_", 1)]
 	return id.rsplit("_", true, 1)[1].capitalize()
 
@@ -63,247 +75,295 @@ func _missing(id: String) -> String:
 	var gap := SkinCollection.PRICES[id] - _session.wallet.balance
 	return "Il manque %s pièce%s" % [_money(gap), "" if gap == 1 else "s"]
 
-func _button(rect: Rect2, key: String, text: String, mode: String, px: int) -> void:
-	_box(rect, 16, mode, key)
-	_text(text, rect.get_center().x, rect.get_center().y, px, NAVY if mode in ["active", "buy"] else PAPER, rect.size.x - 26)
+func _heading() -> String:
+	if _layout.shows_towers:
+		return _groups()[_selected()]
+	return ("Pilote · " if _layout.shows_pilots else "") + _subject(_preview)
 
 func _header() -> void:
-	_symbol("tee", 50, 33, 56)
-	_text("Boutique de skins", 128, 62, 46, PAPER, 785, HORIZONTAL_ALIGNMENT_LEFT)
-	_button(_base.wardrobe, "wardrobe", "Mes skins", "normal", 30)
-	_box(_base.wallet, 16, "normal", "wallet")
-	_symbol("or", 1243, 39, 44)
-	_text(_money(_session.wallet.balance) + " or", 1386, 62, 33, YELLOW, 174)
-	_symbol("unplus", 1482, 41, 40)
-	_close_button(_base.close)
-	for i in TABS.size():
-		var key := "tab_%d" % i
-		var rect: Rect2 = _base[key]
-		var on := i == _layout.skin_tab
-		_box(rect, 16, "selected" if on else "normal", key)
-		var c := rect.get_center()
-		var x := c.x - (_text_width(TABS[i], 34) + 77) * 0.5
-		_icon(HudLayout.SKIN_TABS[i], Vector2(x + 32, c.y), 68)
-		_text(TABS[i], x + 77, c.y, 34, CYAN if on else PAPER, 245, HORIZONTAL_ALIGNMENT_LEFT)
+	_mark("brand", Vector2(90, 75), 55)
+	_text("Boutique de skins", 137, 76, 41, PAPER, 620, HORIZONTAL_ALIGNMENT_LEFT)
+	_circle(_base.close, "back", "close")
+	if hover == "wardrobe":
+		_rounded(_base.wardrobe, 18, HOVER)
+	_mark("hanger", Vector2(1205, 73), 36, CYAN)
+	_label("Mes skins", 1239, 73, 26, PAPER, true)
+	var wallet: Rect2 = _base.wallet
+	_rounded(wallet, 29, HOVER if hover == "wallet" else Color("071b40"))
+	_coin(Vector2(wallet.position.x + 30, 73), 39)
+	_label(_money(_session.wallet.balance), wallet.get_center().x + 4, 73, 29, GOLD, false, wallet.size.x - 100)
+	draw_circle(Vector2(1753, 73), 15, Color("234675"), true, -1, true)
+	_mark("plus", Vector2(1753, 73), 21, GOLD)
+	draw_rect(Rect2(1179, 282, 685, 2), LINE)
+	for i in 4:
+		var action := "tab_%d" % i
+		var r: Rect2 = _base[action]
+		var x := r.get_center().x
+		var active := i == _layout.skin_tab
+		_mark("tab%d" % i, Vector2(x, 179), 56)
+		_label(TABS[i], x, 234, 27, CYAN if active or action == hover else SOFT)
+		if active or action == hover:
+			_rounded(Rect2(x - 68, 280, 136, 5), 2, CYAN if active else SOFT)
 
 func _subtabs() -> void:
 	var groups := _groups()
+	if not groups:
+		_label("Apparences", 1183, 342, 32, PAPER, true)
+		_label("%d skins" % _layout.offers.size(), 1818, 342, 22, SOFT)
 	for i in groups.size():
 		var key := _group_key(i)
-		var rect: Rect2 = _base[key]
-		var c := rect.get_center()
-		var on := i == _selected()
-		var name := ""
-		_box(rect, 16, "selected" if on else "normal", key)
-		if _layout.shows_buildings:
-			name = _subject(groups[i])
-		elif _layout.shows_towers:
-			name = groups[i]
-		else:
-			name = SkinCollection.PILOTS[groups[i]]
-		var image_width := 0 if _layout.shows_buildings else 66
-		var limit := rect.size.x - 24 - image_width
-		var x := c.x - (minf(_text_width(name, 28), limit) + image_width) * 0.5
+		var r: Rect2 = _base[key]
+		var c := r.get_center()
+		var active := i == _selected()
+		var ink := CYAN if active else SOFT
+		if active or key == hover:
+			_rounded(r, 18, Color("194979") if active else HOVER)
+		var group: String = groups[i]
 		if _layout.shows_pilots:
-			var id := _session.collection.pilot_outfit(groups[i])
-			_picture(id, Rect2(x, c.y - 26, 52, 52), 26)
-			draw_arc(Vector2(x + 26, c.y), 26, 0, TAU, 48, CYAN if on else EDGE, 2, true)
-			if groups[i] == SkinCollection.pilot_id(_session.collection.current("pilote")):
-				var badge := Vector2(x + 46, c.y + 16)
-				draw_circle(badge, 11, CYAN, true, -1, true)
-				_ticks(badge, 14)
-		elif _layout.shows_towers:
-			_icon(["bois", "minuit", "recif"][i], Vector2(x + 25, c.y), 62)
-		_text(name, x + image_width, c.y, 28, CYAN if on else PAPER, limit, HORIZONTAL_ALIGNMENT_LEFT)
-
-func _cost(id: String, center: Vector2, width: float, px: int) -> void:
-	if _status(id) in ["locked", "buy"]:
-		var price := _money(SkinCollection.PRICES[id])
-		var w := _text_width(price, px)
-		_coin(center - Vector2(w * 0.5 + 6, 0), px * 1.1)
-		_text(price, center.x + px * 0.55 + 6, center.y, px, YELLOW, width)
-	else:
-		var state := "Inclus" if SkinCollection.is_classic(id) else "Débloqué"
-		_text(state, center.x, center.y, px - 4, CYAN, width)
-
-func _action_button(id: String, rect: Rect2, preview := false) -> void:
-	var status := _status(id)
-	var label := ""
-	match status:
-		"locked": label = "Retour à la boutique" if preview else _missing(id)
-		"buy": label = "Acheter"
-		"active": label = "Équiper"
-		"done": label = "Équipé"
-		"selected": label = "Remettre le classique"
-	var mode := "normal" if status == "selected" or (preview and status == "locked") else status
-	_box(rect, 16, mode, "skin_" + id)
-	var c := rect.get_center()
-	var sign := mode in ["locked", "done"]
-	var narrow := rect.size.x < 300
-	var px := 25 if narrow else 31
-	if mode == "locked":
-		px = 22 if narrow else 28
-	elif status == "selected" and not preview:
-		px = 26
-	var limit := rect.size.x - ((54 if narrow else 71) if sign else 24)
-	var extra := minf(44, rect.size.x * .127) if sign else 0.0
-	if sign:
-		var pos := c - Vector2(minf(_text_width(label, px), limit) * .5 + extra * .15, 0)
-		if mode == "done":
-			_ticks(pos, px)
+			_picture(_session.collection.pilot_outfit(group), Rect2(c.x - 36, c.y - 55, 72, 72), 36)
+			if group == SkinCollection.pilot_id(_session.collection.current("pilote")):
+				_tick(c + Vector2(25, 9), 23)
+			_label(SkinCollection.PILOTS[group], c.x, c.y + 40, 23, ink)
+		elif _layout.shows_buildings:
+			_picture(group, Rect2(c.x - 29, c.y - 52, 58, 53), 0)
+			_label(["Centre", "Usine", "Laboratoire", "Atelier"][i], c.x, c.y + 27, 21, ink, false, r.size.x - 7)
 		else:
-			_glyph("lock", pos, px / 31.0)
-	var ink := NAVY if mode in ["buy", "active", "done"] else PAPER
-	_text(label, c.x + extra * .5, c.y, px, ink, limit, HORIZONTAL_ALIGNMENT_CENTER)
+			_image(ICONS[["bois","minuit","recif"][i]], r.position.x + 36, c.y, 45)
+			var words := group.split(" ", true, 1)
+			for j in words.size():
+				_label(words[j], r.position.x + 67, c.y - 13 + j * 26, 22, ink, true, r.size.x - 73)
+
+func _hero() -> void:
+	var ids := _layout.offers.keys()
+	var index := ids.find(_preview)
+	var r: Rect2 = _base["preview_" + _preview]
+	if _layout.skin_tab < 2:
+		var radius := 150 if _layout.shows_towers else 292
+		_rounded(r.grow(21), radius + 21, Color("ffffff77"), 2, false)
+		var orbit := _contour(r.grow(46), radius + 46)
+		orbit.append(orbit[0])
+		for i in orbit.size() - 1:
+			draw_dashed_line(orbit[i], orbit[i + 1], Color("ffffff60"), 2, 6, true, true)
+		_rounded(r, radius, PAPER)
+		_picture(_preview, r.grow(-8), radius - 8)
+		_mark("dot", r.position + (Vector2(26, 47) if _layout.shows_towers else Vector2(61, 99)), 53)
+		_mark("dot", r.end - (Vector2(22, 68) if _layout.shows_towers else Vector2(73, 93)), 68, GOLD)
+	else:
+		_picture(_preview, r, 0)
+	_mark("dot", Vector2(86, 865), 27, GOLD)
+	_label(_heading().to_upper(), 111, 865, 23, GOLD, true, 655)
+	_label(_name(_preview), 73, 929, 72 if _layout.shows_towers else 81, PAPER, true, 673)
+	_label(NOTES[_layout.skin_tab], 73, 1005, 25, Color("d9ecff"), true, 681)
+	_circle(_base.previous, "previous", "left")
+	_circle(_base.next, "next", "right")
+	var x: float = _base.previous.end.x + 26
+	for i in ids.size():
+		var w := 26 if i == index else 10
+		_rounded(Rect2(x, 970, w, 10), 5, PAPER if i == index else Color("d9e8ff68"))
+		x += w + 12
+
+func _cost(amount: int, center: Vector2, px := 28) -> void:
+	var value := _money(amount)
+	var half := _text_width(value, px) * .5
+	_coin(center - Vector2(half + 5, 0), px * 1.16)
+	_label(value, center.x + px * .58 + 5, center.y, px, GOLD)
+
+func _state(id: String, c: Vector2) -> void:
+	match _status(id):
+		"done", "selected":
+			_tick(c - Vector2(53, 0))
+			_label("Équipé", c.x + 17, c.y, 23, MINT)
+		"active":
+			_label("Inclus" if SkinCollection.is_classic(id) else "Possédé", c.x, c.y, 23, SOFT)
+		_:
+			_cost(SkinCollection.PRICES[id], c)
 
 func _card(id: String) -> void:
-	var box := _layout.offers[id]
-	var slot := id.get_slice("_", 0)
-	var equipped := _session.collection.current(slot) == id
-	var city := _layout.shows_buildings
-	var center := box.get_center()
-	var compact := _layout.shows_pilots or _layout.shows_towers
-	var height := box.size.y - (169 if compact else 213)
-	var picture := Rect2(box.position + Vector2(10, 10), Vector2(box.size.x - 20, height))
-	_box(box, 22, "worn" if equipped else "card", "preview_" + id)
-	_picture(id, picture, 16)
-	if hover == "preview_" + id:
-		_highlight(picture, hover)
-	if _layout.shows_towers and _layout.tower_tab != 0:
-		var label := _subject(id)
-		var tag := Rect2(picture.position + Vector2(12, 12), Vector2(_text_width(label, 22) + 32, 38))
-		_frame(tag, 12, NAVY, EDGE)
-		_text(label, tag.get_center().x, tag.get_center().y, 22, CYAN)
-	var width := box.size.x - 34
-	if compact:
-		var y := box.end.y - 125
-		_text(_name(id), box.position.x + 23, y, 31, PAPER, width - 122, HORIZONTAL_ALIGNMENT_LEFT)
-		_cost(id, Vector2(box.end.x - 79, y), 111, 28)
-	else:
-		_text(_name(id), center.x, box.end.y - 169, 33 if city else 35, PAPER, width)
-		_cost(id, Vector2(center.x, box.end.y - 124), width, 29)
-	_action_button(id, _base["skin_" + id])
+	var r: Rect2 = _layout.offers[id]
+	var y := r.get_center().y
+	if id == _preview:
+		_frame(r.grow(-1), 21, Color("114979"), Color("5debff"))
+	elif hover == "pick_" + id:
+		_rounded(r, 21, HOVER)
+	var size := minf(110, r.size.y - 14)
+	_picture(id, Rect2(1259 - size * .5, y - size * .5, size, size), 56 if _layout.shows_pilots else 17)
+	var two := _layout.shows_towers and _selected() != 0
+	_label(_name(id), 1344, y - (15 if two else 0), 31, PAPER, true, 340)
+	if two:
+		_label("Tour " + _subject(id), 1344, y + 22, 22, SOFT, true)
+	_state(id, Vector2(1770, y))
 
-func _footer() -> void:
-	if not _notice.is_empty():
-		var width := minf(1540, _text_width(_notice, 28) + 90)
-		var bar := Rect2(836 - width * 0.5, 850, width, 67)
-		_frame(bar, 16, CYAN, CYAN)
-		_ticks(bar.position + Vector2(37, 33), 25)
-		_text(_notice, 854, 884, 28, NAVY, width - 78)
-		return
-	var pilot := _session.collection.current("pilote")
-	var tip: String = [
-		"Mélange les collections et change de skin gratuitement après l’achat.",
-		"%s porte la tenue %s. Équipe une tenue pour changer de pilote." % [_subject(pilot), _name(pilot)],
-		"Ton solde d’or est conservé d’une carte à l’autre.",
-		"Chaque skin apparaît sur son bâtiment une fois réparé.",
-	][_layout.skin_tab]
-	var length := minf(_text_width(tip, 27), 1420)
-	_symbol("astro", 806 - length * 0.5, 866, 34)
-	_text(tip, 860, 883, 27, Color("f9e895"), 1420)
+func _actions(areas: Dictionary) -> void:
+	if "compare" in areas:
+		_button(areas.compare, "compare", "Comparer", "compare")
+	if "enlarge" in areas:
+		_button(areas.enlarge, "enlarge", "Agrandir", "zoom")
+	var key := "skin_" + _preview
+	var r: Rect2 = areas[key]
+	var c := r.get_center()
+	var state := _status(_preview)
+	match state:
+		"done":
+			_rounded(r, 20, Color("10445a"))
+			_mark("check", c - Vector2(60, 0), 31, MINT)
+			_label("Équipé", c.x + 20, c.y, 28, MINT)
+		"selected": _button(r, key, "Retirer le skin", "undo")
+		"active": _button(r, key, "Équiper", "shirt", true)
+		_:
+			var poor := state == "locked"
+			_rounded(r, 20, Color("233f67") if poor else (Color("94f5ff") if hover == key else Color("5be9f9")))
+			var ink := SOFT if poor else NAVY
+			_label("Acheter", c.x - 54, c.y, 28, ink)
+			_coin(c + Vector2(29, 0), 35)
+			_label(SkinCollection.PRICES[_preview], c.x + 86, c.y, 28, ink)
+			if poor:
+				_text(_missing(_preview), r.end.x - 3, r.position.y - 26, 22, GOLD, 373, HORIZONTAL_ALIGNMENT_RIGHT)
 
-func _peek(id: String, confirm: bool) -> void:
-	var y := _panel.position.y
-	var w := _panel.size.x
-	var iw := 257 if confirm else 433
-	var ih := iw * (.878 if id in skin.forest else 1.0)
-	var box := Rect2(836 - iw * .5, y + (107 if confirm else 109), iw, ih)
-	var state := _status(id)
-	var price: int = SkinCollection.PRICES.get(id, 0)
-	var balance := _session.wallet.balance
-	_picture(id, box, 33)
-	_rounded(box.grow(2), 35, CYAN if state in ["done", "selected"] else EDGE, 4)
-	if confirm:
-		_text("Confirmer l’achat", 836, y + 54, 37, PAPER, w - 142)
-		_text(_product_name(id), 836, y + 412, 38, PAPER, w - 75)
-		_icon("coin", Vector2(774, y + 471), 62)
-		_text(_money(price) + " or", 862, y + 474, 36, YELLOW, 310)
-		var after := balance - price
-		var budget := "Après l’achat, il te restera %s or." % _money(after)
-		if after < 0:
-			budget = _missing(id)
-		elif not _session.game.level.can_afford_tower(after):
-			budget = "Il te restera %s or, trop peu pour acheter une tour." % _money(after)
-		_text(budget, 836, y + 534, 27, PAPER if after >= 0 else YELLOW, w - 66)
-		var slot := id.get_slice("_", 0)
-		if skin.tower_variant(id) and not _session.city.can_build_tower(slot):
-			_text("Ce skin ne débloque pas la tour à l’usine.", 836, y + 570, 23, YELLOW, w - 66)
-		_button(_dialog.back, "back", "Annuler", "normal", 29)
-		_button(_dialog.confirm_skin, "confirm_skin", "Acheter et équiper", "buy" if after >= 0 else "locked", 31)
-		return
-	var title := _subject(id)
-	if _layout.shows_towers:
-		title = _layout.tower_tabs[_layout.tower_tab] + " · " + title
-	_text(title, 836, y + 54, 30, CYAN, w - 142)
-	for key in ["previous", "next"]:
-		var rect: Rect2 = _dialog[key]
-		_box(rect, 33, "normal", key)
-		_chevron(rect.get_center(), 1 if key == "next" else -1, 27)
-	_text(_name(id), 836, y + 594, 46, PAPER, w - 48)
-	if state in ["buy", "locked"]:
-		var extra := _missing(id) if state == "locked" else "Solde de %s or" % _money(balance)
-		_text("%s or   ·   %s" % [_money(price), extra], 836, y + 655, 30, YELLOW, w - 65)
+func _look(id: String, slot: String, x: float, duo: bool) -> void:
+	var size := Vector2(740, 647) if duo else Vector2(858, 758)
+	if _layout.shows_pilots:
+		size = Vector2.ONE * (583 if duo else 650)
+	elif _layout.shows_towers:
+		size = Vector2(622, 600) if duo else Vector2(726, 698)
+	var center := Vector2(x, 497 if duo else 466)
+	var name := _name(id)
+	if not id:
+		_tower_portrait(slot, center, size.y)
+		name = _subject(slot) + " · Classique"
 	else:
-		var info := "Débloqué" if price else "Inclus"
-		if state in ["done", "selected"]:
-			info += "   ·   Équipé"
-		_text(info, 836, y + 654, 30, CYAN, w - 48)
-	_action_button(id, _dialog["skin_" + id], true)
+		_picture(id, Rect2(center - size * .5, size), 27)
+		if _layout.shows_pilots:
+			name = _product_name(id)
+		elif _layout.shows_towers:
+			name += " · " + ("Bois" if id in skin.forest else _subject(id))
+	_label(name, x, 859, 32, PAPER, false, 710)
+
+func _showcase() -> void:
+	var duo := _layer == "compare"
+	var title := "Comparaison" if duo else _heading()
+	var half := _text_width(title, 36) * .5
+	_mark("dot", Vector2(928 - half, 57), 26, GOLD)
+	_mark("dot", Vector2(992 + half, 57), 26, GOLD)
+	_label(title, 960, 57, 36)
+	var slot := _preview.get_slice("_", 0)
+	if duo:
+		draw_line(Vector2(960, 204), Vector2(960, 788), Color("bbe4ff77"), 2)
+		_label("EN JEU", 524, 131, 23, SOFT)
+		_label("SÉLECTION", 1396, 131, 23, SOFT)
+		_look(_session.collection.current(slot), slot, 524, true)
+	_look(_preview, slot, 1396 if duo else 960, duo)
+	_circle(_dialog.previous, "previous", "left")
+	_circle(_dialog.next, "next", "right")
+	if _status(_preview) in ["buy", "locked"]:
+		_label("Solde", 513, 990, 25, SOFT)
+		_cost(_session.wallet.balance, Vector2(642, 990))
+	else:
+		_state(_preview, Vector2(590, 990))
+	_actions(_dialog)
+
+func _confirmation() -> void:
+	var id := _session.pending_skin
+	_label("Acheter et équiper", 960, 293, 41)
+	_picture(id, Rect2(860, 345, 200, 200), 24)
+	_label(_product_name(id), 960, 585, 34, PAPER, false, 680)
+	_cost(SkinCollection.PRICES[id], Vector2(960, 645))
+	var left := _session.wallet.balance - SkinCollection.PRICES[id]
+	_label("Après cet achat, il te restera %s pièce%s d’or." % [_money(left), "" if left == 1 else "s"], 960, 700, 25, SOFT)
+	_button(_dialog.back, "back", "Annuler")
+	_button(_dialog.confirm_skin, "confirm_skin", "Confirmer l’achat", "", true)
 
 func _wardrobe() -> void:
-	_text("Mes skins", 836, 117, 52)
-	_text("Apparences équipées", 836, 172, 28, CYAN)
-	for slot: String in SLOTS:
-		var key := "slot_" + slot
-		var rect: Rect2 = _dialog[key]
-		var id := _session.collection.current(slot)
-		var p := rect.position
-		_rounded(rect, 22, Color("103563"))
-		_rounded(rect, 22, CYAN if hover == key else EDGE, 2)
-		if not id.is_empty():
-			_picture(id, Rect2(p + Vector2(9, 7), Vector2(80, 80)), 16)
+	_mark("hanger", Vector2(790, 131), 46, CYAN)
+	_label("Mes skins", 948, 131, 43)
+	var free := SkinCollection.PILOTS.size() + 1 + HudLayout.CITY_TABS.size()
+	_label("%d sur %d" % [free + _session.collection.owned.size(), free + SkinCollection.PRICES.size()], 1157, 136, 24, SOFT)
+	draw_rect(Rect2(210, 261, 1500, 2), LINE)
+	for i in BAG_TABS.size():
+		var key := "bag_%d" % i
+		var r: Rect2 = _dialog[key]
+		var active := i == _bag_tab
+		_label(BAG_TABS[i], r.get_center().x, 223, 28, CYAN if active or key == hover else SOFT)
+		if active:
+			_rounded(Rect2(r.position.x + 37, 259, 226, 5), 2, CYAN)
+	for item in _items.slice(_bag_page * PAGE_SIZE, (_bag_page + 1) * PAGE_SIZE):
+		var key: String = ("slot_" if _bag_tab == 0 else "owned_") + item
+		var r: Rect2 = _dialog[key]
+		var slot: String = item.get_slice("_", 0)
+		var worn := _session.collection.current(slot)
+		var id: String = item if _bag_tab else worn
+		var p := r.position + Vector2(76, 80)
+		_frame(r, 22, Color("194979") if key == hover else Color("173663"), CYAN if key == hover else LINE)
+		if id:
+			_picture(id, Rect2(p - Vector2.ONE * 52, Vector2.ONE * 104), 19)
 		else:
-			var tower := _session.game.level.tower(slot)
-			if tower:
-				_preview_tower(skin.towers[slot], p + Vector2(49, 73), .47)
-		var label := "Pilote" if slot == "pilote" else _subject(slot)
-		var outfit := _product_name(id) if slot == "pilote" else _name(id)
-		_text(label, p.x + 105, p.y + 29, 24, PALE, 342, HORIZONTAL_ALIGNMENT_LEFT)
-		_text(outfit, p.x + 105, p.y + 64, 27, PAPER, 342, HORIZONTAL_ALIGNMENT_LEFT)
-		_chevron(Vector2(rect.end.x - 27, rect.get_center().y), 1, 21, CYAN)
-	_button(_dialog.back, "back", "Retour à la boutique", "active", 32)
+			_tower_portrait(slot, p, 109)
+		if id == worn:
+			_tick(p + Vector2(44, 44), 31)
+		var subject := _subject(id if id else slot)
+		var name := _name(id)
+		if slot in ["luciole", "givre", "comete"]:
+			subject = "Tour " + subject
+			if id in skin.forest:
+				name = "Collection du bois"
+		_label(subject, p.x + 76, p.y - 21, 22, SOFT, true, 276)
+		_label(name, p.x + 76, p.y + 20, 29, PAPER, true, 276)
+		_mark("right", Vector2(r.end.x - 30, p.y), 25, CYAN)
+	if not _items:
+		_label("Tu utilises les apparences classiques de tes tours.", 960, 473, 31, SOFT)
+		_button(_dialog.collections, "collections", "Voir les collections")
+	if _items.size() > PAGE_SIZE:
+		_circle(_dialog.bag_previous, "bag_previous", "left")
+		_circle(_dialog.bag_next, "bag_next", "right")
+		_label("%d / %d" % [_bag_page + 1, ceili(float(_items.size()) / PAGE_SIZE)], 960, 870, 24)
+	_button(_dialog.back, "back", "Retour à la boutique")
 
 func _wallet() -> void:
-	_icon("coin", Vector2(836, 295), 124)
-	_text("Ton solde d’or", 836, 384, 44)
-	_text(_money(_session.wallet.balance) + " or", 836, 448, 38, YELLOW, 580)
-	_text("Gagne de l’or en terminant des vagues.", 836, 511, 28, PAPER, 650)
-	_text("Chaque lieu réparé rapporte de l’or par vague réussie.", 836, 553, 25, PAPER, 644)
-	_button(_dialog.back, "back", "Retour à la boutique", "active", 31)
+	_coin(Vector2(960, 364), 87)
+	_label("Ton solde d’or", 960, 459, 44)
+	_label(_money(_session.wallet.balance) + " or", 960, 518, 38, GOLD)
+	var city := _session.city
+	if city.income_per_wave > 0:
+		_label("Ville   ·   +%d or par vague réussie" % city.income_per_wave, 960, 581, 28)
+		_label("Lieux +%d or   ·   Bonheur +%d or" % [city.site_income, city.happiness_income], 960, 623, 25, CYAN)
+	else:
+		_label("Gagne de l’or en terminant des vagues.", 960, 581, 28)
+		_label("Répare des lieux pour augmenter tes revenus.", 960, 623, 25, SOFT)
+	_button(_dialog.back, "back", "Retour à la boutique", "", true)
 
 func _draw() -> void:
 	if not _session or not visible:
 		return
-	draw_rect(Rect2(-position / scale, Vector2(1920, 1080) / scale), SHADE)
-	if _layer != "wardrobe":
-		_surface(Rect2(Vector2.ZERO, FORMAT))
-		_header()
-		_subtabs()
+	if _session.modal == "skins" and _layer in ["preview", "compare"]:
+		_scene(9)
+		_showcase()
+		_circle(_dialog.close, "back", "close")
+		return
+	var index := _layout.offers.keys().find(_preview)
+	var scene := maxi(0, index)
+	if _layout.shows_towers:
+		scene = [6, 7, 5][_selected()]
+	elif _layout.shows_pilots:
+		scene = [4, 7, 8][scene]
+	_scene(scene)
+	_header()
+	_subtabs()
+	if index >= 0:
+		_hero()
 		for id in _layout.offers:
 			_card(id)
-		if _layout.offers.is_empty():
-			_text("Aucun skin disponible dans cette catégorie.", 836, 532, 35)
-		_footer()
+		_actions(_base)
+	else:
+		_label("Aucun skin disponible", 1521, 620, 29, SOFT)
+	if _notice:
+		var w := minf(926, _text_width(_notice, 24) + 70)
+		_frame(Rect2(565 - w * .5, 751, w, 62), 25, NAVY, MINT)
+		_label(_notice, 565, 782, 24, MINT, false, w - 24)
 	if _dialog:
-		if _layer != "wardrobe":
-			draw_rect(Rect2(Vector2.ZERO, FORMAT), SHADE)
-		_box(_panel, 45, "dialog")
-		_close_button(_dialog.close)
+		draw_rect(Rect2(Vector2.ZERO, FORMAT), Color("031635db"))
+		_frame(_panel, 34, Color("102754"), LINE)
+		_circle(_dialog.close, "back", "close")
 		if _session.modal == "purchase":
-			_peek(_session.pending_skin, true)
-		elif _layer == "preview":
-			_peek(_preview, false)
+			_confirmation()
 		elif _layer == "wardrobe":
 			_wardrobe()
 		elif _layer == "wallet":

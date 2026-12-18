@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/lampion.webp" id="lampion"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/lampion_eteint.webp" id="lampion_eteint"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("lampion")
+pivot = Vector2(108, 91)
+flying = true
+hit_height = 49.0
+projectile_height = 49.0
+variants = Dictionary[String, Texture2D]({
+"lampion_eteint": ExtResource("lampion_eteint")
+})
+portraits = Dictionary[String, Texture2D]({
+"Lanterne éteinte": ExtResource("lampion_eteint")
+})

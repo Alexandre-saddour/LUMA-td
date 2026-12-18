@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/galeo.webp" id="galeo"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("galeo")
+pivot = Vector2(87, 73)
+hit_height = 25.0
+projectile_height = 25.0

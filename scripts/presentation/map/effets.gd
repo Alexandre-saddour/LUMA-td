@@ -10,6 +10,7 @@ var actifs: Array = []
 var entree := Vector2.ZERO
 var sortie := Vector2.ZERO
 var lueur := GradientTexture2D.new()
+var _cible: MobState
 
 func _ready() -> void:
 	var degrades := Gradient.new()
@@ -29,6 +30,7 @@ func _ready() -> void:
 func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	partie = g
 	skin = style
+	_cible = null
 	actifs.clear()
 	givre.reinitialiser(g, style)
 	cometes.reinitialiser(g, style, lueur)
@@ -40,12 +42,13 @@ func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	g.events.spawned.connect(_portail)
 	g.events.killed.connect(_gain)
 	g.events.leaked.connect(_perte)
+	g.events.robbed.connect(_vol)
 	g.events.fired.connect(_tir)
 	g.events.exploded.connect(_choc)
 	queue_redraw()
 
 func _centre(m: MobState) -> Vector2:
-	return m.position - Vector2(0, skin.creatures[m.species.id].hit_height)
+	return m.position - Vector2(0, skin.creatures[m.species.id].hit_height + m.jump_height)
 
 func _origine(t: TowerState, aim: Vector2) -> Vector2:
 	var style := skin.towers[t.definition.id]
@@ -59,12 +62,19 @@ func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> Diction
 func _etoiles(t: TowerState) -> void:
 	_ajouter("etoiles", t.position - Vector2(0, 37), 0.58)
 
-func _portail(_mob: MobState) -> void:
+func _portail(mob: MobState) -> void:
+	if mob.summoned:
+		return
 	_ajouter("portail", entree - Vector2(2, 15), 0.35)
 
 func _gain(mob: MobState) -> void:
 	_ajouter("nuage", _centre(mob), 0.38)
-	_ajouter("gain", mob.position - Vector2(10, 62), 0.71, mob.species.loot)
+	if mob.loot + mob.stolen > 0:
+		_ajouter("gain", mob.position - Vector2(10, 62), 0.71, mob.loot + mob.stolen)
+
+func _vol(mob: MobState) -> void:
+	if mob.stolen > 0:
+		_ajouter("vol", sortie - Vector2(10, 54), 0.84, mob.stolen)
 
 func _perte(mob: MobState) -> void:
 	_ajouter("perte", sortie - Vector2(10, 54), 0.84, mob.species.hurt)
@@ -84,7 +94,8 @@ func _choc(projectile: Projectile) -> void:
 	else:
 		_ajouter("choc", projectile.position, 0.32, projectile.radius)
 
-func actualiser() -> void:
+func actualiser(cible: MobState = null) -> void:
+	_cible = cible
 	givre.actualiser(partie.time)
 	cometes.actualiser(partie)
 	for i in range(actifs.size() - 1, -1, -1):
@@ -142,7 +153,7 @@ func _draw() -> void:
 				_halo(p - Vector2(0, 25), 100, Color("ffec92", alpha))
 			"portail":
 				_halo(p, 102, Color("ffd3b5", u * 0.72))
-			"gain", "perte":
+			"gain", "perte", "vol":
 				var gain: bool = fx.nom == "gain"
 				if not gain:
 					_halo(sortie, 280, Color("fe6c69", u * 0.65))
@@ -151,7 +162,7 @@ func _draw() -> void:
 				draw_string_outline(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, 6, Color("301839", alpha))
 				var couleur := Color("ffdf72", alpha) if gain else Color("ffb1b1", alpha)
 				draw_string(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 84, 26, couleur)
-				if gain:
+				if fx.nom != "perte":
 					GoldCoin.draw(self, origine + Vector2(80, -8), 23, alpha)
 				else:
 					_image(skin.images.coeur, origine + Vector2(80, -8), 23, alpha)
@@ -161,4 +172,15 @@ func _draw() -> void:
 				for i in 10:
 					var delta := Vector2.from_angle(i * TAU / 10.0) * Vector2(40 + f * 42, 30 + f * 32)
 					_image(skin.images.etoile, p + delta - Vector2(0, 41 * f), 18 * u + 6, alpha)
+	if _cible and _cible.hp > 0 and partie.state == "wave":
+		_reticule(_cible)
+
+func _reticule(mob: MobState) -> void:
+	# Les quatre coins laissent visibles le sprite et sa barre de vie.
+	var centre := _centre(mob)
+	var rayon := skin.creatures[mob.species.id].width * 0.60
+	for i in 4:
+		var angle := PI * 0.25 + i * PI * 0.5
+		draw_arc(centre, rayon, angle - 0.39, angle + 0.39, 14, Color("051b42"), 8.0, true)
+		draw_arc(centre, rayon, angle - 0.36, angle + 0.36, 14, Color("ffe348"), 4.0, true)
 

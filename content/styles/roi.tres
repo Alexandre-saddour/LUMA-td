@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="CreatureSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/roi.webp" id="roi"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/roi.webp" id="roi"]
 
 [resource]
 script = ExtResource("skin")
 right = ExtResource("roi")
-width = 131.0
-bar_width = 128.0
-hit_height = 61.0
+pivot = Vector2(151, 166)
+width = 144.0
+bar_width = 132.0
+hit_height = 66.0
+projectile_height = 66.0

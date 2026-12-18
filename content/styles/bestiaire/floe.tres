@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/floe.webp" id="floe"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/floe_signal.webp" id="floe_signal"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/glissou.webp" id="glissou"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("floe")
+pivot = Vector2(165, 187)
+width = 152.0
+bar_width = 132.0
+hit_height = 64.0
+projectile_height = 64.0
+variants = Dictionary[String, Texture2D]({
+"floe_signal": ExtResource("floe_signal")
+})
+portraits = Dictionary[String, Texture2D]({
+"Signal de départ": ExtResource("floe_signal"),
+"Glissou": ExtResource("glissou")
+})

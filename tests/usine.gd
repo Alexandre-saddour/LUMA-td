@@ -15,11 +15,13 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _achats() -> void:
 	var ville := CityState.new()
-	var solde := GoldWallet.new(33)
+	var solde := GoldWallet.new(34)
 	_verifier(ville.can_build_tower("luciole") and not ville.upgrade_model("luciole", "range", solde), "Luciole seule au départ")
 	_verifier(ville.build("technologie", solde) and ville.research.learn("CHI_04", solde), "Cryogénie au Centre")
 	_verifier(ville.needs_research("givre") and ville.research.learn("CHI_02", solde), "Dispersion des fluides complète Givre")
 	_verifier(not ville.buy_model("givre", solde) and not ville.can_build_tower("givre"), "Usine requise")
+	_verifier(not ville.build("usine", solde) and not ville.build("port-10", solde) and solde.balance == 31, "Usine bloquée sans débit")
+	_verifier(ville.research.learn("ARM_01", solde), "Étude pour reconstruire l’Usine")
 	_verifier(ville.build("usine", solde) and solde.balance == 29, "Construction de l’usine")
 	_verifier(not ville.buy_model("inconnu", solde) and not ville.buy_model("luciole", solde), "Modèle invalide ou déjà disponible")
 	_verifier(not ville.buy_model("comete", solde) and not ville.upgrade_model("givre", "cap", solde), "Technologie et modèle requis")
@@ -89,7 +91,8 @@ func _catalogue(stockage: Preferences) -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(82)
+	var budget := nouveaux.size() * CityState.MODEL_COST - 1 + (Research.TECH.size() - 1) * Research.COST
+	s.wallet = GoldWallet.new(budget + 3)
 	s.sound = false
 	root.add_child(niveau)
 	current_scene = niveau
@@ -97,16 +100,21 @@ func _catalogue(stockage: Preferences) -> void:
 	await process_frame
 	s.menu("city")
 	s.build_in_city("technologie")
+	s.menu("tech")
+	_verifier(s.research("ARM_01"), "Déblocage de l’Usine")
+	s.back()
 	s.build_in_city("usine")
 	s.menu("factory")
 	niveau.actualiser(0)
 	for id in nouveaux:
 		_verifier(s.city.needs_research(id) and not s.buy_model(id), "Étude requise • " + id)
-	_verifier(s.game.gold == 80 and s.city.factory.is_empty(), "Aucun débit avant les recherches")
+	_verifier(s.game.gold == budget and s.city.factory.is_empty(), "Aucun débit avant les recherches")
 	s.back()
 	s.menu("tech")
 	niveau.actualiser(0)
 	for id in Research.TECH:
+		if id == "ARM_01":
+			continue
 		_verifier(s.research(id), "Étude • " + id)
 	s.back()
 	s.menu("factory")

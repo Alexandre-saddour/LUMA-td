@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WaveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/spawn_group.gd" id="group"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
+[ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
+
+[sub_resource type="Resource" id="Group_2_1"]
+script = ExtResource("group")
+species = ExtResource("pom")
+count = 4
+interval = 0.86
+
+[sub_resource type="Resource" id="Group_2_2"]
+script = ExtResource("group")
+species = ExtResource("filou")
+count = 6
+interval = 0.81
+delay = 1.5
+
+[resource]
+script = ExtResource("wave")
+title = "Pattes pressées"
+hint = "Les Filous sont rapides. Surveille les virages."
+power = 1.08
+reward = 55
+groups = Array[ExtResource("group")]([SubResource("Group_2_1"), SubResource("Group_2_2")])

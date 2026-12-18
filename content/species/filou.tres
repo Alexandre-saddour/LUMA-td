@@ -6,8 +6,12 @@
 script = ExtResource("species")
 id = "filou"
 display_name = "Filou"
-guide = "Il file vers la serre. Place Givre avant Luciole\npour lui laisser le temps de tirer davantage."
 hp = 39
 speed = 188
 loot = 5
 hurt = 1
+role = "Vitesse constante"
+guide = "Le plus rapide sur toute la piste.\nPlace Givre avant une Luciole."
+rule = "Le plus rapide du jeu. Il conserve son allure sur tout le chemin et rattrape facilement les ennemis partis avant lui."
+strategy = "Place Givre au début du champ de tir d’une Luciole. Avant de disposer de Givre, cherche un socle qui voit le même Filou passer deux fois."
+alternative = "Couvre les espaces entre tes tours avec des Lucioles améliorées et garde un tir à longue portée pour les fuyards."

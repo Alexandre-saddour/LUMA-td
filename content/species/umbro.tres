@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "umbro"
+display_name = "Umbro"
+hp = 6100
+speed = 89
+loot = 125
+hurt = 12
+boss = true
+scale_hp = false
+defeat_hint = "Il protège les Pom, se soigne puis charge.\nGarde Givre pour la dernière ligne."
+charge_factor = 1.55
+role = "Éclipse finale"
+guide = "Il protège les Pom, se soigne puis charge.\nGarde Givre pour la dernière ligne."
+rule = "Il entre avec une escorte de Pom qu’il protège sans se protéger lui-même. Une fois blessé, il abandonne le champ pour se régénérer. Quand sa vie devient critique, les soins cessent et il charge. Les phases se succèdent sans revenir en arrière."
+strategy = "Traite le problème qui gêne le plus ta défense. L’IEM désactive le champ qui protège l’escorte, l’inhibitrice bloque la régénération et Givre ralentit la charge. Laisse les Pom dépasser le boss pour économiser l’IEM."
+alternative = "Superpose les explosions au départ et les gros dégâts monocibles au milieu. Une dernière ligne de Lucioles améliorées rattrape le boss en pleine charge."

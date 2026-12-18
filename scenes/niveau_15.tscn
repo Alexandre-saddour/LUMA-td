@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/eclair.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/eclair.tres" id="level"]
+
+[node name="Niveau_15" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
+level = ExtResource("level")
+carte = NodePath("Eclair")
+
+[node name="Eclair" parent="." index="0" instance=ExtResource("map")]

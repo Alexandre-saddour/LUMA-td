@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "moussu"
+display_name = "Moussu"
+hp = 86
+speed = 92
+loot = 6
+hurt = 2
+role = "Régénération"
+guide = "Ses fleurs lui rendent de la vie.\nConcentre tes tirs avant le prochain soin."
+rule = "Une fois blessé, il régénère une grande partie de sa vie par poussées successives, même sous le feu. Ses bourgeons s’épuisent à chaque tentative de soin, y compris si elle est bloquée."
+strategy = "Place la Tour inhibitrice dans la zone où les premiers soins se déclenchent. Les dégâts infligés dans ce secteur restent acquis."
+alternative = "Améliore les canons et rassemble plusieurs Lucioles dans la même boucle. Les tirs concentrés peuvent le vaincre avant qu’il récupère."

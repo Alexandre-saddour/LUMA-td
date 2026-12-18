@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "azalee"
+display_name = "Dame Azalée"
+hp = 5300
+speed = 89
+loot = 125
+hurt = 12
+boss = true
+scale_hp = false
+defeat_hint = "Ses bourgeons libèrent des Pom.\nVise-les avant la floraison."
+role = "Semis"
+guide = "Ses bourgeons libèrent des Pom.\nVise-les avant la floraison."
+rule = "Elle sème des bourgeons fragiles et ciblables sur le chemin. Les bourgeons laissés en vie libèrent des Pom après leur floraison. Ceux qui sont encore fermés fanent quand Azalée tombe."
+strategy = "Identifie les lieux de semis. Une flaque peut détruire les bourgeons et une Comète intercepter les Pom à l’éclosion."
+alternative = "Couvre la carte avec l’Artillerie et des tirs rapides. Renforce les canons sur la trajectoire de la reine pour faire faner les bourgeons restants."

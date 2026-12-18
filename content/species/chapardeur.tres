@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "chapardeur"
+display_name = "Chapardeur"
+hp = 94
+speed = 172
+loot = 0
+hurt = 0
+strategic = true
+role = "Vol et fuite"
+guide = "Il vole de l’or et repart sans ôter de cœur.\nIntercepte son sac sur le retour."
+rule = "Très rapide et robuste, il ne coûte aucun cœur. À la serre, il vole de l’or puis repart vers le portail par le même chemin avec sa vie restante. S’il meurt au retour, tout son butin est récupéré. S’il rejoint le portail, le butin est perdu."
+strategy = "Un seul virage équipé de Givre et d’un Canon lourd peut servir à l’aller puis au retour. Si l’aller échoue, vise le porteur du butin."
+alternative = "Couvre les deux extrémités du chemin. Renforce les tirs vers la serre pour empêcher le vol et vers le portail pour intercepter les fuyards."

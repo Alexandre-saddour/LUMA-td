@@ -1,14 +1,20 @@
 [gd_resource type="Resource" script_class="CreatureSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/bois/mycelios.webp" id="normal"]
-[ext_resource type="Texture2D" path="res://assets/bois/mycelios_charge.webp" id="charge"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/mycelios.webp" id="mycelios"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/mycelios_charge.webp" id="mycelios_charge"]
 
 [resource]
 script = ExtResource("skin")
-right = ExtResource("normal")
-charge = ExtResource("charge")
+right = ExtResource("mycelios")
+pivot = Vector2(144, 173)
 width = 148.0
 bar_width = 132.0
-hit_height = 54.0
-projectile_height = 49.0
+hit_height = 65.0
+projectile_height = 65.0
+variants = Dictionary[String, Texture2D]({
+"mycelios_charge": ExtResource("mycelios_charge")
+})
+portraits = Dictionary[String, Texture2D]({
+"Charge à mi-vie": ExtResource("mycelios_charge")
+})

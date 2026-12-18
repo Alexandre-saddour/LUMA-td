@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WaveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/spawn_group.gd" id="group"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
+[ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
+[ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
+
+[sub_resource type="Resource" id="Group_5_1"]
+script = ExtResource("group")
+species = ExtResource("carapace")
+count = 4
+interval = 0.92
+
+[sub_resource type="Resource" id="Group_5_2"]
+script = ExtResource("group")
+species = ExtResource("pom")
+count = 7
+interval = 0.45
+delay = 0.8
+
+[sub_resource type="Resource" id="Group_5_3"]
+script = ExtResource("group")
+species = ExtResource("filou")
+count = 6
+interval = 0.44
+delay = 0.8
+
+[sub_resource type="Resource" id="Group_5_4"]
+script = ExtResource("group")
+species = ExtResource("carapace")
+count = 2
+interval = 0.95
+
+[resource]
+script = ExtResource("wave")
+title = "Sous la carapace"
+hint = "Renforce tes tours pour percer les carapaces."
+power = 1.75
+reward = 46
+groups = Array[ExtResource("group")]([SubResource("Group_5_1"), SubResource("Group_5_2"), SubResource("Group_5_3"), SubResource("Group_5_4")])

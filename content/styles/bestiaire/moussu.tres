@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/moussu.webp" id="moussu"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/moussu_fleurs.webp" id="moussu_fleurs"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("moussu")
+pivot = Vector2(84, 123)
+hit_height = 33.0
+projectile_height = 33.0
+variants = Dictionary[String, Texture2D]({
+"moussu_fleurs": ExtResource("moussu_fleurs")
+})
+portraits = Dictionary[String, Texture2D]({
+"Floraison": ExtResource("moussu_fleurs")
+})

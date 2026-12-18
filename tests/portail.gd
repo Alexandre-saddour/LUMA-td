@@ -12,14 +12,14 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _tester() -> void:
-	for numero in range(1, 10):
+	for numero in range(1, 31):
 		var niveau = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
 		niveau.preferences = false
 		niveau.session.sound = false
 		root.add_child(niveau)
 		_carte(niveau)
 		niveau.free()
-	print("Portail • 9 cartes • %d erreur(s)" % erreurs)
+	print("Portail • 30 cartes • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)
 
 func _carte(niveau: Node) -> void:

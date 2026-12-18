@@ -1,13 +1,11 @@
 [gd_resource type="Resource" script_class="CreatureSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/pom_droite.webp" id="pom_droite"]
-[ext_resource type="Texture2D" path="res://assets/pom_gauche.webp" id="pom_gauche"]
-[ext_resource type="Texture2D" path="res://assets/pom_surprise.webp" id="pom_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pom.webp" id="pom"]
 
 [resource]
 script = ExtResource("skin")
-right = ExtResource("pom_droite")
-left = ExtResource("pom_gauche")
-hit = ExtResource("pom_surprise")
-width = 68.0
+right = ExtResource("pom")
+pivot = Vector2(87, 100)
+hit_height = 30.0
+projectile_height = 30.0

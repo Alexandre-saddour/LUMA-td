@@ -1,587 +1,88 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
-[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="slot"]
-[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
-[ext_resource type="Script" path="res://scripts/presentation/map/parallaxe.gd" id="parallaxe"]
+[ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/planete.svg" id="planete"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_01.svg" id="details"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/chemin_01.svg" id="piste"]
 
-[ext_resource type="Texture2D" path="res://assets/ciel.webp" id="1_ciel"]
-[ext_resource type="Texture2D" path="res://assets/etoiles.webp" id="2_etoiles"]
-[ext_resource type="Texture2D" path="res://assets/planete_lagon.webp" id="3_planete_lagon"]
-[ext_resource type="Texture2D" path="res://assets/lune_peche.webp" id="4_lune_peche"]
-[ext_resource type="Texture2D" path="res://assets/asteroide.webp" id="5_asteroide"]
-[ext_resource type="Texture2D" path="res://assets/eclats.webp" id="6_eclats"]
-[ext_resource type="Texture2D" path="res://assets/etoile.webp" id="7_etoile"]
-[ext_resource type="Texture2D" path="res://assets/plateau.webp" id="8_plateau"]
-[ext_resource type="Texture2D" path="res://assets/cratere.webp" id="9_cratere"]
-[ext_resource type="Texture2D" path="res://assets/cratere_double.webp" id="10_cratere_double"]
-[ext_resource type="Texture2D" path="res://assets/mousse.webp" id="11_mousse"]
-[ext_resource type="Texture2D" path="res://assets/graviers.webp" id="12_graviers"]
-[ext_resource type="Texture2D" path="res://assets/pousse.webp" id="13_pousse"]
-[ext_resource type="Texture2D" path="res://assets/fougere.webp" id="14_fougere"]
-[ext_resource type="Texture2D" path="res://assets/buisson.webp" id="15_buisson"]
-[ext_resource type="Texture2D" path="res://assets/corail_duo.webp" id="16_corail_duo"]
-[ext_resource type="Texture2D" path="res://assets/roche_mousse.webp" id="17_roche_mousse"]
-[ext_resource type="Texture2D" path="res://assets/cristal_mauve.webp" id="18_cristal_mauve"]
-[ext_resource type="Texture2D" path="res://assets/corail_haut.webp" id="19_corail_haut"]
-[ext_resource type="Texture2D" path="res://assets/bourgeons.webp" id="20_bourgeons"]
-[ext_resource type="Texture2D" path="res://assets/galets.webp" id="21_galets"]
-[ext_resource type="Texture2D" path="res://assets/cristal_cyan.webp" id="22_cristal_cyan"]
-[ext_resource type="Texture2D" path="res://assets/lianes.webp" id="23_lianes"]
-[ext_resource type="Texture2D" path="res://assets/pointes.webp" id="24_pointes"]
-[ext_resource type="Texture2D" path="res://assets/ombre.webp" id="26_ombre"]
-[ext_resource type="Texture2D" path="res://assets/portail.webp" id="27_portail"]
-[ext_resource type="Texture2D" path="res://assets/skins/serres/serre.tres" id="28_serre"]
-[ext_resource type="Texture2D" path="res://assets/ilot_corail.webp" id="30_ilot_corail"]
-[ext_resource type="Texture2D" path="res://assets/rive_corail.webp" id="31_rive_corail"]
-[ext_resource type="Texture2D" path="res://assets/rive_glace.webp" id="32_rive_glace"]
-
-[sub_resource type="Curve2D" id="Curve2D_01"]
-bake_interval = 3.0
+[sub_resource type="Curve2D" id="Route"]
+bake_interval = 2.0
 _data = {
-"points": PackedVector2Array(0, 0, 44, 0, 187, 466, -33, 0, 124, 0, 310, 466, -149, 0, 84, 0, 566, 273, -79, 0, 91, 0, 834, 273, 0, -63, 0, 68, 981, 380, 89, 0, -47, 0, 823, 485, 45, 0, -80, 0, 697, 485, 0, -57, 0, 63, 566, 580, -102, 0, 99, 0, 738, 685, -85, 0, 94, 0, 1046, 685, 0, 78, 0, -38, 1197, 561, 0, 57, 0, -135, 1197, 416, -41, -132, 35, 112, 1424, 395, -112, 0, 0, 0, 1636, 512)
+"points": PackedVector2Array(0, 0, 0, 0, 193, 459, 0, 0, 142, 0, 311, 459, -162, 0, 0, 0, 557, 267, 0, 0, 205, 0, 829, 267, 197, 0, 0, 0, 830, 478, 0, 0, -183, 0, 704, 478, -210, 0, 0, 0, 728, 677, 0, 0, 98, 0, 1049, 677, 0, 77, 0, 0, 1197, 561, 0, 0, 0, -128, 1197, 410, -50, -116, 36, 82, 1409, 372, -107, 0, 41, 0, 1564, 505, -18, -7, 0, 0, 1638, 520)
 }
-point_count = 14
+point_count = 13
 
 [node name="Jardin" instance=ExtResource("base")]
-skin = ExtResource("skin")
+scale = Vector2(1, 1)
+slot_texture = ExtResource("support")
 
-[node name="Ciel" type="Node2D" parent="." index="0"]
+[node name="Decor" parent="." index="0"]
+scale = Vector2(1, 1)
 
-[node name="Ciel_01" type="Sprite2D" parent="Ciel"]
-position = Vector2(960, 540.0000)
-scale = Vector2(1.0000000, 1.0000000)
-texture = ExtResource("1_ciel")
+[node name="Ile" parent="Decor" index="0"]
+texture = ExtResource("fond")
 
-[node name="Etoiles_01" type="Sprite2D" parent="Ciel"]
-position = Vector2(960, 540.0000)
-scale = Vector2(1.0000000, 1.0000000)
-texture = ExtResource("2_etoiles")
+[node name="Planete" parent="Decor" index="1"]
+position = Vector2(25, 89)
+scale = Vector2(0.283333333, 0.283333333)
+texture = ExtResource("planete")
 
-[node name="Astres" type="Node2D" parent="." index="1" node_paths=PackedStringArray("premier_plan")]
-script = ExtResource("parallaxe")
-premier_plan = NodePath("../AvantPlan")
+[node name="Details" parent="Decor" index="2"]
+texture = ExtResource("details")
 
-[node name="Planete_lagon_01" type="Sprite2D" parent="Astres"]
-position = Vector2(162, 192.0000)
-scale = Vector2(0.6000000, 0.6000000)
-texture = ExtResource("3_planete_lagon")
+[node name="Brise" parent="Decor" index="3"]
+ambiance = 5
 
-[node name="Lune_peche_01" type="Sprite2D" parent="Astres"]
-position = Vector2(1672, 161.0000)
-scale = Vector2(0.5150000, 0.5150000)
-texture = ExtResource("4_lune_peche")
+[node name="Chemin" parent="." index="1"]
+scale = Vector2(1, 1)
+curve = SubResource("Route")
+illustration = ExtResource("piste")
 
-[node name="Asteroide_01" type="Sprite2D" parent="Astres"]
-position = Vector2(1838, 731.0000)
-scale = Vector2(0.6064516, 0.6064516)
-texture = ExtResource("5_asteroide")
+[node name="Socles" parent="." index="2"]
 
-[node name="Eclats_01" type="Sprite2D" parent="Astres"]
-position = Vector2(58, 331.0000)
-scale = Vector2(0.4225352, 0.4225352)
-texture = ExtResource("6_eclats")
+[node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(344, 309)
+orientation = 1
 
-[node name="Eclats_02" type="Sprite2D" parent="Astres"]
-position = Vector2(1519, 125.0000)
-scale = Vector2(0.3309859, 0.3309859)
-texture = ExtResource("6_eclats")
+[node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(552, 389)
+orientation = 1
 
-[node name="Asteroide_02" type="Sprite2D" parent="Astres"]
-position = Vector2(270, 790.0000)
-scale = Vector2(0.5096774, 0.5096774)
-texture = ExtResource("5_asteroide")
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(764, 379)
+orientation = 1
 
-[node name="Eclats_03" type="Sprite2D" parent="Astres"]
-position = Vector2(606, 836.0000)
-scale = Vector2(0.4507042, 0.4507042)
-texture = ExtResource("6_eclats")
-
-[node name="Scintillement" type="Node2D" parent="Astres"]
-
-[node name="Etoile_01" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(123, 93.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_02" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(595, 124.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_03" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1067, 155.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_04" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1539, 93.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_05" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(301, 124.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_06" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(773, 155.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_07" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1245, 93.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_08" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1717, 124.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_09" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(479, 155.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_10" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(951, 93.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_11" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1423, 124.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_12" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(185, 155.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_13" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(657, 93.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Etoile_14" type="Sprite2D" parent="Astres/Scintillement"]
-position = Vector2(1129, 124.0000)
-scale = Vector2(0.0675676, 0.0675676)
-texture = ExtResource("7_etoile")
-
-[node name="Terrain" type="Node2D" parent="." index="2"]
-
-[node name="Plateau_01" type="Sprite2D" parent="Terrain"]
-position = Vector2(960, 514.0000)
-scale = Vector2(0.9760417, 1.0579710)
-texture = ExtResource("8_plateau")
-
-[node name="Cratères_et_mousses" type="Node2D" parent="Terrain"]
-
-[node name="Cratere_01" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(439, 265.0000)
-scale = Vector2(0.5925926, 0.5925926)
-texture = ExtResource("9_cratere")
-
-[node name="Cratere_double_01" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(705, 194.0000)
-scale = Vector2(0.4861878, 0.4861878)
-texture = ExtResource("10_cratere_double")
-
-[node name="Cratere_02" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1052, 222.0000)
-scale = Vector2(0.4814815, 0.4814815)
-texture = ExtResource("9_cratere")
-
-[node name="Cratere_double_02" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1402, 263.0000)
-scale = Vector2(0.4917127, 0.4917127)
-texture = ExtResource("10_cratere_double")
-
-[node name="Cratere_03" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(319, 567.0000)
-scale = Vector2(0.6000000, 0.6000000)
-texture = ExtResource("9_cratere")
-
-[node name="Cratere_double_03" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1574, 598.0000)
-scale = Vector2(0.5138122, 0.5138122)
-texture = ExtResource("10_cratere_double")
-
-[node name="Mousse_01" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(296, 397.0000)
-scale = Vector2(0.5000000, 0.5000000)
-texture = ExtResource("11_mousse")
-
-[node name="Mousse_02" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(874, 388)
-scale = Vector2(0.3692308, 0.3692308)
-texture = ExtResource("11_mousse")
-
-[node name="Graviers_01" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(690, 376.0000)
-scale = Vector2(0.5058824, 0.5058824)
-texture = ExtResource("12_graviers")
-
-[node name="Graviers_02" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1135, 384.0000)
-scale = Vector2(0.5529412, 0.5529412)
-texture = ExtResource("12_graviers")
-
-[node name="Graviers_03" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1374, 539.0000)
-scale = Vector2(0.6941176, 0.6941176)
-texture = ExtResource("12_graviers")
-
-[node name="Graviers_04" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(523, 651.0000)
-scale = Vector2(0.6117647, 0.6117647)
-texture = ExtResource("12_graviers")
-
-[node name="Graviers_05" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(671, 563.0000)
-scale = Vector2(0.4823529, 0.4823529)
-texture = ExtResource("12_graviers")
-
-[node name="Mousse_03" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1096, 735)
-scale = Vector2(0.5230769, 0.5230769)
-texture = ExtResource("11_mousse")
-
-[node name="Mousse_04" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(726, 729.0000)
-scale = Vector2(0.6307692, 0.6307692)
-texture = ExtResource("11_mousse")
-
-[node name="Graviers_06" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1521, 319.0000)
-scale = Vector2(0.4823529, 0.4823529)
-texture = ExtResource("12_graviers")
-
-[node name="Graviers_07" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(356, 656.0000)
-scale = Vector2(0.7529412, 0.7529412)
-texture = ExtResource("12_graviers")
-
-[node name="Cratere_04" type="Sprite2D" parent="Terrain/Cratères_et_mousses"]
-position = Vector2(1269, 690.0000)
-scale = Vector2(0.6000000, 0.6000000)
-texture = ExtResource("9_cratere")
-
-[node name="Flore_et_cristaux" type="Node2D" parent="Terrain"]
-
-[node name="Pousse_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(273, 321.2336)
-scale = Vector2(0.4272727, 0.4272727)
-texture = ExtResource("13_pousse")
-
-[node name="Fougere_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(404, 193.8141)
-scale = Vector2(0.6323529, 0.6323529)
-texture = ExtResource("14_fougere")
-
-[node name="Buisson_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(453, 211.1955)
-scale = Vector2(0.3866667, 0.3866667)
-texture = ExtResource("15_buisson")
-
-[node name="Corail_duo_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(554, 156.5074)
-scale = Vector2(0.6046512, 0.6046512)
-texture = ExtResource("16_corail_duo")
-
-[node name="Pousse_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(608, 167.9045)
-scale = Vector2(0.4090909, 0.4090909)
-texture = ExtResource("13_pousse")
-
-[node name="Roche_mousse_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(767, 158.6440)
-scale = Vector2(0.5673759, 0.5673759)
-texture = ExtResource("17_roche_mousse")
-
-[node name="Pousse_03" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(864, 188.8855)
-scale = Vector2(0.4909091, 0.4909091)
-texture = ExtResource("13_pousse")
-
-[node name="Cristal_mauve_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(962, 171.3931)
-scale = Vector2(0.6149068, 0.6149068)
-texture = ExtResource("18_cristal_mauve")
-
-[node name="Buisson_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(910, 201.1955)
-scale = Vector2(0.3866667, 0.3866667)
-texture = ExtResource("15_buisson")
-
-[node name="Pousse_04" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1124, 200.8918)
-scale = Vector2(0.4636364, 0.4636364)
-texture = ExtResource("13_pousse")
-
-[node name="Corail_haut_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1273, 164.9627)
-scale = Vector2(0.6972973, 0.6972973)
-texture = ExtResource("19_corail_haut")
-
-[node name="Fougere_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1363, 179.2165)
-scale = Vector2(0.5294118, 0.5294118)
-texture = ExtResource("14_fougere")
-
-[node name="Buisson_03" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1210, 211.1111)
-scale = Vector2(0.5266667, 0.5266667)
-texture = ExtResource("15_buisson")
-
-[node name="Pousse_05" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1333, 220.2209)
-scale = Vector2(0.4818182, 0.4818182)
-texture = ExtResource("13_pousse")
-
-[node name="Bourgeons_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1493, 286.6507)
-scale = Vector2(0.6716418, 0.6716418)
-texture = ExtResource("20_bourgeons")
-
-[node name="Buisson_04" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1446, 296.8312)
-scale = Vector2(0.2800000, 0.2800000)
-texture = ExtResource("15_buisson")
-
-[node name="Roche_mousse_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1755, 496.2287)
-scale = Vector2(0.5319149, 0.5319149)
-texture = ExtResource("17_roche_mousse")
-
-[node name="Pousse_06" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1799, 496.2273)
-scale = Vector2(0.4545455, 0.4545455)
-texture = ExtResource("13_pousse")
-
-[node name="Galets_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(233, 541.8300)
-scale = Vector2(0.5000000, 0.5000000)
-texture = ExtResource("21_galets")
-
-[node name="Pousse_07" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(167, 522.5182)
-scale = Vector2(0.6363636, 0.6363636)
-texture = ExtResource("13_pousse")
-
-[node name="Roche_mousse_03" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(300, 616.8406)
-scale = Vector2(0.6524823, 0.6524823)
-texture = ExtResource("17_roche_mousse")
-
-[node name="Bourgeons_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(381, 662.7090)
-scale = Vector2(0.5597015, 0.5597015)
-texture = ExtResource("20_bourgeons")
-
-[node name="Buisson_05" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(328, 650.7749)
-scale = Vector2(0.3733333, 0.3733333)
-texture = ExtResource("15_buisson")
-
-[node name="Pousse_08" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(439, 675.2082)
-scale = Vector2(0.5363636, 0.5363636)
-texture = ExtResource("13_pousse")
-
-[node name="Cristal_cyan_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(518, 690.7904)
-scale = Vector2(0.5225806, 0.5225806)
-texture = ExtResource("22_cristal_cyan")
-
-[node name="Buisson_06" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(555, 710.9339)
-scale = Vector2(0.3466667, 0.3466667)
-texture = ExtResource("15_buisson")
-
-[node name="Pousse_09" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(794, 747.5436)
-scale = Vector2(0.5272727, 0.5272727)
-texture = ExtResource("13_pousse")
-
-[node name="Galets_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(925, 717.8513)
-scale = Vector2(0.5652174, 0.5652174)
-texture = ExtResource("21_galets")
-
-[node name="Fougere_03" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(997, 726.1624)
-scale = Vector2(0.3970588, 0.3970588)
-texture = ExtResource("14_fougere")
-
-[node name="Buisson_07" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1137, 750.5316)
-scale = Vector2(0.5400000, 0.5400000)
-texture = ExtResource("15_buisson")
-
-[node name="Pousse_10" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1194, 746.2209)
-scale = Vector2(0.4818182, 0.4818182)
-texture = ExtResource("13_pousse")
-
-[node name="Cristal_mauve_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1330, 710.0006)
-scale = Vector2(0.4906832, 0.4906832)
-texture = ExtResource("18_cristal_mauve")
-
-[node name="Pousse_11" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1366, 712.8855)
-scale = Vector2(0.4909091, 0.4909091)
-texture = ExtResource("13_pousse")
-
-[node name="Corail_duo_02" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1539, 625.4253)
-scale = Vector2(0.7054264, 0.7054264)
-texture = ExtResource("16_corail_duo")
-
-[node name="Buisson_08" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1588, 624.1955)
-scale = Vector2(0.3866667, 0.3866667)
-texture = ExtResource("15_buisson")
-
-[node name="Galets_03" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1641, 573.1704)
-scale = Vector2(0.5217391, 0.5217391)
-texture = ExtResource("21_galets")
-
-[node name="Fougere_04" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1758, 532.1294)
-scale = Vector2(0.5882353, 0.5882353)
-texture = ExtResource("14_fougere")
-
-[node name="Galets_04" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1040, 412.8193)
-scale = Vector2(0.4673913, 0.4673913)
-texture = ExtResource("21_galets")
-
-[node name="Pousse_12" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(644, 386.2464)
-scale = Vector2(0.3727273, 0.3727273)
-texture = ExtResource("13_pousse")
-
-[node name="Buisson_09" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1287, 577.1955)
-scale = Vector2(0.3866667, 0.3866667)
-texture = ExtResource("15_buisson")
-
-[node name="Graviers_01" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1283, 624.0821)
-scale = Vector2(0.8705882, 0.8705882)
-texture = ExtResource("12_graviers")
-
-[node name="Pousse_13" type="Sprite2D" parent="Terrain/Flore_et_cristaux"]
-position = Vector2(1023, 590.5691)
-scale = Vector2(0.4181818, 0.4181818)
-texture = ExtResource("13_pousse")
-
-[node name="Rebord" type="Node2D" parent="Terrain"]
-
-[node name="Lianes_01" type="Sprite2D" parent="Terrain/Rebord"]
-position = Vector2(429, 723.4650)
-scale = Vector2(0.6500000, 0.6500000)
-texture = ExtResource("23_lianes")
-
-[node name="Pointes_01" type="Sprite2D" parent="Terrain/Rebord"]
-position = Vector2(1206, 785.9222)
-scale = Vector2(0.6239316, 0.6239316)
-texture = ExtResource("24_pointes")
-
-[node name="Lianes_02" type="Sprite2D" parent="Terrain/Rebord"]
-position = Vector2(1624, 641.8979)
-scale = Vector2(0.5264706, 0.5264706)
-texture = ExtResource("23_lianes")
-
-[node name="Chemin" parent="." index="3"]
-curve = SubResource("Curve2D_01")
-
-[node name="Acces" type="Node2D" parent="." index="4"]
-
-[node name="Entree" type="Node2D" parent="Acces"]
-position = Vector2(187, 466)
-
-[node name="Ombre_01" type="Sprite2D" parent="Acces/Entree"]
-position = Vector2(-12, 17.0000)
-scale = Vector2(0.9318182, 0.9318182)
-texture = ExtResource("26_ombre")
-
-[node name="Portail_01" type="Sprite2D" parent="Acces/Entree"]
-position = Vector2(-24, -38.7805)
-scale = Vector2(0.6140940, 0.6140940)
-texture = ExtResource("27_portail")
-
-[node name="Sortie" type="Node2D" parent="Acces"]
-position = Vector2(1636, 512)
-
-[node name="Ombre_01" type="Sprite2D" parent="Acces/Sortie"]
-position = Vector2(54, 19.0000)
-scale = Vector2(1.4909091, 1.4909091)
-texture = ExtResource("26_ombre")
-
-[node name="Serre_01" type="Sprite2D" parent="Acces/Sortie"]
-position = Vector2(54, -77.1800)
-scale = Vector2(0.6000000, 0.6000000)
-texture = ExtResource("28_serre")
-
-[node name="Socles" parent="." index="5"]
-
-[node name="Socle_01" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(339, 327)
-
-[node name="Socle_02" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(548, 407)
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1086, 300)
 orientation = 3
 
-[node name="Socle_03" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(761, 397)
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1321, 433)
+orientation = 3
 
-[node name="Socle_04" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(1085, 318)
-
-[node name="Socle_05" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(1321, 452)
-
-[node name="Socle_06" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(410, 588)
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(415, 569)
 orientation = 7
 
-[node name="Socle_07" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(876, 602)
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(878, 582)
 orientation = 7
 
-[node name="Socle_08" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(1075, 532)
-orientation = 7
+[node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1076, 513)
+orientation = 5
 
-[node name="Socle_09" parent="Socles" instance=ExtResource("slot")]
-position = Vector2(1432, 639)
-orientation = 7
+[node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1431, 619)
+orientation = 5
 
-[node name="AvantPlan" type="Node2D" parent="." index="9"]
+[node name="Entree" parent="Acces" index="0"]
+position = Vector2(193, 459)
+scale = Vector2(1, 1)
 
-[node name="Ilot_corail_01" type="Sprite2D" parent="AvantPlan"]
-position = Vector2(1789, 842.0000)
-scale = Vector2(0.6850000, 0.6850000)
-texture = ExtResource("30_ilot_corail")
-
-[node name="Eclats_01" type="Sprite2D" parent="AvantPlan"]
-position = Vector2(112, 720.0000)
-scale = Vector2(0.7464789, 0.7464789)
-texture = ExtResource("6_eclats")
-
-[node name="Rive_corail_01" type="Sprite2D" parent="AvantPlan"]
-position = Vector2(131, 1053.0000)
-scale = Vector2(0.8955513, 0.8955513)
-texture = ExtResource("31_rive_corail")
-
-[node name="Rive_glace_01" type="Sprite2D" parent="AvantPlan"]
-position = Vector2(1786, 1054.0000)
-scale = Vector2(0.9126214, 0.9126214)
-texture = ExtResource("32_rive_glace")
-
-[connection signal="animate" from="." to="Astres" method="actualiser"]
+[node name="Sortie" parent="Acces" index="1"]
+position = Vector2(1638, 520)
+scale = Vector2(1, 1)

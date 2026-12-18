@@ -18,10 +18,10 @@ const FACTORY_SCROLLBAR := Rect2(714, 848, 492, 32)
 const PILOT_PORTRAIT := Rect2(19, 888, 174, 174)
 const PILOT_COLUMNS := 3
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
-const CITY_TABS := ["technologie", "usine", "genetique"]
+const CITY_TABS := ["technologie", "usine", "genetique", "atelier"]
 const ZOOM := {
-	"zoom_in": Rect2(1814, 127, 74, 70), "overview": Rect2(1814, 201, 74, 70),
-	"zoom_out": Rect2(1814, 275, 74, 70),
+	"zoom_in": Rect2(1814, 112, 74, 56), "overview": Rect2(1814, 172, 74, 56),
+	"zoom_out": Rect2(1814, 232, 74, 56),
 }
 const HEADER := {
 	"city": Rect2(1332, 17, 173, 62), "skins": Rect2(1517, 17, 143, 62),
@@ -29,8 +29,12 @@ const HEADER := {
 	"pause": Rect2(1829, 17, 62, 62),
 }
 const MANAGE := {
-	"upgrade": Rect2(834, 921, 265, 100), "sell": Rect2(1119, 921, 198, 100),
-	"cancel": Rect2(1342, 935, 70, 70),
+	"targeting": Rect2(747, 926, 222, 107), "upgrade": Rect2(982, 926, 195, 107),
+	"sell": Rect2(1190, 926, 168, 107), "cancel": Rect2(1372, 945, 70, 70),
+}
+const PRIORITY_NAMES := {
+	TowerState.FIRST: "Plus avancé", TowerState.NEAREST: "Plus proche",
+	TowerState.LEAST_HP: "Moins de PV", TowerState.MOST_HP: "Plus de PV",
 }
 const START := Rect2(1494, 902, 395, 160)
 const END := {
@@ -48,10 +52,21 @@ const MENUS := {
 		"full": Rect2(641, 803, 338, 72), "new_game": Rect2(999, 803, 280, 72),
 	},
 	"atlas": {},
+	"targeting": {
+		TowerState.FIRST: Rect2(474, 289, 475, 119), TowerState.NEAREST: Rect2(971, 289, 475, 119),
+		TowerState.LEAST_HP: Rect2(474, 428, 475, 119), TowerState.MOST_HP: Rect2(971, 428, 475, 119),
+		"target_strategic": Rect2(474, 567, 972, 111),
+		"target_all": Rect2(474, 767, 972, 113),
+		"close": Rect2(1372, 166, 74, 74),
+	},
 	"pilots": {"close": Rect2(1396, 126, 76, 76)},
-	"tech": {"back": Rect2(46, 31, 86, 81)},
+	"tech": {
+		"tech_previous": Rect2(34, 18, 64, 64),
+		"tech_catalog": Rect2(1549, 18, 258, 64), "back": Rect2(1822, 18, 64, 64),
+	},
 	"factory": {"back": Rect2(278, 879, 330, 76)},
-	"lab": {"back": Rect2(782, 686, 356, 84)},
+	"lab": {},
+	"workshop": {},
 	"new_game": {"back": Rect2(579, 652, 365, 86), "erase_progress": Rect2(976, 652, 365, 86)},
 	"reset_error": {"back": Rect2(762, 582, 396, 88)},
 	"switch": {"back": Rect2(612, 581, 325, 91), "change": Rect2(981, 581, 325, 91)},

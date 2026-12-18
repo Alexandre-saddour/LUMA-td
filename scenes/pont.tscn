@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/planete.svg" id="planete"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_10.svg" id="details"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/chemin_10.svg" id="piste"]
+[ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fleur-de-givre.png" id="fleur-de-givre"]
+[ext_resource type="Texture2D" path="res://assets/atlas/accessoires/perce-neige.png" id="perce-neige"]
+
+[sub_resource type="Curve2D" id="Route"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 796, 577, 0, 0, -136, 0, 675, 577, 144, 0, -170, 0, 415, 656, -124, 30, 163, -39, 338, 409, -210, 0, 0, 0, 698, 261, 0, 0, 99, 0, 772, 261, -120, 0, 120, 0, 957, 426, -99, 0, 0, 0, 1144, 261, 0, 0, 212, 0, 1216, 261, -163, -39, 124, 30, 1576, 409, 170, 0, -144, 0, 1499, 656, 136, 0, 0, 0, 1239, 577, 0, 0, 0, 0, 1098, 577)
+}
+point_count = 13
+
+[node name="Pont" instance=ExtResource("base")]
+scale = Vector2(0.72, 0.72)
+slot_texture = ExtResource("support")
+
+[node name="Decor" parent="." index="0"]
+scale = Vector2(1.38888889, 1.38888889)
+
+[node name="Ile" parent="Decor" index="0"]
+texture = ExtResource("fond")
+
+[node name="Planete" parent="Decor" index="1"]
+position = Vector2(22, 90)
+scale = Vector2(0.246666667, 0.246666667)
+texture = ExtResource("planete")
+
+[node name="Details" parent="Decor" index="2"]
+texture = ExtResource("details")
+
+[node name="Brise" parent="Decor" index="3"]
+ambiance = 3
+
+[node name="Fleur_de_givre_01" type="Sprite2D" parent="Decor" index="4"]
+position = Vector2(1091, 705)
+scale = Vector2(0.16426513, 0.16426513)
+texture = ExtResource("fleur-de-givre")
+
+[node name="Perce_neige_02" type="Sprite2D" parent="Decor" index="5"]
+position = Vector2(1039, 693)
+scale = Vector2(0.188235294, 0.188235294)
+texture = ExtResource("perce-neige")
+
+[node name="Perce_neige_03" type="Sprite2D" parent="Decor" index="6"]
+position = Vector2(656, 449)
+scale = Vector2(-0.161764706, 0.161764706)
+texture = ExtResource("perce-neige")
+
+[node name="Fleur_de_givre_04" type="Sprite2D" parent="Decor" index="7"]
+position = Vector2(599, 352)
+scale = Vector2(-0.167146974, 0.167146974)
+texture = ExtResource("fleur-de-givre")
+
+[node name="Chemin" parent="." index="1"]
+scale = Vector2(1.38888889, 1.38888889)
+curve = SubResource("Route")
+illustration = ExtResource("piste")
+
+[node name="Socles" parent="." index="2"]
+
+[node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(547.222222, 708.333333)
+orientation = 7
+
+[node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(718.055556, 570.833333)
+orientation = 1
+
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(805.555556, 683.333333)
+orientation = 7
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(981.944444, 511.111111)
+orientation = 1
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1312.5, 375)
+orientation = 1
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1341.66667, 877.777778)
+orientation = 7
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1673.61111, 527.777778)
+orientation = 3
+
+[node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1820.83333, 668.055556)
+orientation = 5
+
+[node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1923.61111, 575)
+orientation = 3
+
+[node name="Socle_10" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2101.38889, 722.222222)
+orientation = 5
+
+[node name="Socle_11" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2190.27778, 420.833333)
+orientation = 3
+
+[node name="Socle_12" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(491.666667, 448.611111)
+orientation = 1
+
+[node name="Entree" parent="Acces" index="0"]
+position = Vector2(1105.55556, 801.388889)
+scale = Vector2(-1.08333333, 1.08333333)
+
+[node name="Sortie" parent="Acces" index="1"]
+position = Vector2(1525, 801.388889)
+scale = Vector2(-1.02777778, 1.02777778)

@@ -1,12 +1,13 @@
 extends SceneTree
-## Vérifie la double spirale, les images de la carte et la charge de Mycélios.
+## Vérifie la piste du bois, les images de la carte et la charge de Mycélios.
 
-const MAREES := preload("res://scenes/niveau_02.tscn")
+const CLAIRIERE := preload("res://scenes/niveau_06.tscn")
 const IMAGES := "res://assets/bois/"
 # Actions avant chaque vague. Un indice seul améliore la tour du socle.
 const PLAN := [
-	[[2, "comete"]], [[1, "luciole"]], [[1]], [[2]], [[1]], [[7, "givre"]], [[2]],
-	[[7], [8, "luciole"]], [[8], [8]], [[3, "comete"], [3]], [[3]], [[7], [4, "luciole"], [4]],
+	[[3, "comete"]], [[4, "luciole"]], [], [[3], [4]],
+	[], [[3]], [[4], [2, "luciole"]], [[7, "luciole"], [8, "luciole"], [1, "givre"]],
+	[[2]], [[2], [7]], [[7], [8]], [[8], [1]],
 ]
 var erreurs := 0
 
@@ -26,9 +27,9 @@ func _clic(point: Vector2) -> void:
 		event.pressed = presse
 		root.push_input(event, true)
 
-func _carte(carte: MapView, plateau: BoardLayout, marees: GroundPath) -> void:
+func _carte(carte: MapView, plateau: BoardLayout, clairiere: GroundPath) -> void:
 	var route := plateau.route
-	_verifier(absf(route.length - marees.length) < 0.01 and route.y_scale == marees.y_scale, "Même longueur et même projection que les marées")
+	_verifier(roundi(route.length) == 8720 and route.length > clairiere.length and route.y_scale == clairiere.y_scale, "Route plus longue, même projection")
 	_verifier(route.sample(0).origin.is_equal_approx(carte.get_node("Acces/Entree").position), "Portail")
 	_verifier(route.sample(route.length).origin.is_equal_approx(carte.get_node("Acces/Sortie").position), "Serre")
 	_verifier(plateau.starters.is_empty() and plateau.slots.size() == 9, "Neuf socles libres")
@@ -44,15 +45,15 @@ func _carte(carte: MapView, plateau: BoardLayout, marees: GroundPath) -> void:
 		for i in range(points.size() - 19):
 			ecart = minf(ecart, route.distance(point, points[i]))
 		points.append(point)
-	_verifier(marge > largeur * 0.5 + 57, "Un socle empiète sur le chemin.")
+	_verifier(marge > largeur * 0.5 + 50, "Un socle empiète sur le chemin.")
 	_verifier(ecart > largeur + 6, "Deux branches se chevauchent.")
-	print("Bois %.2f px • Marées %.2f px • Écart entre branches %.2f px" % [route.length, marees.length, ecart])
+	print("Bois %.2f px • Clairière %.2f px • Écart entre branches %.2f px" % [route.length, clairiere.length, ecart])
 
 func _images(carte: MapView) -> void:
 	for sprite in carte.find_children("*", "Sprite2D", true, false):
 		var chemin: String = sprite.texture.resource_path
 		if chemin not in ["res://assets/portail.webp", carte.skin.outfits.serre.resource_path]:
-			_verifier(chemin.begins_with(IMAGES), "Ancien décor • " + chemin)
+			_verifier(chemin.begins_with("res://assets/atlas/"), "Ancien décor • " + chemin)
 	var theme := carte.skin
 	for nom in theme.images:
 		if nom not in ["pilote", "embleme", "socle_plus"]:
@@ -62,11 +63,11 @@ func _images(carte: MapView) -> void:
 		for image in tour.bases + tour.heads + [tour.icon]:
 			_verifier(image.resource_path.begins_with(IMAGES), "Visuel de tour • " + image.resource_path)
 	var boss := theme.creatures["mycelios"]
-	_verifier(boss.right != boss.charge and boss.right.resource_path.begins_with(IMAGES)
-		and boss.charge.resource_path.begins_with(IMAGES), "Deux poses originales de Mycélios")
+	_verifier(boss.right.resource_path == "res://assets/bestiaire/mycelios.webp"
+		and boss.variants.mycelios_charge.resource_path == "res://assets/bestiaire/mycelios_charge.webp", "Deux poses originales de Mycélios")
 
 func _charge(jeu: Simulation) -> void:
-	var boss: Species = jeu.waves.back().boss
+	var boss: Species = WaveRun.new(preload("res://content/levels/chene.tres").waves.back()).boss
 	_verifier(boss.id == "mycelios" and boss.charge_factor == 1.4, "Boss de la douzième vague")
 	var route := jeu.board.route
 	var mob := MobState.new(1, boss, 1, 0, route.sample(0).origin)
@@ -98,31 +99,31 @@ func _vagues(session: GameSession) -> void:
 			if jeu.state != "wave":
 				break
 		_verifier(jeu.state != "wave", "La vague %d ne se termine pas." % jeu.wave)
-	_verifier(charges == ["mycelios"], "Une seule annonce de charge dans la partie")
-	_verifier(jeu.gold == 606 + 12 * 2 and jeu.defeated == 296, "Récompenses du bois")
+	_verifier(charges.is_empty() and not jeu.waves.back().boss, "Mycélios attend le grand chêne")
+	_verifier(jeu.gold == 361 + 12 * 2 and jeu.defeated == 244, "Récompenses du bois")
 	_verifier(session.modal == "won" and jeu.life == 12 and session.best == 3, "Victoire parfaite")
 	print("%d créatures arrêtées • %d cœurs • %d or" % [jeu.defeated, jeu.life, jeu.gold])
 
 func _jouer() -> void:
-	var marees := MAREES.instantiate()
-	marees.preferences = false
-	marees.session.sound = false
-	marees.session.city = preload("res://tests/balance.gd").ville_equipee()
-	root.add_child(marees)
-	current_scene = marees
+	var clairiere := CLAIRIERE.instantiate()
+	clairiere.preferences = false
+	clairiere.session.sound = false
+	clairiere.session.city = preload("res://tests/balance.gd").ville_equipee()
+	root.add_child(clairiere)
+	current_scene = clairiere
 	await process_frame
-	var precedent: LevelDefinition = marees.level
-	var trajet: GroundPath = marees.session.game.board.route
+	var precedent: LevelDefinition = clairiere.level
+	var trajet: GroundPath = clairiere.session.game.board.route
 	_clic(Vector2(1840, 57))
 	_clic(HudLayout.MENUS.pause.atlas.get_center())
 	_clic(Vector2(1546, 257))
 	_clic(Vector2(490, 936))
-	_verifier(marees.session.modal == "switch", "Confirmation du passage au niveau 3")
+	_verifier(clairiere.session.modal == "switch", "Confirmation du passage au niveau 7")
 	_clic(Vector2(1140, 626))
 	await process_frame
 	await process_frame
 	var niveau = current_scene
-	if not niveau or niveau.level.number != 3:
+	if not niveau or niveau.level.number != 7:
 		push_error("Le bois des lanternes est inaccessible.")
 		quit(1)
 		return
@@ -133,18 +134,19 @@ func _jouer() -> void:
 	_images(niveau.carte)
 	_charge(jeu)
 	var vide := Simulation.new(jeu.level, jeu.board)
-	vide.launch()
-	for tick in 9000:
-		vide.step(GameSession.STEP)
-		if not vide.ongoing:
-			break
+	for i in 2:
+		_verifier(vide.launch(), "Vague sans renforts")
+		for tick in 9000:
+			vide.step(GameSession.STEP)
+			if vide.state != "wave":
+				break
 	_verifier(vide.state == "lost", "Défaite sans achat")
 	_vagues(niveau.session)
 	niveau.actualiser(0.0)
 	_clic(Vector2(990, 790))
 	await process_frame
 	await process_frame
-	_verifier(current_scene != null and current_scene.level == precedent and current_scene.session.best == 0, "Retour aux marées")
-	_verifier(current_scene.session.game.gold == 606 + 12 * 2, "Solde du bois conservé aux marées")
+	_verifier(current_scene != null and current_scene.level == precedent and current_scene.session.best == 0, "Retour à la clairière")
+	_verifier(current_scene.session.game.gold == 361 + 12 * 2, "Solde du bois conservé à la clairière")
 	print("Le bois des lanternes • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

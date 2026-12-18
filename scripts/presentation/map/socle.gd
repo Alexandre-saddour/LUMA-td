@@ -18,6 +18,7 @@ var orientation := 1:
 		orientation = value
 		queue_redraw()
 
+var texture: Texture2D
 var skin: GameSkin:
 	set(value):
 		skin = value
@@ -44,7 +45,8 @@ func actualiser(occupe: bool, surbrillance: int, fantome: String) -> void:
 func _draw() -> void:
 	if not skin or not skin.images.get("ombre") or not skin.images.get("socle_plus"):
 		return
-	draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
+	if not texture or _occupe or _fantome or (Engine.is_editor_hint() and tour):
+		draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
 	if Engine.is_editor_hint() and tour != "":
 		_icone(tour, 1.0)
 		return
@@ -58,6 +60,10 @@ func _draw() -> void:
 		return
 	if _fantome != "":
 		_icone(_fantome, 0.73)
+	elif texture:
+		# Le pivot du dessin de l’atlas est au centre du +, ombre comprise.
+		var k := 1.09 if _surbrillance == 2 else 1.0
+		draw_texture_rect(texture, Rect2(Vector2(-70, -35) * k, Vector2(148, 88) * k), false)
 	else:
 		var s := Vector2(116, 71.58) * (1.09 if _surbrillance == 2 else 1.0)
 		draw_texture_rect(skin.images.socle_plus, Rect2(-s * Vector2(0.5, 0.56), s), false)

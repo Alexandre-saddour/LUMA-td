@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/transporteur.webp" id="transporteur"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/filou.webp" id="filou"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("transporteur")
+pivot = Vector2(84, 112)
+width = 80.0
+bar_width = 80.0
+hit_height = 40.0
+projectile_height = 40.0
+portraits = Dictionary[String, Texture2D]({
+"Filou à bord": ExtResource("filou")
+})

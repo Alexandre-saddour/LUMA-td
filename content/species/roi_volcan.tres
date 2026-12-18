@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "roi_volcan"
+display_name = "Roi du volcan"
+guide = "Il résiste au gel. Place tes tours près des\nboucles pour le toucher à chaque passage."
+hp = 2600
+speed = 81
+loot = 100
+hurt = 12
+slow_factor = 0.53
+scale_hp = false
+boss = true
+defeat_hint = "Le roi du volcan est passé. Ralentis-le\net améliore tes Lucioles près des virages."

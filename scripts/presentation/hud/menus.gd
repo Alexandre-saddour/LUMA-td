@@ -16,7 +16,7 @@ func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, targe
 	_layout = boxes
 	hover = target
 	in_full = full
-	visible = session.modal not in ["", "atlas", "city", "tech", "skins", "purchase"]
+	visible = session.modal not in ["", "atlas", "city", "tech", "lab", "workshop", "skins", "purchase"]
 	if visible:
 		queue_redraw()
 
@@ -48,6 +48,8 @@ func _draw() -> void:
 	match _session.modal:
 		"pause":
 			_pause(g)
+		"targeting":
+			_targeting()
 		"new_game":
 			_panel(932, 554)
 			_image(skin.images.embleme, 960, 263, 140)
@@ -69,18 +71,68 @@ func _draw() -> void:
 			_label("Tes tours restent ici. Tu emportes %d or." % g.gold, 960, 505, 30, PALE, false, 754)
 			_button("back", "Annuler", "card", 34)
 			_button("change", "Niveau %d" % _layout.pending_level, "primary", 32)
-		"lab":
-			_panel(990, 604)
-			_label("Laboratoire génétique", 960, 321, 53)
-			_image(_city.texture_apparence(_session.collection.current("genetique")), 960, 500, 220)
-			_label("Les botanistes étudient les plantes de Port-Croissant.", 960, 629, 30, PALE)
-			_button("back", "Retour en ville", "card", 31)
 		"factory":
 			_factory(g)
 		"pilots":
 			_pilots()
 		"won", "lost":
 			_result(g)
+
+func _targeting() -> void:
+	var tower := _session.selected
+	var model := tower.definition
+	var buttons := _layout.menu_buttons("targeting")
+	_surface(Rect2(430, 125, 1060, 800))
+	draw_circle(Vector2(533, 208), 60, Color("113a69"), true, -1, true)
+	_tower_portrait(model.id, Vector2(533, 208), 117)
+	_label("Ciblage de " + model.display_name, 619, 182, 48, PAPER, true, 715)
+	var standard: String = HudLayout.PRIORITY_NAMES[_session.default_priority(model.id)]
+	if model.id in _session.strategic_models:
+		standard += " + stratégiques"
+	_label("Priorité du modèle   ·   " + standard, 620, 238, 27, CYAN, true, 715)
+	_close_button(buttons.close)
+	var hints := {
+		TowerState.FIRST: "Le plus loin sur le chemin",
+		TowerState.NEAREST: "Le plus près de la tour",
+		TowerState.LEAST_HP: "10 PV avant 80 PV",
+		TowerState.MOST_HP: "80 PV avant 10 PV",
+	}
+	for mode in TowerState.PRIORITIES:
+		var rect: Rect2 = buttons[mode]
+		var chosen: bool = mode == tower.priority
+		var icon := rect.position + Vector2(58, 60)
+		_pill(rect, 20, "selected" if chosen else "card", hover == mode)
+		_priority_icon(mode, icon)
+		_label(HudLayout.PRIORITY_NAMES[mode], icon.x + 55, icon.y - 20, 33, CYAN if chosen else PAPER, true)
+		_label(hints[mode], icon.x + 55, icon.y + 23, 24, PALE, true, 290)
+		var mark := Vector2(rect.end.x - 42, icon.y)
+		draw_circle(mark, 21, NAVY, true, -1, true)
+		draw_arc(mark, 21, 0, TAU, 48, CYAN if chosen else EDGE, 2.5, true)
+		if chosen:
+			_glyph("check", mark, 0.8)
+	_strategic_toggle(buttons.target_strategic, tower)
+	_label("Ces réglages s’appliquent immédiatement à cette tour.", 960, 722, 26, PALE)
+	var apply: Rect2 = buttons.target_all
+	var center := apply.get_center()
+	_pill(apply, 20, "selected", hover == "target_all")
+	_label("Appliquer sur les tours " + model.display_name, center.x, center.y - 18, 32, PAPER, false, apply.size.x - 40)
+	_label("Sur cette carte et les suivantes", center.x, center.y + 23, 24, CYAN)
+
+func _strategic_toggle(rect: Rect2, tower: TowerState) -> void:
+	var enabled := tower.prioritize_strategic
+	var y := rect.get_center().y
+	_pill(rect, 20, "selected" if enabled else "card", hover == "target_strategic")
+	_strategic_icon(Vector2(rect.position.x + 58, y))
+	var x := rect.position.x + 113
+	_label("Priorité aux ennemis stratégiques", x, y - 20, 32, CYAN if enabled else PAPER, true)
+	var mode: String = HudLayout.PRIORITY_NAMES[tower.priority]
+	_label("En leur absence, la tour garde le mode « %s »." % mode, x, y + 22, 24, PALE, true, 712)
+	var toggle := Rect2(rect.end.x - 125, y - 25, 99, 50)
+	_frame(toggle, 25, CYAN if enabled else NAVY, CYAN if enabled else EDGE)
+	var knob := toggle.get_center() + Vector2(24 if enabled else -24, 0)
+	draw_circle(knob, 19, NAVY if enabled else PALE, true, -1, true)
+	if enabled:
+		_glyph("check", knob, 0.75)
 
 func _pause(g: Simulation) -> void:
 	var buttons := _layout.menu_buttons("pause")

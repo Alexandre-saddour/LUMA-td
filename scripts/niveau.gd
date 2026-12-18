@@ -212,6 +212,8 @@ func _changer_niveau(numero: int) -> void:
 	suivant.session.wallet = session.wallet
 	suivant.session.collection = session.collection
 	suivant.session.city = session.city
+	suivant.session.target_defaults = session.target_defaults
+	suivant.session.strategic_models = session.strategic_models
 	_ouvrir_niveau(suivant)
 
 func _nouvelle_partie() -> void:

@@ -1,0 +1,213 @@
+extends SceneTree
+## Rencontres isolées sur un chemin droit, sans sauvegarde ni achat obligatoire.
+
+const JARDIN := preload("res://content/levels/jardin.tres")
+const THEME := preload("res://content/styles/orbital.tres")
+var erreurs := 0
+
+func _initialize() -> void:
+	_saut()
+	_lucioles()
+	_desert()
+	_banquise()
+	_jardins()
+	_citadelle()
+	_vol()
+	print("Capacités du bestiaire • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _rencontre(ids: Array, or_initial := 100) -> Simulation:
+	var piste := Curve2D.new()
+	piste.add_point(Vector2.ZERO)
+	piste.add_point(Vector2(1200, 0))
+	var plateau := BoardLayout.new(GroundPath.new(piste, 0.8))
+	var niveau := LevelDefinition.new()
+	niveau.shortcut = Vector2(0.1, 0.6)
+	var vague := WaveDefinition.new()
+	vague.first_spawn = 0
+	for id in ids:
+		var groupe := SpawnGroup.new()
+		groupe.species = load("res://content/species/%s.tres" % id)
+		groupe.interval = 0
+		vague.groups.append(groupe)
+	niveau.waves.append(vague)
+	var jeu := Simulation.new(niveau, plateau, GoldWallet.new(or_initial))
+	jeu.launch()
+	jeu.step(GameSession.STEP)
+	return jeu
+
+func _avancer(jeu: Simulation, duree: float) -> void:
+	for i in roundi(duree / GameSession.STEP):
+		jeu.step(GameSession.STEP)
+
+func _saut() -> void:
+	var jeu := _rencontre(["sautille"])
+	var lapin := jeu.mobs[0]
+	_avancer(jeu, 1.3)
+	_verifier(lapin.jump_height > 80 and lapin.targetable, "Saut vulnérable entre les deux tronçons")
+	jeu._combat.hit(lapin, 1)
+	_avancer(jeu, 0.7)
+	_verifier(lapin.distance > 720 and lapin.shortcut == Vector2.ZERO and lapin.jump_height == 0, "Saut unique et réception après un impact")
+	_verifier(lapin.hp == lapin.max_hp - 1 and lapin.position == jeu.board.route.sample(lapin.distance).origin, "Retour sur la courbe")
+
+func _lucioles() -> void:
+	var jeu := _rencontre(["meduse", "lampion", "lampion", "vifollet", "moussu"])
+	var meduse := jeu.mobs[0]
+	var vif := jeu.mobs[3]
+	var moussu := jeu.mobs[4]
+	_avancer(jeu, 1.1)
+	jeu._combat.hit(vif, 40)
+	jeu._combat.hit(moussu, 60)
+	var depart := meduse.distance
+	var avance := vif.distance
+	_avancer(jeu, 0.6)
+	_verifier(is_equal_approx(meduse.distance - depart, 140 * 1.28 * 0.6), "Deux Lampions ne cumulent pas leur bonus")
+	_verifier(vif.distance - avance > meduse.distance - depart and vif.distance - avance < 188 * 0.6, "Vifollet accélère sans dépasser Filou")
+	_verifier(moussu.charges == 1 and moussu.hp > moussu.max_hp - 60, "Première régénération")
+	var vie := moussu.hp
+	moussu.inhibited_until = jeu.time + 4
+	_avancer(jeu, 3.0)
+	_verifier(moussu.hp == vie and moussu.charges == 0, "Un soin inhibé consomme un bourgeon")
+
+func _desert() -> void:
+	var jeu := _rencontre(["galeo", "sablot", "figue"])
+	var galeo := jeu.mobs[0]
+	var sablot := jeu.mobs[1]
+	jeu._combat.hit(galeo, 4)
+	jeu._combat.hit(galeo, 12)
+	_verifier(galeo.hp == galeo.max_hp - 8, "Armure fixe sans annuler les petits impacts")
+	jeu._combat.hit(sablot, sablot.hp - 25)
+	var depart := sablot.distance
+	jeu._combat.hit(sablot, 500)
+	_avancer(jeu, 0.5)
+	_verifier(sablot.distance == depart and not sablot.targetable and sablot.hp > 25, "Sablot immobile et invulnérable pendant le soin")
+	_avancer(jeu, 1.6)
+	_verifier(sablot.targetable and sablot.hp == sablot.max_hp and sablot.distance > depart, "Reprise à pleine vie")
+	jeu._combat.hit(sablot, sablot.hp - 15)
+	_verifier(sablot.targetable, "Pas de nouvel enfouissement pendant la recharge")
+	_avancer(jeu, 3.5)
+	_verifier(jeu.mobs.size() == 5 and jeu.current_wave.reinforcements == 3 and jeu.current_wave.resolved == 1, "Trois Pépins à mi-chemin")
+	jeu = _rencontre(["sirocco"])
+	var chef := jeu.mobs[0]
+	jeu._combat.hit(chef, 100)
+	_verifier(chef.hp == chef.max_hp - 56 and jeu.mobs.size() == 3, "Deux wagons protègent le chef")
+	_verifier(not jeu.mobs[1].targetable, "Les wagons encore dans le portail ne sont pas ciblables")
+	_avancer(jeu, 3.5)
+	jeu._combat.hit(jeu.mobs[1], 500)
+	jeu._combat.hit(chef, 100)
+	_verifier(chef.hp == chef.max_hp - 56 - 78 and jeu.gold == 100, "Protection réduite et aucun butin de wagon")
+	jeu._combat.hit(chef, chef.hp * 2)
+	jeu.step(GameSession.STEP)
+	_verifier(jeu.state == "won" and jeu.mobs.is_empty() and jeu.gold == 100 + chef.species.loot, "Disparition du convoi")
+
+func _banquise() -> void:
+	var jeu := _rencontre(["perline", "glissou", "boreole", "boreole"])
+	var perline := jeu.mobs[0]
+	for i in 5:
+		jeu._combat.hit(perline, 1000)
+	_verifier(perline.hp == perline.max_hp and perline.charges == 0, "Cinq perles absorbent cinq coups, même de zone")
+	jeu._combat.hit(perline, 20)
+	jeu._combat.hit(jeu.mobs[2], 20)
+	_verifier(perline.max_hp - perline.hp == 12 and jeu.mobs[2].max_hp - jeu.mobs[2].hp == 20, "Champs non cumulables, porteurs exposés")
+	var patineur := jeu.mobs[1]
+	_avancer(jeu, 1.2)
+	_verifier(patineur.glide == 1, "Prise d’élan en ligne droite")
+	patineur.slow_down(0.3, jeu.time + 1)
+	jeu.step(GameSession.STEP)
+	_verifier(patineur.glide == 0, "Givre annule l’élan")
+	jeu = _rencontre(["floe"])
+	_avancer(jeu, 3.85)
+	var boss := jeu.mobs[0]
+	_verifier(boss.phase == "signal" and jeu.mobs.size() == 4, "Halte de Floé et trois Glissous")
+	var cible := jeu.mobs[1]
+	jeu._combat.hit(cible, 10)
+	jeu._combat.hit(boss, 10)
+	_verifier(cible.hp == cible.max_hp and boss.hp < boss.max_hp, "Seuls les patineurs sont protégés")
+	boss.disable_field(jeu.time, 1.0)
+	jeu._combat.hit(cible, 10)
+	_verifier(cible.hp == cible.max_hp - 10, "Coupure du champ")
+
+func _jardins() -> void:
+	var jeu := _rencontre(["duolys"])
+	var fleur := jeu.mobs[0]
+	_avancer(jeu, 1.0)
+	_verifier(jeu.mobs.size() == 2 and jeu.current_wave.size == 1 and jeu.mobs[1].distance < fleur.distance, "Deux positions, une seule paire")
+	for cible in jeu.mobs:
+		jeu._combat.hit(cible, 30)
+	_verifier(fleur.hp == fleur.max_hp - 60 and fleur.hp == jeu.mobs[1].hp, "Deux impacts pour une seule barre")
+	jeu._combat.hit(jeu.mobs[1], 500)
+	jeu.step(GameSession.STEP)
+	_verifier(jeu.state == "won" and jeu.defeated == 1 and jeu.gold == 100 + fleur.species.loot, "Une seule récompense pour Duolys")
+	jeu = _rencontre(["ruchou", "carillon"])
+	var ruche := jeu.mobs[0]
+	jeu._combat.hit(ruche, 50)
+	_avancer(jeu, 3.0)
+	_verifier(ruche.hp > ruche.max_hp - 50 and jeu.mobs[1].charges == 1 and jeu.mobs.size() == 3, "Soin de Carillon et sortie d’ouvrier")
+	jeu._combat.hit(ruche, 500)
+	_avancer(jeu, 0.1)
+	_verifier(jeu.mobs[1].species.id == "ouvrier" and jeu.mobs[1].loot == 0, "L’ouvrier survit sans butin")
+	jeu = _rencontre(["transporteur"])
+	jeu._combat.hit(jeu.mobs[0], 500)
+	jeu.step(GameSession.STEP)
+	_verifier(jeu.state == "wave" and jeu.mobs.size() == 2 and jeu.mobs[1].species.id == "filou" and jeu.mobs[1].hp == 39, "Passagers indemnes après le coup fatal")
+	jeu = _rencontre(["azalee"])
+	_avancer(jeu, 6.05)
+	var reine := jeu.mobs[0]
+	_verifier(jeu.mobs.size() == 5 and jeu.mobs.back().species.id == "bourgeon", "Premier semis éclos et second bourgeon fermé")
+	jeu._combat.hit(reine, reine.hp)
+	jeu.step(GameSession.STEP)
+	_verifier(jeu.mobs.size() == 3 and jeu.mobs[0].species.id == "pom", "Les Pom survivent à Azalée, les bourgeons fanent")
+
+func _citadelle() -> void:
+	var jeu := _rencontre(["noctin", "frisson", "aimantin"])
+	var ombre := jeu.mobs[0]
+	var fantome := jeu.mobs[1]
+	var aimant := jeu.mobs[2]
+	jeu._combat.hit(ombre, 200, true)
+	jeu._combat.hit(ombre, 5)
+	_verifier(ombre.charges == 1 and ombre.hp == ombre.max_hp - 5, "Seuls les tirs directs dissipent les leurres")
+	jeu._combat.hit(fantome, 10)
+	jeu._combat.hit(fantome, 200)
+	_verifier(not fantome.targetable and fantome.hp == fantome.max_hp - 10, "La phase suit le premier impact")
+	_avancer(jeu, 1.2)
+	jeu._combat.hit(fantome, 1)
+	_verifier(fantome.targetable and fantome.distance > 150, "Frisson progresse et reste vulnérable à la réapparition")
+	var ville := CityState.new()
+	var luciole := TowerState.new(0, Vector2.ZERO, JARDIN.tower("luciole"), ville)
+	var comete := TowerState.new(1, Vector2.ZERO, JARDIN.tower("comete"), ville)
+	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole, comete])
+	_verifier(luciole.target == aimant and comete.target == fantome, "Aimantin détourne uniquement les tirs directs")
+	aimant.disable_field(jeu.time, 2)
+	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole])
+	_verifier(luciole.target == fantome and THEME.creatures.aimantin.frame(aimant, jeu.time) != THEME.creatures.aimantin.right, "Aimant coupé et ciblage libéré")
+	jeu = _rencontre(["umbro"])
+	var umbro := jeu.mobs[0]
+	var pom := jeu.mobs[1]
+	jeu._combat.hit(pom, 10)
+	_verifier(pom.hp == pom.max_hp and umbro.shield == null, "Escorte protégée, Umbro exposé")
+	jeu._combat.hit(umbro, 2300)
+	_avancer(jeu, 0.9)
+	_verifier(umbro.hp > umbro.max_hp - 2300 and umbro.phase == "heal" and not pom.shield, "Régénération sans champ")
+	jeu._combat.hit(umbro, umbro.hp - 800)
+	_avancer(jeu, 1.0)
+	_verifier(umbro.charging and umbro.hp == 800, "Charge sans retour à la régénération")
+
+func _vol() -> void:
+	var jeu := _rencontre(["chapardeur"], 7)
+	var voleur := jeu.mobs[0]
+	jeu._combat.hit(voleur, 15)
+	_avancer(jeu, 7.2)
+	_verifier(jeu.life == 12 and jeu.gold == 0 and voleur.stolen == 7 and voleur.returning and voleur.hp == voleur.max_hp - 15, "Demi-tour sans perte de cœur, sac borné par la bourse")
+	jeu._combat.hit(voleur, 500)
+	jeu.step(GameSession.STEP)
+	_verifier(jeu.state == "won" and jeu.gold == 7 and jeu.current_wave.income == 0, "Récupération du sac sans gain supplémentaire")
+	jeu = _rencontre(["fourgon"])
+	_avancer(jeu, 16.2)
+	_verifier(jeu.state == "wave" and jeu.life == 12 and jeu.mobs.size() == 2 and jeu.gold == 80, "Deux fuyards à la serre")
+	_avancer(jeu, 7.5)
+	_verifier(jeu.state == "won" and jeu.life == 12 and jeu.gold == 80 and jeu.current_wave.income == -20, "La vague attend la fuite et déduit le vol définitif")

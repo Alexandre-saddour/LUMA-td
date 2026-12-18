@@ -1,14 +1,14 @@
 # Le bois des lanternes
 
-[![Départ du niveau 3](References/jeu_niveau_03.jpg)](References/jeu_niveau_03.jpg)
+[![Départ du niveau 7](References/Cartes/bois.webp)](References/Cartes/bois.webp)
 
 ## Composer la carte
 
-La [scène du bois](../../scenes/bois.tscn) sépare le ciel, la clairière, les végétaux, les insectes lumineux et la piste. Le sentier passe du turquoise près du portail et de la serre au bleu pervenche dans les boucles centrales. Un liseré menthe le distingue de la mousse bleu-vert. Les champignons orange et bleus ponctuent les rives. Garde le centre dégagé pour suivre les ennemis dans les virages.
+La [scène du bois](../../scenes/bois.tscn) est la deuxième carte de la Nuit des lucioles. Son [décor](../../assets/atlas/bois) réunit une île, une planète animée et des détails propres au tracé. Le chemin mesure environ 8 720 px dans le repère du combat. Neuf emplacements entourent ses boucles.
 
-La piste et les déplacements suivent la même courbe de Bézier à 21 points. La double spirale mesure 6 369,48 px au sol sur une fenêtre de référence de 1 920 × 1 080 px. Les sept luciottes se déplacent autour de leur position initiale.
+## Planches historiques du bois
 
-## Dessins du niveau
+Les planches de décor et les captures de combat ci-dessous documentent l’ancienne version. Les tours du bois et Mycélios restent en jeu.
 
 Les [46 images WebP du bois](../../assets/bois) proviennent de neuf illustrations PNG créées avec l’outil intégré ImageGen. Les illustrations de référence viennent de l’atelier LUMA. Le modèle précis et le coût de génération ne sont pas communiqués par cet outil. Le découpage des planches en sprites, le cadrage et la conversion en WebP précèdent l’import dans Godot. Le [dégradé d’ombre](../../assets/bois/ombre.tres) est une ressource Godot séparée.
 
@@ -21,7 +21,7 @@ Les [46 images WebP du bois](../../assets/bois) proviennent de neuf illustration
 | Luciole et Comète | 18 | Une base et huit directions par tour. La vue sud-est sert aussi d’icône |
 | Givre et compteurs | 6 | Trois rangs, une icône, le cœur et les cristaux |
 
-Les neuf cartes utilisent le même [socle violet au « + » vert](../../assets/socle_plus.webp) pour les emplacements libres. Le bois partage aussi le portail, la serre, les quatre espèces ordinaires et les tours classiques avec les autres niveaux. Le [thème du bois](../../content/styles/bois.tres) conserve la pilote, l’emblème et la police de l’interface. La [boutique de skins](References/boutique_skins.jpg) propose les variantes forestières sur toutes les cartes. Chaque achat change le dessin de la tour et de son icône. Les [trois tours](../../content/towers) conservent leurs caractéristiques.
+Les cinq cartes de ce biome partagent le même [socle](../../assets/atlas/bois/socle.svg). Le bois partage aussi le portail, la serre, les quatre espèces ordinaires et les tours classiques avec les autres niveaux. Le [thème du bois](../../content/styles/bois.tres) conserve la pilote, l’emblème et la police de l’interface. La [boutique de skins](References/boutique_skins.jpg) propose les variantes forestières sur toutes les cartes. Chaque achat change le dessin de la tour et de son icône. Les [trois tours](../../content/towers) conservent leurs caractéristiques.
 
 ### Collection du bois en jeu
 
@@ -33,10 +33,10 @@ Les [trois fiches de la boutique](References/boutique_skins.jpg) fournissent les
 
 | De 4 250 à 2 126 PV | À partir de 2 125 PV |
 | --- | --- |
-| ![Mycélios](../../assets/bois/mycelios.webp) | ![Charge de Mycélios](../../assets/bois/mycelios_charge.webp) |
+| ![Mycélios](../../assets/bestiaire/mycelios.webp) | ![Charge de Mycélios](../../assets/bestiaire/mycelios_charge.webp) |
 | 84 px/s | 117,6 px/s |
 
-Le chapeau de [Mycélios](../../content/species/mycelios.tres) se couvre d’étoiles dorées dès que sa vitesse augmente. Son portrait change au même moment. La charge conserve la sensibilité de Mycélios à Givre. La [capture de la vague 12](References/charge_mycelios.jpg) montre l’annonce et le nouveau portrait. L’[écran de victoire](References/victoire_bois.jpg) récapitule l’or gagné sur les douze vagues.
+À la vague 12 du [Grand chêne](References/Bestiaire/carte_10.webp), le chapeau de [Mycélios](../../content/species/mycelios.tres) devient rouge à mi-vie. Son portrait change au même moment. La charge conserve la sensibilité de Mycélios à Givre.
 
 ## Consignes originales de génération
 

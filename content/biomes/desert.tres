@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
+[ext_resource type="Resource" path="res://content/species/figue.tres" id="figue"]
+[ext_resource type="Resource" path="res://content/species/chapardeur.tres" id="chapardeur"]
+[ext_resource type="Resource" path="res://content/species/sablot.tres" id="sablot"]
+[ext_resource type="Resource" path="res://content/species/sirocco.tres" id="sirocco"]
+
+[resource]
+script = ExtResource("roster")
+units = Array[ExtResource("species")]([ExtResource("galeo"), ExtResource("figue"), ExtResource("chapardeur"), ExtResource("sablot"), ExtResource("sirocco")])

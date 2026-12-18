@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
+[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Script" path="res://scripts/presentation/map/brise.gd" id="brise"]
+[ext_resource type="Script" path="res://scripts/presentation/map/astre.gd" id="astre"]
+[ext_resource type="Texture2D" path="res://assets/atlas/portail_ombre.svg" id="halo"]
+[ext_resource type="Texture2D" path="res://assets/atlas/serre_ombre.svg" id="ombre"]
+[ext_resource type="Texture2D" path="res://assets/portail.webp" id="portail"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/classique.png" id="serre"]
+
+[node name="Ile" instance=ExtResource("base")]
+texture_filter = 4
+zoom_enabled = true
+skin = ExtResource("skin")
+
+[node name="Decor" type="Node2D" parent="." index="0"]
+
+[node name="Ile" type="Sprite2D" parent="Decor"]
+centered = false
+
+[node name="Planete" type="Sprite2D" parent="Decor"]
+centered = false
+script = ExtResource("astre")
+
+[node name="Details" type="Sprite2D" parent="Decor"]
+centered = false
+
+[node name="Brise" type="Node2D" parent="Decor"]
+scale = Vector2(0.6, 0.6)
+script = ExtResource("brise")
+quantite = 32
+
+[node name="Chemin" parent="." index="1"]
+
+[node name="Socles" parent="." index="2"]
+
+[node name="Acces" type="Node2D" parent="." index="3"]
+
+[node name="Entree" type="Node2D" parent="Acces"]
+
+[node name="Halo" type="Sprite2D" parent="Acces/Entree"]
+centered = false
+scale = Vector2(0.5, 0.5)
+offset = Vector2(-296, -328)
+texture = ExtResource("halo")
+
+[node name="Portail_01" type="Sprite2D" parent="Acces/Entree"]
+position = Vector2(-23, -38)
+scale = Vector2(0.604027, 0.60767)
+texture = ExtResource("portail")
+
+[node name="Sortie" type="Node2D" parent="Acces"]
+
+[node name="Ombre" type="Sprite2D" parent="Acces/Sortie"]
+centered = false
+scale = Vector2(0.5, 0.5)
+offset = Vector2(-320, -128)
+texture = ExtResource("ombre")
+
+[node name="Serre_01" type="Sprite2D" parent="Acces/Sortie"]
+centered = false
+scale = Vector2(0.25, 0.25)
+offset = Vector2(-456, -920)
+texture = ExtResource("serre")
+
+[connection signal="animate" from="." to="Decor/Planete" method="actualiser"]

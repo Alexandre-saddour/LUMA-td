@@ -18,8 +18,37 @@
 [ext_resource type="Resource" path="res://content/styles/pom.tres" id="pom"]
 [ext_resource type="Resource" path="res://content/styles/filou.tres" id="filou"]
 [ext_resource type="Resource" path="res://content/styles/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/sautille.tres" id="sautille"]
+[ext_resource type="Resource" path="res://content/styles/roi.tres" id="roi"]
 [ext_resource type="Resource" path="res://content/styles/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/vifollet.tres" id="vifollet"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/moussu.tres" id="moussu"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/lampion.tres" id="lampion"]
 [ext_resource type="Resource" path="res://content/styles/mycelios.tres" id="mycelios"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/galeo.tres" id="galeo"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/figue.tres" id="figue"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/chapardeur.tres" id="chapardeur"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/sablot.tres" id="sablot"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/sirocco.tres" id="sirocco"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/perline.tres" id="perline"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/moumoute.tres" id="moumoute"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/glissou.tres" id="glissou"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/boreole.tres" id="boreole"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/floe.tres" id="floe"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/ruchou.tres" id="ruchou"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/carillon.tres" id="carillon"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/duolys.tres" id="duolys"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/transporteur.tres" id="transporteur"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/azalee.tres" id="azalee"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/noctin.tres" id="noctin"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/frisson.tres" id="frisson"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/fourgon.tres" id="fourgon"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/aimantin.tres" id="aimantin"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/umbro.tres" id="umbro"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/pepin.tres" id="pepin"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/ouvrier.tres" id="ouvrier"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/wagon.tres" id="wagon"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/bourgeon.tres" id="bourgeon"]
 [ext_resource type="PackedScene" path="res://scenes/tour.tscn" id="tower_scene"]
 [ext_resource type="PackedScene" path="res://scenes/creature.tscn" id="creature_scene"]
 [ext_resource type="FontFile" path="res://assets/Nunito.ttf" id="font"]
@@ -32,11 +61,12 @@
 [ext_resource type="Texture2D" path="res://assets/bois/coeur.webp" id="coeur"]
 [ext_resource type="Texture2D" path="res://assets/bois/graine.webp" id="projectile"]
 [ext_resource type="Texture2D" path="res://assets/pilote.webp" id="pilote"]
-[ext_resource type="Texture2D" path="res://assets/skins/serres/serre.tres" id="serre"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/classique.png" id="serre"]
 [ext_resource type="Texture2D" path="res://assets/skins/pilote_lunaire.webp" id="pilote_lunaire"]
 [ext_resource type="Texture2D" path="res://assets/skins/pilote_amanite.webp" id="pilote_amanite"]
-[ext_resource type="Texture2D" path="res://assets/skins/serres/serre_lunaire.tres" id="serre_lunaire"]
-[ext_resource type="Texture2D" path="res://assets/skins/serres/serre_amanite.tres" id="serre_amanite"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/lagon.png" id="serre_lagon"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/canopee.png" id="serre_canopee"]
+[ext_resource type="Texture2D" path="res://assets/skins/serres/eclipse.png" id="serre_eclipse"]
 [ext_resource type="Texture2D" path="res://assets/embleme.webp" id="embleme"]
 
 [resource]
@@ -69,15 +99,45 @@ outfits = Dictionary[String, Texture2D]({
 "serre": ExtResource("serre"),
 "pilote_lunaire": ExtResource("pilote_lunaire"),
 "pilote_amanite": ExtResource("pilote_amanite"),
-"serre_lunaire": ExtResource("serre_lunaire"),
-"serre_amanite": ExtResource("serre_amanite")
+"serre_lagon": ExtResource("serre_lagon"),
+"serre_canopee": ExtResource("serre_canopee"),
+"serre_eclipse": ExtResource("serre_eclipse")
 })
 creatures = Dictionary[String, ExtResource("creature")]({
 "pom": ExtResource("pom"),
 "filou": ExtResource("filou"),
 "carapace": ExtResource("carapace"),
+"sautille": ExtResource("sautille"),
+"roi": ExtResource("roi"),
 "meduse": ExtResource("meduse"),
-"mycelios": ExtResource("mycelios")
+"vifollet": ExtResource("vifollet"),
+"moussu": ExtResource("moussu"),
+"lampion": ExtResource("lampion"),
+"mycelios": ExtResource("mycelios"),
+"galeo": ExtResource("galeo"),
+"figue": ExtResource("figue"),
+"chapardeur": ExtResource("chapardeur"),
+"sablot": ExtResource("sablot"),
+"sirocco": ExtResource("sirocco"),
+"perline": ExtResource("perline"),
+"moumoute": ExtResource("moumoute"),
+"glissou": ExtResource("glissou"),
+"boreole": ExtResource("boreole"),
+"floe": ExtResource("floe"),
+"ruchou": ExtResource("ruchou"),
+"carillon": ExtResource("carillon"),
+"duolys": ExtResource("duolys"),
+"transporteur": ExtResource("transporteur"),
+"azalee": ExtResource("azalee"),
+"noctin": ExtResource("noctin"),
+"frisson": ExtResource("frisson"),
+"fourgon": ExtResource("fourgon"),
+"aimantin": ExtResource("aimantin"),
+"umbro": ExtResource("umbro"),
+"pepin": ExtResource("pepin"),
+"ouvrier": ExtResource("ouvrier"),
+"wagon": ExtResource("wagon"),
+"bourgeon": ExtResource("bourgeon")
 })
 images = Dictionary[String, Texture2D]({
 "ombre": ExtResource("ombre"),

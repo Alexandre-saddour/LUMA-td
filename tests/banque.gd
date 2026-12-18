@@ -1,5 +1,5 @@
 extends SceneTree
-## Retrait de la banque sans remboursement et revenu des lieux, boss compris.
+## Retrait de la banque sans remboursement et revenu des lieux, dernière vague comprise.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
 const PLAN := preload("res://tests/balance.gd").LASER_FIRST
@@ -107,7 +107,7 @@ func _jouer() -> void:
 			s.advance(3.0)
 			_verifier(vague.city_income == 3, "Pas de versement rétroactif")
 			_profil(158, 4)
-	_verifier(s.modal == "won" and verse == 47 and s.game.wave == 12, "Douze versements, boss inclus")
+	_verifier(s.modal == "won" and verse == 47 and s.game.wave == 12, "Douze versements, dernière vague incluse")
 	_profil(831 + 47, 4)
 	_clic(Vector2(990, 790))
 	await process_frame

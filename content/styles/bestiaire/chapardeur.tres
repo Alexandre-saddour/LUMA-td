@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/chapardeur.webp" id="chapardeur"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/chapardeur_butin.webp" id="chapardeur_butin"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("chapardeur")
+pivot = Vector2(97, 104)
+hit_height = 32.0
+projectile_height = 32.0
+variants = Dictionary[String, Texture2D]({
+"chapardeur_butin": ExtResource("chapardeur_butin")
+})
+portraits = Dictionary[String, Texture2D]({
+"Retour avec le butin": ExtResource("chapardeur_butin")
+})

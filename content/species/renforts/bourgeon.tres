@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "bourgeon"
+display_name = "Bourgeon"
+hp = 12
+speed = 1
+loot = 0
+hurt = 0
+strategic = true

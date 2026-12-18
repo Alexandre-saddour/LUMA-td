@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
-[ext_resource type="PackedScene" path="res://scenes/glacier.tscn" id="map"]
-[ext_resource type="Resource" path="res://content/levels/glacier.tres" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/foret.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/foret.tres" id="level"]
 
 [node name="Niveau_08" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
 level = ExtResource("level")
-carte = NodePath("Glacier")
+carte = NodePath("Foret")
 
-[node name="Glacier" parent="." index="0" instance=ExtResource("map")]
+[node name="Foret" parent="." index="0" instance=ExtResource("map")]

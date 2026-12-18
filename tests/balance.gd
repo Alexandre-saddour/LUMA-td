@@ -29,7 +29,7 @@ static func ville_equipee() -> CityState:
 func _initialize() -> void:
 	var completed := _check_all()
 	if completed and failures == 0:
-		print("OK • Jardin d’éveil, achats, 2 victoires et défaite sans renforts.")
+		print("OK • Jardin d’éveil, achats, revenus de la ville, victoires et défaites.")
 		quit(0)
 	else:
 		quit(1)
@@ -98,11 +98,20 @@ func _check_all() -> bool:
 	var loss := _run([])
 	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 2, "Défaite sans tour attendue à la vague 2.")
 	_check(loss.gold == 202 + 2 and loss.defeated == 0, "Défaite de référence modifiée.")
+	var city := ville_equipee()
+	var funds := GoldWallet.new(42)
+	for id in city.sites:
+		if id not in city.built:
+			_check(city.build(id, funds), "Réparation de " + id)
+	var win := _run(LASER_FIRST, city)
+	_check(win.gold == 831 + 12 * 84 and win.current_wave.city_income == 84, "Douze revenus avec 100 de bonheur, dernière vague comprise.")
+	var defeat := _run([], city)
+	_check(defeat.gold == 202 + 84 and defeat.current_wave.city_income == 0, "Aucun revenu de la ville sur la vague perdue.")
 	return true
 
 
-func _run(plan: Array) -> Simulation:
-	var game := Simulation.new(LEVEL, board, null, ville_equipee())
+func _run(plan: Array, city := ville_equipee()) -> Simulation:
+	var game := Simulation.new(LEVEL, board, null, city)
 	var events := {"win": 0, "lose": 0, "boss": 0, "clear": 0}
 	game.events.finished.connect(func(won: bool): events["win" if won else "lose"] += 1)
 	game.events.spawned.connect(func(mob: MobState): events.boss += int(mob.species.boss))
@@ -127,7 +136,7 @@ func _run(plan: Array) -> Simulation:
 	if plan.is_empty():
 		_check(events.get("lose") == 1, "Signal de défaite incorrect.")
 	else:
-		_check(events.get("win") == 1 and events.get("boss") == 1, "Le roi et la victoire sont uniques.")
+		_check(events.get("win") == 1 and events.get("boss") == 0, "Une victoire sans boss au jardin.")
 		_check(events.get("clear") == 11, "Les onze premières vagues donnent un bonus.")
 	print("Vague %d • %d cœurs, %d or, %d créatures arrêtées." % [
 		game.wave, game.life, game.gold, game.defeated

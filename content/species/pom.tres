@@ -6,8 +6,12 @@
 script = ExtResource("species")
 id = "pom"
 display_name = "Pom"
-guide = "Les Poms avancent en groupe. Place Comète\ndans un virage pour en toucher plusieurs."
 hp = 42
 speed = 122
 loot = 4
 hurt = 1
+role = "Groupe"
+guide = "Les Pom arrivent en groupe.\nPlace une Luciole entre deux virages."
+rule = "Il arrive en groupes. Des tirs puissants mais espacés risquent de gaspiller leur force sur le premier Pom et de laisser passer les suivants."
+strategy = "Au départ, une Luciole entre deux virages prend le relais sur les suivants. Plus tard, une Comète suffit souvent à entamer tout un groupe serré."
+alternative = "Répartis les Lucioles et ajoute une Comète en sortie. Quand les groupes occupent plusieurs endroits du chemin, l’Artillerie peut les éclaircir à distance."

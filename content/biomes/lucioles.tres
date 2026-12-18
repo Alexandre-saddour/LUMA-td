@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/species/vifollet.tres" id="vifollet"]
+[ext_resource type="Resource" path="res://content/species/moussu.tres" id="moussu"]
+[ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
+[ext_resource type="Resource" path="res://content/species/mycelios.tres" id="mycelios"]
+
+[resource]
+script = ExtResource("roster")
+units = Array[ExtResource("species")]([ExtResource("meduse"), ExtResource("vifollet"), ExtResource("moussu"), ExtResource("lampion"), ExtResource("mycelios")])

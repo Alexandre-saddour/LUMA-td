@@ -1,5 +1,5 @@
 extends SceneTree
-## Contrôle la caméra, le HUD fixe et les entrées sur les six terrains.
+## Contrôle la caméra, le HUD fixe et les entrées sur les 30 terrains.
 ## Après import, exécuter godot --headless --script res://tests/zoom.gd
 
 const VUE := preload("res://scripts/presentation/map/terrain_camera.gd")
@@ -62,6 +62,23 @@ func _tactile(debut: Vector2, fin: Vector2) -> void:
 	_doigt(0, fin, false)
 
 
+func _verifier_serre() -> void:
+	var serre: Sprite2D = jeu.carte.get_node("Acces/Sortie/Serre_01")
+	var centre := serre.get_rect().get_center()
+	var p := serre.to_global(centre)
+	_bouton(p, MOUSE_BUTTON_WHEEL_UP, true)
+	_tactile(p, p + Vector2(35, 25))
+	_exiger(jeu.hud.camera.zoom > 1 and jeu.session.modal.is_empty(), "Glisser depuis la serre sans ouvrir la ville")
+	p = serre.to_global(centre)
+	_tactile(p, p)
+	_exiger(jeu.session.modal == "city", "Toucher la serre après zoom et déplacement")
+	_touche(KEY_ESCAPE)
+	_exiger(jeu.session.modal.is_empty() and serre.to_global(centre).is_equal_approx(p), "Retour au même cadrage")
+	jeu.session.launch()
+	_souris(p, p)
+	_exiger(jeu.session.game.state == "wave" and jeu.session.modal.is_empty() and jeu.controls._target(p) != "city", "Serre verrouillée en vague")
+
+
 func _verifier_carte() -> void:
 	var terrain = jeu.carte
 	var socles: Array = jeu.session.game.board.slots.duplicate()
@@ -69,7 +86,7 @@ func _verifier_carte() -> void:
 	var libre: int = jeu.session.game.towers.find(null)
 	var centre := VUE.ECRAN * 0.5
 	var repere: Vector2 = terrain.to_global(socles[libre])
-	_exiger(terrain.scale.is_equal_approx(Vector2.ONE * VUE.ECHELLE), "Échelle d’ensemble")
+	_exiger(terrain.scale.is_equal_approx(Vector2.ONE / terrain.get_node("Decor").scale), "Échelle d’ensemble")
 	for i in socles.size():
 		var p: Vector2 = terrain.to_global(socles[i])
 		_exiger(jeu.controls._target(p) == "pad%d" % i, "Socle %d accessible en vue d’ensemble" % (i + 1))
@@ -94,7 +111,7 @@ func _verifier_carte() -> void:
 	_souris(Vector2(160, 165), Vector2(1760, 830))
 	_exiger(terrain.position.is_zero_approx(), "Limite haute et gauche")
 	_souris(Vector2(1760, 830), Vector2(160, 165))
-	_exiger(terrain.position.is_equal_approx(VUE.ECRAN - VUE.CARTE * terrain.scale), "Limite basse et droite")
+	_exiger(terrain.position.is_equal_approx(VUE.ECRAN * (1.0 - jeu.hud.camera.zoom)), "Limite basse et droite")
 	_tactile(HudLayout.ZOOM.overview.get_center(), HudLayout.ZOOM.overview.get_center())
 	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Bouton de vue d’ensemble")
 	_doigt(0, centre - Vector2(100, 0), true)
@@ -135,7 +152,7 @@ func _verifier_carte() -> void:
 
 
 func _verifier() -> void:
-	for i in range(4, 10):
+	for i in range(1, 31):
 		jeu = load("res://scenes/niveau_%02d.tscn" % i).instantiate()
 		jeu.preferences = false
 		jeu.session.sound = false
@@ -143,6 +160,7 @@ func _verifier() -> void:
 		jeu.set_process(false)
 		await process_frame
 		_verifier_carte()
+		_verifier_serre()
 		print("Carte %d • %d socles" % [i, jeu.session.game.board.slots.size()])
 		jeu.queue_free()
 		await process_frame

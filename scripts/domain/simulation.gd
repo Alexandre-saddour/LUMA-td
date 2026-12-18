@@ -15,6 +15,7 @@ var wave := 0
 var defeated := 0
 var last_leak: Species
 var _serial := 0
+var _opened: Array[MobState] = []
 var _combat: Combat
 var _shop: TowerShop
 var _city: CityState
@@ -76,22 +77,61 @@ func launch() -> bool:
 	events.launched.emit(wave)
 	return true
 
-func _spawn(species: Species, power: float) -> void:
+func _create(species: Species, power: float, distance: float) -> MobState:
 	_serial += 1
-	var mob := MobState.new(_serial, species, power, time, board.route.sample(0.0).origin)
+	var mob := MobState.new(_serial, species, power, time, Vector2.ZERO)
+	mob.place(board.route, distance)
 	mobs.append(mob)
+	return mob
+
+func _spawn(species: Species, power: float) -> void:
+	var mob := _create(species, power, 0)
+	Encounters.enter(self, mob)
 	events.spawned.emit(mob)
 
+func reinforce(species: Species, distance: float, leader: MobState = null, spacing := 0.0) -> MobState:
+	var mob := _create(species, current_wave.definition.power, distance)
+	mob.summoned = true
+	mob.leader = leader
+	mob.twin = species.id == "duolys" and leader != null
+	mob.spacing = spacing
+	if not mob.twin:
+		current_wave.reinforcements += 1
+	events.spawned.emit(mob)
+	return mob
+
 func _on_killed(mob: MobState) -> void:
-	wallet.credit(mob.species.loot)
-	current_wave.income += mob.species.loot
+	var payout := mob.loot + mob.stolen
+	wallet.credit(payout)
+	current_wave.income += payout
 	defeated += 1
 	current_wave.resolved += 1
+	match mob.species.id:
+		"transporteur", "fourgon":
+			# Les passagers ne peuvent pas subir le coup qui ouvre la coque.
+			_opened.append(mob)
+		"wagon":
+			if mob.leader:
+				mob.leader.charges -= 1
 
-func _leak(mob: MobState) -> void:
-	life = maxi(0, life - mob.species.hurt)
+func retire(mob: MobState) -> void:
 	mob.hp = 0
 	current_wave.resolved += 1
+
+func _arrive(mob: MobState) -> void:
+	if mob.returning:
+		retire(mob)
+		return
+	match mob.species.id:
+		"chapardeur":
+			Encounters.steal(self, mob)
+			return
+		"fourgon":
+			retire(mob)
+			Encounters.passengers(self, mob, true)
+			return
+	life = maxi(0, life - mob.species.hurt)
+	retire(mob)
 	events.leaked.emit(mob)
 	if life == 0:
 		last_leak = mob.species
@@ -122,15 +162,32 @@ func step(dt: float) -> void:
 	if state != "wave":
 		return
 	current_wave.advance(dt, _spawn)
-	for mob in mobs:
+	# Les naissances de ce pas commencent à avancer au pas suivant.
+	for i in mobs.size():
+		var mob := mobs[i]
+		if mob.hp <= 0 or (mob.summoned and mob.species.id in ["filou", "chapardeur"] and time < mob.ready_at):
+			continue
 		mob.advance(board.route, dt, time)
-		if mob.distance >= board.route.length:
-			_leak(mob)
+		Encounters.update(self, mob)
+		if mob.hp > 0 and (mob.distance <= 0 if mob.returning else mob.distance >= board.route.length):
+			_arrive(mob)
 			if not ongoing:
 				return
+	Encounters.fields(self)
 	_combat.resolve(dt, time, mobs, towers)
+	for mob in _opened:
+		Encounters.passengers(self, mob, false)
+	_opened.clear()
+	var preceding_wagon: MobState
+	for mob in mobs:
+		if mob.leader and mob.leader.hp <= 0 and mob.hp > 0:
+			retire(mob)
+		if mob.species.id == "wagon" and mob.hp > 0:
+			if preceding_wagon and preceding_wagon.leader == mob.leader:
+				mob.link_position = preceding_wagon.position
+			preceding_wagon = mob
 	for i in range(mobs.size() - 1, -1, -1):
 		if mobs[i].hp <= 0:
 			mobs.remove_at(i)
-	if current_wave.resolved == current_wave.size:
+	if current_wave.resolved == current_wave.size and mobs.is_empty():
 		_end_wave()

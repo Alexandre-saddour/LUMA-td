@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WaveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/spawn_group.gd" id="group"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
+
+[sub_resource type="Resource" id="Group_1_1"]
+script = ExtResource("group")
+species = ExtResource("pom")
+count = 7
+interval = 1.16
+
+[resource]
+script = ExtResource("wave")
+title = "Les premiers pas"
+hint = "Place une Luciole près d’un virage avant de lancer la vague."
+power = 1.0
+reward = 52
+groups = Array[ExtResource("group")]([SubResource("Group_1_1")])

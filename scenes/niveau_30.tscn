@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/porte.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/porte.tres" id="level"]
+
+[node name="Niveau_30" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
+level = ExtResource("level")
+carte = NodePath("Porte")
+
+[node name="Porte" parent="." index="0" instance=ExtResource("map")]

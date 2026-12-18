@@ -1,4 +1,4 @@
-# LUMA · Du jardin d’éveil au volcan astral
+# LUMA · Atlas de la Citadelle
 
 Tower defense 2D en GDScript, testé avec Godot 4.7.2. Défends la serre pendant **12 vagues par carte** en combinant les tirs de Luciole, le ralentissement de Givre et les explosions de Comète.
 
@@ -22,48 +22,68 @@ Le bandeau affiche **Luciole, Givre et Comète** dans cet ordre. Pour construire
 
 Clique sur le bouton de vitesse ou appuie sur **V** pour passer de **×1** à **×2**, **×3**, **×4** puis **×5**. Un nouvel appui rétablit **×1**. Le jeu enregistre ton meilleur score pour chaque niveau.
 
+## Ciblage des tours
+
+Au **Centre technologique**, dans **Armement**, étudie **Mécanique d’armement** pour **1 or**, puis [**Ciblage**](atelier_luma/Guide/References/recherche_ciblage.jpg) pour **1 or**. Tant que le cadenas est affiché, Luciole et Comète visent l’ennemi le plus avancé. L’achat active les réglages sur les tours déjà posées et les prochaines, sur toutes les cartes.
+
+Sélectionne une **Luciole** ou une **Comète**, puis clique sur [**Ciblage**](atelier_luma/Guide/References/ciblage.jpg) ou appuie sur **T**. Choisis **Plus avancé**, **Plus proche**, **Moins de PV** ou **Plus de PV**. Les deux derniers comparent les points de vie restants en valeur brute. Un [réticule jaune](atelier_luma/Guide/References/cible_en_jeu.jpg) indique la cible de la tour sélectionnée.
+
+Tu peux ajouter **Priorité aux ennemis stratégiques** à chacun des quatre modes. Un bouclier apparaît alors à côté de l’icône du mode. Ce réglage permet de viser en premier les soutiens comme Lampion, Boréole et Carillon. Quand son aimant est actif, Aimantin attire les tirs de Luciole, quelle que soit sa priorité.
+
+Les deux réglages s’appliquent immédiatement à la tour sélectionnée. Ferme le menu pour reprendre la partie. Le bouton **Appliquer sur les tours** suivi du nom du modèle transmet tes réglages aux tours du même modèle déjà posées et aux constructions futures, y compris sur les autres cartes. Givre continue de frapper **Toute la zone**.
+
 ## Cartes et bestiaire
 
-Ouvre **Pause → Cartes et bestiaire** ou appuie sur **B**. Les neuf cartes forment [une seule rangée horizontale](atelier_luma/Guide/References/atlas_continu.jpg). Fais glisser les cartes ou la barre juste en dessous avec la souris ou le doigt. Tu peux aussi utiliser la molette, le pavé tactile ou les flèches latérales.
+Appuie sur **B** ou ouvre **Pause → Cartes et bestiaire**. Chaque planète donne accès à **cinq cartes**. Clique sur une planète pour voir ses trois premières cartes, puis [fais défiler la rangée](atelier_luma/Guide/References/Cartes/defilement.webp) pour découvrir les deux suivantes. Le compteur à côté du nom du biome indique ta position.
 
-Clique sur une carte ou appuie sur **1 à 9** pour afficher son bestiaire. Les étoiles indiquent tes records. Choisis un portrait pour voir les caractéristiques de la créature et un conseil pour l’arrêter. Les numéros éclairés indiquent ses vagues d’apparition. Choisis-en un pour voir [les effectifs et les points de vie sur cette vague](atelier_luma/Guide/References/detail_vague.jpg). Pour lancer la carte, choisis **Jouer au niveau**.
+Au clavier, utilise **← →** pour changer de carte et **Maj + ← →** pour changer de biome. Les touches **1 à 9** sélectionnent les niveaux 01 à 09 et **Maj + 1 à 9** les niveaux 10 à 18. **Début** et **Fin** rejoignent les niveaux 01 et 30. Appuie sur **Entrée** pour jouer.
 
-[![Les trois premières cartes et le bestiaire du jardin](atelier_luma/Guide/References/cartes_bestiaire.jpg)](atelier_luma/Guide/References/cartes_bestiaire.jpg)
+Les étoiles indiquent ton record. L’atlas ouvre la fiche de la nouvelle créature de chaque carte. Sélectionne un numéro de vague éclairé pour voir [ses effectifs et ses points de vie](atelier_luma/Guide/References/Bestiaire/sautille.webp). Clique sur le grand portrait ou appuie sur **V** pour parcourir les variantes disponibles. Le bouton [**Stratégies**](atelier_luma/Guide/References/Bestiaire/strategies.webp) ou la touche **S** affiche sa capacité et deux tactiques.
 
-## Niveaux 4 à 9 · Les six parcours XL
+[![Le huit céleste, quatrième carte de la Lune de nacre](atelier_luma/Guide/References/Cartes/huit.webp)](atelier_luma/Guide/References/Cartes/huit.webp)
 
-Sur ces cartes de 3 200 × 1 800 px, utilise les boutons de droite, la molette ou le pincement pour [zoomer](atelier_luma/Guide/References/zoom_glacier.jpg) jusqu’à ×2,5. Glisse le terrain pour le déplacer. **0** rétablit la vue d’ensemble.
+### Les 30 cartes et leurs boss
 
-| Niveau | Carte | Parcours | Emplacements |
-| --- | --- | --- | ---: |
-| 4 | [Le jardin d’éveil XL](atelier_luma/Guide/References/jeu_niveau_04.jpg) | Double allée au milieu des cristaux | 16 |
-| 5 | [La lune des marées XL](atelier_luma/Guide/References/jeu_niveau_05.jpg) | Trois creux entre les récifs | 17 |
-| 6 | [Le désert solaire](atelier_luma/Guide/References/jeu_niveau_06.jpg) | Lacets autour de l’oasis, du portail à droite vers la serre à gauche | 16 |
-| 7 | [La forêt luminescente](atelier_luma/Guide/References/jeu_niveau_07.jpg) | Spirale autour de la serre | 16 |
-| 8 | [Le glacier orbital](atelier_luma/Guide/References/jeu_niveau_08.jpg) | Boucle dans la glace et retour en épingle | 16 |
-| 9 | [Le volcan astral](atelier_luma/Guide/References/jeu_niveau_09.jpg) | Deux boucles au-dessus de la lave | 16 |
+Les quatre premières cartes de chaque biome introduisent chacune une espèce dès la première vague. Les précédentes reviennent progressivement. La cinquième carte réunit les quatre espèces et révèle le boss à la vague 12. Clique sur un biome pour voir son bestiaire ou sur une carte pour examiner son terrain.
 
-[![Les trois dernières cartes dans le bestiaire](atelier_luma/Guide/References/atlas_789.jpg)](atelier_luma/Guide/References/atlas_789.jpg)
+| Biome | Carte 1 | Carte 2 | Carte 3 | Carte 4 | Carte 5 · Boss |
+| --- | --- | --- | --- | --- | --- |
+| [Lune de nacre](atelier_luma/Guide/References/Bestiaire/carte_05.webp) | **Pom**<br>[01 · Le jardin d’éveil](atelier_luma/Guide/References/jeu_niveau_01.jpg) | **Filou**<br>[02 · Le sillon d’opale](atelier_luma/Guide/References/jeu_niveau_02.jpg) | **Carapace**<br>[03 · Les trois cratères](atelier_luma/Guide/References/jeu_niveau_03.jpg) | **Sautille**<br>[04 · Le huit céleste](atelier_luma/Guide/References/Cartes/huit.webp) | **Roi Pom**<br>[05 · Le croissant de lune](atelier_luma/Guide/References/Cartes/croissant.webp) |
+| [Nuit des lucioles](atelier_luma/Guide/References/Bestiaire/carte_10.webp) | **Méduse**<br>[06 · La clairière étoilée](atelier_luma/Guide/References/Cartes/clairiere.webp) | **Vifollet**<br>[07 · Le bois des lanternes](atelier_luma/Guide/References/Cartes/bois.webp) | **Moussu**<br>[08 · La forêt luminescente](atelier_luma/Guide/References/Cartes/foret.webp) | **Lampion**<br>[09 · La farandole des feux](atelier_luma/Guide/References/Cartes/farandole.webp) | **Mycélios**<br>[10 · Le grand chêne](atelier_luma/Guide/References/Cartes/chene.webp) |
+| [Désert solaire](atelier_luma/Guide/References/Bestiaire/carte_15.webp) | **Galéo**<br>[11 · Les dunes jumelles](atelier_luma/Guide/References/Cartes/dunes.webp) | **Figuine**<br>[12 · L’oasis du sphinx](atelier_luma/Guide/References/Cartes/desert.webp) | **Chapardeur**<br>[13 · Les aiguilles d’or](atelier_luma/Guide/References/Cartes/aiguilles.webp) | **Sablot**<br>[14 · Le sablier solaire](atelier_luma/Guide/References/Cartes/sablier.webp) | **Sirocco**<br>[15 · L’éclair de midi](atelier_luma/Guide/References/Cartes/eclair.webp) |
+| [Banquise céleste](atelier_luma/Guide/References/Bestiaire/carte_20.webp) | **Perline**<br>[16 · Le pont de givre](atelier_luma/Guide/References/Cartes/pont.webp) | **Moumoute**<br>[17 · Le glacier orbital](atelier_luma/Guide/References/Cartes/glacier.webp) | **Glissou**<br>[18 · Les volutes polaires](atelier_luma/Guide/References/Cartes/volutes.webp) | **Boréole**<br>[19 · Les cristaux jumeaux](atelier_luma/Guide/References/Cartes/cristaux.webp) | **Amirale Floé**<br>[20 · La grande fissure](atelier_luma/Guide/References/Cartes/fissure.webp) |
+| [Jardins du couchant](atelier_luma/Guide/References/Bestiaire/carte_25.webp) | **Ruchou**<br>[21 · Le sentier des pétales](atelier_luma/Guide/References/Cartes/petales.webp) | **Carillon**<br>[22 · Les deux lanternes](atelier_luma/Guide/References/Cartes/lanternes.webp) | **Duolys**<br>[23 · Le ruban de soie](atelier_luma/Guide/References/Cartes/ruban.webp) | **Le Transporteur**<br>[24 · Le cœur du jardin](atelier_luma/Guide/References/Cartes/coeur.webp) | **Dame Azalée**<br>[25 · La fleur de lotus](atelier_luma/Guide/References/Cartes/lotus.webp) |
+| [Citadelle de l’éclipse](atelier_luma/Guide/References/Bestiaire/carte_30.webp) | **Noctin**<br>[26 · Les remparts de braise](atelier_luma/Guide/References/Cartes/remparts.webp) | **Frisson**<br>[27 · Les griffes de l’ombre](atelier_luma/Guide/References/Cartes/griffes.webp) | **Fourgon des Chapardeurs**<br>[28 · La herse écarlate](atelier_luma/Guide/References/Cartes/herse.webp) | **Aimantin**<br>[29 · Le sceau de braise](atelier_luma/Guide/References/Cartes/sceau.webp) | **Umbro**<br>[30 · La dernière porte](atelier_luma/Guide/References/Cartes/porte.webp) |
+
+Sur les six pistes qui se croisent, trois flèches animées montrent le trajet avant la première vague. Observe le centre du **Huit céleste** ou les cinq croisements du **Sceau de braise**. Une même tour peut toucher plusieurs fois la même créature.
+
+Les 419 socles sont répartis sur les six îles. Sur chaque carte, utilise les boutons de droite, la molette ou le pincement pour [zoomer](atelier_luma/Guide/References/zoom_glacier.jpg) jusqu’à ×2,5. Glisse le terrain pour le déplacer. **0** rétablit la vue d’ensemble.
 
 ## Ma ville
 
-Clique sur **Ma ville** ou appuie sur **C** avant la première vague, entre les vagues ou à la fin de la carte. Pendant une vague, le cadenas reste affiché même en pause.
+Avant la première vague ou entre deux vagues, clique sur la **serre** au bout du chemin pour ouvrir ta ville. Le bouton **Ma ville** et la touche **C** permettent aussi d’y accéder à la fin de la carte. Pendant une vague, le cadenas reste affiché même en pause.
 
-Tu arrives à [Port-Croissant en ruine](atelier_luma/Guide/References/ville.jpg). Choisis un lieu, consulte sa [fiche](atelier_luma/Guide/References/ville_fiche.jpg), puis clique sur **Réparer**. Chacun des **44 lieux** coûte **1 pièce d’or** et rapporte **1 pièce par vague réussie**, boss compris. La ville est commune aux neuf cartes.
+Tu arrives à [Port-Croissant en ruine](atelier_luma/Guide/References/ville.jpg). Choisis un lieu, consulte sa [fiche](atelier_luma/Guide/References/ville_fiche.jpg), puis clique sur **Réparer**. Chacun des **44 lieux** coûte **1 pièce d’or** et rapporte **1 pièce par vague réussie**, boss compris. La ville est commune aux 30 cartes.
+
+À **25, 50, 75 et 100** points de bonheur, tu gagnes chaque fois **10 pièces de plus par vague réussie**. Les quatre bonus se cumulent. Avec les 44 lieux réparés et 100 de bonheur, la ville rapporte **84 pièces par vague réussie**.
 
 Répare le phare et la gare des navettes pour rejoindre la Baie d’Écume. Clique sur **Repérer** ou appuie sur **R** pour cadrer le prochain lieu. Un second appui ouvre sa fiche. À chaque réparation, le socle de l’île reprend des couleurs et les habitants reviennent. Clique sur la planète dans le bandeau pour consulter le [bonheur de chaque île](atelier_luma/Guide/References/ville_bonheur.jpg).
 
 [![Les cinq îles et leurs 44 lieux restaurés](atelier_luma/Guide/References/ville_complete.jpg)](atelier_luma/Guide/References/ville_complete.jpg)
 
-Dans **Ma ville**, ouvre **Skins** ou appuie sur **S**. Le [Centre technologique](atelier_luma/Guide/References/ville_centre.jpg), l’Usine et le Laboratoire génétique ont chacun un dessin classique et trois variantes à **1 pièce**. Tu peux [mélanger les collections](atelier_luma/Guide/References/ville_melange.jpg). Si tu choisis un skin avant de réparer son bâtiment, il apparaît une fois les travaux terminés.
+Dans **Ma ville**, ouvre **Skins** ou appuie sur **S**. Le [Centre technologique](atelier_luma/Guide/References/ville_centre.jpg), l’Usine, le Laboratoire génétique et l’Atelier des modules ont chacun un skin classique inclus et trois variantes à **1 pièce** chacune. Tu peux [mélanger les collections](atelier_luma/Guide/References/ville_melange.jpg). Si tu choisis un skin avant de réparer son bâtiment, il apparaît une fois les travaux terminés.
+
+[**L’Atelier des modules**](atelier_luma/Guide/References/atelier_modules.jpg) se trouve aux Docks, juste au-dessus de l’Usine. Une fois réparé, il s’ouvre aussi avec le raccourci **Atelier**. Les **65 modules** sont répartis en [**10 familles**](atelier_luma/Guide/References/familles_modules.jpg). Les modules liés à une espèce apparaissent après sa découverte. Consulte les prérequis, puis clique sur **Fabriquer** pour acheter un module pour **1 or**. Les modules restent dans ta collection. Tu ne peux pas encore les équiper.
+
+Le [**Laboratoire génétique**](atelier_luma/Guide/References/etudes_genetiques.jpg) propose 10 études. Chaque espèce apparaît à la première rencontre. Élimine le nombre indiqué sur sa fiche, puis dépense **1 or** pour terminer son étude. Les éliminations comptent même avant la réparation du bâtiment et restent enregistrées après une défaite.
 
 ### Centre technologique
 
-Répare le **Centre technologique**, puis clique sur **Centre** à gauche de la carte pour explorer les onze recherches d’**Armement**, de **Chimie** et d’**Énergétique**. Chaque recherche coûte **1 pièce d’or** et prend effet immédiatement. L’arbre complet coûte donc **11 pièces**. Le [Laboratoire génétique](atelier_luma/Guide/References/laboratoire.jpg) accueille les botanistes du port.
+Répare le **Centre technologique**, puis clique sur **Centre** à gauche de la carte pour explorer les 21 recherches d’**Armement**, de **Chimie** et d’**Énergétique**. Chaque recherche coûte **1 or**. **Mécanique d’armement** permet de reconstruire l’**Usine** en ville pour **1 or** supplémentaire. Luciole est disponible dès le départ.
 
-[![L’arbre d’armement et la fiche de balistique lourde](atelier_luma/Guide/References/technologies.jpg)](atelier_luma/Guide/References/technologies.jpg)
+[![Les trois arbres et la fiche de mécanique d’armement](atelier_luma/Guide/References/centre_technique.jpg)](atelier_luma/Guide/References/centre_technique.jpg)
 
-Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionne un modèle puis son prérequis pour ouvrir la bonne branche. **Luciole** est disponible dès le départ. Les neuf autres modèles s’achètent à l’usine une fois leurs recherches terminées.
+Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionne un modèle pour [repérer ses prérequis dans les trois arbres](atelier_luma/Guide/References/suivi_tour.jpg). La fiche de droite propose la prochaine recherche à effectuer. **Luciole** est disponible dès le départ. Les neuf autres modèles s’achètent à l’usine une fois leurs recherches terminées.
 
 | Modèle | Recherches à terminer, prérequis compris | Construction sur la carte |
 | --- | --- | --- |
@@ -84,7 +104,7 @@ Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionn
 
 Répare l’**Usine** à Port-Croissant et clique dessus. Les dix modèles défilent horizontalement, deux fiches à la fois. Fais glisser la liste ou la barre en dessous, ou utilise les flèches, la molette ou le pavé tactile.
 
-Chaque modèle payant coûte **10 pièces** une seule fois pour les neuf cartes. Les sept [modèles marqués « Pas encore jouable »](atelier_luma/Guide/References/modeles_usine.jpg) restent acquis dans l’usine. Seules Luciole, Givre et Comète apparaissent dans le bandeau de construction.
+Chaque modèle payant coûte **10 pièces** une seule fois pour les 30 cartes. Les sept [modèles marqués « Pas encore jouable »](atelier_luma/Guide/References/modeles_usine.jpg) restent acquis dans l’usine. Seules Luciole, Givre et Comète apparaissent dans le bandeau de construction.
 
 [![Liste des tours de l’usine avec les améliorations de Luciole et Givre en vente](atelier_luma/Guide/References/usine.jpg)](atelier_luma/Guide/References/usine.jpg)
 
@@ -97,24 +117,24 @@ Les trois tours jouables ont leurs propres [améliorations](atelier_luma/Guide/R
 
 Tu commences avec **0 or**. Installe la première Luciole gratuitement dans le jardin. Si tu arrêtes les sept premières créatures, tu gagnes 80 pièces. Le butin des créatures, les bonus de vague et les [revenus de la ville](atelier_luma/Guide/References/revenu.jpg) alimentent le même solde. Tu commences la carte suivante avec **exactement le solde restant**.
 
-Ouvre **Skins** ou appuie sur **S**. Clique sur une illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/boutique_apercu.jpg), puis utilise les flèches pour comparer les skins. [**Mes skins**](atelier_luma/Guide/References/boutique_equipement.jpg) affiche les huit apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les neuf cartes. Tu peux ensuite changer gratuitement d’apparence.
+Ouvre **Skins** ou appuie sur **S**. Sélectionne un skin dans la liste de droite. Clique sur la grande illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/BleuNuit/apercu.webp), ou sur [**Comparer**](atelier_luma/Guide/References/BleuNuit/comparaison.webp) pour voir la sélection à côté du skin équipé. [**Mes skins**](atelier_luma/Guide/References/BleuNuit/equipement.webp) affiche les neuf apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les 30 cartes. Tu peux ensuite changer gratuitement d’apparence.
 
 | Onglet | Apparences et prix |
 | --- | --- |
-| Tours → [Collection du bois](atelier_luma/Guide/References/boutique_skins.jpg) | Luciole pour 120 pièces, Givre pour 180 et Comète pour 240 |
-| Tours → [Jardin de minuit](atelier_luma/Guide/References/boutique_minuit.jpg) | Belle-de-nuit pour Luciole (120), Aurore boréale pour Givre (180) et Éclipse pour Comète (240) |
-| Tours → [Récif enchanté](atelier_luma/Guide/References/boutique_recif.jpg) | Perle du lagon pour Luciole (120), Corail givré pour Givre (180) et Nautile pour Comète (240) |
-| [Pilotes](atelier_luma/Guide/References/boutique_zelie.jpg) | Six pilotes en tenue classique gratuite. Lunaire et Amanite coûtent chacune 240 pièces par pilote. |
-| [Serre](atelier_luma/Guide/References/boutique_serre.jpg) | Lunaire ou Amanite pour 360 pièces chacune |
-| [Ville](atelier_luma/Guide/References/boutique_ville.jpg) | Lagon, Canopée et Éclipse pour le Centre, l’Usine et le Laboratoire, 1 pièce par skin |
+| Tours → [Collection du bois](atelier_luma/Guide/References/BleuNuit/skins.webp) | Luciole pour 120 pièces, Givre pour 180 et Comète pour 240 |
+| Tours → [Jardin de minuit](atelier_luma/Guide/References/BleuNuit/minuit.webp) | Belle-de-nuit pour Luciole (120), Aurore boréale pour Givre (180) et Éclipse pour Comète (240) |
+| Tours → [Récif enchanté](atelier_luma/Guide/References/BleuNuit/recif.webp) | Perle du lagon pour Luciole (120), Corail givré pour Givre (180) et Nautile pour Comète (240) |
+| [Pilotes](atelier_luma/Guide/References/BleuNuit/zelie.webp) | Six pilotes en tenue classique gratuite. Lunaire et Amanite coûtent chacune 240 pièces par pilote. |
+| [Serre](atelier_luma/Guide/References/BleuNuit/serre.webp) | Classique incluse. Lagon, Canopée et Éclipse à 1 pièce chacune pour les tests. |
+| [Ville](atelier_luma/Guide/References/BleuNuit/ville.webp) | Lagon, Canopée et Éclipse pour le Centre, l’Usine, le Laboratoire et l’Atelier des modules à 1 pièce par skin |
 
-Choisis une collection avec **↑** ou **↓** dans l’onglet **Tours**. Tu peux équiper [Jardin de minuit](atelier_luma/Guide/References/minuit_tir.jpg), [Récif enchanté](atelier_luma/Guide/References/recif_tir.jpg) ou mélanger les trois collections. Utilise **Remettre le classique** sur la carte du skin actif pour retrouver l’apparence d’origine.
+Choisis une collection avec **↑** ou **↓** dans l’onglet **Tours**. Tu peux équiper [Jardin de minuit](atelier_luma/Guide/References/minuit_tir.jpg), [Récif enchanté](atelier_luma/Guide/References/recif_tir.jpg) ou mélanger les trois collections. Utilise **Retirer le skin** sur la carte du skin actif pour retrouver l’apparence d’origine.
 
-Clique sur le **portrait en bas à gauche** pour [choisir ton pilote](atelier_luma/Guide/References/choix_pilote.jpg). Le Guide, [Zélie](atelier_luma/Guide/References/guide_zelie.jpg), [Tao](atelier_luma/Guide/References/guide_tao.jpg), [Alba](atelier_luma/Guide/References/guide_alba.jpg), [Nils](atelier_luma/Guide/References/guide_nils.jpg) et [Mei](atelier_luma/Guide/References/guide_mei.jpg) sont gratuits et ont les mêmes capacités. Chaque pilote retrouve sa dernière tenue. Pour en changer, ouvre [**Skins → Pilotes**](atelier_luma/Guide/References/boutique_pilote.jpg).
+Clique sur le **portrait en bas à gauche** pour [choisir ton pilote](atelier_luma/Guide/References/choix_pilote.jpg). Le Guide, [Zélie](atelier_luma/Guide/References/guide_zelie.jpg), [Tao](atelier_luma/Guide/References/guide_tao.jpg), [Alba](atelier_luma/Guide/References/guide_alba.jpg), [Nils](atelier_luma/Guide/References/guide_nils.jpg) et [Mei](atelier_luma/Guide/References/guide_mei.jpg) sont gratuits et ont les mêmes capacités. Chaque pilote retrouve sa dernière tenue. Pour en changer, ouvre [**Skins → Pilotes**](atelier_luma/Guide/References/BleuNuit/zelie.webp).
 
-[![Pilote et serre de la collection Lunaire](atelier_luma/Guide/References/duo_lunaire.jpg)](atelier_luma/Guide/References/duo_lunaire.jpg)
+[![La serre classique et ses trois variantes en boutique](atelier_luma/Guide/References/BleuNuit/serre.webp)](atelier_luma/Guide/References/BleuNuit/serre.webp)
 
-[Voir la collection Amanite en jeu](atelier_luma/Guide/References/duo_amanite.jpg)
+La campagne de la Citadelle utilise un profil neuf dans `user://citadelle.cfg`. Les sauvegardes précédentes restent sur disque. Le jeu ne reprend aucun achat, record ou réglage. Les anciennes serres Lunaire et Amanite sont retirées sans remboursement.
 
 ## Reprendre ou repartir de zéro
 
@@ -130,23 +150,22 @@ Si tu as moins de 75 pièces et aucune tour dans le jardin, sélectionne **Lucio
 
 [![Le jardin et ses neuf socles libres](atelier_luma/Guide/References/zero_jardin.jpg)](atelier_luma/Guide/References/zero_jardin.jpg)
 
-## Niveau 2 · La lune des marées
+## Portée et vague finale
 
-Choisis **Pause → Cartes et bestiaire → Niveau 2** ou utilise le bouton **Niveau 2** à la fin du jardin. Pour commencer directement sur cette carte, ouvre [niveau_02.tscn](scenes/niveau_02.tscn) et appuie sur **F6**.
+Clique sur un **+** libre pour voir la portée de Luciole. Avec une tour sélectionnée, le cercle suit sa portée réelle, améliorations de l’usine comprises. Le jaune indique [les portions du chemin à portée de tir](atelier_luma/Guide/References/portee_citadelle.jpg).
 
-Tu commences sans tour, avec neuf socles libres et ton or économisé. Les créatures parcourent cinq traversées entre le portail et la serre. Le trajet au sol mesure 6 369,48 px, le double du jardin.
+Chaque boss retire 12 cœurs s’il atteint la serre.
 
-[![La lune des marées dans Godot](atelier_luma/Guide/References/jeu_niveau_02.jpg)](atelier_luma/Guide/References/jeu_niveau_02.jpg)
+| Carte | Boss | Comment le contrer |
+| --- | --- | --- |
+| 05 | Roi Pom | Concentre tes Lucioles sur les virages qu’il traverse à vitesse constante. |
+| 10 | Mycélios | À mi-vie, son chapeau rougit et il accélère de 40 %. Garde Givre pour le retour. |
+| 15 | Sirocco | Détruis les deux wagons avec Comète pour réduire la protection du chef. |
+| 20 | Amirale Floé | Profite des haltes pour la viser. Les Glissous perdent leur protection en la dépassant. |
+| 25 | Dame Azalée | Détruis les bourgeons avant leur floraison pour éviter une nouvelle troupe de Pom. |
+| 30 | Umbro | Vise le porteur du champ, concentre tes tirs quand il se soigne et freine sa charge avec Givre. |
 
-## Niveau 3 · Le bois des lanternes
-
-Choisis **Pause → Cartes et bestiaire → Niveau 3** depuis le jardin ou la lune des marées. Tu peux aussi ouvrir [niveau_03.tscn](scenes/niveau_03.tscn) et appuyer sur **F6**.
-
-La double spirale mesure 6 369,48 px au sol sur une carte de 1 920 × 1 080 px. Tu retrouves ton solde d’or et neuf socles libres. Le [guide graphique du bois](atelier_luma/Guide/Bois.md) présente la clairière, les tours et le boss.
-
-À la douzième vague, [Mycélios accélère](atelier_luma/Guide/References/charge_mycelios.jpg) de 40 % dès qu’il atteint la moitié de ses 4 250 points de vie. Garde un Givre près de la dernière boucle pour ralentir sa charge.
-
-[![Le bois des lanternes dans Godot](atelier_luma/Guide/References/jeu_niveau_03.jpg)](atelier_luma/Guide/References/jeu_niveau_03.jpg)
+Les fiches reprennent aussi les pistes du catalogue de recherche. Les trois tours utilisables au combat restent **Luciole**, **Givre** et **Comète**.
 
 ## Atelier graphique
 

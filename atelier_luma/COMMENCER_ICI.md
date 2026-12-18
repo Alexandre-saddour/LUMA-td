@@ -27,8 +27,8 @@ Les planches sont dans [References](Guide/References). Les quinze PNG détourés
 | Famille | Planche de référence | Dessins isolés |
 | --- | --- | --- |
 | Ambiance et composition | [Jardin d’éveil](Guide/References/jeu_niveau_01.png) | Vue du niveau de référence |
-| Ambiance et composition | [La lune des marées](Guide/References/jeu_niveau_02.jpg) | [Création de la nacre](Guide/Nacre.md) |
-| Ambiance et composition | [Le bois des lanternes](Guide/References/jeu_niveau_03.jpg) | [Décor, tours et Mycélios](Guide/Bois.md) |
+| Ambiance et composition | [Le sillon d’opale](Guide/References/jeu_niveau_02.jpg) | [Archives de la nacre](Guide/Nacre.md) |
+| Ambiance et composition | [Le bois des lanternes](Guide/References/Cartes/bois.webp) | [Décor, tours et Mycélios](Guide/Bois.md) |
 | Terrain | [Plateau nu](Guide/References/plateau.png) · [Bordures](Guide/References/bordures.png) | Utilise le plateau nu pour changer le parcours. |
 | Tours complètes | [Tours](Guide/References/tours.png) · [Catalogue du Centre](Guide/References/catalogue_tours.jpg) | [Luciole](Guide/Exemples/luciole_01.png) · [Comète](Guide/Exemples/comete_01.png) · [Givre classique](Guide/References/givre_classique.jpg) · [Ancien Givre](Guide/Exemples/givre_01.png) |
 | Tours orientables | [Huit orientations de Luciole](Guide/References/pieces_luciole.png) | [Base](Guide/Exemples/base_luciole.png) · [Tête de Luciole](Guide/Exemples/luciole_tete_so.png) · [Tête de Comète](Guide/Exemples/comete_tete_so.png) |
@@ -36,13 +36,13 @@ Les planches sont dans [References](Guide/References). Les quinze PNG détourés
 | Décor | [Végétation et minéraux](Guide/References/decor.png) | [Pousse](Guide/Exemples/pousse.png) · [Bourgeons](Guide/Exemples/bourgeons.png) · [Corail haut](Guide/Exemples/corail_haut.png) · [Cristal mauve](Guide/Exemples/cristal_mauve.png) |
 | Bâtiments | [Bâtiments](Guide/References/batiments.png) | [Serre](Guide/Exemples/serre.png) |
 | Interface | [Icônes et commandes](Guide/References/interface.png) | Associe la planche au dessin de l’objet validé. |
-| Interface | [Cartes et bestiaire](Guide/References/cartes_bestiaire.jpg) | [Détail d’une vague](Guide/References/detail_vague.jpg) |
+| Interface | [Cartes et bestiaire](Guide/References/Bestiaire/carte_05.webp) | [Détail d’une vague](Guide/References/Bestiaire/sautille.webp) |
 | Boutique | [Skins du pilote](Guide/References/boutique_pilote.jpg) | [Lunaire](../assets/skins/pilote_lunaire.webp) · [Amanite](../assets/skins/pilote_amanite.webp) |
-| Boutique | [Skins de la serre](Guide/References/boutique_serre.jpg) | [Lunaire](../assets/skins/serre_lunaire.webp) · [Amanite](../assets/skins/serre_amanite.webp) |
+| Boutique | [Skins de la serre](Guide/References/boutique_serre.jpg) | [Classique](../assets/skins/serres/classique.png) · [Lagon](../assets/skins/serres/lagon.png) · [Canopée](../assets/skins/serres/canopee.png) · [Éclipse](../assets/skins/serres/eclipse.png) |
 
 ## Personnaliser le pilote et la serre
 
-Les quatre variantes ont été créées avec ImageGen à partir du [pilote](../assets/pilote.webp) et de la [serre](../assets/serre.webp) du jeu. Les WebP transparents conservent les dimensions du portrait (242 × 280 px) et du bâtiment (545 × 458 px). La collection [Lunaire](Guide/References/duo_lunaire.jpg) associe le bleu nuit au croissant doré. La collection [Amanite](Guide/References/duo_amanite.jpg) reprend les motifs rouges à pois crème du bois.
+Les tenues Lunaire et Amanite du [pilote](../assets/pilote.webp) conservent le format de son portrait (242 × 280 px). Les quatre [serres](../assets/skins/serres) ont un cadre transparent de 1 312 × 1 104 px. Le centre du seuil se situe en (456, 920) depuis le coin supérieur gauche. Conserve les marges transparentes pour que chaque porte reste alignée, y compris en miroir.
 
 Pour contrôler une variante, vérifie le contour du casque à côté du texte et la position de la porte sur l’extrémité du chemin. Les niveaux partagent les mêmes fichiers.
 

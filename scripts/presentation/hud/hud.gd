@@ -52,6 +52,7 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	_level = session.game.level
 	skin = theme_data
 	city.bind(session, theme_data)
+	research_tree.city_view = city
 	layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
 	shop.bind(session, skin, layout, city)
 	towers.setup(layout, _level, skin, _session)
@@ -68,7 +69,8 @@ func refresh() -> void:
 		_session.modal, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
 		_session.speed, _session.sound, _session.music, in_full, _session.best, _session.city.built.size(),
 		_session.city.research.learned.size(), layout.can_scroll_left, layout.can_scroll_right,
-		t, t.level if t else 0, msg.label if msg else "",
+		t, t.level if t else 0, t.priority if t else "", t.prioritize_strategic if t else false,
+		msg.label if msg else "",
 		msg.bad if msg else false, minf(msg.time * 3.0, 1.0) if msg else 0.0,
 	]
 	if signature != _revision:
@@ -85,7 +87,7 @@ func refresh() -> void:
 			shop.refresh(hover)
 		else:
 			shop.hide()
-		if _session.modal == "tech":
+		if _session.modal in ["tech", "lab", "workshop"]:
 			research_tree.refresh(_session, skin, layout, hover)
 		else:
 			research_tree.visible = false
@@ -104,11 +106,15 @@ func hit(point: Vector2) -> String:
 		return shop.hit(point)
 	if _session.modal == "city":
 		return city.hit(point)
+	if _session.modal in ["tech", "lab", "workshop"] and research_tree.outside_dialog(point):
+		return "tech_close"
 	if camera and _session.modal == "":
 		for id in HudLayout.ZOOM:
 			if HudLayout.ZOOM[id].has_point(point):
 				return id
 	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
+	if action == "targeting" and not _session.selected.can_configure_targeting:
+		return ""
 	return "" if action == "city" and not _session.can_visit_city else action
 
 func combat_actions() -> Array:
@@ -123,6 +129,8 @@ func combat_actions() -> Array:
 	actions.append("pilots")
 	if _session.selected:
 		actions.append_array(HudLayout.MANAGE.keys())
+		if not _session.selected.can_configure_targeting:
+			actions.erase("targeting")
 	else:
 		for slot in layout.cards:
 			actions.append("buy%d" % slot)
@@ -135,9 +143,11 @@ func _wave_icon() -> Texture2D:
 	for enemy in g.mobs:
 		if enemy.species.boss:
 			var style := skin.creatures[enemy.species.id]
-			return style.charge if enemy.charging and style.charge else style.right
-	var species := g.mobs[0].species if not g.mobs.is_empty() else g.current_wave.next_species
-	return skin.creatures[species.id].right
+			return style.frame(enemy, g.time)
+	if not g.mobs.is_empty():
+		var mob := g.mobs[0]
+		return skin.creatures[mob.species.id].frame(mob, g.time)
+	return skin.creatures[g.current_wave.next_species.id].right
 
 func _draw() -> void:
 	if not skin or not _level:
@@ -169,7 +179,7 @@ func _draw() -> void:
 		_toast(_session.message)
 
 func _camera_buttons() -> void:
-	_zoom_strip(Rect2(1809, 123, 84, 226), HudLayout.ZOOM, camera.zoom, TerrainCamera.MAXIMUM)
+	_zoom_strip(Rect2(1809, 108, 84, 184), HudLayout.ZOOM, camera.zoom, TerrainCamera.MAXIMUM)
 
 func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: int) -> void:
 	_top(gold)
@@ -206,25 +216,35 @@ func _guide(wave: WaveRun = null) -> void:
 			hint = ["Rejoue le jardin", "pour en gagner."]
 		else:
 			var choice := "Choisis %s" % _level.tower(_level.fallback_tower).display_name
+			if _session.chosen >= 0 and _level.fallback_tower == "luciole":
+				title = "Portée de Luciole"
 			hint = [choice + ",", "puis un socle +."] if _session.chosen < 0 else [choice, "pour la placer."]
 	elif _session and _session.selected:
 		var selected := _session.selected
 		var reach := _session.city.bonus_percent(selected.definition.id, "range")
 		var speed := _session.city.bonus_percent(selected.definition.id, "speed")
 		title = "Tour sélectionnée"
-		hint = ["Améliore-la ou", "vends-la."]
+		if not selected.can_target:
+			hint = ["Ralentit tous les", "ennemis à portée."]
+		elif not selected.can_configure_targeting:
+			hint = ["Étudie le ciblage", "au Centre."]
+		else:
+			hint = ["Choisis sa cible", "ou améliore-la."]
 		if reach > 0 or speed > 0:
 			title = "Bonus de l’usine"
 			hint = ["Portée   +%d %%" % reach, "Vitesse de tir   +%d %%" % speed]
 		elif not selected.next_rank:
 			hint = ["Niveau maximal", "atteint !"] if selected.max_level == selected.definition.ranks.size() else ["Monte la limite", "à l’usine."]
 	elif _session and _session.chosen >= 0:
-		title = "Socle choisi"
+		title = "Portée de Luciole" if _level.tower("luciole") else "Socle choisi"
 		hint = ["Choisis une tour", "ci-contre."]
 	elif wave and wave.boss:
 		title = wave.definition.title
-		var warning := "Il accélère à mi-vie !" if wave.boss.charge_factor > 1.0 else "Arrête le boss !"
-		hint = ["%d cœurs en jeu." % wave.boss.hurt, warning]
+		hint = ["%d cœurs en jeu." % wave.boss.hurt, wave.boss.role if wave.boss.role else "Arrête le boss !"]
+	elif _level.discovery and _session and _session.game.wave == 0:
+		var next := _level.discovery
+		title = next.display_name
+		hint = ["Boss • vague 12" if next.boss else "Nouvelle espèce", next.role]
 	elif _session and _session.game.state == "ready" and _session.game.wave > 0:
 		title = "Vague %d réussie" % _session.game.wave
 		var previous := _session.game.current_wave
@@ -233,7 +253,7 @@ func _guide(wave: WaveRun = null) -> void:
 			hint[1] = "dont %d de la ville" % previous.city_income
 	elif _session and _session.game.state == "wave":
 		title = wave.definition.title
-		hint = ["En chemin", "%d sur %d" % [_session.game.mobs.size(), wave.size]]
+		hint = ["En chemin", "%d sur %d" % [wave.size - wave.resolved, wave.size]]
 	var pilot := _session.collection.current("pilote") if _session else "pilote"
 	var tex := skin.pilot_texture(pilot)
 	var span := 172.0 * minf(1, float(tex.get_width()) / tex.get_height())
@@ -256,38 +276,65 @@ func _management(tower: TowerState) -> void:
 	var info := tower.definition
 	var style := skin.towers[info.id]
 	var cost := tower.next_rank.cost if tower.next_rank else 0
-	_pill(Rect2(478, 905, 964, 151), 20, "card")
-	_image(style.icon, 532, 976, 84)
-	_label("%s  ·  Niv. %d/%d" % [info.display_name, tower.level + 1, tower.max_level], 586, 945, 31, CYAN, true, 239)
+	_pill(Rect2(460, 905, 1000, 151), 20, "card")
+	_image(style.icon, 509, 978, 74)
+	_label("%s  ·  %d/%d" % [info.display_name, tower.level + 1, tower.max_level], 557, 945, 28, CYAN, true, 179)
 	var damage := "Dégâts  %d" % tower.rank.damage
 	if tower.next_rank:
 		damage += " → %d" % tower.next_rank.damage
-	_label(damage, 586, 985, 24, PAPER, true, 239)
+	_label(damage, 557, 985, 24, PAPER, true, 179)
 	var detail := info.tag
 	if tower.rank.slow > 0:
 		detail = "Ralentit de %d %%" % roundi(tower.rank.slow * 100)
 	elif tower.rank.blast > 0:
 		detail = "Dégâts de zone"
-	_label(detail, 586, 1018, 23, PALE, true, 239)
+	_label(detail, 557, 1018, 23, PALE, true, 179)
+	_target_button(tower)
 	var disabled := not tower.next_rank or _session.game.gold < cost
+	var x: float = HudLayout.MANAGE.upgrade.get_center().x
 	_pill(HudLayout.MANAGE.upgrade, 29, "dim" if disabled else "primary", hover == "upgrade")
 	if cost > 0:
-		_label("Améliorer", 966, 952, 31, PAPER if disabled else NAVY)
-		_coin(Vector2(937, 995), 32)
-		_label(cost, 962, 997, 28, Color("#ffbcb4") if disabled else NAVY, true)
+		_label("Améliorer", x, 958, 29, PAPER if disabled else NAVY)
+		_coin(Vector2(x - 31, 1001), 32)
+		_label(cost, x + 7, 1002, 28, Color("#ffbcb4") if disabled else NAVY, true)
 	elif tower.max_level < info.ranks.size():
-		_label("Niv. %d à l’usine" % (tower.max_level + 1), 966, 971, 28, PALE)
+		_label("Niv. %d à l’usine" % (tower.max_level + 1), x, 979, 26, PALE, false, 174)
 	else:
-		_label("Niveau max.", 966, 971, 31, CYAN)
+		_label("Niveau max.", x, 979, 26, CYAN)
 	_pill(HudLayout.MANAGE.sell, 29, "red" if _session.confirm_sell else "card", hover == "sell")
 	var refund := _session.game.refund(tower.slot)
-	_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), 1218, 952, 29)
+	x = HudLayout.MANAGE.sell.get_center().x
+	_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), x, 958, 28, PAPER, false, 150)
 	if refund:
-		_coin(Vector2(1184, 996), 31)
-		_label("+%d" % refund, 1206, 997, 27, Color("#ffe9a7"), true)
+		_coin(Vector2(x - 37, 1001), 31)
+		_label("+%d" % refund, x - 14, 1002, 27, Color("#ffe9a7"), true, 89)
 	else:
-		_label("Tour offerte", 1218, 997, 24, PALE)
+		_label("Tour offerte", x, 1002, 23, PALE)
 	_round_button(HudLayout.MANAGE.cancel, "cancel", "x")
+
+func _target_button(tower: TowerState) -> void:
+	var rect: Rect2 = HudLayout.MANAGE.targeting
+	var c := rect.get_center()
+	if not tower.can_target:
+		_label("Ciblage", c.x, c.y - 20, 24, PALE)
+		_label("Toute la zone", c.x, c.y + 20, 27, CYAN)
+		return
+	if not tower.can_configure_targeting:
+		_pill(rect, 17, "dim")
+		_glyph("lock", c - Vector2(57, 21), 0.85)
+		_label("Ciblage", c.x + 19, c.y - 21, 25, PALE)
+		_label(HudLayout.PRIORITY_NAMES[TowerState.FIRST], c.x, c.y + 21, 28, PALE)
+		return
+	_pill(rect, 17, "selected", hover == "targeting")
+	if tower.prioritize_strategic:
+		_priority_icon(tower.priority, c - Vector2(77, 21), 0.56)
+		_strategic_icon(c - Vector2(32, 21), 0.56)
+		_label("Ciblage", c.x + 34, c.y - 21, 22, CYAN)
+	else:
+		_priority_icon(tower.priority, c - Vector2(67, 21), 0.66)
+		_label("Ciblage", c.x + 11, c.y - 21, 25, CYAN)
+	_symbol("chevronDroit", rect.end.x - 42, c.y - 38, 34)
+	_label(HudLayout.PRIORITY_NAMES[tower.priority], c.x, c.y + 21, 28, PAPER, false, rect.size.x - 16)
 
 func _enemy_badge(texture: Texture2D) -> void:
 	var width := 130.0 * minf(1, float(texture.get_width()) / texture.get_height())

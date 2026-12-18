@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
+[ext_resource type="Resource" path="res://content/styles/bois.tres" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/atlas/bois/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/bois/planete.svg" id="planete"]
+[ext_resource type="Texture2D" path="res://assets/atlas/bois/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/bois/decor_chene.svg" id="details"]
+[ext_resource type="Texture2D" path="res://assets/atlas/bois/chemin_chene.svg" id="piste"]
+[ext_resource type="Texture2D" path="res://assets/atlas/accessoires/volee-de-lucioles.svg" id="volee-de-lucioles"]
+
+[sub_resource type="Curve2D" id="Route"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 375, 617, 0, 0, 135, 0, 640, 617, 0, 71, 0, -81, 831, 516, 183, 46, -191, -48, 476, 499, -196, -22, 163, 19, 565, 342, -172, 0, 149, 0, 846, 241, -98, 56, 152, -73, 1139, 280, 64, -81, -23, 36, 1398, 369, 54, -83, -48, 81, 1500, 477, 83, 0, -84, 0, 1161, 483, -19, -51, 23, 61, 1081, 561, -79, 0, 0, 0, 1268, 622, 0, 0, 0, 0, 1570, 622)
+}
+point_count = 13
+
+[node name="Chene" instance=ExtResource("base")]
+scale = Vector2(0.71, 0.71)
+slot_texture = ExtResource("support")
+skin = ExtResource("skin")
+
+[node name="Decor" parent="." index="0"]
+scale = Vector2(1.4084507, 1.4084507)
+
+[node name="Ile" parent="Decor" index="0"]
+texture = ExtResource("fond")
+
+[node name="Planete" parent="Decor" index="1"]
+position = Vector2(26, 89)
+scale = Vector2(0.256666667, 0.256666667)
+texture = ExtResource("planete")
+
+[node name="Details" parent="Decor" index="2"]
+texture = ExtResource("details")
+
+[node name="Brise" parent="Decor" index="3"]
+ambiance = 2
+
+[node name="Volee_de_lucioles_01" type="Sprite2D" parent="Decor" index="4"]
+position = Vector2(942, 417)
+scale = Vector2(0.188888889, 0.188888889)
+texture = ExtResource("volee-de-lucioles")
+
+[node name="Chemin" parent="." index="1"]
+scale = Vector2(1.4084507, 1.4084507)
+curve = SubResource("Route")
+illustration = ExtResource("piste")
+
+[node name="Socles" parent="." index="2"]
+
+[node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1138.02817, 456.338028)
+orientation = 1
+
+[node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1830.98592, 507.042254)
+orientation = 3
+
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2123.94366, 467.605634)
+orientation = 3
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(383.098592, 614.084507)
+orientation = 1
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(698.591549, 591.549296)
+orientation = 1
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(969.014085, 574.647887)
+orientation = 1
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1515.49296, 529.577465)
+orientation = 3
+
+[node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2264.78873, 608.450704)
+orientation = 3
+
+[node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1307.04225, 743.661972)
+orientation = 7
+
+[node name="Socle_10" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1797.1831, 788.732394)
+orientation = 5
+
+[node name="Socle_11" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(800, 980.28169)
+orientation = 7
+
+[node name="Socle_12" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1098.59155, 957.746479)
+orientation = 7
+
+[node name="Socle_13" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1481.69014, 929.577465)
+orientation = 5
+
+[node name="Socle_14" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1701.40845, 985.915493)
+orientation = 5
+
+[node name="Entree" parent="Acces" index="0"]
+position = Vector2(528.169014, 869.014085)
+scale = Vector2(1.02816901, 1.02816901)
+
+[node name="Sortie" parent="Acces" index="1"]
+position = Vector2(2211.26761, 876.056338)
+scale = Vector2(0.873239437, 0.873239437)

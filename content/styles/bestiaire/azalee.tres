@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/azalee.webp" id="azalee"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon.webp" id="bourgeon"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon_ouverture.webp" id="bourgeon_ouverture"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon_fleur.webp" id="bourgeon_fleur"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pom.webp" id="pom"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("azalee")
+pivot = Vector2(155, 146)
+width = 141.0
+bar_width = 132.0
+hit_height = 63.0
+projectile_height = 63.0
+portraits = Dictionary[String, Texture2D]({
+"Bourgeon fermé": ExtResource("bourgeon"),
+"Ouverture": ExtResource("bourgeon_ouverture"),
+"Floraison": ExtResource("bourgeon_fleur"),
+"Pom": ExtResource("pom")
+})

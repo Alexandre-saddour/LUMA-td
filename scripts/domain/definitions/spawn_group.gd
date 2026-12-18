@@ -1,3 +1,4 @@
+@tool
 class_name SpawnGroup
 extends Resource
 ## Le délai précède le groupe. L’intervalle suit chaque créature, même la dernière.

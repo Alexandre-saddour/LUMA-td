@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "floe"
+display_name = "Amirale Floé"
+hp = 4900
+speed = 90
+loot = 125
+hurt = 12
+boss = true
+scale_hp = false
+defeat_hint = "Elle protège les Glissous à chaque halte.\nVise Floé ou attends qu’ils la dépassent."
+role = "Convoi polaire"
+guide = "Elle protège les Glissous à chaque halte.\nVise Floé ou attends qu’ils la dépassent."
+rule = "Elle fait halte sur le chemin pour envoyer ses Glissous en avant. Sa bulle protège uniquement les patineurs qui restent autour d’elle. Floé elle-même reste vulnérable."
+strategy = "Coupe la bulle à la sortie du convoi avec l’IEM, puis tire dans l’axe des patineurs. Tu peux aussi attendre qu’ils la dépassent."
+alternative = "Renforce la ligne de sortie avec Givre et Comète. Conserve des canons en amont pour tirer sur l’amirale pendant ses haltes."

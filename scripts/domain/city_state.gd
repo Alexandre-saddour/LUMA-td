@@ -3,9 +3,9 @@ extends RefCounted
 ## Les bâtiments et leurs achats sont communs à toutes les cartes.
 
 const ARCHIPEL := preload("res://ville/archipel/archipel.tres")
-# Les catégories de la boutique gardent leurs noms, les réparations utilisent les clés du plan.
+# Les réparations utilisent les clés du plan, y compris pour les bâtiments sans skins.
 const STRATEGIC: Dictionary[String, String] = {
-	"technologie": "port-13", "usine": "port-10", "genetique": "port-14",
+	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
 }
 const LEGACY_TECHNOLOGIES: Dictionary[String, String] = {"explosif": "comete", "givre": "givre"}
 const PLAYABLE_TOWERS := ["luciole", "givre", "comete"]
@@ -17,13 +17,23 @@ const UPGRADE_COST := 10
 const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "cap": 2}
 const BONUS_PERCENT := 10
 const BASE_CAP := 3
+const HAPPINESS_THRESHOLDS := [25, 50, 75, 100]
+const GOLD_PER_THRESHOLD := 10
 
 var built := PackedStringArray()
 var islands: Array[Dictionary] = []
 var sites: Dictionary[String, Dictionary] = {}
 var happiness := {}
-var income_per_wave := 0
+var site_income := 0
+var happiness_income := 0
+var income_per_wave: int:
+	get:
+		return site_income + happiness_income
 var research := Research.new()
+var targeting_unlocked: bool:
+	get:
+		return STRATEGIC.technologie in built and Research.TARGETING in research.learned
+
 # Une entrée par modèle acheté, avec ses paliers. Luciole est disponible d’office.
 var factory: Dictionary[String, Dictionary] = {}
 
@@ -38,7 +48,7 @@ func _init() -> void:
 func _rebuild(repairs: PackedStringArray) -> void:
 	built = PackedStringArray()
 	islands.clear()
-	income_per_wave = 0
+	site_income = 0
 	var points := 0
 	var bonus := 0
 	var progress := {}
@@ -53,7 +63,7 @@ func _rebuild(repairs: PackedStringArray) -> void:
 				built.append(site.id)
 				count += 1
 				contribution += int(site.bonheur)
-				income_per_wave += int(site.orParVague)
+				site_income += int(site.orParVague)
 		var complete: bool = count == island.sites.size()
 		var extra := int(island.bonusBonheur) if complete else 0
 		points += contribution
@@ -61,6 +71,11 @@ func _rebuild(repairs: PackedStringArray) -> void:
 		progress[island.id] = {"name": island.name, "capacity": island.sites.size(),
 			"count": count, "points": contribution, "bonus": extra}
 	var total := points + bonus
+	# Les seuils de revenu sont indépendants des expressions de la planète.
+	happiness_income = 0
+	for threshold in HAPPINESS_THRESHOLDS:
+		if total >= threshold:
+			happiness_income += GOLD_PER_THRESHOLD
 	for tier in ARCHIPEL.plan.bonheur.paliers:
 		if tier.min <= total and total <= tier.max:
 			happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress, "palier": tier}
@@ -73,6 +88,8 @@ func next_repair() -> String:
 			if id not in built:
 				return id
 	for id in sites:
+		if repair_locked(id) and STRATEGIC.technologie not in built:
+			return STRATEGIC.technologie
 		if id not in built:
 			return id
 	return ""
@@ -120,9 +137,13 @@ func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 		saved = merged
 	research.restore(saved)
 
+func repair_locked(id: String) -> bool:
+	return id == STRATEGIC.usine and id not in built and (
+		STRATEGIC.technologie not in built or not research.owns(Research.FACTORY_UNLOCK))
+
 func build(id: String, wallet: GoldWallet) -> bool:
 	id = STRATEGIC.get(id, id)
-	if not sites.has(id) or id in built:
+	if not sites.has(id) or id in built or repair_locked(id):
 		return false
 	var site := sites[id]
 	if not islands.any(func(island): return site in island.sites):

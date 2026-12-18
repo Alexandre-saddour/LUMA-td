@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "transporteur"
+display_name = "Le Transporteur"
+hp = 238
+speed = 71
+loot = 8
+hurt = 3
+role = "Embuscade à la destruction"
+guide = "Détruit, il libère deux Filous sur place.\nOuvre la coque en amont de Givre."
+rule = "Un véhicule très lent avec énormément de vie. À sa destruction, des Filous jaillissent à l’endroit exact où il tombe. Ils échappent au coup fatal et empruntent le chemin restant. Si le véhicule atteint la serre intact, son équipage réussit la percée avec lui."
+strategy = "Décide d’abord où ouvrir la coque. Fais-la tomber juste avant Givre et Comète. Les passagers arrivent alors groupés dans le piège."
+alternative = "Renforce les canons en début de parcours et multiplie les défenses de sortie. Plusieurs lignes de tirs rapides et de zone couvrent une ouverture imprévue."

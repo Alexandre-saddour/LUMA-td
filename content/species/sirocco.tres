@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "sirocco"
+display_name = "Sirocco"
+hp = 4300
+speed = 82
+loot = 125
+hurt = 12
+boss = true
+scale_hp = false
+defeat_hint = "Chaque wagon protège Sirocco.\nVise le convoi avec Comète."
+role = "Caravane"
+guide = "Chaque wagon protège Sirocco.\nVise le convoi avec Comète."
+rule = "Des wagons de grès suivent le chef de la caravane. Chaque wagon intact réduit les dégâts reçus par Sirocco. Le convoi disparaît si son chef tombe. Seul le chef menace la serre."
+strategy = "Sur la grande diagonale, un Railgun placé dans l’axe peut toucher le chef et les wagons en un seul tir."
+alternative = "Place des Comètes dans les épingles et renforce les canons dirigés vers le chef. Une défense puissante peut l’abattre même avec des wagons encore en place."

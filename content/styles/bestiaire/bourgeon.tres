@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon.webp" id="bourgeon"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon_ouverture.webp" id="bourgeon_ouverture"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bourgeon_fleur.webp" id="bourgeon_fleur"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("bourgeon")
+pivot = Vector2(88, 128)
+width = 66.0
+bar_width = 66.0
+hit_height = 29.0
+projectile_height = 29.0
+variants = Dictionary[String, Texture2D]({
+"bourgeon_ouverture": ExtResource("bourgeon_ouverture"),
+"bourgeon_fleur": ExtResource("bourgeon_fleur")
+})

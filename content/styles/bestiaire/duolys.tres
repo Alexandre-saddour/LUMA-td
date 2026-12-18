@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duolys_corail.webp" id="duolys_corail"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duolys_lilas.webp" id="duolys_lilas"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("duolys_corail")
+pivot = Vector2(90, 90)
+width = 58.0
+bar_width = 58.0
+hit_height = 27.0
+projectile_height = 27.0
+variants = Dictionary[String, Texture2D]({
+"duolys_lilas": ExtResource("duolys_lilas")
+})

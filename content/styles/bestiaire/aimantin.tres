@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/aimantin.webp" id="aimantin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/aimantin_inactif.webp" id="aimantin_inactif"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("aimantin")
+pivot = Vector2(97, 108)
+hit_height = 32.0
+projectile_height = 32.0
+variants = Dictionary[String, Texture2D]({
+"aimantin_inactif": ExtResource("aimantin_inactif")
+})
+portraits = Dictionary[String, Texture2D]({
+"Aimant neutralisé": ExtResource("aimantin_inactif")
+})

@@ -1,3 +1,4 @@
+@tool
 class_name Species
 extends Resource
 
@@ -12,7 +13,13 @@ extends Resource
 @export_range(1.0, 3.0, 0.05) var charge_factor: float = 1.0
 @export var scale_hp: bool = true
 @export var boss: bool = false
+## Les tours avec l’option stratégique active visent ces espèces en priorité.
+@export var strategic: bool = false
+@export var role: String
 @export_multiline var guide: String
+@export_multiline var rule: String
+@export_multiline var strategy: String
+@export_multiline var alternative: String
 @export_multiline var defeat_hint: String
 
 func health_at(power: float) -> int:

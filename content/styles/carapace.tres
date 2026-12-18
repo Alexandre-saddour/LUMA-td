@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="CreatureSkin" format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/carapace_droite.webp" id="carapace_droite"]
-[ext_resource type="Texture2D" path="res://assets/carapace_gauche.webp" id="carapace_gauche"]
-[ext_resource type="Texture2D" path="res://assets/carapace_surprise.webp" id="carapace_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/carapace.webp" id="carapace"]
 
 [resource]
 script = ExtResource("skin")
-right = ExtResource("carapace_droite")
-left = ExtResource("carapace_gauche")
-hit = ExtResource("carapace_surprise")
-width = 84.0
+right = ExtResource("carapace")
+pivot = Vector2(85, 68)
+width = 79.0
+bar_width = 79.0
+hit_height = 29.0
+projectile_height = 29.0

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/vifollet.webp" id="vifollet"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/vifollet_flamme.webp" id="vifollet_flamme"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("vifollet")
+pivot = Vector2(182, 106)
+flying = true
+width = 101.0
+bar_width = 101.0
+hit_height = 54.0
+projectile_height = 54.0
+variants = Dictionary[String, Texture2D]({
+"vifollet_flamme": ExtResource("vifollet_flamme")
+})
+portraits = Dictionary[String, Texture2D]({
+"Grande flamme": ExtResource("vifollet_flamme")
+})

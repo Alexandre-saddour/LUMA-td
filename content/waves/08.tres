@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WaveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/wave_definition.gd" id="wave"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/spawn_group.gd" id="group"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
+[ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
+[ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+
+[sub_resource type="Resource" id="Group_8_1"]
+script = ExtResource("group")
+species = ExtResource("pom")
+count = 7
+interval = 0.32
+
+[sub_resource type="Resource" id="Group_8_2"]
+script = ExtResource("group")
+species = ExtResource("meduse")
+count = 6
+interval = 0.49
+delay = 0.7
+
+[sub_resource type="Resource" id="Group_8_3"]
+script = ExtResource("group")
+species = ExtResource("carapace")
+count = 5
+interval = 0.71
+delay = 1.4
+
+[sub_resource type="Resource" id="Group_8_4"]
+script = ExtResource("group")
+species = ExtResource("filou")
+count = 7
+interval = 0.38
+delay = 0.65
+
+[resource]
+script = ExtResource("wave")
+title = "Le grand détour"
+power = 3.12
+reward = 44
+groups = Array[ExtResource("group")]([SubResource("Group_8_1"), SubResource("Group_8_2"), SubResource("Group_8_3"), SubResource("Group_8_4")])

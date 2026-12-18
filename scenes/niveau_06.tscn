@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/campagne.tscn" id="base"]
-[ext_resource type="PackedScene" path="res://scenes/desert.tscn" id="map"]
-[ext_resource type="Resource" path="res://content/levels/desert.tres" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/clairiere.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/clairiere.tres" id="level"]
 
 [node name="Niveau_06" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
 level = ExtResource("level")
-carte = NodePath("Desert")
+carte = NodePath("Clairiere")
 
-[node name="Desert" parent="." index="0" instance=ExtResource("map")]
+[node name="Clairiere" parent="." index="0" instance=ExtResource("map")]

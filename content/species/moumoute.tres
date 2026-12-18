@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "moumoute"
+display_name = "Moumoute"
+hp = 202
+speed = 77
+loot = 8
+hurt = 2
+role = "Très grande endurance"
+guide = "Sa fourrure cache une réserve de vie.\nRalentis-la sous tes tirs les plus forts."
+rule = "Cette énorme boule de poils est un peu lente et possède énormément de vie. Elle n’a ni armure ni bouclier. Elle peut accaparer les tirs pendant que les petits ennemis la dépassent."
+strategy = "Consacre les tirs du Canon lourd à Moumoute dans un virage couvert par Givre. Laisse la défense de sortie s’occuper des petits."
+alternative = "Accumule des dégâts monocibles avec des canons renforcés, des Lucioles et des tirs à longue portée. Réserve une ligne de tir pour les fuyards."

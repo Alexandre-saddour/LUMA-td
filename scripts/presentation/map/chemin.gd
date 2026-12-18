@@ -2,6 +2,15 @@
 extends Path2D
 ## La piste peinte et la simulation utilisent les mêmes points de Bézier.
 
+const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
+
+## Illustration de la piste et de ses flèches dans le cadre logique de l’atlas.
+## Libérer cette texture permet de dessiner un autre tracé directement dans l’éditeur.
+@export var illustration: Texture2D:
+	set(value):
+		illustration = value
+		queue_redraw()
+
 @export_range(0.1, 1.0, 0.01) var projection_y := 0.8:
 	set(value):
 		projection_y = value
@@ -61,6 +70,9 @@ func _actualiser() -> void:
 
 func _draw() -> void:
 	if not skin or not curve or curve.point_count < 2:
+		return
+	if illustration:
+		draw_texture_rect(illustration, CADRE_ILLUSTRATION, false)
 		return
 	var projection := Vector2(1.0, projection_y)
 	var route := PackedVector2Array()

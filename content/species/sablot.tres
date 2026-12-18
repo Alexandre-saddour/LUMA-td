@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "sablot"
+display_name = "Sablot"
+hp = 98
+speed = 104
+loot = 6
+hurt = 2
+role = "Refuge sous le sable"
+guide = "À 30 % de vie, il s’enfouit pour guérir.\nConcentre tes tirs dès sa sortie."
+rule = "S’il est encore en vie à 30 % de ses PV ou moins et que sa capacité est prête, Sablot s’enterre sur place. Immobile et invulnérable à tous les dégâts, il récupère tous ses PV. Il ressort au même endroit et reprend son chemin. La recharge commence dès sa sortie."
+strategy = "Place un Canon lourd et une Luciole de façon à couvrir le même virage. Dès que Sablot ressort, concentre leurs tirs sur lui pour le vaincre avant la fin de la recharge."
+alternative = "Renforce tes Lucioles et ajoute un Canon lourd en sortie de virage. Un Sniper prolonge les tirs si Sablot quitte leur portée pendant la recharge."

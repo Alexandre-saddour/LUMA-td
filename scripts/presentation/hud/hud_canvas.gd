@@ -240,6 +240,40 @@ func _zoom_strip(box: Rect2, actions: Dictionary, zoom: float, maximum: float) -
 			_highlight(rect, key)
 		i += 1
 
+func _priority_icon(mode: String, center: Vector2, scale_factor := 1.0) -> void:
+	draw_circle(center, 37 * scale_factor, NAVY, true, -1, true)
+	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
+	match mode:
+		TowerState.FIRST:
+			_symbol("drapeau", -24, -24, 48)
+		TowerState.NEAREST:
+			draw_arc(Vector2.ZERO, 17, 0, TAU, 48, CYAN, 4, true)
+			for dir in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				_line(dir * 13, dir * 23, CYAN, 4)
+			draw_circle(Vector2.ZERO, 4.5, YELLOW, true, -1, true)
+		TowerState.LEAST_HP, TowerState.MOST_HP:
+			_symbol("vie", -29, -18, 38)
+			var sign_y := 1 if mode == TowerState.LEAST_HP else -1
+			var tip := Vector2(17, 12 * sign_y)
+			_line(tip, tip - Vector2(0, 24 * sign_y), CYAN, 4)
+			for dx in [-8, 8]:
+				_line(tip, tip + Vector2(dx, -9 * sign_y), CYAN, 4)
+	draw_set_transform(Vector2.ZERO)
+
+func _strategic_icon(center: Vector2, scale_factor := 1.0) -> void:
+	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
+	draw_circle(Vector2.ZERO, 37, NAVY, true, -1, true)
+	var shield := PackedVector2Array([
+		Vector2(0, -23), Vector2(11, -18), Vector2(21, -16), Vector2(20, 0),
+		Vector2(17, 9), Vector2(11, 17), Vector2(0, 24), Vector2(-11, 17),
+		Vector2(-17, 9), Vector2(-20, 0), Vector2(-21, -16), Vector2(-11, -18),
+	])
+	draw_colored_polygon(shield, Color("135486"))
+	shield.append(shield[0])
+	draw_polyline(shield, CYAN, 4, true)
+	_symbol("bonus", -12, -14, 24)
+	draw_set_transform(Vector2.ZERO)
+
 func _glyph(symbol: String, center: Vector2, scale_factor := 1.0) -> void:
 	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
 	match symbol:

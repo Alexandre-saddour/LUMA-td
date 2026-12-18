@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/presentation/actors/creature.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ombre.webp" id="2"]
-[ext_resource type="Texture2D" path="res://assets/pom_droite.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pom.webp" id="3"]
 [ext_resource type="Texture2D" path="res://assets/flocon.webp" id="4"]
 
 [node name="Creature" type="Node2D"]

@@ -19,17 +19,19 @@ const PRICES: Dictionary[String, int] = {
 	"pilote_alba_lunaire": PILOT_PRICE, "pilote_alba_amanite": PILOT_PRICE,
 	"pilote_nils_lunaire": PILOT_PRICE, "pilote_nils_amanite": PILOT_PRICE,
 	"pilote_mei_lunaire": PILOT_PRICE, "pilote_mei_amanite": PILOT_PRICE,
-	"serre_lunaire": 360, "serre_amanite": 360,
+	"serre_lagon": BUILDING_PRICE, "serre_canopee": BUILDING_PRICE, "serre_eclipse": BUILDING_PRICE,
 	"technologie_lagon": BUILDING_PRICE, "technologie_canopee": BUILDING_PRICE, "technologie_eclipse": BUILDING_PRICE,
 	"usine_lagon": BUILDING_PRICE, "usine_canopee": BUILDING_PRICE, "usine_eclipse": BUILDING_PRICE,
 	"genetique_lagon": BUILDING_PRICE, "genetique_canopee": BUILDING_PRICE, "genetique_eclipse": BUILDING_PRICE,
+	"atelier_lagon": BUILDING_PRICE, "atelier_canopee": BUILDING_PRICE, "atelier_eclipse": BUILDING_PRICE,
 }
 const VARIANTS := {
 	"pilote": ["pilote_lunaire", "pilote_amanite"],
-	"serre": ["serre_lunaire", "serre_amanite"],
+	"serre": ["serre_lagon", "serre_canopee", "serre_eclipse"],
 	"technologie": ["technologie_lagon", "technologie_canopee", "technologie_eclipse"],
 	"usine": ["usine_lagon", "usine_canopee", "usine_eclipse"],
 	"genetique": ["genetique_lagon", "genetique_canopee", "genetique_eclipse"],
+	"atelier": ["atelier_lagon", "atelier_canopee", "atelier_eclipse"],
 }
 
 var owned := PackedStringArray()

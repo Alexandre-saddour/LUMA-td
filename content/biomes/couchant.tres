@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/ruchou.tres" id="ruchou"]
+[ext_resource type="Resource" path="res://content/species/carillon.tres" id="carillon"]
+[ext_resource type="Resource" path="res://content/species/duolys.tres" id="duolys"]
+[ext_resource type="Resource" path="res://content/species/transporteur.tres" id="transporteur"]
+[ext_resource type="Resource" path="res://content/species/azalee.tres" id="azalee"]
+
+[resource]
+script = ExtResource("roster")
+units = Array[ExtResource("species")]([ExtResource("ruchou"), ExtResource("carillon"), ExtResource("duolys"), ExtResource("transporteur"), ExtResource("azalee")])

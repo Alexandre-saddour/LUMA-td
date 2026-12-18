@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BiomeRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/noctin.tres" id="noctin"]
+[ext_resource type="Resource" path="res://content/species/frisson.tres" id="frisson"]
+[ext_resource type="Resource" path="res://content/species/fourgon.tres" id="fourgon"]
+[ext_resource type="Resource" path="res://content/species/aimantin.tres" id="aimantin"]
+[ext_resource type="Resource" path="res://content/species/umbro.tres" id="umbro"]
+
+[resource]
+script = ExtResource("roster")
+units = Array[ExtResource("species")]([ExtResource("noctin"), ExtResource("frisson"), ExtResource("fourgon"), ExtResource("aimantin"), ExtResource("umbro")])

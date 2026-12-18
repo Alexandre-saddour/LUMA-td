@@ -39,8 +39,11 @@ func _clic(x: int, y: int) -> void:
 
 func _economie() -> void:
 	var total := 0
-	for nom in ["jardin", "marees", "bois", "jardin_xl", "marees_xl", "desert", "foret", "glacier", "volcan"]:
-		var niveau := load("res://content/levels/%s.tres" % nom) as LevelDefinition
+	for fichier in DirAccess.get_files_at("res://content/levels"):
+		if not fichier.ends_with(".tres"):
+			continue
+		var nom := fichier.get_basename()
+		var niveau := load("res://content/levels/%s" % fichier) as LevelDefinition
 		_verifier(niveau.waves.size() == 12, "Douze vagues • " + nom)
 		var boss := 0
 		for i in niveau.waves.size():
@@ -52,13 +55,13 @@ func _economie() -> void:
 				if groupe.species.boss:
 					_verifier(i == 11, "Boss uniquement à la fin • " + nom)
 					boss += groupe.count
-		_verifier(boss == 1, "Un seul boss • " + nom)
-	_verifier(total == 22990, "Butin et bonus des 108 vagues")
+		_verifier(boss == int(niveau.number % 5 == 0), "Un boss par cinquième carte • " + nom)
+	_verifier(total == 64530, "Butin et bonus des 360 vagues")
 	var collection := SkinCollection.new()
-	var wallet := GoldWallet.new(5229)
+	var wallet := GoldWallet.new(4515)
 	for id in SkinCollection.PRICES:
 		_verifier(collection.purchase(id, wallet) and not collection.purchase(id, wallet), "Achat unique • " + id)
-	_verifier(wallet.balance == 0 and collection.owned.size() == 32 and collection.equipped.size() == 8, "Trente-deux skins pour huit emplacements")
+	_verifier(wallet.balance == 0 and collection.owned.size() == 36 and collection.equipped.size() == 9, "Trente-six skins pour neuf emplacements")
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 
@@ -98,6 +101,8 @@ func _jouer() -> void:
 	_clic(HudLayout.HEADER.skins.get_center().x, HudLayout.HEADER.skins.get_center().y)
 	s.advance(2)
 	_verifier(s.modal == "skins" and s.game.time == temps, "La boutique suspend la vague")
+	_verifier(jardin.hud.hit(Vector2(1032, 76)) == "", "Aucun bouton d’agrandissement dans le bandeau")
+	_boutique("preview_luciole")
 	_boutique("skin_luciole")
 	_verifier(s.modal == "skins" and s.game.gold == 115 and "luciole" not in s.collection.owned, "Achat sans fonds refusé")
 	_verifier(jardin.hud.shop._preview == "luciole", "Aperçu possible sans or")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "boreole"
+display_name = "Boréole"
+hp = 83
+speed = 100
+loot = 6
+hurt = 1
+strategic = true
+role = "Bouclier de zone"
+guide = "Son champ réduit les dégâts des voisins.\nVise Boréole, qui reste exposé."
+rule = "Il réduit les dégâts reçus par les alliés proches. Le porteur lui-même, les autres porteurs et les boss restent exposés. L’effet cesse dès que l’allié sort du cercle ou que le porteur disparaît. Les champs ne se cumulent pas."
+strategy = "La Tour IEM coupe toute la bulle en touchant le porteur. Autre option, le Sniper peut éliminer directement ce soutien sans protection."
+alternative = "Superpose les explosions et les tirs traversants sur le groupe. Les dégâts passent encore à travers le champ. Ajoute des canons plus loin pour les ennemis qui sortent du cercle."

@@ -11,9 +11,10 @@ signal feedback(cue: String)
 const STEP := 1.0 / 60.0
 const MAX_SPEED := 5
 const RETRY_DELAY := 5.0
-const SUBMENUS := ["switch", "skins", "purchase", "atlas", "new_game", "city", "pilots"]
+const SUBMENUS := ["switch", "skins", "purchase", "atlas", "new_game", "city", "pilots", "targeting"]
 const CITY_MENUS: Dictionary[String, String] = {
-	"tech": CityState.STRATEGIC.technologie, "factory": CityState.STRATEGIC.usine, "lab": CityState.STRATEGIC.genetique,
+	"tech": CityState.STRATEGIC.technologie, "factory": CityState.STRATEGIC.usine,
+	"lab": CityState.STRATEGIC.genetique, "workshop": CityState.STRATEGIC.atelier,
 }
 
 var game: Simulation
@@ -29,6 +30,8 @@ var best := 0
 var wallet: GoldWallet
 var collection := SkinCollection.new()
 var city := CityState.new()
+var target_defaults: Dictionary[String, String] = {}
+var strategic_models := PackedStringArray()
 var pending_skin := ""
 var retry_in := 0.0
 
@@ -53,9 +56,13 @@ func start(level: LevelDefinition, board: BoardLayout) -> void:
 	game = Simulation.new(level, board, wallet, city)
 	wallet = game.wallet
 	_checkpoint = LevelCheckpoint.new(wallet, city, collection)
+	_apply_target_defaults()
+	game.events.built.connect(_apply_default)
 	game.events.launched.connect(_on_launch)
 	game.events.spawned.connect(_on_spawn)
+	game.events.killed.connect(_on_elimination)
 	game.events.charged.connect(_on_charge)
+	game.events.robbed.connect(_on_theft)
 	game.events.cleared.connect(_on_clear)
 	game.events.finished.connect(_on_finish)
 	speed = 1
@@ -89,6 +96,8 @@ func advance(dt: float) -> void:
 		game.step(STEP)
 
 func menu(name: String) -> void:
+	if name == "targeting" and (modal != "" or not selected or not selected.can_configure_targeting or not game.ongoing):
+		return
 	if name == "city" and (not can_visit_city or modal not in ["", "pause", "won", "lost"]):
 		return
 	if name in CITY_MENUS:
@@ -126,14 +135,19 @@ func build_in_city(id: String) -> bool:
 	return true
 
 func research(id: String) -> bool:
-	if modal != "tech" or not can_visit_city or CityState.STRATEGIC.technologie not in city.built:
+	var building := "lab" if id in Research.GEN else ("workshop" if id in Research.MODULES else "tech")
+	if modal != building or not can_visit_city or CITY_MENUS[building] not in city.built:
 		return false
-	return _city_purchase(city.research.learn(id, wallet))
+	var learned := city.research.learn(id, wallet)
+	if learned and id == Research.TARGETING:
+		_apply_target_defaults()
+	return _city_purchase(learned)
 
 func reset_research() -> void:
 	if modal != "tech" or not can_visit_city or CityState.STRATEGIC.technologie not in city.built:
 		return
 	city.research.restore()
+	_apply_target_defaults()
 	preferences_changed.emit()
 
 func buy_model(id: String) -> bool:
@@ -285,6 +299,49 @@ func improve() -> void:
 	else:
 		_missing_gold(tower.next_rank.cost)
 
+func default_priority(model: String) -> String:
+	return target_defaults.get(model, TowerState.FIRST)
+
+func _apply_default(tower: TowerState) -> void:
+	# Les préférences du profil restent en mémoire tant que la recherche est verrouillée.
+	var enabled := tower.can_configure_targeting
+	tower.priority = default_priority(tower.definition.id) if enabled else TowerState.FIRST
+	tower.prioritize_strategic = enabled and tower.definition.id in strategic_models
+
+func _apply_target_defaults(model := "") -> void:
+	for tower in game.towers:
+		if tower and (model.is_empty() or tower.definition.id == model):
+			_apply_default(tower)
+
+func _can_edit_targeting() -> bool:
+	return modal == "targeting" and selected != null and selected.can_configure_targeting
+
+func select_priority(priority: String) -> void:
+	if not _can_edit_targeting() or priority not in TowerState.PRIORITIES:
+		return
+	selected.priority = priority
+	feedback.emit("select")
+
+func toggle_strategic() -> void:
+	if not _can_edit_targeting():
+		return
+	selected.prioritize_strategic = not selected.prioritize_strategic
+	feedback.emit("select")
+
+func apply_priority_to_model() -> void:
+	if not _can_edit_targeting():
+		return
+	var model := selected.definition
+	target_defaults[model.id] = selected.priority
+	strategic_models.erase(model.id)
+	if selected.prioritize_strategic:
+		strategic_models.append(model.id)
+	_apply_target_defaults(model.id)
+	preferences_changed.emit()
+	_notify("Ciblage enregistré pour le modèle %s." % model.display_name, false, 1.8)
+	back()
+	feedback.emit("select")
+
 func sell() -> void:
 	if modal != "" or not selected:
 		return
@@ -310,9 +367,18 @@ func _notify(text: String, alert := false, duration := 2.1) -> void:
 	message = {"label": text, "bad": alert, "time": duration}
 
 func _on_launch(number: int) -> void:
-	_notify("Vague %d / %d     •     %s" % [number, game.waves.size(), game.current_wave.definition.title])
+	var wave := game.current_wave.definition
+	if not wave.hint.is_empty() and game.level.discovery:
+		_notify("%s     •     %s" % [wave.title, wave.hint.replace("\n", " ")], false, 4.5)
+	else:
+		_notify("Vague %d / %d     •     %s" % [number, game.waves.size(), wave.title])
+
+func _on_theft(mob: MobState) -> void:
+	if mob.stolen > 0:
+		_notify("Chapardeur   •   Intercepte le sac de %d pièces avant le portail." % mob.stolen, true)
 
 func _on_spawn(mob: MobState) -> void:
+	city.research.observe(mob.species.id)
 	if mob.species.boss:
 		_notify("%s est là !     •     %d cœurs en jeu." % [mob.species.display_name, mob.species.hurt], true, 3.0)
 
@@ -323,7 +389,7 @@ func _on_clear(number: int, reward: int) -> void:
 	preferences_changed.emit()
 	var city_gold := game.current_wave.city_income
 	var loot := game.current_wave.income - reward - city_gold
-	var summary := "Vague %d réussie     •     Butin +%d or     •     Bonus +%d or" % [number, loot, reward]
+	var summary := "Vague %d réussie     •     Butin %+d or     •     Bonus +%d or" % [number, loot, reward]
 	if city_gold > 0:
 		summary += "     •     Ville +%d or" % city_gold
 	_notify(summary, false, 2.4)
@@ -333,8 +399,17 @@ func _on_finish(won: bool) -> void:
 		best = maxi(best, game.level.stars(game.life))
 	else:
 		_checkpoint.restore(wallet, city, collection)
+		_apply_target_defaults()
 		skins_changed.emit()
 		retry_in = RETRY_DELAY
 	preferences_changed.emit()
 	cancel()
 	menu(game.state)
+
+func change_research_building(page: String) -> void:
+	var pages := ["tech", "lab", "workshop"]
+	if modal in pages and page in pages and can_visit_city and CITY_MENUS[page] in city.built:
+		_show_menu(page)
+
+func _on_elimination(mob: MobState) -> void:
+	city.research.observe(mob.species.id, true)

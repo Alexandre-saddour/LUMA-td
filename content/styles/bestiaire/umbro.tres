@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/umbro.webp" id="umbro"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/umbro_soin.webp" id="umbro_soin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/umbro_charge.webp" id="umbro_charge"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/umbro_iem.webp" id="umbro_iem"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("umbro")
+pivot = Vector2(167, 179)
+flying = true
+width = 146.0
+bar_width = 132.0
+hit_height = 89.0
+projectile_height = 89.0
+variants = Dictionary[String, Texture2D]({
+"umbro_soin": ExtResource("umbro_soin"),
+"umbro_charge": ExtResource("umbro_charge"),
+"umbro_iem": ExtResource("umbro_iem")
+})
+portraits = Dictionary[String, Texture2D]({
+"Champ neutralisé": ExtResource("umbro_iem"),
+"Régénération": ExtResource("umbro_soin"),
+"Charge finale": ExtResource("umbro_charge")
+})

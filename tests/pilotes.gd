@@ -46,7 +46,7 @@ func _profil(id: String, solde: int) -> void:
 	stockage.read(lu, current_scene.level.id)
 	for s: GameSession in [current_scene.session, lu]:
 		_verifier(s.wallet.balance == solde and s.collection.current("pilote") == id, "Choix et solde • " + id)
-		_verifier(s.collection.current("serre") == "serre_amanite", "La serre reste équipée")
+		_verifier(s.collection.current("serre") == "serre_canopee", "La serre reste équipée")
 
 func _boutique(action: String) -> void:
 	var layout: HudLayout = current_scene.hud.layout
@@ -55,7 +55,7 @@ func _boutique(action: String) -> void:
 
 func _jouer() -> void:
 	var config := ConfigFile.new()
-	var anciens := PackedStringArray(["pilote_lunaire", "serre_amanite"])
+	var anciens := PackedStringArray(["pilote_lunaire", "serre_canopee"])
 	config.set_value("collection", "skins", anciens)
 	config.set_value("collection", "equipes", anciens)
 	config.set_value("collection", "or", 0)
