@@ -21,6 +21,9 @@ func click(key: String) -> void:
 		return
 	var point: Vector2 = areas[key].get_center()
 	check(hud.hit(point) == key, "Zone inaccessible • " + key)
+	touch(point)
+
+func touch(point: Vector2) -> void:
 	for pressed in [true, false]:
 		var event := InputEventScreenTouch.new()
 		event.position = point
@@ -28,11 +31,45 @@ func click(key: String) -> void:
 		root.push_input(event, true)
 		current_scene.actualiser(0.0)
 
+func migration() -> void:
+	var old := ConfigFile.new()
+	old.set_value("collection", "eliminations", {"pom": 20, "filou": 10, "carapace": 2, "inconnu": 7})
+	old.set_value("collection", "genetique", PackedStringArray(["GEN_02"]))
+	old.set_value("collection", "modules", PackedStringArray(["M067"]))
+	check(old.save(profile) == OK, "Profil antérieur")
+	var s := GameSession.new()
+	storage.read(s, "jardin")
+	var r := s.city.research
+	check(r.kills == {"pom": 0, "filou": 10, "carapace": 0} and not r.active_study, "Anciennes rencontres sans progression gratuite")
+	check(r.owns("GEN_02") and r.owns("M067") and not r.can_validate("GEN_01"), "Études et modules acquis conservés")
+	check(not r.learn("GEN_01", s.wallet) and not r.active_study, "Aucune étude sans or")
+	s.wallet.credit(85)
+	check(r.learn("GEN_01", s.wallet) and s.wallet.balance == 0, "Solde exact accepté")
+	var paid := LevelCheckpoint.new(s.wallet, s.city, s.collection)
+	r.observe("pom", true)
+	paid.restore(s.wallet, s.city, s.collection)
+	check(r.active_study == "GEN_01" and r.kills.pom == 1, "Progression d’une étude payée avant la carte")
+	for i in 19:
+		r.observe("pom", true)
+	check(r.validate_study("GEN_01") and s.wallet.balance == 0, "Validation gratuite à zéro or")
+	s.wallet.credit(125)
+	check(r.learn("GEN_03", s.wallet), "Lancement suivant après validation")
+	r.observe("carapace", true)
+	paid.restore(s.wallet, s.city, s.collection)
+	check(r.can_validate("GEN_01") and not r.owns("GEN_01") and r.kills.carapace == 0, "Seule l’étude payée à l’entrée garde son compteur")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile))
+
+func eliminate(game: Simulation, species: Species, count: int) -> void:
+	for i in count:
+		var mob := game.reinforce(species, 0)
+		game._combat.hit(mob, mob.max_hp)
+
 func run() -> void:
+	migration()
 	var level := preload("res://scenes/niveau_01.tscn").instantiate()
 	level._storage = storage
 	var s: GameSession = level.session
-	s.wallet = GoldWallet.new(200)
+	s.wallet = GoldWallet.new(40000)
 	s.sound = false
 	root.add_child(level)
 	current_scene = level
@@ -40,14 +77,15 @@ func run() -> void:
 	await process_frame
 	var research := s.city.research
 	var tree: ResearchTree = level.hud.research_tree
-	check(not research.discovered("M070"), "Le Pom reste inconnu")
+	var badge := HudLayout.STUDY.get_center()
+	check(level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Aucun raccourci sans étude")
+	check(not research.discovered("pom") and not research.discovered("M070") and not research.learn("GEN_01", s.wallet), "Le Pom reste inconnu")
 	s.launch()
 	var game := s.game
-	for i in 20:
-		var mob := game.reinforce(Encounters.POM, 0)
-		check(research.kills.pom == i and not research.can_learn("GEN_01"), "Seules les éliminations comptent")
-		game._combat.hit(mob, mob.max_hp)
-	check(research.can_learn("GEN_01") and not s.research("GEN_01"), "Seuil atteint en combat")
+	game.reinforce(preload("res://content/species/sautille.tres"), 0)
+	game.reinforce(Encounters.FILOU, 0)
+	eliminate(game, Encounters.POM, 22)
+	check(research.kills.pom == 0 and research.can_learn("GEN_01") and not s.research("GEN_01"), "Les éliminations avant le lancement ne comptent pas")
 	level.recommencer()
 	s.menu("city")
 	for id in ["genetique", "technologie", "atelier"]:
@@ -57,18 +95,79 @@ func run() -> void:
 	check(not s.research("M070") and not s.research("GEN_01"), "Étude obligatoire au laboratoire")
 	click("tech_page_tech")
 	click("tech_page_lab")
-	check("back" not in level.hud.layout.menu_buttons("lab"), "Laboratoire sans croix")
-	click("tech_previous")
+	check(level.hud.layout.menu_buttons("lab").back == Rect2(36, 36, 66, 66) and level.hud.hit(Vector2(1851, 69)).is_empty(), "Fermeture unique du laboratoire par la flèche à gauche")
+	click("back")
 	check(s.modal == "city", "Retour direct en ville malgré les changements de bâtiment")
 	s.menu("lab")
 	level.actualiser(0)
+	click("tech_bestiary")
+	check("tech_select_GEN_02" in tree._areas and "tech_select_GEN_03" not in tree._areas, "Le bestiaire ne révèle que les espèces rencontrées")
+	click("tech_select_sautille")
+	check(tree._species.id == "sautille" and "tech_study" not in tree._areas and tree._description.size() > 0, "Capacité sans étude ni élimination")
+	check("tech_zoom" not in tree._areas and "tech_specimen" not in tree._areas, "Pas d’agrandissement des espèces")
+	touch(tree._hero.get_center())
+	touch(tree._pod_center())
+	check(tree._dialog.is_empty() and tree._species.id == "sautille", "Illustrations du laboratoire non interactives")
+	click("tech_studies")
+	click("tech_select_GEN_01")
 	var before := s.wallet.balance
 	click("tech_study")
-	check(research.owns("GEN_01") and not s.research("GEN_01"), "Étude unique")
+	check(research.active_study == "GEN_01" and not research.owns("GEN_01") and research.kills.pom == 0, "Démarrage à zéro")
+	check(not s.research("GEN_01") and not s.research("GEN_02") and not s.validate_study("GEN_01"), "Ni double paiement, ni cumul, ni validation anticipée")
+	check(s.wallet.balance == before - Research.GEN.GEN_01.gold and not research.can_learn("M070"), "Un seul débit, module bloqué")
+	click("tech_next_item")
+	check(tree._current == "GEN_02" and "tech_study" not in tree._areas, "Autre étude bloquée")
+	click("tech_active")
+	check(tree._current == "GEN_01", "Retour à l’étude active")
+	s.back()
+	s.back()
+	s.launch()
+	eliminate(s.game, Encounters.FILOU, 10)
+	eliminate(s.game, Encounters.POM, 7)
+	level.recommencer()
+	var partial := GameSession.new()
+	storage.read(partial, "jardin")
+	var progress := partial.city.research
+	check(progress.active_study == "GEN_01" and progress.kills.pom == 7 and progress.kills.filou == 0 and "sautille" in progress.kills, "Profil et compteur partiel de la bonne espèce")
+	s.select_slot(1)
+	touch(badge)
+	check(s.chosen == 1, "Le compteur inactif conserve la sélection")
+	check(s.modal.is_empty() and level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Compteur inactif avant le seuil")
+	s.launch()
+	eliminate(s.game, Encounters.POM, 16)
+	check(research.kills.pom == 20 and not s.validate_study("GEN_01") and not research.owns("GEN_01"), "Seuil plafonné, retour au laboratoire obligatoire")
+	s.select_slot(2)
+	touch(badge)
+	check(s.chosen == 2, "Un toucher pendant la vague conserve le socle")
+	s.menu("lab")
+	check(s.modal.is_empty() and level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Étude terminée pendant une vague sans accès au laboratoire")
+	level.recommencer()
+	storage.read(partial, "jardin")
+	check(progress.can_validate("GEN_01") and not progress.can_learn("GEN_02") and not progress.can_learn("M070"), "Validation en attente après relecture")
+	var tower_price := s.game.build_cost(s.game.level.tower("luciole"))
+	check(s.game.build(0, "luciole"), "Luciole du premier socle")
+	before -= tower_price
+	s.select_slot(0)
+	level.actualiser(0)
+	check("lab" in level.hud.combat_actions() and level.hud.hit(Vector2(500, 60)) == "lab" and level.hud.hit(Vector2(683, 74)) == "lab", "Portrait et compteur cliquables")
+	touch(badge)
+	check(s.modal == "lab" and tree._current == "GEN_01" and "tech_validate" in tree._areas and not research.owns("GEN_01"), "Raccourci vers la fiche sans validation automatique")
+	click("back")
+	check(s.modal.is_empty() and s.chosen == 0, "Fermeture sur la même carte et le même socle")
+	touch(Vector2(683, 74))
+	check(tree._current == "GEN_01" and not s.validate_study("GEN_02") and not s.research("GEN_02"), "Seule l’étude terminée peut être validée")
+	click("tech_validate")
+	check(research.owns("GEN_01") and not s.validate_study("GEN_01") and not s.research("GEN_01"), "Étude unique")
 	click("tech_link_M070")
 	check(s.modal == "workshop" and tree._current == "M070", "Lien vers le module")
 	click("tech_study")
-	check(not s.research("M070") and s.wallet.balance == before - 2, "Un débit par achat")
+	check(not s.research("M070") and s.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Un débit par achat")
+	click("tech_fit_luciole_0")
+	check(research.loadout("luciole")[0] == "M070", "Montage au toucher")
+	click("tech_fit_local_0")
+	check(s.selected.modules[0].is_empty() and research.loadout("luciole")[0] == "M070", "Retrait sur ce seul socle")
+	click("tech_fit_local_1")
+	check(s.selected.modules[1] == "M070", "Équipement individuel dans la deuxième case")
 	click("tech_filter_2")
 	check(tree._current == "M070" and tree._diagram.size() == 2, "Filtre des modules fabriqués")
 	click("tech_detail")
@@ -85,21 +184,38 @@ func run() -> void:
 	var loaded := GameSession.new()
 	storage.read(loaded, "jardin")
 	var saved := loaded.city.research
-	check(saved.owns("GEN_01") and saved.owns("M070") and saved.kills.pom == 20 and loaded.wallet.balance == before - 2, "Profil relu")
+	check(saved.owns("GEN_01") and saved.owns("M070") and saved.kills.pom == 20 and loaded.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Profil relu")
+	check(saved.loadout("luciole")[0] == "M070", "Montage sauvegardé")
 	var checkpoint := LevelCheckpoint.new(s.wallet, s.city, s.collection)
 	for id in Research.TECH:
 		check(s.research(id), "Étude • " + id)
 	for id in Research.GEN:
-		var info: Dictionary = Research.GEN[id]
-		for i in info.kills:
-			research.observe(info.mob_id, true)
+		research.observe(Research.GEN[id].mob_id)
 	click("tech_page_lab")
 	for id in Research.GEN:
+		click("tech_studies")
+		check(tree._studies_open, "Sélecteur des espèces ouvert")
 		click("tech_select_" + id)
+		check(tree._current == id and not tree._studies_open, "Espèce observée • " + id)
+		check("tech_zoom" not in tree._areas and "tech_specimen" not in tree._areas, "Pas d’agrandissement de l’étude • " + id)
 		if id != "GEN_01":
 			click("tech_study")
+			var info: Dictionary = Research.GEN[id]
+			for i in info.kills:
+				research.observe(info.mob_id, true)
+			tree.refresh(s, level.hud.skin, level.hud.layout, "")
+			click("tech_validate")
 	click("tech_page_workshop")
 	check(s.modal == "workshop", "Accès direct à l’atelier depuis le laboratoire")
+	click("tech_page_tech")
+	click("tech_select_ARM_02")
+	click("tech_more")
+	check(tree._dialog == "related", "Liste des modules associés")
+	for id in tree._related_ids:
+		check("tech_link_" + id in tree._areas, "Lien vers le module associé • " + id)
+	click("tech_link_M005")
+	check(s.modal == "workshop" and tree._current == "M005", "Accès à un module depuis la liste complète")
+	var module_hero: Rect2 = tree._hero
 	click("tech_filter_0")
 	var seen := {}
 	for i in 10:
@@ -107,7 +223,7 @@ func run() -> void:
 		for node in tree._diagram.values():
 			if node.id in Research.MODULES:
 				seen[node.id] = true
-	check(seen.size() == 65, "Les dix familles présentent 65 modules")
+	check(seen.size() == Research.MODULES.size(), "Les dix familles présentent tous les modules")
 	for id in Research.MODULES:
 		var family: String = Research.MODULES[id].family
 		if family != tree._family:
@@ -118,12 +234,38 @@ func run() -> void:
 				break
 		check(tree._current == id, "Sélection • " + id)
 		check(tree._description.size() <= 5, "Taille de la description • " + id)
+		check(tree._hero == module_hero, "Illustration de taille constante • " + id)
+		if id == Research.HARMONY:
+			check(not research.owns(id) and not research.can_learn(id) and "tech_study" not in tree._areas and not s.research(id), "Harmonie réservée à la ville complète")
+			continue
 		if id != "M070":
 			click("tech_study")
+		check(tree._hero == module_hero, "Illustration stable après fabrication • " + id)
+		for model in Research.MODULES[id].towers:
+			if model in CityState.HIDDEN_TOWERS:
+				check("tech_tower_" + model not in tree._tree and model not in tree._mounts, "Modèle masqué dans l’atelier • " + id)
+				continue
+			var tower_card: Rect2 = tree._tree["tech_tower_" + model]
+			check(tower_card.end.y <= (908 if tree._mounts else tree._button_rect.position.y), "Espace pour l’équipement • " + id)
+		if id == "M004":
+			click("tech_fit_luciole_1")
 		check(research.owns(id) and not s.research(id), "Achat unique • " + id)
-	check(research.modules.size() == 65, "Atelier complet")
+	check(research.modules.size() == Research.MODULES.size() - 1, "Tous les modules fabricables")
+	check(research.loadout("luciole") == PackedStringArray(["M070", "M004"]), "Deux emplacements accessibles")
 	checkpoint.restore(s.wallet, s.city, s.collection)
-	check(research.modules == saved.modules and research.studies == saved.studies and research.kills.size() == 10, "Retour au point de départ")
+	check(research.loadout("luciole") == saved.loadout("luciole"), "Montage restauré")
+	check(research.modules == saved.modules and research.studies == saved.studies and research.kills.size() == 11, "Retour au point de départ")
+	check(not research.active_study and research.kills.filou == 0 and research.kills.pom == 20, "Aucun compteur conservé pour un achat annulé")
+	for species in Bestiary.species_by_id.values():
+		research.observe(species.id)
+		check(species.role != "" and species.rule != "" and species.strategy != "", "Fiche complète • " + species.id)
+	click("tech_page_lab")
+	click("tech_bestiary")
+	check(tree._bestiary.size() == 34, "Toutes les espèces, boss et renforts compris")
+	for key in tree._areas:
+		check(level.hud.hit(tree._areas[key].get_center()) == key, "Accès au bestiaire • " + key)
+	click("tech_select_bourgeon")
+	check(tree._species == Encounters.BUD and "tech_study" not in tree._areas, "Fiche d’un renfort")
 	level.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile))

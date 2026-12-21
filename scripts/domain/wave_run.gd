@@ -7,7 +7,11 @@ var boss: Species
 var resolved := 0
 ## Les renforts prolongent la vague sans modifier le calendrier de la carte.
 var reinforcements := 0
-var theft_left := 40
+const BAG_SIZE := 25
+var theft_left := 4 * BAG_SIZE
+## Position du dernier Sautille dans la plage de départs de la vague.
+var last_jump_roll := -INF
+var kills := 0
 var income := 0
 ## Part du revenu total versée par la ville à la fin de cette vague.
 var city_income := 0
@@ -35,9 +39,31 @@ func _init(wave: WaveDefinition) -> void:
 			_species.append(group.species)
 			_times.append(time)
 			time += group.interval
+	if wave.spawn_span > 0.0 and _times.size() > 1:
+		_set_pace(wave.spawn_span)
+
+## Une seule horloge, indépendante des éliminations. Les intervalles se resserrent
+## par endroits et s’étirent ailleurs, sans modifier la durée totale du défilé.
+func _set_pace(span: float) -> void:
+	var elapsed := 0.0
+	var last := _times[0]
+	var simultaneous := _times[-1] == last
+	for i in range(1, _times.size()):
+		var gap := 1.0 if simultaneous else _times[i] - last
+		last = _times[i]
+		var progress := float(i) / _times.size()
+		var pulse := sin(TAU * (1.7 * progress + 2.4 * progress * progress))
+		# Sur les petites vagues, les premiers ennemis sortent en binômes.
+		var pace := 1.0 + 0.64 * pulse + 0.18 * sin(i * 0.59)
+		if _times.size() <= 24:
+			pace = (0.34 if i % 2 else 1.66) * (1.0 + 0.24 * pulse)
+		elapsed += gap * pace
+		_times[i] = elapsed
+	for i in range(1, _times.size()):
+		_times[i] = _times[0] + span * _times[i] / elapsed
 
 func advance(dt: float, spawn: Callable) -> void:
 	_elapsed += dt
 	while _next < _species.size() and _elapsed >= _times[_next]:
 		_next += 1
-		spawn.call(_species[_next - 1], definition.power)
+		spawn.call(_species[_next - 1], definition.power, _next - 1)

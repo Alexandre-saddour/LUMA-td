@@ -6,6 +6,7 @@ const CHAMP := preload("res://assets/bestiaire/bouclier.webp")
 const LIEN := preload("res://assets/bestiaire/lien.webp")
 const FANIONS := preload("res://assets/bestiaire/fanions.webp")
 const TRAINEE := preload("res://assets/bestiaire/trainee.webp")
+const Bloc := preload("res://scripts/presentation/vfx/rank_five/ice_block.gd")
 
 @onready var corps: Sprite2D = $Corps
 @onready var ombre: Sprite2D = $Ombre
@@ -17,6 +18,7 @@ var _temps := 0.0
 var _barre := Vector2.ZERO
 var _facteur := 1.0
 var _projection := 0.8
+var _bloc: Bloc
 
 func configure(style: CreatureSkin, shadow: Texture2D, frost: Texture2D, projection := 0.8) -> void:
 	_style = style
@@ -32,9 +34,12 @@ func actualiser(m: MobState, temps: float, longueur: float) -> void:
 	var gauche := cos(m.angle) < -0.09
 	var touche := temps - m.last_hit < 0.055
 	var onde := temps * m.species.speed * 0.096 + m.id * 4
-	var immobile := m.phase in ["buried", "signal"] or m.species.id == "bourgeon"
+	var gele := m.is_frozen(temps)
+	var immobile := gele or m.is_stunned(temps) or m.is_blocking(temps) or m.phase in ["buried", "signal"] or m.species.id == "bourgeon"
 	var saut := 22.0 + sin(onde * 0.24) * 9.0 if _style.flying else absf(sin(onde)) * 5.3
 	saut = 0.0 if immobile else saut + m.jump_height
+	if gele:
+		saut = m.jump_height + (22.0 if _style.flying else 0.0)
 	var reste := m.distance if m.returning else longueur - m.distance
 	if m.species.id in ["chapardeur", "fourgon"] and not m.returning:
 		reste = longueur
@@ -59,7 +64,7 @@ func actualiser(m: MobState, temps: float, longueur: float) -> void:
 	corps.position = Vector2(0, -saut - (taille.y - pivot.y) * echelle + 3.0)
 	ombre.scale = Vector2.ONE * w / ombre.texture.get_width() * (0.75 if _style.flying else 1.0)
 	ombre.modulate.a = 1.0 - m.jump_height / 170.0
-	flocon.visible = m.slow > 0
+	flocon.visible = not gele and m.slow > 0
 	flocon.position = Vector2(w * 0.38, -16 - saut)
 	corps.self_modulate = Color(0.71, 0.95, 1.2) if flocon.visible else Color.WHITE
 	if m.shield:
@@ -69,6 +74,14 @@ func actualiser(m: MobState, temps: float, longueur: float) -> void:
 	if m.phase == "ghost":
 		corps.self_modulate.a = 0.37
 	_barre = Vector2(0, -saut - taille.y * echelle - 7)
+	if gele and not _bloc:
+		_bloc = Bloc.new()
+		add_child(_bloc)
+	if _bloc:
+		var cadre := Vector2(w * 1.36, maxf(w * 1.26, taille.y * echelle * 1.18))
+		_bloc.afficher(temps, m.leader.marks if m.twin else m.marks, cadre, saut)
+		if gele:
+			_barre.y = -saut - cadre.y - 12
 	queue_redraw()
 
 func _draw() -> void:

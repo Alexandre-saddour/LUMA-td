@@ -20,13 +20,23 @@ extends Node2D
 @onready var audio = $Audio
 @onready var hud: GameHud = $Interface/HUD
 
+const ScreenTransition := preload("res://scripts/presentation/hud/screen_transition.gd")
+const Prologue := preload("res://scripts/presentation/hud/prologue.gd")
+var _transition: ScreenTransition
+var _prologue: Prologue
+var _arrivee := false
+var _vignette := Rect2()
+var _bouton_depart: HudLayout.ButtonShape
 var session: GameSession
 var controls: LevelControls
+var _extended_sky: ExtendedSky
 var preferences := true
 var _storage: Preferences
 var _board: BoardLayout
 var _apercus_en_charge: Dictionary[int, String] = {}
 var _windowed_mode := Window.MODE_MAXIMIZED
+var _leaving := false
+var _save_elapsed := 0.0
 
 func _init() -> void:
 	if not Engine.is_editor_hint():
@@ -49,11 +59,15 @@ func _ready() -> void:
 		set_process(false)
 		set_process_input(false)
 		return
+	var run := {}
 	if preferences:
 		if session.wallet:
 			# Le profil vient de la carte précédente. Seul le record change.
 			session.best = _storage.records().get(level.id, 0)
 		else:
+			run = _storage.active_run()
+			if _reprendre_carte(run):
+				return
 			_storage.read(session, level.id)
 	session.started.connect(_lier_partie)
 	session.skins_changed.connect(_equiper)
@@ -65,11 +79,13 @@ func _ready() -> void:
 	autres.erase(level.number)
 	autres.sort()
 	if not autres.is_empty():
-		# Les résultats proposent deux raccourcis. L’atlas garde toutes les destinations.
+		var index := autres.bsearch(level.number)
+		var prochain: int = autres[index] if index < autres.size() else 0
+		# Seule la défaite propose deux raccourcis vers les cartes voisines.
 		if autres.size() > 2:
-			var debut := clampi(autres.bsearch(level.number) - 1, 0, autres.size() - 2)
+			var debut := clampi(index - 1, 0, autres.size() - 2)
 			autres = autres.slice(debut, debut + 2)
-		hud.layout.set_destinations(autres)
+		hud.layout.set_destinations(autres, prochain)
 		controls.level_requested.connect(_changer_niveau)
 	controls.fullscreen_requested.connect(_toggle_fullscreen)
 	session.preferences_changed.connect(_save)
@@ -77,7 +93,60 @@ func _ready() -> void:
 	session.menu_changed.connect(_afficher_menu)
 	get_window().focus_exited.connect(controls.focus_lost)
 	get_window().mouse_exited.connect(controls.leave)
-	recommencer()
+	# Le serveur sans écran fournit une fenêtre fictive carrée. Les simulations
+	# automatisées utilisent le format de référence sauf si elles fixent leur taille.
+	if DisplayServer.get_name() == "headless" and get_window().size == Vector2i(64, 64):
+		get_window().size = Vector2i(HudLayout.REFERENCE_SIZE)
+	_extended_sky = ExtendedSky.new(carte)
+	add_child(_extended_sky)
+	_prologue = Prologue.new(session, hud, carte, audio)
+	$Interface.add_child(_prologue)
+	if DisplayServer.get_name() != "headless":
+		_transition = ScreenTransition.new(hud, carte)
+		$Interface.add_child(_transition)
+	get_viewport().size_changed.connect(_resize_display)
+	_resize_display()
+	if run.is_empty() or not _storage.resume(session, level, _board, run):
+		recommencer()
+	if _transition and _arrivee and not session.story_active:
+		_transition.arrive(_vignette, _bouton_depart)
+
+func _reprendre_carte(run: Dictionary) -> bool:
+	if scene_file_path != ProjectSettings.get_setting("application/run/main_scene") or run.get("id", "") in ["", level.id]:
+		return false
+	var numero: Variant = run.get("number")
+	if not numero is int or not destinations.has(numero):
+		return false
+	var niveau := _instancier_niveau(numero)
+	if not niveau:
+		return false
+	if niveau.level.id != run.id:
+		niveau.free()
+		return false
+	niveau._storage = _storage
+	set_process(false)
+	set_process_input(false)
+	_ouvrir_sauvegarde.call_deferred(niveau)
+	return true
+
+func _ouvrir_sauvegarde(niveau: Node) -> void:
+	var result := get_tree().change_scene_to_node(niveau)
+	if result != OK:
+		niveau.free()
+		push_warning("Impossible de rouvrir la carte (%s)." % error_string(result))
+		_storage.read(session, level.id)
+		set_process(true)
+		set_process_input(true)
+		_ready()
+
+func _resize_display() -> void:
+	if _transition:
+		_transition.finish()
+	controls.reset()
+	hud.resize_display()
+	_extended_sky.resize(hud.layout.visible_area)
+	if session.game:
+		actualiser(0.0)
 
 func _configuration_error() -> String:
 	if not level or not carte or not carte.skin:
@@ -108,27 +177,22 @@ func _save() -> void:
 	_write_profile()
 
 func _write_profile() -> void:
-	if preferences:
+	if preferences and not _leaving and session and session.game:
+		_save_elapsed = 0.0
 		var result := _storage.save(session, level.id)
 		if result != OK:
 			push_warning("Impossible de sauvegarder les préférences (%s)." % error_string(result))
-
-func _save_wave() -> void:
-	# Sauvegarde le butin d’une vague interrompue sans écrire un fichier par ennemi.
-	if session and session.game and session.game.state == "wave":
-		_write_profile()
 
 func _exit_tree() -> void:
 	for chemin in _apercus_en_charge.values():
 		ResourceLoader.load_threaded_get(chemin)
 	_apercus_en_charge.clear()
-	# Une partie en pause est déjà sauvegardée. Elle peut aussi avoir été effacée.
-	if session and session.modal.is_empty():
-		_save_wave()
+	if not Engine.is_editor_hint():
+		_write_profile()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED:
-		_save_wave()
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+		_write_profile()
 
 func _toggle_fullscreen() -> void:
 	var window := get_window()
@@ -139,9 +203,11 @@ func _toggle_fullscreen() -> void:
 		window.mode = Window.MODE_FULLSCREEN
 
 func _afficher_menu(menu: String) -> void:
+	if _transition:
+		_transition.settle_camera()
 	audio.pause(not menu.is_empty())
 	if not menu.is_empty():
-		_save_wave()
+		_write_profile()
 	if menu != "atlas":
 		return
 	var atlas := hud.atlas
@@ -206,14 +272,23 @@ func _instancier_niveau(numero: int, chemin := "") -> Node:
 	return suivant
 
 func _changer_niveau(numero: int) -> void:
+	if not destinations.has(numero):
+		return
 	var suivant := _instancier_niveau(numero)
 	if not suivant:
+		return
+	var continuer := session.modal == "won" and session.services_unlocked and numero == hud.layout.next_level
+	if not continuer and not session.can_visit_map(suivant.level.id):
+		suivant.free()
 		return
 	suivant.session.wallet = session.wallet
 	suivant.session.collection = session.collection
 	suivant.session.city = session.city
 	suivant.session.target_defaults = session.target_defaults
 	suivant.session.strategic_models = session.strategic_models
+	suivant.session.visited_maps = session.visited_maps.duplicate()
+	suivant.session.all_maps_unlocked = session.all_maps_unlocked
+	suivant.session.prologue = session.prologue
 	_ouvrir_niveau(suivant)
 
 func _nouvelle_partie() -> void:
@@ -228,21 +303,33 @@ func _nouvelle_partie() -> void:
 		session.reset_failed()
 		return
 	jardin.session.wallet = GoldWallet.new(0)
+	jardin.session.wallet.admin = session.wallet.admin
+	jardin.session.prologue = "intro"
 	_ouvrir_niveau(jardin)
 
 func _ouvrir_niveau(suivant: Node) -> void:
+	suivant._arrivee = true
+	if session.backdrop == "atlas":
+		suivant._vignette = hud.atlas.picture_rect(suivant.level.number)
+	if _transition and not suivant._vignette.has_area():
+		var action: String = {"new_game": "erase_progress", "switch": "change", "atlas": "visit", "won": "continue"}.get(
+			session.modal, "level%d" % suivant.level.number)
+		suivant._bouton_depart = hud.layout.menu_shape(session.modal, action)
 	suivant.preferences = preferences
 	suivant._storage = _storage
 	suivant._windowed_mode = _windowed_mode
 	suivant.session.sound = session.sound
 	suivant.session.music = session.music
+	suivant.session.skip_story = session.skip_story
+	suivant.session.one_wave_victory = session.one_wave_victory
+	_leaving = true
 	var result := get_tree().change_scene_to_node(suivant)
 	if result != OK:
+		_leaving = false
 		suivant.free()
 		push_error("Changement de niveau impossible • %s" % error_string(result))
 
 func recommencer() -> void:
-	_save_wave()
 	session.start(level, _board)
 
 func _lier_partie() -> void:
@@ -252,21 +339,39 @@ func _lier_partie() -> void:
 	game.events.built.connect(_write_profile.unbind(1))
 	game.events.upgraded.connect(_write_profile.unbind(1))
 	game.events.sold.connect(_write_profile.unbind(2))
+	game.events.launched.connect(_write_profile.unbind(1))
 	carte.bind(game, session.collection)
 	hud.bind(session, carte.skin)
 	audio.listen(game.events, carte.skin)
 	actualiser(0.0)
+	_write_profile()
 
 func _input(event: InputEvent) -> void:
+	# Les événements arrivent dans le repère du viewport. Le jeu utilise le canevas centré.
+	if hud.layout.margin != Vector2.ZERO:
+		event = event.xformed_by(Transform2D(0.0, -hud.layout.margin))
+	if _prologue and _prologue.intercept(event):
+		return
+	if _transition and _transition.intercept(event):
+		return
 	controls.handle(event)
 
 func actualiser(dt: float) -> void:
-	var delta := dt if session.modal == "" else 0.0
+	var delta := dt if session.modal == "" or _prologue.arriving else 0.0
 	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta)
+	_prologue.refresh(dt)
 	hud.refresh()
+	if _transition:
+		_transition.refresh(session, dt)
+	_extended_sky.refresh(maxf(_prologue.field_depth, _transition.field_depth if _transition else 0.0),
+		_prologue.arriving and session.story_active, _prologue.arrival_settle)
 
 func _process(delta: float) -> void:
 	session.advance(minf(delta, 0.1))
+	if session.game.state == "wave" and session.modal.is_empty() and preferences:
+		_save_elapsed += delta
+		if _save_elapsed >= 5.0:
+			_write_profile()
 	actualiser(delta)
 	if session.modal == "atlas":
 		_preparer_voisines()

@@ -6,8 +6,11 @@
 script = ExtResource("species")
 id = "wagon"
 display_name = "Wagon"
-hp = 100
+hp = 78
 speed = 82
 loot = 0
 hurt = 0
 strategic = true
+role = "Escorte de Sirocco"
+rule = "Chaque wagon intact réduit les dégâts reçus par Sirocco. Les wagons disparaissent avec leur chef et ne coûtent aucun cœur à la serre."
+strategy = "Détruis les wagons dès leur sortie du portail pour affaiblir Sirocco pendant le reste du trajet."

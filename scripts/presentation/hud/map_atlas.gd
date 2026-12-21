@@ -24,6 +24,7 @@ const NEXT := Rect2(1836, 263, 72, 72)
 const SCROLLBAR := Rect2(96, 469, 1728, 36)
 const ROSTER := Rect2(141, 613, 714, 168)
 const WAVES := Rect2(936, 937, 841, 54)
+const VISIT := Rect2(142, 893, 713, 90)
 
 class Page:
 	var book: Bestiary
@@ -56,6 +57,7 @@ var _clip: Control
 var _position := 0.0
 var _destination := 0.0
 var _pan_delay := 0.0
+var _page_turn := 0
 var _last: int:
 	get:
 		return maxi(0, pages.size() - VISIBLE_CARDS)
@@ -140,7 +142,11 @@ func refresh_record() -> void:
 	_records[_session.game.level.id] = _session.best
 	if pages[index]:
 		pages[index].stars = _session.best
-		pages[index].card.queue_redraw()
+	for page in pages:
+		if page:
+			page.card.queue_redraw()
+	if _areas.has("visit") != _session.can_visit_map(current.book.level.id):
+		_arrange()
 	queue_redraw()
 
 func select_biome(index: int) -> void:
@@ -165,10 +171,16 @@ func select_map(index: int) -> void:
 	index = posmod(index, pages.size())
 	_show_map(index, index - (VISIBLE_CARDS - 1) * 0.5)
 
+func navigation() -> Array:
+	return [map_index, _page_turn, enemy_index, strategies, portrait_index]
+
 func _show_map(index: int, first: float) -> void:
 	_destination = clampf(first, 0, _last)
 	_pan_delay = 0.0
 	set_process(false)
+	# Seuls les sauts directs changent de page. Le glissement suit déjà le doigt.
+	if _position != _destination:
+		_page_turn += 1
 	_position = _destination
 	_select(index)
 
@@ -311,7 +323,8 @@ func _slot(row: Rect2, count: int, index: int, gap: float, limit: float) -> Rect
 func _arrange() -> void:
 	_areas.clear()
 	_areas.close = Rect2(1602, 35, 222, 74)
-	_areas.visit = Rect2(142, 893, 713, 90)
+	if _session.can_visit_map(current.book.level.id):
+		_areas.visit = VISIT
 	if pages.size() == PLANETS.size() * MAPS_PER_BIOME:
 		for i in PLANETS.size():
 			_areas["biome_%d" % i] = Rect2(681 + 99 * i, 31, 87, 83)
@@ -340,7 +353,13 @@ func _arrange() -> void:
 		card.show()
 		_areas["map_%d" % i] = rect.intersection(MAP_ROW)
 	for i in current.book.entries.size():
-		_areas["mob_%d" % i] = _slot(ROSTER, current.book.entries.size(), i, 13, 144)
+		var count := current.book.entries.size()
+		if count > 5:
+			var columns := ceili(count * .5)
+			var row := Rect2(141, 613 if i < columns else 706, 714, 83)
+			_areas["mob_%d" % i] = _slot(row, columns if i < columns else count - columns, i % columns, 10, 156)
+		else:
+			_areas["mob_%d" % i] = _slot(ROSTER, count, i, 13, 144)
 	if not entry.species.rule.is_empty():
 		_areas.strategies = Rect2(1572, 542, 207, 57)
 	if strategies:
@@ -359,9 +378,9 @@ func _wave_rect(i: int) -> Rect2:
 func _draw() -> void:
 	if not _session:
 		return
-	_image(SKY, 960, 540, 1920)
-	_image(STARS, 960, 540, 1920)
-	draw_rect(Rect2(0, 0, 1920, 1080), Color(NAVY, 0.65))
+	_screen_cover(SKY, _screen_area())
+	_screen_cover(STARS, _screen_area())
+	draw_rect(_screen_area(), Color(NAVY, 0.65))
 	_image(skin.images.embleme, 142, 71, 100)
 	if _areas.has("biome_0"):
 		_label("Cartes et bestiaire", 215, 51, 46, PAPER, true, 445)
@@ -411,13 +430,26 @@ func _scrollbar() -> void:
 		var at := thumb.get_center() + Vector2(x, 0)
 		_line(at + Vector2.UP * 4, at + Vector2.DOWN * 4, EDGE, 3)
 
+func _picture_rect(card_size: Vector2) -> Rect2:
+	return Rect2(Vector2(10, 10), card_size - Vector2(20, 81))
+
+## Cadre de départ du voyage, dans le même repère que le terrain.
+func picture_rect(number: int) -> Rect2:
+	var i := _numbers.find(number)
+	if i < 0 or not pages[i] or not pages[i].card.visible:
+		return Rect2()
+	var card := pages[i].card
+	var picture := _picture_rect(card.size)
+	picture.position += _clip.position + card.position
+	return picture if MAP_ROW.encloses(picture) else Rect2()
+
 func _map_card(i: int) -> void:
 	var page := pages[i]
 	var card := page.card
 	var rect := Rect2(Vector2.ZERO, card.size)
 	var active := i == map_index
 	card._pill(rect, 35, "selected" if active else "card", not card.hover.is_empty())
-	var image := Rect2(rect.position + Vector2(10, 10), rect.size - Vector2(20, 81))
+	var image := _picture_rect(card.size)
 	var points := _contour(image, 27)
 	var uv := PackedVector2Array()
 	# Conserver l’échelle de l’île en rognant seulement le ciel et le bas du décor.
@@ -425,6 +457,10 @@ func _map_card(i: int) -> void:
 	for point in points:
 		uv.append((point - image.get_center()) / extent + Vector2(0.5, 0.49))
 	card.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, page.preview)
+	if not _session.can_visit_map(page.book.level.id):
+		card._rounded(image, 27, Color("051b428c"))
+		card.draw_circle(image.get_center(), 42, Color("051b42e6"), true, -1, true)
+		card._glyph("lock", image.get_center(), 2.0)
 	card._rounded(image, 27, Color(PALE, 0.25), 2)
 	var y := rect.end.y - 36
 	var number := Vector2(rect.position.x + 44, y)
@@ -458,13 +494,14 @@ func _roster() -> void:
 		var active := i == enemy_index
 		_pill(rect, 29, "selected" if active else "card", hover == id)
 		var x := rect.get_center().x
-		_show_species(species, Vector2(x, 681), rect.size.x - 21, 95)
+		var compact := book.entries.size() > 5
+		_show_species(species, Vector2(x, rect.position.y + (29 if compact else 68)), rect.size.x - 21, 52 if compact else 95)
 		var short_name := "Fourgon" if species.id == "fourgon" else species.display_name.trim_prefix("Le ")
-		_label(short_name, x, 750, 24, YELLOW if species.boss else PAPER, false, rect.size.x - 12)
+		_label(short_name, x, rect.end.y - (17 if compact else 31), 20 if compact else 24, YELLOW if species.boss else PAPER, false, rect.size.x - 12)
 		if species == book.level.discovery:
 			var tag := "BOSS" if species.boss else "NOUVEAU"
-			_rounded(Rect2(x - 58, 600, 116, 32), 16, YELLOW)
-			_label(tag, x, 616, 19, NAVY)
+			_rounded(Rect2(x - 58, 588 if compact else 600, 116, 32), 16, YELLOW)
+			_label(tag, x, 604 if compact else 616, 19, NAVY)
 	_label("%d vagues" % book.level.waves.size() if book.level.waves.size() > 1 else "1 vague", 228, 841, 29, PALE)
 	_label("•", 348, 841, 26, CYAN)
 	_label("%d ennemis" % book.total if book.total > 1 else "1 ennemi", 492, 841, 29)
@@ -475,9 +512,15 @@ func _roster() -> void:
 	var label := "Jouer au niveau %d" % book.level.number
 	if book.level == _session.game.level:
 		label = "Reprendre la partie" if _session.game.ongoing else "Rejouer le niveau"
-	_pill(_areas.visit, 34, "primary", hover == "visit")
-	_glyph("play", Vector2(256, 938), 1.08)
-	_label(label, 520, 939, 37, NAVY)
+	if _areas.has("visit"):
+		_pill(_areas.visit, 34, "primary", hover == "visit")
+		_glyph("play", Vector2(256, 938), 1.08)
+		_label(label, 520, 939, 37, NAVY)
+	else:
+		_pill(VISIT, 34, "dim")
+		_glyph("lock", Vector2(256, 938), 1.08)
+		_label("Carte verrouillée", 520, 923, 32, PALE)
+		_label("Poursuis la campagne pour y accéder.", 520, 958, 23, PALE)
 
 func _strategies(species: Species) -> void:
 	_label(species.display_name, 942, 569, 41, PAPER, true, 600)
@@ -498,7 +541,7 @@ func _strategies(species: Species) -> void:
 		draw_multiline_string(HUD_FONT, Vector2(942, y + 13 + HUD_FONT.get_ascent(px)), paragraphs[i],
 				HORIZONTAL_ALIGNMENT_LEFT, 833, px, -1, PAPER)
 		y += 39 + HUD_FONT.get_multiline_string_size(paragraphs[i], HORIZONTAL_ALIGNMENT_LEFT, 833, px).y
-	_label("Tours jouables • Luciole, Givre et Comète. Les autres figurent au catalogue.", 942, 987, 21, PALE, true, 836)
+	_label("Luciole au départ • Débloque les %d autres modèles à l’usine." % (CityState.FACTORY_TOWERS.size() - 1), 942, 987, 21, PALE, true, 836)
 
 func _details() -> void:
 	var species := entry.species

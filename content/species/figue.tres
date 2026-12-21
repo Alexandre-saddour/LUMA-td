@@ -6,13 +6,13 @@
 script = ExtResource("species")
 id = "figue"
 display_name = "Figuine"
-hp = 76
+hp = 61
 speed = 110
-loot = 5
+loot = 7
 hurt = 1
 strategic = true
 role = "Éclosion"
 guide = "Elle éclot à mi-chemin en trois Pépins.\nDétruis-la avant ou prépare Comète."
 rule = "Ce petit cactus s’ouvre à mi-parcours s’il est encore en vie. Des Pépins fragiles et rapides prennent alors sa place. Détruire le cactus fermé empêche l’éclosion."
 strategy = "Concentre les tirs avant le milieu du sentier. Une Figuine détruite à temps ne laisse aucun Pépin derrière elle."
-alternative = "Laisse les Figuines éclore dans une zone couverte par Comète et le Lance-acide. L’Artillerie peut épauler les défenses si les petits se dispersent."
+alternative = "Si une Figuine approche de son éclosion, place Comète à proximité pour intercepter les Pépins. Tu perds le butin de la Figuine."

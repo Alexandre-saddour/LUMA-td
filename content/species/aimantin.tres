@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "aimantin"
 display_name = "Aimantin"
-hp = 162
+hp = 123
 speed = 92
-loot = 7
+loot = 9
 hurt = 2
 role = "Détournement des tirs"
 guide = "Son aimant attire les tirs monocibles.\nComète touche encore son escorte."
 rule = "Quand son aimant est actif, chaque tour à cible unique qui le voit à portée doit le viser. Il encaisse tous les dégâts. Les explosions et les tirs traversants continuent de toucher son escorte."
-strategy = "Coupe l’aimant avec la Tour IEM pour rendre leur liberté de ciblage aux tours. Sur une ligne droite, aligne le Railgun sur le groupe pour toucher aussi les ennemis derrière lui."
-alternative = "Multiplie les explosions de Comète autour du diablotin. Les Canons lourds le font tomber plus vite et reprennent ensuite leurs tirs sur le reste de la vague."
+strategy = "Équipe Givre de Fausse sortie pour suspendre l’aimant. Les Lucioles peuvent alors reprendre leur cible habituelle."
+alternative = "Multiplie les explosions de Comète. Elles touchent l’escorte même quand les Lucioles tirent toutes sur Aimantin."

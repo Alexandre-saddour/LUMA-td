@@ -50,7 +50,7 @@ plan = {
 					"detail": "La bouée retrouve sa place sur le quai.",
 					"degat": "La bouée est tombée au pied du phare.",
 					"bonheur": 1,
-					"coutOr": 1,
+					"coutOr": 85,
 					"orParVague": 1,
 					"fonction": "Guide les pilotes vers le port dès que la gare peut accueillir les navettes.",
 					"participeADecouverte": "ecume"
@@ -82,8 +82,8 @@ plan = {
 					"detail": "Le panier de baguettes attend les premiers clients.",
 					"degat": "Le panier est vide et renversé.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 150,
+					"orParVague": 4,
 					"fonction": "Fournit du pain aux familles du port et aux équipages de passage."
 				},
 				{
@@ -113,8 +113,8 @@ plan = {
 					"detail": "La table est dressée pour deux en terrasse.",
 					"degat": "La table repose sur le flanc.",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 220,
+					"orParVague": 4,
 					"fonction": "Réunit les équipages et les familles autour d’un repas sur les quais."
 				},
 				{
@@ -144,7 +144,7 @@ plan = {
 					"detail": "Les voyageurs ont posé leurs bagages sur le quai.",
 					"degat": "Le quai est désert.",
 					"bonheur": 1,
-					"coutOr": 1,
+					"coutOr": 105,
 					"orParVague": 1,
 					"fonction": "Rétablit les traversées dès que la lanterne du phare fonctionne.",
 					"participeADecouverte": "ecume"
@@ -176,8 +176,8 @@ plan = {
 					"detail": "Le marchand installe son étal de fruits devant la verrière.",
 					"degat": "L’étal s’est effondré.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 195,
+					"orParVague": 5,
 					"fonction": "Regroupe les marchands de fruits sous une halle à l’abri du vent."
 				},
 				{
@@ -207,8 +207,8 @@ plan = {
 					"detail": "La balance est de retour devant la maison.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 180,
+					"orParVague": 4,
 					"fonction": "Reloge les commerçants à quelques pas de leurs étals."
 				},
 				{
@@ -238,8 +238,8 @@ plan = {
 					"detail": "Une maquette de navette vient de rejoindre le parvis.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 195,
+					"orParVague": 4,
 					"fonction": "Accueille les pilotes de retour d’une traversée."
 				},
 				{
@@ -275,7 +275,7 @@ plan = {
 					"detail": "Le plan du module est de retour sur le chevalet.",
 					"degat": "Le vent a déchiré le plan des artisans.",
 					"bonheur": 2,
-					"coutOr": 1,
+					"coutOr": 310,
 					"orParVague": 1,
 					"fonction": "Fabrique des modules grâce à tes recherches techniques et génétiques."
 				},
@@ -306,8 +306,8 @@ plan = {
 					"detail": "Le courrier peut repartir de la boîte du quartier.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 165,
+					"orParVague": 4,
 					"fonction": "Rétablit le courrier entre les habitants et leurs proches."
 				},
 				{
@@ -343,7 +343,7 @@ plan = {
 					"detail": "La caisse à outils est prête pour la prochaine réparation.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
+					"coutOr": 285,
 					"orParVague": 1,
 					"fonction": "Permet d’améliorer les tours déjà débloquées."
 				},
@@ -374,8 +374,8 @@ plan = {
 					"detail": "Les caisses attendent le prochain départ.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 255,
+					"orParVague": 6,
 					"fonction": "Entretient les navettes et prépare les cargaisons des équipages."
 				},
 				{
@@ -405,8 +405,8 @@ plan = {
 					"detail": "Les enfants retrouvent le toboggan de la cour.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 240,
+					"orParVague": 4,
 					"fonction": "Permet aux enfants du port de retrouver leur classe et leurs camarades."
 				},
 				{
@@ -442,7 +442,7 @@ plan = {
 					"detail": "L’antenne relais a repris du service.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
+					"coutOr": 185,
 					"orParVague": 1,
 					"fonction": "Ouvre les recherches technologiques nécessaires au déblocage des tours."
 				},
@@ -479,9 +479,9 @@ plan = {
 					"detail": "Une première culture pousse sous la cloche.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
+					"coutOr": 235,
 					"orParVague": 1,
-					"fonction": "Étudie les espèces rencontrées après un nombre précis d’éliminations pour débloquer de nouveaux modules."
+					"fonction": "Consulte le bestiaire et lance une seule étude à la fois. Élimine les cibles, puis reviens valider l’étude pour débloquer des modules."
 				},
 				{
 					"id": "port-15",
@@ -510,8 +510,8 @@ plan = {
 					"detail": "Une pile de livres attend les lecteurs.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 260,
+					"orParVague": 5,
 					"fonction": "Rend aux habitants les livres et les archives de la ville."
 				},
 				{
@@ -541,8 +541,8 @@ plan = {
 					"detail": "Une brouette fleurie égaye le seuil.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 205,
+					"orParVague": 4,
 					"fonction": "Accueille une famille qui veille sur les cerisiers du quartier."
 				},
 				{
@@ -572,8 +572,8 @@ plan = {
 					"detail": "Le linge sèche près de l’escalier.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 235,
+					"orParVague": 5,
 					"fonction": "Reloge les voisins qui habitaient en haut du grand escalier."
 				},
 				{
@@ -603,8 +603,8 @@ plan = {
 					"detail": "Le café est servi en terrasse.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 220,
+					"orParVague": 5,
 					"fonction": "Sert les habitués des halles et les voyageurs entre deux départs."
 				},
 				{
@@ -634,8 +634,8 @@ plan = {
 					"detail": "Les promeneurs reviennent sous le cerisier. Un arrosoir attend près du banc.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 270,
+					"orParVague": 5,
 					"fonction": "Offre aux promeneurs une halte sous le cerisier du phare."
 				},
 				{
@@ -665,8 +665,8 @@ plan = {
 					"detail": "La batterie est installée pour le premier concert.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 280,
+					"orParVague": 5,
 					"fonction": "Accueille les concerts du quartier au-dessus de la mer de nuages."
 				}
 			],
@@ -1243,8 +1243,8 @@ plan = {
 					"detail": "La fontaine du quartier coule à nouveau.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 280,
+					"orParVague": 7,
 					"fonction": "Alimente en eau les fontaines et les bains de la baie."
 				},
 				{
@@ -1274,8 +1274,8 @@ plan = {
 					"detail": "Les perliers exposent leur nacre devant la maison.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 335,
+					"orParVague": 8,
 					"fonction": "Reloge les perliers et leur permet de présenter leur récolte."
 				},
 				{
@@ -1305,8 +1305,8 @@ plan = {
 					"detail": "Le premier transat est déjà à l’ombre du parasol.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 365,
+					"orParVague": 8,
 					"fonction": "Ouvre aux habitants un bassin où se détendre après la traversée."
 				},
 				{
@@ -1336,8 +1336,8 @@ plan = {
 					"detail": "Le chariot du glacier retrouve sa place sur la jetée.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 320,
+					"orParVague": 8,
 					"fonction": "Sert des glaces aux voyageurs qui attendent sur la jetée."
 				},
 				{
@@ -1367,8 +1367,8 @@ plan = {
 					"detail": "Une bouée neuve attend sur le ponton.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 340,
+					"orParVague": 8,
 					"fonction": "Abrite la famille chargée de veiller sur la jetée."
 				},
 				{
@@ -1398,8 +1398,8 @@ plan = {
 					"detail": "Du linge sèche près de la roue.",
 					"degat": "Le séchoir a cédé.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 410,
+					"orParVague": 10,
 					"fonction": "Remet la roue en marche et libère la toile coincée entre ses pales.",
 					"participeADecouverte": "alizes"
 				}
@@ -1612,8 +1612,8 @@ plan = {
 					"detail": "Les premiers sacs de farine sont prêts pour le port.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 460,
+					"orParVague": 10,
 					"fonction": "Transforme le blé en farine pour la boulangerie du port."
 				},
 				{
@@ -1643,8 +1643,8 @@ plan = {
 					"detail": "Les blés coupés sont liés pour la récolte.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 450,
+					"orParVague": 9,
 					"fonction": "Reloge la famille des meuniers à côté du moulin."
 				},
 				{
@@ -1674,8 +1674,8 @@ plan = {
 					"detail": "La charrette peut enfin rentrer les moissons.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 540,
+					"orParVague": 11,
 					"fonction": "Protège les réserves de céréales en attendant la prochaine récolte."
 				},
 				{
@@ -1705,8 +1705,8 @@ plan = {
 					"detail": "Les pilotes ont remonté leur planeur sur le parvis.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 525,
+					"orParVague": 11,
 					"fonction": "Prépare les planeurs et répare leurs ailes avant le départ."
 				},
 				{
@@ -1736,8 +1736,8 @@ plan = {
 					"detail": "On peut de nouveau lire le vent depuis la piste.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 490,
+					"orParVague": 10,
 					"fonction": "Indique aux pilotes le sens du vent au bord de la piste."
 				},
 				{
@@ -1767,8 +1767,8 @@ plan = {
 					"detail": "Les bagages des premiers passagers sont prêts.",
 					"degat": "Les valises ont été abandonnées.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 510,
+					"orParVague": 11,
 					"fonction": "Permet aux pilotes de reprendre de l’altitude pour explorer les nuages.",
 					"participeADecouverte": "petales"
 				}
@@ -1973,8 +1973,8 @@ plan = {
 					"detail": "Les premières pousses du verger sont en terre.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 590,
+					"orParVague": 12,
 					"fonction": "Accueille la famille qui entretient le verger du grand arbre."
 				},
 				{
@@ -2004,8 +2004,8 @@ plan = {
 					"detail": "Les jardiniers ont sorti leur arrosoir.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 610,
+					"orParVague": 13,
 					"fonction": "Loge les jardiniers qui prennent soin des parterres de fleurs."
 				},
 				{
@@ -2035,8 +2035,8 @@ plan = {
 					"detail": "Les premiers verres de jus attendent sur la table.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 670,
+					"orParVague": 14,
 					"fonction": "Transforme les cerises du verger en jus pour les visiteurs."
 				},
 				{
@@ -2066,8 +2066,8 @@ plan = {
 					"detail": "Le premier pot de miel de la saison est prêt.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 720,
+					"orParVague": 15,
 					"fonction": "Abrite les abeilles et permet aux apiculteurs de récolter le miel."
 				},
 				{
@@ -2097,8 +2097,8 @@ plan = {
 					"detail": "De nouvelles pivoines poussent dans la jardinière.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 680,
+					"orParVague": 14,
 					"fonction": "Réunit la famille des apiculteurs près du rucher."
 				},
 				{
@@ -2128,8 +2128,8 @@ plan = {
 					"detail": "Un papillon se pose déjà sur les fleurs.",
 					"degat": "Le parterre a perdu ses couleurs.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 745,
+					"orParVague": 15,
 					"fonction": "Protège les papillons jusqu’à leur envol à la tombée du jour.",
 					"participeADecouverte": "veille"
 				}
@@ -2334,8 +2334,8 @@ plan = {
 					"detail": "La lunette est en place pour la prochaine nuit claire.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 820,
+					"orParVague": 16,
 					"fonction": "Permet aux habitants d’observer le ciel depuis le cap."
 				},
 				{
@@ -2365,8 +2365,8 @@ plan = {
 					"detail": "Les élèves peuvent suivre les orbites sur la maquette.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 880,
+					"orParVague": 17,
 					"fonction": "Accueille les classes du port pour une séance sous les étoiles."
 				},
 				{
@@ -2396,8 +2396,8 @@ plan = {
 					"detail": "La carte du ciel est de nouveau lisible.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 780,
+					"orParVague": 15,
 					"fonction": "Reloge les cartographes qui dessinent les constellations."
 				},
 				{
@@ -2427,8 +2427,8 @@ plan = {
 					"detail": "Les cristaux sont prêts à être exposés.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 985,
+					"orParVague": 19,
 					"fonction": "Permet aux artisans de tailler et de vendre les cristaux du cap."
 				},
 				{
@@ -2458,8 +2458,8 @@ plan = {
 					"detail": "La veilleuse éclaire le chemin du retour.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 895,
+					"orParVague": 17,
 					"fonction": "Rend son foyer à la gardienne qui éclaire le chemin du retour."
 				},
 				{
@@ -2489,8 +2489,8 @@ plan = {
 					"detail": "Le cadran solaire retrouve sa place sur le parvis.",
 					"degat": "Le cadran solaire est brisé.",
 					"bonheur": 1,
-					"coutOr": 1,
-					"orParVague": 1,
+					"coutOr": 1120,
+					"orParVague": 21,
 					"fonction": "Permet aux astronomes de lire à nouveau la carte du ciel."
 				}
 			],

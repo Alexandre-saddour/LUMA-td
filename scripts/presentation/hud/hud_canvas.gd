@@ -3,6 +3,7 @@ class_name HudCanvas
 extends Control
 ## Primitives de dessin communes à l’interface du jeu et aux menus.
 
+const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
 const TOWER_ART := preload("res://assets/recherche/Tours.png")
 const CATALOG_SKINS := {"acide": preload("res://content/styles/acide.tres")}
 const HUD_FONT: Font = preload("res://assets/Nunito.ttf")
@@ -57,13 +58,59 @@ const PANELS := {
 	"red": [Color("933451"), Color("ff8ba1")],
 }
 
+# Palette du HUD combat / ville (maquette 1280 × 720, repère Godot 1920 × 1080).
+const HUD_INK := Color("f4faff")
+const HUD_MUTED := Color("bdd5f1")
+const HUD_SKY := Color("64edff")
+const HUD_GOLD := Color("ffe184")
+const HUD_MINT := Color("71f7c6")
+const HUD_CARD := Color("1b3c6a")
+const HUD_LINE := Color("385781")
+const HUD_ACTION := Color("5be9f9")
+const HUD_PANEL := HudLayout.SIDE_PANEL
+
 var skin: GameSkin
 var hover := ""
 var _styles := {}
+var _draw_offset := Vector2.ZERO
+
+func _screen_margin() -> Vector2:
+	return HudLayout.margins(get_viewport_rect().size)
+
+func _screen_area() -> Rect2:
+	var margin := _screen_margin()
+	return Rect2(-margin, HudLayout.REFERENCE_SIZE + margin * 2.0)
+
+func _move_draw(offset: Vector2) -> void:
+	_draw_offset = offset
+	draw_set_transform(offset)
+
+func _local_draw_transform(origin: Vector2, rotation := 0.0, factor := Vector2.ONE) -> void:
+	draw_set_transform(_draw_offset + origin, rotation, factor)
+
+# Remplissage par recadrage uniforme, également utilisable avec une région de texture.
+func _screen_cover(texture: Texture2D, box: Rect2, region := Rect2()) -> void:
+	if not region.has_area():
+		region = Rect2(Vector2.ZERO, texture.get_size())
+	var factor := maxf(box.size.x / region.size.x, box.size.y / region.size.y)
+	var size := box.size / factor
+	draw_texture_rect_region(texture, box, Rect2(region.get_center() - size * 0.5, size))
+
 
 func _image(tex: Texture2D, x: float, y: float, w: float, alpha := 1.0) -> void:
 	var extent := Vector2(w, w * tex.get_height() / tex.get_width())
 	draw_texture_rect(tex, Rect2(Vector2(x, y) - extent * 0.5, extent), false, Color(1, 1, 1, alpha))
+
+func _pilot_image(tex: Texture2D, center: Vector2, width: float) -> void:
+	if tex.get_width() != tex.get_height():
+		_image(tex, center.x, center.y, width)
+		return
+	var box := Rect2(center - Vector2.ONE * width * .5, Vector2.ONE * width)
+	var points := _contour(box, floori(width * .5))
+	var coords := PackedVector2Array()
+	for point in points:
+		coords.append((point - box.position) / box.size)
+	draw_colored_polygon(points, Color.WHITE, coords, tex)
 
 func _symbol(key: String, x: float, y: float, w: float, h := 0.0, alpha := 1.0) -> void:
 	var box := Rect2(x, y, w, h if h > 0 else w)
@@ -88,11 +135,18 @@ func _label(value, x: float, y: float, px: int, ink = null, left := false, limit
 	_text_at(value, x, y + px * 0.34, px, PAPER if ink == null else ink, limit,
 			HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_CENTER)
 
+func _ability_wait(tower: TowerState, now: float) -> float:
+	# Éviter qu’un arrondi du pas de simulation ajoute un dixième au compteur.
+	return ceilf(maxf(0, tower.ability_ready_at - now - .000001) * 10) * .1
+
+func _freeze_label(wait: float) -> String:
+	return ("Gel dans %.1f s" % wait).replace(".", ",") if wait > 0 else "Gel prêt"
+
 func _money(amount: int) -> String:
-	var result := str(amount)
+	var result := str(absi(amount))
 	for i in range(result.length() - 3, 0, -3):
 		result = result.insert(i, " ")
-	return result
+	return "−" + result if amount < 0 else result
 
 func _top(amount: int) -> void:
 	_symbol("haut", 0, 0, 1920, 120)
@@ -174,7 +228,7 @@ func _surface(rect: Rect2, radius := 28) -> void:
 
 func _pill(rect: Rect2, r: int, mode := "dark", lit := false) -> void:
 	var colors: Array = PANELS[mode]
-	var radius := mini(r, 24 if rect.size.y > 140 else 17)
+	var radius := mini(r, 24 if rect.size.y > 140 else HudLayout.SMALL_PILL_RADIUS)
 	var fill: Color = colors[0]
 	_frame(rect, radius, fill.lightened(0.08) if lit else fill, CYAN if lit else colors[1],
 			3 if mode == "selected" else 2)
@@ -242,7 +296,7 @@ func _zoom_strip(box: Rect2, actions: Dictionary, zoom: float, maximum: float) -
 
 func _priority_icon(mode: String, center: Vector2, scale_factor := 1.0) -> void:
 	draw_circle(center, 37 * scale_factor, NAVY, true, -1, true)
-	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
+	_local_draw_transform(center, 0.0, Vector2.ONE * scale_factor)
 	match mode:
 		TowerState.FIRST:
 			_symbol("drapeau", -24, -24, 48)
@@ -258,10 +312,10 @@ func _priority_icon(mode: String, center: Vector2, scale_factor := 1.0) -> void:
 			_line(tip, tip - Vector2(0, 24 * sign_y), CYAN, 4)
 			for dx in [-8, 8]:
 				_line(tip, tip + Vector2(dx, -9 * sign_y), CYAN, 4)
-	draw_set_transform(Vector2.ZERO)
+	_local_draw_transform(Vector2.ZERO)
 
 func _strategic_icon(center: Vector2, scale_factor := 1.0) -> void:
-	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
+	_local_draw_transform(center, 0.0, Vector2.ONE * scale_factor)
 	draw_circle(Vector2.ZERO, 37, NAVY, true, -1, true)
 	var shield := PackedVector2Array([
 		Vector2(0, -23), Vector2(11, -18), Vector2(21, -16), Vector2(20, 0),
@@ -272,11 +326,21 @@ func _strategic_icon(center: Vector2, scale_factor := 1.0) -> void:
 	shield.append(shield[0])
 	draw_polyline(shield, CYAN, 4, true)
 	_symbol("bonus", -12, -14, 24)
-	draw_set_transform(Vector2.ZERO)
+	_local_draw_transform(Vector2.ZERO)
 
 func _glyph(symbol: String, center: Vector2, scale_factor := 1.0) -> void:
-	draw_set_transform(center, 0.0, Vector2.ONE * scale_factor)
+	_local_draw_transform(center, 0.0, Vector2.ONE * scale_factor)
 	match symbol:
+		"sliders":
+			for y in [-13, 0, 13]:
+				_line(Vector2(-17, y), Vector2(17, y), PAPER, 3.5)
+				draw_circle(Vector2(8 if y == 0 else -8, y), 5, PAPER, true, -1, true)
+		"music":
+			_line(Vector2(-8, 11), Vector2(-8, -12), PAPER, 4)
+			_line(Vector2(-8, -12), Vector2(15, -17), PAPER, 6)
+			_line(Vector2(15, -17), Vector2(15, 6), PAPER, 4)
+			draw_circle(Vector2(-13, 11), 7, PAPER, true, -1, true)
+			draw_circle(Vector2(10, 6), 7, PAPER, true, -1, true)
 		"lock":
 			draw_arc(Vector2(0, -5), 10, PI, TAU, 18, PALE, 5, true)
 			_rounded(Rect2(-15, -6, 30, 22), 5, PALE)
@@ -285,8 +349,12 @@ func _glyph(symbol: String, center: Vector2, scale_factor := 1.0) -> void:
 			_line(Vector2(-14, 0), Vector2(-4, 10), CYAN, 6)
 			_line(Vector2(-4, 10), Vector2(14, -11), CYAN, 6)
 		"play": _symbol("lancer", -22, -22, 44)
+		"skip":
+			for x in [-20.0, 0.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x, -14), Vector2(x + 19, 0), Vector2(x, 14)]), PAPER)
 		"x": _symbol("fermer", -22, -22, 44)
-	draw_set_transform(Vector2.ZERO)
+		_ when symbol in SYMBOLS: _symbol(symbol, -22, -22, 44)
+	_local_draw_transform(Vector2.ZERO)
 
 func _round_button(rect: Rect2, action: String, symbol: String) -> void:
 	_pill(rect, 16, "card", hover == action)
@@ -316,8 +384,170 @@ func _tower_portrait(id: String, p: Vector2, span: float) -> void:
 	else:
 		_sheet_icon(Research.TOWERS[id].icon, p, span, TOWER_ART)
 
+## Une seule texture HD par portrait visible. Le seuil porte sur les pixels
+## physiques du carré source, indépendamment de la taille logique du HUD.
+class TowerPicture:
+	var style: TowerSkin
+	var texture: Texture2D
+
+	func _init(look: TowerSkin) -> void:
+		style = look
+
+	func draw(canvas: CanvasItem, dest: Rect2, factor := 1.0, reuse := false, tint := Color.WHITE) -> void:
+		var region := style.portrait_region
+		var scale_px := canvas.get_screen_transform().get_scale().abs()
+		var pixels := dest.size * factor * scale_px / region.size
+		var resolution := 2048 if maxf(pixels.x, pixels.y) > 1024 else 1024
+		# La confirmation d'achat réutilise le portrait visible derrière elle.
+		if not texture or (not reuse and texture.get_width() != resolution):
+			texture = load("res://assets/skins/tours_hd/%d/%s.png" % [resolution, style.code])
+		var source := Rect2(region.position * texture.get_size(), region.size * texture.get_size())
+		canvas.draw_texture_rect_region(texture, dest, source, tint)
+
+var _large_tower: TowerPicture
+
+func _release_portrait() -> void:
+	_large_tower = null
+
 func _preview_tower(style: TowerSkin, foot: Vector2, factor: float) -> void:
-	draw_set_transform(foot, 0, Vector2.ONE * factor)
+	_local_draw_transform(foot, 0, Vector2.ONE * factor)
 	draw_texture_rect(skin.images.ombre, Rect2(-83, -23, 166, 58), false)
-	style.draw_preview(self)
-	draw_set_transform(Vector2.ZERO)
+	var rect := style.preview_rect()
+	if not style.code:
+		style.draw_preview(self)
+	elif maxf(rect.size.x, rect.size.y) * factor <= 150:
+		draw_texture_rect(style.icon, rect, false)
+	else:
+		if not _large_tower or _large_tower.style != style:
+			_large_tower = TowerPicture.new(style)
+		_large_tower.draw(self, rect, factor)
+	_local_draw_transform(Vector2.ZERO)
+
+# Les dégradés gardent le décor visible entre les commandes.
+func _hud_gradient(rect: Rect2, top: Color, bottom: Color) -> void:
+	draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y),
+		rect.end, Vector2(rect.position.x, rect.end.y)]), PackedColorArray([top, top, bottom, bottom]))
+
+func _hud_fades(combat: bool, right := -1.0, top_offset := 0.0, bottom_offset := 0.0) -> void:
+	var area := _screen_area()
+	if right >= 0:
+		area.size.x = right + _screen_margin().x - area.position.x
+	_hud_gradient(Rect2(area.position + Vector2(0, top_offset), Vector2(area.size.x, 174)), Color("071637ef"), Color("07163700"))
+	if combat:
+		_hud_gradient(Rect2(area.position.x, area.end.y - 244 + bottom_offset, area.size.x, 244), Color("091d4400"), Color("081b3d"))
+	else:
+		_hud_gradient(Rect2(area.position.x, area.end.y - 192 + bottom_offset, area.size.x, 192), Color("03163900"), Color("03163988"))
+
+func _hud_card(rect: Rect2, action := "", selected := false, primary := false, disabled := false, radius := HudLayout.CARD_RADIUS) -> void:
+	var fill := HUD_ACTION if primary else Color("114979") if selected else HUD_CARD
+	if disabled:
+		fill = Color("142f58")
+	elif action != "" and hover == action:
+		fill = fill.lightened(0.13)
+	_frame(rect, radius, fill, HUD_SKY if selected else Color("7ab8ee27"), 3 if selected else 1)
+
+func _hud_glass(rect: Rect2, radius := 32) -> void:
+	_rounded(Rect2(rect.position + Vector2(0, 7), rect.size), radius, Color("00113238"))
+	_frame(rect, radius, Color("10294ff7"), Color("82bcf64f"), 1)
+
+func _hud_side_panel() -> void:
+	var panel := HUD_PANEL
+	var margin := _screen_margin()
+	panel.position.y -= margin.y
+	panel.size.y += margin.y * 2.0
+	var radius := 48.0
+	var points := PackedVector2Array()
+	var top_left := panel.position + Vector2(radius, radius)
+	var bottom_left := Vector2(top_left.x, panel.end.y - radius)
+	for i in 17:
+		points.append(top_left + Vector2.from_angle(PI + PI * 0.5 * i / 16.0) * radius)
+	points.append(Vector2(panel.end.x, panel.position.y))
+	points.append(panel.end)
+	for i in 17:
+		points.append(bottom_left + Vector2.from_angle(PI * 0.5 + PI * 0.5 * i / 16.0) * radius)
+	var colors := PackedColorArray()
+	for point in points:
+		colors.append(Color("163669").lerp(Color("091b3e"), (point.y - panel.position.y) / panel.size.y))
+	draw_polygon(points, colors)
+	points.append(points[0])
+	draw_polyline(points, Color("7abdfe50"), 1.5, true)
+
+func _hud_close(rect: Rect2, action := "back") -> void:
+	_hud_card(rect, action, false, false, false, roundi(rect.size.x * 0.5))
+	var c := rect.get_center()
+	_symbol("fermer", c.x - 16, c.y - 16, 32)
+
+func _hud_wallet(rect: Rect2, amount: int) -> void:
+	_rounded(rect, 28, Color("061b3f"))
+	_coin(rect.position + Vector2(28, rect.size.y * 0.5), 30)
+	_label(_money(amount), rect.position.x + 50, rect.get_center().y, 26, HUD_GOLD, true, rect.size.x - 60)
+
+func _hud_orbit(center: Vector2, width: float, height: float) -> void:
+	for i in 5:
+		draw_circle(center, width * (0.5 - i * 0.065), Color("308fd4", 0.035), true, -1, true)
+	_local_draw_transform(center, -0.26, Vector2(1, height / width))
+	draw_arc(Vector2.ZERO, width * 0.5, 0, TAU, 96, Color("6597d58a"), 2, true)
+	_local_draw_transform(center, 0.26, Vector2(1, height / width))
+	draw_arc(Vector2.ZERO, width * 0.5, 0, TAU, 96, Color("73b5e87d"), 1.5, true)
+	_local_draw_transform(Vector2.ZERO)
+	for offset in [Vector2(-0.45, -0.25), Vector2(0.43, 0.25), Vector2(0.3, -0.45)]:
+		draw_circle(center + offset * Vector2(width, height), 3.5, HUD_SKY, true, -1, true)
+
+func _hud_wrap(value: String, origin: Vector2, width: float, px := 24, ink := HUD_MUTED, max_lines := 0) -> float:
+	var lines: Array[String] = []
+	var line := ""
+	for word in value.split(" ", false):
+		var next := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and HUD_FONT.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			lines.append(line)
+			line = word
+		else:
+			line = next
+	if not line.is_empty():
+		lines.append(line)
+	var y := origin.y
+	for i in lines.size():
+		if max_lines > 0 and i >= max_lines:
+			break
+		_text_at(lines[i], origin.x, y + px, px, ink, width)
+		y += px + 8
+	return y
+
+func _hud_section(title: String, x: float, y: float, width: float) -> void:
+	_text_at(title, x, y, 25, HUD_SKY, width)
+	var span := HUD_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	draw_line(Vector2(x + span + 16, y - 9), Vector2(x + width, y - 9), HUD_LINE, 1, true)
+
+func _hud_balance(amount: int, divider := true) -> void:
+	_coin(Vector2(56, 61), 42)
+	var balance := _money(amount)
+	var ink := Color("ffacaf") if amount < 0 else HUD_GOLD
+	_text_at(balance, 86, 72, 36, ink, 151)
+	var width := HUD_FONT.get_string_size(balance, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	_text_at("or", minf(245, 94 + width), 71, 23, ink)
+	if divider:
+		draw_rect(Rect2(284, 43, 1, 36), HUD_LINE)
+
+func _hud_nav(rect: Rect2, action: String, symbol: String, caption: String, enabled := true) -> void:
+	if enabled and hover == action:
+		_rounded(rect, HudLayout.NAV_RADIUS, Color("2b5687a3"))
+	var c := rect.get_center()
+	if caption.is_empty():
+		_symbol(symbol, c.x - 18, c.y - 18, 36, 36, 1.0 if enabled else 0.45)
+	else:
+		if action == "city" and not enabled:
+			_glyph("lock", Vector2(rect.position.x + 30, c.y), 0.8)
+		else:
+			_symbol(symbol, rect.position.x + 12, c.y - 18, 36, 36, 1.0 if enabled else 0.45)
+		_label(caption, rect.position.x + 58, c.y, 23, HUD_INK if enabled else HUD_MUTED, true, rect.size.x - 65)
+
+func _hud_zooms(box: Rect2, actions: Dictionary, zoom: float, maximum: float) -> void:
+	_hud_glass(box, 40)
+	var i := 0
+	for action in actions:
+		var rect: Rect2 = actions[action]
+		var enabled := zoom < maximum if i == 0 else zoom > 1
+		if i:
+			draw_line(Vector2(rect.get_center().x - 15, rect.position.y - 3), Vector2(rect.get_center().x + 15, rect.position.y - 3), HUD_LINE, 1, true)
+		_hud_nav(rect, action, ["plus", "cadrer", "moins"][i], "", enabled)
+		i += 1

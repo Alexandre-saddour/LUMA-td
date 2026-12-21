@@ -64,21 +64,25 @@ func _cartes(atlas: MapAtlas) -> void:
 		_verifier(page.view.slot_texture.resource_path.get_base_dir() == MapAtlas.PLANETS[i / 5].resource_path.get_base_dir(), "Socle du biome • " + livre.level.title)
 		_verifier(livre.level.biome == BIOMES[i / 5], "Cinq cartes par biome")
 		_verifier(livre.level.id == "niveau_" + RECORDS[i] and page.stars == 3 - i % 4, "Record de chaque carte")
-		_verifier(livre.total > 0 and livre.gold == (2166 if i % 5 in [1, 3] else 2141), "Créatures et or maximum de la carte")
+		_verifier(atlas._session.can_visit_map_number(i + 1) and atlas._areas.has("visit"), "Carte accessible grâce à son ancien record")
+		var maximum := 0
 		var noms := []
 		for fiche in livre.entries:
 			noms.append(fiche.species.id)
+			maximum += fiche.total * fiche.species.loot
 			_verifier(page.theme.creatures[fiche.species.id].right != null and not fiche.species.guide.is_empty(), "Portrait et conseil")
-			_verifier(fiche.counts.size() == 12, "Douze vagues par fiche")
+			_verifier(fiche.counts.size() == [8, 8, 12, 12, 15][i % 5], "Effectifs de toutes les vagues")
 		var attendus: Array = RENCONTRES[i / 5].slice(0, i % 5 + 1)
 		_verifier(atlas.entry.species.id == attendus.back() and not atlas.entry.species.strategy.is_empty(), "Découverte sélectionnée")
 		_verifier(atlas.entry.species.boss == (i % 5 == 4), "Un boss par biome")
-		_verifier(noms == attendus, "Espèces par ordre d’apparition • " + livre.level.title)
+		_verifier(noms == attendus + livre.level.visitors.map(func(unit): return unit.id), "Espèces par ordre d’apparition • " + livre.level.title)
 		for v in livre.level.waves.size():
+			maximum += livre.level.waves[v].reward
 			var total := 0
 			for fiche in livre.entries:
 				total += fiche.counts[v]
 			_verifier(total == WaveRun.new(livre.level.waves[v]).size, "Effectif conforme au calendrier de jeu")
+		_verifier(livre.total > 0 and livre.gold == maximum, "Créatures et or maximum de la carte")
 
 func _jouer() -> void:
 	var profil := ConfigFile.new()
@@ -100,7 +104,7 @@ func _jouer() -> void:
 	s.advance(0.5)
 	var temps := s.game.time
 	_clic(1840, 57)
-	_clic(810, 647)
+	_clic(roundi(HudLayout.MENUS.pause.atlas.get_center().x), roundi(HudLayout.MENUS.pause.atlas.get_center().y))
 	await process_frame
 	_verifier(s.modal == "atlas" and atlas.visible, "Ouverture depuis la pause")
 	_verifier(atlas.pages.count(null) == 27, "Seules les trois cartes visibles sont chargées")
@@ -145,23 +149,23 @@ func _jouer() -> void:
 	_verifier(not atlas.strategies and jardin.hud.layout.menu_buttons("atlas").has("wave_0"), "Retour aux statistiques")
 	_clic(495, 684, true)
 	_verifier(atlas.entry.species.id == "pom" and atlas.entry.min_hp == s.game.mobs[0].max_hp, "PV identiques au jeu")
-	_clic(1100, 965)
-	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 15, "Les trois groupes de Pom de la troisième vague")
-	_verifier(atlas.entry.species.health_at(s.game.level.waves[2].power) == 53, "Puissance de la troisième vague")
+	_clic(1242, 965)
+	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 45, "Les 45 Pom de la troisième vague")
+	_verifier(atlas.entry.species.health_at(s.game.level.waves[2].power) == 51, "Puissance de la troisième vague")
 	_clic(1648, 901)
 	_verifier(atlas.wave_index == -1, "Retour à toutes les vagues")
 	_touche(KEY_RIGHT)
-	_verifier(atlas.map_index == 1 and atlas.entry.species.id == "filou" and atlas.entry.min_hp == 39, "Filou sur le sillon")
+	_verifier(atlas.map_index == 1 and atlas.entry.species.id == "filou" and atlas.entry.min_hp == 33, "Filou sur le sillon")
 	_touche(KEY_DOWN)
 	_verifier(atlas.entry.species.id == "pom", "Navigation par espèce")
 	_clic(1500, 210, true)
-	_verifier(atlas.entry.species.id == "carapace" and atlas.entry.min_hp == 151, "Carapace dans les cratères")
+	_verifier(atlas.entry.species.id == "carapace" and atlas.entry.min_hp == 106, "Carapace dans les cratères")
 	_touche(KEY_5)
-	_verifier(atlas.entry.species.id == "roi" and atlas.entry.total == 1 and atlas.entry.max_hp == 2600, "Roi Pom au croissant")
+	_verifier(atlas.entry.species.id == "roi" and atlas.entry.total == 1 and atlas.entry.max_hp == 2650, "Roi Pom au croissant")
 	_clic(970, 966)
 	_verifier(atlas.wave_index == -1, "Vague sans boss désactivée")
 	_touche(KEY_PAGEDOWN)
-	_verifier(atlas.wave_index == 11 and atlas.entry.counts[11] == 1, "Accès direct à la vague du boss")
+	_verifier(atlas.wave_index == 14 and atlas.entry.counts[14] == 1, "Accès direct à la vague du boss")
 	_touche(KEY_3)
 	_touche(KEY_PAGEUP)
 	_clic(490, 936)

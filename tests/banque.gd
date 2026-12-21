@@ -67,7 +67,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(152)
+	jardin.session.wallet = GoldWallet.new(340)
 	jardin.session.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jardin)
 	current_scene = jardin
@@ -78,7 +78,7 @@ func _jouer() -> void:
 	s.menu("bank")
 	_verifier(s.modal == "city" and not s.build_in_city("banque"), "Ancien menu et construction retirés")
 	_verifier(s.build_in_city("port-1"), "Première réparation")
-	_profil(151, 3)
+	_profil(255, 3)
 	_touche(KEY_ESCAPE)
 	var verse := 0
 	for i in PLAN.size():
@@ -99,48 +99,44 @@ func _jouer() -> void:
 		_verifier(vague.city_income == revenu and s.game.gold == avant + vague.income, "Versement unique, vague %d" % (i + 1))
 		verse += vague.city_income
 		if i == 0:
-			_verifier(vague.income == 28 + 52 + 3 and "Ville +3 or" in s.message.label, "Butin, bonus et lieux séparés")
-			_profil(159, 3)
+			_verifier(vague.income == 84 + 5 + 3 and "Ville +3 or" in s.message.label, "Butin, bonus et lieux séparés")
+			_profil(272, 3)
 			_touche(KEY_C)
 			_verifier(s.build_in_city("port-4"), "Seconde réparation")
 			_touche(KEY_ESCAPE)
 			s.advance(3.0)
 			_verifier(vague.city_income == 3, "Pas de versement rétroactif")
-			_profil(158, 4)
-	_verifier(s.modal == "won" and verse == 47 and s.game.wave == 12, "Douze versements, dernière vague incluse")
-	_profil(831 + 47, 4)
-	_clic(Vector2(990, 790))
+			_profil(167, 4)
+	_verifier(s.modal == "won" and verse == 31 and s.game.wave == 8, "Huit versements, dernière vague incluse")
+	_profil(986 + 31, 4)
+	_clic(current_scene.hud.layout.menu_buttons("won")["continue"].get_center())
 	await process_frame
 	await process_frame
 	current_scene.set_process(false)
 	s = current_scene.session
-	_verifier(s.game.level.number == 2 and s.game.gold == 878 and s.city.income_per_wave == 4, "Transfert à la deuxième carte")
+	_verifier(s.game.level.number == 2 and s.game.gold == 1017 and s.city.income_per_wave == 4, "Transfert à la deuxième carte")
 	_verifier(s.game.build(3, "comete"), "Défense des marées")
 	s.launch()
 	_fin_vague(s)
 	_verifier(s.game.current_wave.city_income == 4, "Revenu sur la deuxième carte")
-	var retour := JARDIN.instantiate()
-	retour._storage = stockage
-	change_scene_to_node(retour)
+	current_scene._changer_niveau(1)
 	await process_frame
 	await process_frame
+	var retour := current_scene
 	retour.set_process(false)
 	s = retour.session
 	_verifier(s.city.income_per_wave == 4, "Relecture de la sauvegarde")
 	var depart := s.game.gold
 	s.launch()
 	_fin_vague(s)
-	_verifier(s.game.gold > depart, "Versement avant la défaite")
-	s.launch()
-	_fin_vague(s)
 	_verifier(s.modal == "lost" and s.game.gold == depart and s.game.current_wave.city_income == 0, "Retour au solde d’entrée après la défaite")
 	_profil(depart, 4)
-	_clic(Vector2(1160, 892))
-	_clic(Vector2(1160, 694))
+	_clic(current_scene.hud.layout.menu_buttons("lost").new_game.get_center())
+	_clic(HudLayout.MENUS.new_game.erase_progress.get_center())
 	await process_frame
 	await process_frame
 	_profil(0, 0)
 	_verifier(current_scene.session.city.built.is_empty(), "Lieux et progression effacés")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Revenu de la ville • %d pièces en 12 vagues • %d erreur(s)" % [verse, erreurs])
+	print("Revenu de la ville • %d pièces en 8 vagues • %d erreur(s)" % [verse, erreurs])
 	quit(0 if erreurs == 0 else 1)

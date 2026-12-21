@@ -1,134 +1,206 @@
 extends RefCounted
-## Les SVG restent embarqués. Les textures sont dessinées à la demande à
-## la résolution de la caméra. Le cache ne conserve pas les îles hors champ.
-const COTE_TUILE := 192.0
-const BORD := 2
-const BUDGET_US := 8500
-const SEUIL := 44000000
-var sources: Dictionary
-var tailles: Dictionary
-var _cache := {}
-var _utilise := {}
+## Une vue d’ensemble reste disponible pendant la lecture des détails de la cible.
+const TEXTURES := preload("res://ville/archipel/textures.gd")
+const BUDGET_US := 1800
+const LOT_PIXELS := 1800000
+const CACHE_PIXELS := 26000000
+const FONDU := 0.13
+var _pack := TEXTURES.new()
+var _bases: Dictionary[String, Texture2D] = {}
+var _cache: Dictionary[String, Texture2D] = {}
+var _pixels := 0
+var _demandes := {}
+var _attente := {}
+var _fondus := {}
+var _niveaux := {}
 var _vue: Rect2
 var _px := 1.0
-var _depart := 0
-var _a_finir := false
-var _corps := {}
+var sources: Dictionary
+var tailles: Dictionary
 
 func init(svg: Dictionary, assets: Dictionary) -> void:
 	sources = svg
 	tailles = assets
 
+# Les masques de sélection conservent exactement le seuil et la taille d’origine.
+func rasteriseur(cle: String, largeur: float) -> Image:
+	var img := Image.new()
+	var erreur := img.load_svg_from_string(sources[cle], largeur / float(tailles[cle].width))
+	assert(erreur == OK, cle)
+	return img
+
+func base(cle: String) -> Texture2D:
+	if not _bases.has(cle):
+		_bases[cle] = ImageTexture.create_from_image(_pack.image(cle))
+	return _bases[cle]
+
+func _niveau(densite: float) -> int:
+	if densite <= 1.05:
+		return 1
+	for k: int in TEXTURES.NIVEAUX:
+		if densite <= k * 1.05:
+			return k
+	return TEXTURES.NIVEAUX.back()
+
+func _grille(r: Rect2, vue: Rect2, pas: float) -> Rect2i:
+	var zone := r.intersection(vue)
+	var debut := ((zone.position - r.position) / pas).floor()
+	var fin := ((zone.end - r.position) / pas).ceil()
+	return Rect2i(Vector2i(debut), Vector2i(fin - debut))
+
+func prevoir(commandes: Array, vue: Rect2, densite: float) -> void:
+	# La destination est connue dès le clic, même quand la carte est encore loin.
+	# Remplacer les requêtes obsolètes à chaque changement de direction.
+	_demandes.clear()
+	_niveaux.clear()
+	var sols := []
+	for d in commandes:
+		var r: Rect2 = d.cadre
+		if not vue.intersects(r):
+			continue
+		if d.sol:
+			sols.append(d)
+			continue
+		var cle: String = d.cle
+		var largeur := r.size.x * densite
+		if largeur > _pack.index[cle][3] * 1.05:
+			var hd := cle + "#hd"
+			var demi: bool = largeur <= _pack.index[hd][3] * 0.53 and not _cache.has(hd)
+			_demandes[cle + "#mi" if demi else hd] = true
+	# Priorité aux bâtiments, puis aux seules tuiles visibles des deux états du sol.
+	for d in sols:
+		var cle: String = d.cle
+		var r: Rect2 = d.cadre
+		var echelle := r.size.x / float(tailles[cle].viewBox[2])
+		var k := _niveau(densite * echelle)
+		_niveaux[cle] = k
+		if k == 1:
+			continue
+		var grille := _grille(r, vue, TEXTURES.COTE * echelle / k)
+		for y in range(grille.position.y, grille.end.y):
+			for x in range(grille.position.x, grille.end.x):
+				var id := TEXTURES.tuile(cle, k, x, y)
+				if _pack.index.has(id):
+					_demandes[id] = true
+	_lancer_lot()
+
+func _lancer_lot() -> void:
+	if _attente.is_empty():
+		_pack.commencer(_demandes, _cache, LOT_PIXELS)
+
+func en_cours() -> bool:
+	return _pack.occupe() or not _attente.is_empty() or not _fondus.is_empty()
+
+func avancer(delta: float) -> bool:
+	# Un passage par image pour les détails, même si Godot rappelle _draw.
+	var redessiner := not _fondus.is_empty()
+	for id in _fondus.keys():
+		_fondus[id] -= delta
+		if _fondus[id] <= 0:
+			_fondus.erase(id)
+	if _pack.pret():
+		_attente = _pack.terminer()
+	var debut := Time.get_ticks_usec()
+	for id in _attente.keys():
+		var image: Image = _attente[id]
+		_attente.erase(id)
+		if not _demandes.has(id):
+			continue
+		_cache[id] = ImageTexture.create_from_image(image)
+		_pixels += image.get_width() * image.get_height()
+		_fondus[id] = FONDU
+		redessiner = true
+		if Time.get_ticks_usec() - debut >= BUDGET_US:
+			break
+	if _pixels > CACHE_PIXELS:
+		# L’ordre du dictionnaire suit les derniers accès. Garder la vue courante.
+		for id in _cache.keys():
+			if _demandes.has(id):
+				continue
+			_pixels -= _cache[id].get_width() * _cache[id].get_height()
+			_cache.erase(id)
+			_fondus.erase(id)
+			if _pixels <= CACHE_PIXELS:
+				break
+	_lancer_lot()
+	return redessiner
+
+func suspendre() -> void:
+	# Laisser le dernier lot se terminer sans bloquer la sortie de la ville.
+	_attente.clear()
+	_fondus.clear()
+	_demandes.clear()
+	_cache.clear()
+	_pixels = 0
+
+func fermer() -> void:
+	suspendre()
+	_pack.terminer()
+
 func debut(vue: Rect2, px: float) -> void:
 	_vue = vue
 	_px = px
-	_depart = Time.get_ticks_usec()
-	_a_finir = false
-	_utilise.clear()
 
-func fin() -> bool:
-	var n := 0
-	for t in _cache.values():
-		n += t.get_width() * t.get_height()
-	if n > SEUIL:
-		for id in _cache.keys():
-			if not _utilise.has(id):
-				_cache.erase(id)
-	return _a_finir
+func _detail(id: String) -> Texture2D:
+	var texture := _cache[id]
+	_cache.erase(id)
+	_cache[id] = texture
+	return texture
 
-func _lire(source: String, facteur: float) -> Image:
-	var img := Image.new()
-	var erreur := img.load_svg_from_string(source, facteur)
-	if erreur != OK:
-		push_error("Échec du décodage SVG. Vérifie le module SVG de Godot.")
-		img = Image.create(2, 2, false, Image.FORMAT_RGBA8)
-	return img
-
-func rasteriseur(cle: String, largeur: float) -> Image:
-	return _lire(sources[cle], largeur / float(tailles[cle].width))
-
-func _stocker(id: String, img: Image, mipmaps: bool) -> Texture2D:
-	if mipmaps and min(img.get_width(), img.get_height()) >= 8:
-		img.fix_alpha_edges()
-		img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
-	_cache[id] = tex
-	_utilise[id] = true
-	return tex
-
-func _texture(id: String) -> Texture2D:
-	_utilise[id] = true
-	return _cache[id]
-
-func _basse(cle: String, px: int) -> Texture2D:
-	var id := cle + "@" + str(px)
-	if _cache.has(id):
-		return _texture(id)
-	return _stocker(id, rasteriseur(cle, px), false)
+func _teinte(id: String, opacite: float, agrandissement: float) -> Color:
+	# Partir de la netteté déjà visible. Quand la caméra est encore loin,
+	# la nouvelle texture ne doit jamais brouiller un bâtiment déjà net.
+	var reste: float = _fondus.get(id, 0.0)
+	if reste <= 0.0 or agrandissement <= 1.0:
+		return Color(1, 1, 1, opacite)
+	var ecart := minf(1.0, log(agrandissement) / log(4.0))
+	return Color(1.0 - ecart * smoothstep(0.0, FONDU, reste), 1.0, 1.0, opacite)
 
 func ciel(c: CanvasItem, vue: Rect2) -> void:
-	# Le ciel reste à la taille de l’écran, même pour les vues très rapprochées.
 	var cote := maxf(vue.size.x, vue.size.y * 16 / 9)
 	var taille := Vector2(cote, cote * 9 / 16)
-	var largeur := clampi(ceili(cote * _px / 512) * 512, 1024, 4096)
-	var tex := _basse("decor/ciel", largeur)
-	c.draw_texture_rect(tex, Rect2(vue.get_center() - taille * 0.5, taille), false)
+	c.draw_texture_rect(base("decor/ciel"), Rect2(vue.get_center() - taille * 0.5, taille), false)
 
 func sprite(c: CanvasItem, cle: String, r: Rect2) -> void:
-	# Paliers pour réutiliser les images pendant un zoom.
-	var largeur := maxi(64, ceili(r.size.x * _px))
-	var niveau := 64
-	while niveau < largeur:
-		niveau = ceili(niveau * 1.5)
-	niveau = mini(niveau, int(tailles[cle].width))
-	var id := cle + "#" + str(niveau)
+	var id := cle + "#hd" if _cache.has(cle + "#hd") else cle + "#mi"
 	if _cache.has(id):
-		c.draw_texture_rect(_texture(id), r, false)
-	elif Time.get_ticks_usec() - _depart > BUDGET_US and niveau > 192:
-		_a_finir = true
-		c.draw_texture_rect(_basse(cle, 192), r, false)
+		var largeur: int = _pack.index[cle][3]
+		if id.ends_with("#hd") and _cache.has(cle + "#mi"):
+			largeur = _cache[cle + "#mi"].get_width()
+		c.draw_texture_rect(_detail(id), r, false, _teinte(id, 1.0, r.size.x * _px / largeur))
 	else:
-		var texture := _stocker(id, rasteriseur(cle, niveau), true)
-		c.draw_texture_rect(texture, r, false)
-
-func tuile(cle: String, origine: Vector2, densite: int) -> Image:
-	# Déborder de deux pixels pour que le filtrage ne laisse aucun filet aux joints.
-	var px := roundi(COTE_TUILE * densite) + 2 * BORD
-	if not _corps.has(cle):
-		var source: String = sources[cle]
-		_corps[cle] = source.substr(source.find(">") + 1).trim_suffix("</svg>")
-	var dx := BORD - roundi(origine.x * densite)
-	var dy := BORD - roundi(origine.y * densite)
-	var entete := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><g transform="translate(%d %d) scale(%d)">' % [px, px, px, px, dx, dy, densite]
-	return _lire(entete + _corps[cle] + "</g></svg>", 1.0)
+		c.draw_texture_rect(base(cle), r, false)
 
 func terrain(c: CanvasItem, cle: String, r: Rect2, opacite: float) -> void:
-	var v: Array = tailles[cle].viewBox
-	var echelle := r.size.x / float(v[2])
-	var facteur := _px * echelle
+	var echelle := r.size.x / float(tailles[cle].viewBox[2])
+	var k := maxi(_niveau(_px * echelle), _niveaux.get(cle, 1))
 	var modulation := Color(1, 1, 1, opacite)
-	if facteur <= 2.0:
-		var arrondi := ceili(v[2]) * (1 if facteur <= 1.0 else 2)
-		c.draw_texture_rect(_basse(cle, arrondi), r, false, modulation)
+	if k == 1:
+		c.draw_texture_rect(base(cle), r, false, modulation)
 		return
-	var k := clampi(ceili(facteur / 2.0) * 2, 4, 12)
-	var zone := r.intersection(_vue)
-	var pas := COTE_TUILE * echelle
-	var depart := ((zone.position - r.position) / pas).floor()
-	var fin_zone := ((zone.end - r.position) / pas).ceil()
-	for y in range(int(depart.y), int(fin_zone.y)):
-		for x in range(int(depart.x), int(fin_zone.x)):
-			var id := "%s@%d:%d:%d" % [cle, k, x, y]
-			var origine := Vector2(x, y) * COTE_TUILE
-			var cible := Rect2(r.position + origine * echelle, Vector2.ONE * pas).intersection(r)
-			var cadre := Rect2(Vector2.ONE * BORD, cible.size * k / echelle)
-			var tex: Texture2D
-			if _cache.has(id):
-				tex = _texture(id)
-			elif Time.get_ticks_usec() - _depart < BUDGET_US:
-				tex = _stocker(id, tuile(cle, origine, k), false)
+	var pas := TEXTURES.COTE * echelle / k
+	var grille := _grille(r, _vue, pas)
+	for y in range(grille.position.y, grille.end.y):
+		for x in range(grille.position.x, grille.end.x):
+			var origine := Vector2(x, y) * pas
+			var cible := Rect2(r.position + origine, Vector2.ONE * pas).intersection(r)
+			var niveau := k
+			var id := TEXTURES.tuile(cle, niveau, x, y)
+			# Les tuiles transparentes ne figurent pas dans le fichier.
+			if not _pack.index.has(id):
+				continue
+			var case_x := x
+			var case_y := y
+			while niveau > 1 and not _cache.has(id):
+				niveau >>= 1
+				case_x >>= 1
+				case_y >>= 1
+				id = TEXTURES.tuile(cle, niveau, case_x, case_y)
+			var cadre := Rect2(origine / echelle, cible.size / echelle)
+			if niveau == 1:
+				c.draw_texture_rect_region(base(cle), cible, cadre, modulation, false, false)
 			else:
-				_a_finir = true
-				tex = _basse(cle, ceili(v[2]))
-				cadre = Rect2(origine, cible.size / echelle)
-			c.draw_texture_rect_region(tex, cible, cadre, modulation, false, false)
+				cadre.position = cadre.position * niveau - Vector2(case_x, case_y) * TEXTURES.COTE + Vector2.ONE * TEXTURES.BORD
+				cadre.size *= niveau
+				var teinte := _teinte(id, opacite, _px * echelle / (niveau >> 1))
+				c.draw_texture_rect_region(_detail(id), cible, cadre, teinte, false, false)

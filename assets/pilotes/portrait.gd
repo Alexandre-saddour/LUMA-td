@@ -2,13 +2,18 @@
 extends TextureRect
 ## Portrait indépendant. Les deux listes sont disponibles dans l'inspecteur.
 const PERSONNAGES := ["zelie", "tao", "alba", "nils", "mei"]
-const TENUES := ["classique", "lunaire", "amanite"]
+const TENUES := ["classique", "lunaire", "amanite", "emerveillement", "printemps_eternel"]
 const PORTRAITS := [
-	[preload("zelie/classique.webp"), preload("zelie/lunaire.webp"), preload("zelie/amanite.webp")],
-	[preload("tao/classique.webp"), preload("tao/lunaire.webp"), preload("tao/amanite.webp")],
-	[preload("alba/classique.webp"), preload("alba/lunaire.webp"), preload("alba/amanite.webp")],
-	[preload("nils/classique.webp"), preload("nils/lunaire.webp"), preload("nils/amanite.webp")],
-	[preload("mei/classique.webp"), preload("mei/lunaire.webp"), preload("mei/amanite.webp")]
+	[preload("zelie/classique.webp"), preload("zelie/lunaire.webp"), preload("zelie/amanite.webp"),
+		preload("zelie/emerveillement.webp"), preload("zelie/printemps_eternel.webp")],
+	[preload("tao/classique.webp"), preload("tao/lunaire.webp"), preload("tao/amanite.webp"),
+		preload("tao/emerveillement.webp"), preload("tao/printemps_eternel.webp")],
+	[preload("alba/classique.webp"), preload("alba/lunaire.webp"), preload("alba/amanite.webp"),
+		preload("alba/emerveillement.webp"), preload("alba/printemps_eternel.webp")],
+	[preload("nils/classique.webp"), preload("nils/lunaire.webp"), preload("nils/amanite.webp"),
+		preload("nils/emerveillement.webp"), preload("nils/printemps_eternel.webp")],
+	[preload("mei/classique.webp"), preload("mei/lunaire.webp"), preload("mei/amanite.webp"),
+		preload("mei/emerveillement.webp"), preload("mei/printemps_eternel.webp")]
 ]
 
 @export_enum("Zélie", "Tao", "Alba", "Nils", "Mei") var personnage := 0:
@@ -16,7 +21,7 @@ const PORTRAITS := [
 		personnage = clampi(valeur, 0, PERSONNAGES.size() - 1)
 		_actualiser()
 
-@export_enum("Classique", "Lunaire", "Amanite") var tenue := 0:
+@export_enum("Classique", "Lunaire", "Amanite", "Émerveillement", "Printemps éternel") var tenue := 0:
 	set(valeur):
 		tenue = clampi(valeur, 0, TENUES.size() - 1)
 		_actualiser()

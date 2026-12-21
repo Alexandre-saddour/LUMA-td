@@ -1,0 +1,343 @@
+extends SceneTree
+## godot --headless --script res://tests/transitions.gd
+## Sans --headless, contrôle aussi les images produites par le compositeur.
+
+const JARDIN := preload("res://scenes/niveau_01.tscn")
+const Transition := preload("res://scripts/presentation/hud/screen_transition.gd")
+var jeu
+var erreurs := 0
+var rendu := DisplayServer.get_name() != "headless"
+
+func _initialize() -> void:
+	_parcourir.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _chroma(image: Image, zone: Rect2) -> float:
+	var total := 0.0
+	for y in 18:
+		for x in 24:
+			var uv := zone.position + zone.size * Vector2((x + 0.5) / 24, (y + 0.5) / 18)
+			var c := image.get_pixelv(Vector2i(uv * Vector2(image.get_size())))
+			total += maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))
+	return total / (18 * 24)
+
+func _avancer(images := 40) -> void:
+	for i in images:
+		jeu.actualiser(1.0 / 60.0)
+
+func _dessiner() -> void:
+	await process_frame
+	if rendu:
+		RenderingServer.force_draw(false)
+
+func _clavier(touche: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = touche
+	event.pressed = true
+	jeu._input(event)
+	if jeu.is_inside_tree():
+		jeu.actualiser(0.0)
+
+func _clic(point: Vector2, tactile := false) -> void:
+	for etat in [true, false]:
+		var event
+		if tactile:
+			event = InputEventScreenTouch.new()
+		else:
+			event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point + jeu.hud.layout.margin
+		event.pressed = etat
+		jeu._input(event)
+	if jeu.is_inside_tree():
+		jeu.actualiser(0.0)
+
+func _bouton(rect: Rect2, rayon: float, retour: bool, texte: String) -> void:
+	var transition: Transition = jeu._transition
+	var box = transition._shader.get_shader_parameter("button")
+	var r = transition._shader.get_shader_parameter("corner_radius")
+	_verifier(transition.visible and transition._effect == Transition.BUTTON and transition._returning == retour
+		and box == Rect2(rect.position + jeu.hud.layout.margin, rect.size) and r == rayon, texte)
+
+func _avance_sur_smoothstep() -> float:
+	var transition: Transition = jeu._transition
+	var t := transition._time / transition._duration
+	var reference := smoothstep(Transition.BUTTON_HOLD, 1.0, 1.0 - t if transition._returning else t)
+	var ouverture: float = transition._shader.get_shader_parameter("button_open")
+	return reference - ouverture if transition._returning else ouverture - reference
+
+func _parallaxe() -> void:
+	var transition: Transition = jeu._transition
+	var menus: Node = jeu.hud.get_node("Menus")
+	var planete := jeu.carte.get_node("Decor/Planete") as Sprite2D
+	var brise := jeu.carte.get_node("Decor/Brise") as Node2D
+	var echelle := planete.global_scale.x
+	var origine := planete.offset
+	var vent := brise.position
+	var terrain: Transform2D = jeu.carte.transform
+	_clic(HudLayout.PILOT_PORTRAIT.get_center() - Vector2(102, 0), true)
+	_avancer(10)
+	var recul: float = (terrain.x.x - jeu.carte.scale.x) / (terrain.x.x - transition._to.x.x)
+	_verifier(jeu.session.modal == "pilots" and transition._panel_visible > recul and recul > 0.0, "Le volet précède le terrain")
+	_verifier(menus.glide > 0.0 and transition.field_depth > 0.0 and transition.field_depth < 1.0, "Glissement des portraits")
+	_verifier(planete.global_scale.x / echelle > jeu.carte.scale.x / terrain.x.x, "La planète recule moins que l’île")
+	_verifier(brise.position.x < vent.x and planete.offset != origine, "Plans de profondeur indépendants")
+	_avancer()
+	var decale := planete.offset
+	_verifier(menus.glide == 0.0 and transition.field_depth == 1.0, "Les portraits rejoignent les zones de clic")
+	_verifier(transition._veil.visible and not transition._filtered_frame.visible, "Terrain grisé derrière les pilotes, compositeur au repos")
+	_verifier(jeu.carte.to_global(terrain.affine_inverse() * Transition.CENTER).is_equal_approx(Transition.CENTER), "Le pilote recouvre la carte sans décaler son centre")
+	_clavier(KEY_ESCAPE)
+	_avancer()
+	_verifier(planete.offset == origine and brise.position == vent and transition.field_depth == 0.0, "Retour exact du décor")
+	_clavier(KEY_P)
+	_avancer()
+	_verifier(planete.offset == decale, "Même profondeur pendant la pause")
+	_clavier(KEY_ESCAPE)
+	_avancer()
+
+func _parcourir() -> void:
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1280, 720)
+	jeu = JARDIN.instantiate()
+	jeu.preferences = false
+	var s: GameSession = jeu.session
+	s.sound = false
+	s.wallet = GoldWallet.new(1000)
+	s.record_visit("niveau_2")
+	s.city.restore(PackedStringArray(["port-13", "port-10"]))
+	root.add_child(jeu)
+	current_scene = jeu
+	jeu.set_process(false)
+	# Seuls les événements injectés par _clavier et _clic pilotent ce parcours.
+	jeu.set_process_input(false)
+	var hud: GameHud = jeu.hud
+	if not rendu:
+		# Les autres simulations sans écran conservent leurs changements instantanés.
+		jeu._transition = Transition.new(hud, jeu.carte)
+		jeu.get_node("Interface").add_child(jeu._transition)
+	var transition: Transition = jeu._transition
+	_parallaxe()
+	_clavier(KEY_PLUS)
+	hud.camera.deplacer(Vector2(-85, -120))
+	var cadre: Transform2D = jeu.carte.transform
+	var point: Vector2 = jeu.carte.to_local(Transition.CENTER)
+	jeu.actualiser(0.0)
+	await _dessiner()
+	await _dessiner()
+	var avant := root.get_texture().get_image() if rendu else null
+	_clavier(KEY_P)
+	_verifier(transition.visible and jeu.carte.transform.is_equal_approx(cadre), "Départ depuis le cadrage agrandi")
+	await _dessiner()
+	if rendu:
+		var photo := transition._capture.get_texture().get_image()
+		_verifier(photo.get_size() == avant.get_size(), "Copie à la résolution de rendu")
+		_verifier(avant.compute_image_metrics(photo, false).mean < 0.01, "Continuité sur la première image")
+	_avancer(7)
+	var milieu: Transform2D = jeu.carte.transform
+	_verifier(milieu.x.x < cadre.x.x and milieu.x.x > cadre.x.x * TerrainCamera.PANEL_SCALE, "Léger recul progressif")
+	_verifier(jeu.carte.to_global(point).is_equal_approx(Transition.CENTER), "Le centre du combat reste fixe pendant le recul")
+	_verifier(hud.get_node("Menus").position.x > 0 and transition._filtered_frame.visible, "Le volet glisse devant le terrain")
+	var profondeur := transition.field_depth
+	_clavier(KEY_ESCAPE)
+	_verifier(jeu.carte.transform.is_equal_approx(milieu) and transition.field_depth == profondeur, "Demi-tour sans saut de caméra ni de décor")
+	_avancer()
+	_verifier(not transition.visible and not transition._capture and jeu.carte.transform.is_equal_approx(cadre), "Retour exact et libération de la capture")
+	_verifier(not transition._veil.visible, "Retour de la couleur après inversion du volet")
+	_clavier(KEY_P)
+	_avancer()
+	var pause: Transform2D = jeu.carte.transform
+	_verifier(is_equal_approx(pause.x.x / cadre.x.x, 0.95) and jeu.carte.to_global(point).is_equal_approx(Transition.CENTER), "Pause centrée sur la vue agrandie")
+	if rendu:
+		await _dessiner()
+		var image := root.get_texture().get_image()
+		var terrain := Rect2(0.1, 0.25, 0.5, 0.5)
+		var panneau := Rect2(0.74, 0.15, 0.22, 0.7)
+		_verifier(_chroma(image, terrain) < _chroma(avant, terrain) * 0.45, "La pause désature la scène")
+		_verifier(_chroma(image, panneau) > 0.18, "Le panneau conserve ses couleurs")
+	s.menu("new_game")
+	_avancer()
+	_verifier(s.backdrop == "pause" and jeu.carte.transform.is_equal_approx(pause) and transition.field_depth == 1.0, "Confirmation au-dessus de la pause")
+	_clavier(KEY_ESCAPE)
+	_clavier(KEY_ESCAPE)
+	_avancer(4)
+	_clavier(KEY_P)
+	_avancer()
+	_clavier(KEY_P)
+	_avancer()
+	_verifier(jeu.carte.transform.is_equal_approx(cadre), "Réouverture pendant le retour au jeu")
+	_clavier(KEY_C)
+	_bouton(HudLayout.HEADER.city, 20, false, "Le clavier reprend le bouton Ma ville")
+	_avancer(2)
+	_verifier(transition._shader.get_shader_parameter("button_open") == 0.0, "Le contour s’allume avant de grandir")
+	_avancer(15)
+	_verifier(_avance_sur_smoothstep() > 0.05, "Ma ville ralentit plus tôt")
+	_avancer()
+	var ville := hud.city.carte.transform
+	var raccourci := hud.city._raccourci(0)
+	_clic(raccourci.position + Vector2(26, 21), true)
+	_bouton(raccourci, 20, false, "Contour du raccourci carré après un toucher excentré")
+	_avancer(10)
+	_verifier(_avance_sur_smoothstep() > 0.0, "Accélération du raccourci de bâtiment")
+	_clavier(KEY_ESCAPE)
+	_bouton(raccourci, 20, true, "Le demi-tour conserve le raccourci")
+	_avancer(5)
+	_verifier(_avance_sur_smoothstep() > 0.05, "Le retour rapide ralentit vers le bouton")
+	_avancer()
+	_clic(CityView.FICHE.get_center())
+	_avancer()
+	_clic(HudLayout.PANEL_PRIMARY.get_center())
+	_bouton(HudLayout.PANEL_PRIMARY, 24, false, "Ouverture depuis la fiche")
+	_avancer()
+	_clavier(KEY_ESCAPE)
+	_bouton(CityView.ACTION, 24, true, "Retour sur Ouvrir dans le bandeau")
+	_avancer()
+	_clic(CityView.SKINS.get_center())
+	_bouton(CityView.SKINS, 20, false, "Boutique depuis la ville")
+	_avancer(17)
+	_verifier(is_zero_approx(_avance_sur_smoothstep()), "La boutique conserve sa courbe")
+	_avancer()
+	_clavier(KEY_ESCAPE)
+	_bouton(CityView.SKINS, 20, true, "Retour de la boutique vers la ville")
+	_avancer()
+	hud.city.activer("lieux")
+	_avancer(8)
+	_verifier(hud.city.panel_offset > 0 and hud.city.carte.transform != ville, "Recentrage de la ville")
+	_clavier(KEY_ESCAPE)
+	_avancer()
+	_verifier(hud.city.carte.transform.is_equal_approx(ville) and hud.city.panel_offset == 0, "Retour de la ville")
+	_clavier(KEY_C)
+	_bouton(HudLayout.HEADER.city, 20, true, "Origine de la ville mémorisée après les sous-menus")
+	_avancer(4)
+	root.size = Vector2i(1500, 720)
+	await _dessiner()
+	_verifier(not transition.visible and hud.self_modulate.a == 1, "Redimensionnement sans voile résiduel")
+	_clavier(KEY_P)
+	_avancer()
+	var reglages: Rect2 = hud.layout.menu_buttons("pause").settings
+	reglages.position.x += hud.layout.margin.x
+	_clic(reglages.end - Vector2(24, 21))
+	_verifier(s.modal == "settings" and transition._effect == Transition.DIALOG and transition.field_depth == 1.0, "Paramètres sur écran large sans déplacement du terrain")
+	_avancer()
+	root.size = Vector2i(1280, 900)
+	await _dessiner()
+	_clic(HudLayout.MENUS.settings.close.get_center(), true)
+	var fenetre: Rect2 = HudLayout.DIALOGS.settings
+	fenetre.position += hud.layout.margin
+	_verifier(s.modal == "pause" and transition._returning and transition._shader.get_shader_parameter("window_box") == fenetre, "Retour des paramètres après redimensionnement")
+	_avancer()
+	_clavier(KEY_ESCAPE)
+	_avancer()
+	root.size = Vector2i(1500, 720)
+	await _dessiner()
+	_clavier(KEY_S)
+	var skins: Rect2 = HudLayout.HEADER.skins
+	skins.position.x += hud.layout.margin.x
+	_bouton(skins, 20, false, "Bouton du bandeau sur écran large")
+	_avancer()
+	hud.shop.activate("tab_0")
+	_avancer()
+	hud.shop.activate("collection_1")
+	_avancer()
+	hud.shop.activate("preview_luciole_A")
+	_avancer(5)
+	_verifier(transition.visible and transition.size == hud.layout.visible_area.size, "Agrandissement sur écran large")
+	hud.shop.activate("skin_luciole_A")
+	_avancer(2)
+	_verifier(s.modal == "purchase" and hud.shop._layer == "preview", "Achat depuis le gros plan")
+	_clic(hud.layout.menu_buttons("purchase").confirm_skin.get_center())
+	_verifier(s.wallet.balance == 1000 and s.modal == "purchase", "Pas de confirmation sous un bouton masqué")
+	_clavier(KEY_ESCAPE)
+	_clavier(KEY_ESCAPE)
+	_clavier(KEY_ESCAPE)
+	_avancer()
+	s.game.state = "won"
+	s.game.wave = s.game.waves.size()
+	s.game.events.finished.emit(true)
+	_avancer(10)
+	_verifier(s.modal == "won" and transition.visible and transition._effect == Transition.DRAWER, "Arrivée des résultats")
+	_verifier(not transition._veil.visible, "La victoire conserve ses couleurs")
+	var menus := hud.get_node("Menus")
+	for i in 12:
+		menus._process(0.04)
+	await _dessiner()
+	_avancer()
+	_verifier(menus.visible and menus.position.x == 0.0 and menus._celebration > 0.4, "Animation des étoiles de victoire")
+	var boutique: Rect2 = hud.layout.menu_buttons("won").skins
+	boutique.position.x += hud.layout.margin.x
+	_clic(boutique.end - Vector2(24, 21))
+	_bouton(boutique, 20, false, "Bouton du panneau latéral sur écran large")
+	_avancer()
+	root.size = Vector2i(1280, 900)
+	await _dessiner()
+	_clavier(KEY_ESCAPE)
+	_bouton(hud.layout.menu_buttons("won").skins, 20, true, "Recalcul du contour au retour après redimensionnement")
+	_avancer()
+	root.size = Vector2i(1500, 720)
+	await _dessiner()
+	jeu.recommencer()
+	_avancer()
+	_verifier(not menus.visible and s.game.ongoing, "Reprise du jeu après les résultats")
+	s.menu("city")
+	_verifier(s.build_in_city("genetique"), "Laboratoire réparé")
+	s.back()
+	s.city.research.restore_collection({"moussu": 5}, PackedStringArray(), PackedStringArray(), "GEN_05")
+	_verifier(s.game.build(1, "luciole"), "Défense de la serre pendant toute la vague")
+	s.launch()
+	s.advance(60.0)
+	_avancer()
+	var etude := HudLayout.STUDY
+	etude.position -= hud.layout.margin
+	_clic(etude.get_center())
+	_verifier(s.game.state == "ready" and s.modal == "lab" and hud.research_tree._current == "GEN_05", "Clic sur Moussu entre les vagues")
+	_bouton(etude, HudLayout.NAV_RADIUS, false, "Ouverture depuis le compteur sur écran large")
+	_avancer()
+	_clavier(KEY_ESCAPE)
+	_bouton(etude, HudLayout.NAV_RADIUS, true, "Retour au compteur")
+	_avancer()
+	_clavier(KEY_B)
+	_avancer()
+	hud.atlas.select_biome(1)
+	_avancer(4)
+	_verifier(transition.visible and transition._effect == Transition.PAGE, "Changement de biome")
+	hud.atlas.select_biome(0)
+	_avancer(3)
+	_verifier(transition._returning, "Retour rapide au biome précédent")
+	_avancer()
+	hud.atlas.select_number(2)
+	_avancer(3)
+	_verifier(transition._effect == Transition.FADE, "Sélection dans la rangée sans déplacer les cartes")
+	_avancer()
+	var carte := hud.atlas.picture_rect(2)
+	_clavier(KEY_ENTER)
+	_avancer()
+	_verifier(carte.has_area() and hud.atlas.visible and s.modal == "switch", "Vignette conservée derrière la confirmation")
+	await _dessiner()
+	_clavier(KEY_ENTER)
+	await process_frame
+	await process_frame
+	jeu = current_scene
+	_verifier(jeu.level.number == 2 and jeu.session.wallet == s.wallet, "Changement de scène sans perte de profil")
+	if rendu:
+		_verifier(jeu._transition.visible and jeu._vignette == carte, "Voyage depuis la vignette choisie")
+		_avancer()
+		_verifier(jeu.hud.self_modulate.a == 1 and not jeu._transition._capture, "Le HUD revient après le voyage")
+		jeu.session.game.state = "won"
+		jeu.session.game.events.finished.emit(true)
+		_avancer()
+		await _dessiner()
+		var suivant: Rect2 = jeu.hud.layout.menu_buttons("won")["continue"]
+		suivant.position.x += jeu.hud.layout.margin.x
+		_clic(suivant.get_center())
+		await process_frame
+		await process_frame
+		jeu = current_scene
+		_verifier(jeu.level.number == 3, "Continuer ouvre la carte suivante")
+		_bouton(suivant, 20, false, "Continuer est le point de départ de la transition")
+		_avancer()
+	print("Transitions • %d erreur(s)" % erreurs)
+	quit(int(erreurs > 0))

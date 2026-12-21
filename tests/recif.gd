@@ -1,10 +1,8 @@
 extends SceneTree
-## Achats et mélange de trois collections sur une sauvegarde isolée.
+## Migration des trois anciennes familles et achats sur les modèles jouables.
 
 const MAREES := preload("res://scenes/niveau_02.tscn")
-const TOURS := ["luciole", "givre", "comete"]
-const RECIF := ["luciole_recif", "givre_recif", "comete_recif"]
-const NOMS := ["Perle du lagon", "Corail givré", "Nautile"]
+var TOURS := CityState.PLAYABLE_TOWERS
 var erreurs := 0
 var fichier := "user://recif_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -28,11 +26,13 @@ func _jouer() -> void:
 	var niveau := MAREES.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(865)
+	s.wallet = GoldWallet.new(50000)
 	s.sound = false
-	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre", "explosif"]),
-			{"luciole": {"cap": 2}, "givre": {"cap": 2}, "comete": {"cap": 2}})
-	var anciens := PackedStringArray(["luciole", "givre_minuit", "comete_minuit"])
+	var usine := {}
+	for id in TOURS:
+		usine[id] = {"cap": 2}
+	s.city.restore(PackedStringArray(["technologie", "usine"]), null, usine)
+	var anciens := PackedStringArray(["luciole", "givre_minuit", "comete_recif", "comete_I", "inconnu"])
 	s.collection.restore(anciens, anciens)
 	root.add_child(niveau)
 	current_scene = niveau
@@ -40,55 +40,59 @@ func _jouer() -> void:
 	await process_frame
 	var theme: GameSkin = niveau.carte.skin
 	var grille: HudLayout = niveau.hud.layout
+	var reprise := PackedStringArray(["luciole_A", "givre_E", "comete_I"])
+	_verifier(s.collection.owned == reprise and s.collection.equipped == reprise, "Migration sans doublon")
 	for i in TOURS.size():
 		_verifier(s.game.build(i, TOURS[i]), "Construction • " + TOURS[i])
 	_touche(KEY_S)
 	_touche(KEY_UP)
-	_verifier(grille.offers.keys() == RECIF and grille.tower_tabs[grille.tower_tab] == "Récif enchanté", "Navigation vers le récif")
-	for i in 3:
-		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["collection_%d" % i].get_center()) == "collection_%d" % i, "Accès à chaque collection")
-		_verifier(niveau.hud.hit(grille.menu_buttons("skins")["pick_" + RECIF[i]].get_center()) == "pick_" + RECIF[i], "Bouton • " + NOMS[i])
-		_touche(KEY_1 + i)
-		_verifier(s.modal == "purchase" and s.pending_skin == RECIF[i], "Confirmation • " + NOMS[i])
+	_verifier(grille.offers.size() == TOURS.size() and grille.tower_tabs[grille.tower_tab] == "H", "Navigation vers la Fanfare")
+	for i in grille.tower_tabs.size():
+		var action := "collection_%d" % i
+		_verifier(niveau.hud.hit(grille.menu_buttons("skins")[action].get_center()) == action, "Accès à chaque collection")
+	var solde := s.game.gold
+	for i in TOURS.size():
+		var id: String = TOURS[i] + "_H"
+		var action := "pick_" + id
+		_verifier(niveau.hud.hit(grille.menu_buttons("skins")[action].get_center()) == action, "Bouton • " + id)
+		_touche(KEY_1 + i if i < 9 else KEY_0)
+		_verifier(s.modal == "purchase" and s.pending_skin == id, "Confirmation • " + id)
+		var avant := s.game.gold
 		_touche(KEY_ENTER)
 		var style := theme.towers[TOURS[i]]
 		var acteur: Node2D = niveau.carte._tours[i]
-		_verifier(s.game.gold == [420, 240, 0][i] and s.collection.equipped.size() == 3, "Solde et exclusivité • " + NOMS[i])
-		_verifier(style == theme.reef[RECIF[i]] and style.resource_name == NOMS[i] and style.icon.get_size() == Vector2(1024, 1024), "Ressource • " + NOMS[i])
-		_verifier(acteur.base.texture == style.base(0) and acteur.tete.visible == (TOURS[i] != "givre"), "Remplacement sur la carte • " + NOMS[i])
-		if TOURS[i] != "givre":
-			_verifier(style.base(0) is AtlasTexture and style.base(0).atlas == style.icon, "Socle d’origine • " + NOMS[i])
-			_verifier(style.head_material != null and acteur.tete.material == style.head_material, "Matériau • " + NOMS[i])
-		else:
-			_verifier(acteur.base.texture == style.icon, "Illustration de Corail givré")
+		_verifier(s.game.gold == avant - SkinCollection.PRICES[id] and s.collection.current(TOURS[i]) == id, "Débit et sélection • " + id)
+		_verifier(style == theme.tower_variant(id) and style.resource_name == "La fanfare du port", "Ressource • " + id)
+		_verifier(acteur.base.texture == style.base(0, acteur._orientation)
+				and acteur.tete.visible and style.tracks_target() == (TOURS[i] not in ["givre", "iem", "inhibitrice"]), "Remplacement sur la carte • " + id)
+	_verifier(s.collection.equipped.size() == TOURS.size() and s.game.gold == solde - 250, "Neuf skins actifs sans double débit")
 	_touche(KEY_DOWN)
-	_touche(KEY_1)
-	_touche(KEY_DOWN)
-	_touche(KEY_2)
+	_touche(KEY_KP_9)
+	_verifier(s.collection.current("inhibitrice") == "inhibitrice_D", "Retour aux petits pilotes depuis le pavé numérique")
+	for i in 3:
+		_touche(KEY_DOWN)
+		_touche(KEY_1 + i)
 	var profil := GameSession.new()
 	stockage.read(profil, "niveau_2")
-	_verifier(profil.collection.owned.size() == 6 and profil.wallet.balance == 0, "Six achats conservés sans double débit")
-	_verifier(profil.collection.current("luciole") == "luciole" and profil.collection.current("givre") == "givre_minuit"
-			and profil.collection.current("comete") == "comete_recif", "Trois collections actives ensemble")
-	_touche(KEY_DOWN)
-	_touche(KEY_3)
-	_verifier(s.collection.current("comete").is_empty() and niveau.carte._tours[2].tete.visible, "Retour à Comète classique")
-	_verifier(niveau.carte._tours[2].tete.material == null, "Retrait du matériau de Nautile")
+	_verifier(profil.collection.owned.size() == 12 and profil.wallet.balance == solde - 250, "Achats conservés")
 	for i in TOURS.size():
-		_touche(KEY_1 + i)
+		var attendu: String = reprise[i] if i < 3 else TOURS[i] + ("_D" if i == 8 else "_H")
+		_verifier(profil.collection.current(TOURS[i]) == attendu, "Mélange de familles • " + attendu)
 	_touche(KEY_S)
-	s.wallet.credit(5000)
 	for i in TOURS.size():
-		var style := theme.reef[RECIF[i]]
+		var style := theme.towers[TOURS[i]]
+		var acteur: Node2D = niveau.carte._tours[i]
 		for rang in 5:
 			if rang > 0:
-				_verifier(s.game.improve(i), "Amélioration • " + NOMS[i])
+				var options := s.game.towers[i].specialization_choices
+				var choix := options[1] if options else ""
+				_verifier(s.game.improve(i, choix), "Amélioration • " + TOURS[i])
 			niveau.actualiser(0.0)
-			_verifier(niveau.carte._tours[i].base.texture == style.base(rang), "Rang %d • %s" % [rang + 1, NOMS[i]])
-			if TOURS[i] != "givre":
+			_verifier(acteur.base.texture == style.base(rang, acteur._orientation), "Rang %d • %s" % [rang + 1, TOURS[i]])
+			if style.tracks_target():
 				var gauche := style.shot_origin(rang, Vector2.LEFT)
 				var droite := style.shot_origin(rang, Vector2.RIGHT)
-				_verifier(gauche.x < 0 and droite.x > 0 and gauche.y < 0 and droite.y < 0, "Point de tir • " + NOMS[i])
+				_verifier(gauche.x < 0 and droite.x > 0 and gauche.y < 0 and droite.y < 0, "Point de tir • " + TOURS[i])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Récif enchanté • %d erreur(s)" % erreurs)
+	print("Migration et mélange des familles • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

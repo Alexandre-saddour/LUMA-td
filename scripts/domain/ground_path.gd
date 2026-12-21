@@ -1,3 +1,4 @@
+@tool
 class_name GroundPath
 extends RefCounted
 ## Le déplacement, la portée et les explosions partagent la métrique du sol.
@@ -5,6 +6,8 @@ extends RefCounted
 const SAMPLES_PER_SEGMENT := 90
 
 var length := 0.0
+var portal := 0
+var opens_at := 1
 var y_scale: float
 var _points := PackedVector2Array()
 var _distances := PackedFloat64Array()
@@ -32,6 +35,22 @@ func ground_delta(a: Vector2, b: Vector2) -> Vector2:
 
 func distance(a: Vector2, b: Vector2) -> float:
 	return ground_delta(a, b).length()
+
+## Première sortie du cercle en remontant la voie. Parcourir les sommets
+## réels évite de sauter une courte excursion hors du cercle dans un virage.
+func toward_portal(start: float, center: Vector2, radius: float) -> float:
+	var inside := start
+	var current := ground_delta(center, sample(start).origin)
+	if current.length_squared() > radius * radius:
+		return start
+	for i in range(_distances.bsearch(start) - 1, -1, -1):
+		var next := ground_delta(center, _points[i])
+		if next.length_squared() > radius * radius:
+			var t := Geometry2D.segment_intersects_circle(next, current, Vector2.ZERO, radius)
+			return lerpf(_distances[i], inside, clampf(t, 0, 1))
+		inside = _distances[i]
+		current = next
+	return 0.0
 
 func sample(s: float) -> Transform2D:
 	if _points.size() < 2:

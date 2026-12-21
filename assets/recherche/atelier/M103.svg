@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="core" x1="0" y1="0" x2="0.7" y2="1">
+      <stop stop-color="#FFF6BE"/>
+      <stop offset="1" stop-color="#FFAB48"/>
+    </linearGradient>
+    <path id="star" d="M0-12 3.5-3.5 12 0 3.5 3.5 0 12-3.5 3.5-12 0-3.5-3.5Z"/>
+  </defs>
+  <circle cx="64" cy="64" r="47" fill="#163E72" stroke="#FBCB65" stroke-width="5"/>
+  <circle cx="64" cy="64" r="38" fill="#216EA1" stroke="#82EDFF" stroke-width="2"/>
+  <path d="M64 17 109 49 92 103 36 103 19 49Z" fill="none" stroke="#9BE4E9" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64 84 44 63C31 43 54 35 64 50 74 35 97 43 84 63Z" fill="url(#core)" stroke="#FFF6BE" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#FFE459" stroke="#FFF6BE" stroke-width="1.5">
+    <use href="#star" transform="translate(64 16)"/>
+    <use href="#star" transform="translate(109 49)"/>
+    <use href="#star" transform="translate(92 103)"/>
+    <use href="#star" transform="translate(36 103)"/>
+    <use href="#star" transform="translate(19 49)"/>
+  </g>
+</svg>

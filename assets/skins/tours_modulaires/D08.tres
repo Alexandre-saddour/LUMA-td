@@ -1,0 +1,100 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/skins/tours_modulaires/D08.png" id="1_8k58a"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_rig.gd" id="2_h0k2o"]
+
+[sub_resource type="AtlasTexture" id="FIXE_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_8k58a")
+region = Rect2(8, 282, 376, 233)
+margin = Rect2(60, 210, 136, 279)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FIXE_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_8k58a")
+region = Rect2(8, 8, 210, 258)
+margin = Rect2(182, 22, 302, 254)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FIXE_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_8k58a")
+region = Rect2(822, 760, 333, 129)
+margin = Rect2(74, 219, 179, 383)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FIXE_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_8k58a")
+region = Rect2(1006, 8, 125, 138)
+margin = Rect2(59, 115, 387, 374)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FIXE_avant"]
+resource_name = "avant"
+atlas = ExtResource("1_8k58a")
+region = Rect2(822, 531, 346, 213)
+margin = Rect2(92, 234, 166, 299)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_8k58a")
+region = Rect2(8, 531, 391, 216)
+margin = Rect2(56, 234, 121, 296)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_8k58a")
+region = Rect2(391, 763, 362, 213)
+margin = Rect2(49, 212, 150, 299)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_8k58a")
+region = Rect2(1070, 162, 101, 123)
+margin = Rect2(49, 108, 411, 389)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_8k58a")
+region = Rect2(460, 8, 257, 249)
+margin = Rect2(141, 16, 255, 263)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_8k58a")
+region = Rect2(415, 531, 391, 216)
+margin = Rect2(56, 234, 121, 296)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_8k58a")
+region = Rect2(8, 763, 367, 214)
+margin = Rect2(101, 210, 145, 298)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_8k58a")
+region = Rect2(1070, 301, 101, 123)
+margin = Rect2(367, 106, 411, 389)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_8k58a")
+region = Rect2(460, 273, 289, 242)
+margin = Rect2(109, 29, 223, 270)
+filter_clip = true
+
+[resource]
+script = ExtResource("2_h0k2o")
+poses = Array[Array]([[SubResource("FIXE_socle"), SubResource("FIXE_mobile"), SubResource("FIXE_affut"), SubResource("FIXE_detail"), SubResource("FIXE_avant")], [SubResource("S_socle"), SubResource("S_affut"), SubResource("S_detail"), SubResource("S_mobile")], [SubResource("N_socle"), SubResource("N_affut"), SubResource("N_detail"), SubResource("N_mobile")]])
+mirrors = PackedByteArray(0, 0, 0)

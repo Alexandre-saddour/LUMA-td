@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/pulse.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+duration = 2.2
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 100
+radius = 240
+period = 1.517
+damage = 12
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 95
+radius = 260
+period = 1.411
+damage = 19
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 135
+radius = 280
+period = 1.325
+damage = 29
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 180
+radius = 300
+period = 1.248
+damage = 43
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 230
+radius = 320
+period = 1.171
+damage = 57
+specializations = PackedStringArray("transfer", "inversion")
+
+[resource]
+script = ExtResource("tower")
+id = "inhibitrice"
+display_name = "Tour inhibitrice"
+tag = "Inhibition"
+summary = "Bloque les soins, l’aura de Lampion et la phase de Frisson."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

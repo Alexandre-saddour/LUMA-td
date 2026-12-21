@@ -2,7 +2,7 @@ extends SceneTree
 ## Perte du dernier cœur, sauvegarde immédiate et relance sur la même carte.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
-const DEPART := ["luciole_minuit", "usine_lagon", "serre_lagon"]
+const DEPART := ["luciole_E", "usine_lagon", "serre_lagon"]
 var erreurs := 0
 var fichier := "user://checkpoint_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -16,20 +16,23 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _vague(s: GameSession) -> void:
-	s.launch()
-	for i in 400:
+	if s.game.state == "ready":
+		s.launch()
+	for i in 2400:
 		s.advance(0.25)
 		if s.game.state != "wave":
 			return
 	_verifier(false, "Vague bloquée")
 
 func _perdre(s: GameSession) -> void:
+	if s.game.state == "wave":
+		_vague(s)
 	while s.game.state == "ready" and s.game.wave < s.game.waves.size():
 		_vague(s)
 	_verifier(s.modal == "lost" and s.game.life == 0, "Défaite à zéro cœur")
 
 func _profil(s: GameSession) -> void:
-	_verifier(s.wallet.balance == 1200 and s.best == 2, "Solde et record à l’entrée")
+	_verifier(s.wallet.balance == 5000 and s.best == 2, "Solde et record à l’entrée")
 	_verifier(s.city.built.size() == 3 and "port-14" not in s.city.built and s.city.income_per_wave == 3 and s.city.islands.size() == 1, "Réparations et revenu de départ")
 	_verifier(s.city.research.completed() == ["luciole", "givre"] and not s.city.can_build_tower("comete"), "Technologies et modèles")
 	_verifier(s.city.factory == {"luciole": {"range": 1}, "givre": {"speed": 1}}, "Paliers de l’usine")
@@ -41,7 +44,7 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(1200)
+	s.wallet = GoldWallet.new(5000)
 	s.best = 2
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine", "port-1"]), PackedStringArray(["givre"]),
@@ -65,18 +68,22 @@ func _jouer() -> void:
 	s.back()
 	s.menu("factory")
 	_verifier(s.buy_model("comete") and s.upgrade_model("luciole", "range") and s.upgrade_model("givre", "cap"), "Investissements à l’usine")
-	_verifier(s.buy_model("canon") and not s.city.can_build_tower("canon"), "Modèle acquis pendant la tentative")
+	_verifier(s.buy_model("canon") and s.city.can_build_tower("canon"), "Modèle acquis pendant la tentative")
 	s.back()
 	s.back()
 	s.menu("skins")
-	for id in ["luciole_recif", "usine_eclipse", "serre_canopee"]:
+	for id in ["luciole_I", "usine_eclipse", "serre_canopee"]:
 		s.select_skin(id)
 		s.confirm_skin()
 	s.back()
 	var avant := s.game.gold
-	_vague(s)
-	_verifier(s.game.life == 5 and s.game.gold == avant + 57 and s.city.income_per_wave == 5, "Une perte partielle conserve tous les achats et le bonus")
-	_verifier(s.collection.current("luciole") == "luciole_recif" and niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
+	s.launch()
+	for i in 1200:
+		s.advance(0.1)
+		if s.game.life <= 5:
+			break
+	_verifier(s.game.state == "wave" and s.game.life == 5 and s.game.gold == avant and s.city.income_per_wave == 5, "Une perte partielle conserve les achats, aucune rente sans élimination")
+	_verifier(s.collection.current("luciole") == "luciole_I" and niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
 	_verifier(s.game.build(1, "givre"), "Construction pendant la tentative")
 	niveau.actualiser(0.0)
 	s.cycle_speed()
@@ -87,7 +94,7 @@ func _jouer() -> void:
 	var relu := GameSession.new()
 	stockage.read(relu, "niveau_1")
 	_profil(relu)
-	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.midnight.luciole_minuit, "Apparences sur la carte et en ville")
+	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.tower_variant("luciole_E"), "Apparences sur la carte et en ville")
 	_verifier(niveau.hud.atlas.current.view.skin.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
 	var partie := s.game
 	s.advance(1.0)
@@ -97,29 +104,30 @@ func _jouer() -> void:
 	s.back()
 	s.advance(GameSession.RETRY_DELAY - 1.0)
 	_verifier(s.game != partie and s.game.state == "ready" and s.modal == "" and s.speed == 1, "Relance automatique")
-	_verifier(s.game.wave == 0 and s.game.life == 12 and s.game.towers.count(null) == 9 and s.game.mobs.is_empty(), "Début de carte restauré")
+	_verifier(s.game.wave == 0 and s.game.life == 12 and s.game.towers.count(null) == 15 and s.game.mobs.is_empty(), "Début de carte restauré")
 	_verifier(niveau.carte.acteurs.get_child_count() == 0 and niveau.carte.effets.actifs.is_empty(), "Acteurs et effets nettoyés")
 	_profil(s)
 	_verifier(s.game.build(1, "luciole"), "La nouvelle simulation accepte les placements")
 	niveau.recommencer()
-	_verifier(s.game.gold == 1125, "Une relance volontaire conserve la dépense")
+	_verifier(s.game.gold == 4925, "Une relance volontaire conserve la dépense")
 	_perdre(s)
-	_verifier(s.game.gold == 1125, "Nouveau point de départ après relance volontaire")
+	_verifier(s.game.gold == 4925, "Nouveau point de départ après relance volontaire")
 	s.advance(GameSession.RETRY_DELAY)
 	s.menu("city")
 	_verifier(s.build_in_city("port-4"), "Dépense avant de changer de niveau")
 	s.back()
+	s.record_visit("niveau_croissant")
 	niveau._changer_niveau(5)
 	await process_frame
 	await process_frame
 	var suite := current_scene
 	suite.set_process(false)
 	s = suite.session
-	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.level.number == 5, "Transfert volontaire vers le croissant de lune")
+	_verifier(s.game.gold == 4820 and s.city.islands.size() == 2 and s.game.level.number == 5, "Transfert volontaire vers le croissant de lune")
 	_verifier(s.game.build(0, "givre"), "Dépense sur la carte suivante")
 	_perdre(s)
 	s.advance(GameSession.RETRY_DELAY)
-	_verifier(s.game.gold == 1124 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre au croissant de lune")
+	_verifier(s.game.gold == 4820 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre au croissant de lune")
 	var sans_or := GameSession.new()
 	sans_or.wallet = GoldWallet.new(0)
 	sans_or.start(partie.level, partie.board)

@@ -11,36 +11,37 @@ script = ExtResource("attack")
 script = ExtResource("rank")
 cost = 75
 radius = 269
-period = 0.51
+period = 0.48
 damage = 14
 
 [sub_resource type="Resource" id="Rank_2"]
 script = ExtResource("rank")
 cost = 95
 radius = 289
-period = 0.445
-damage = 21
+period = 0.432
+damage = 23
 
 [sub_resource type="Resource" id="Rank_3"]
 script = ExtResource("rank")
-cost = 150
+cost = 140
 radius = 314
-period = 0.38
-damage = 30
+period = 0.384
+damage = 36
 
 [sub_resource type="Resource" id="Rank_4"]
 script = ExtResource("rank")
-cost = 205
+cost = 200
 radius = 334
-period = 0.35
-damage = 41
+period = 0.336
+damage = 53
 
 [sub_resource type="Resource" id="Rank_5"]
 script = ExtResource("rank")
 cost = 270
 radius = 354
-period = 0.32
-damage = 54
+period = 0.307
+damage = 75
+specializations = PackedStringArray("double_shot", "teamwork")
 
 [resource]
 script = ExtResource("tower")

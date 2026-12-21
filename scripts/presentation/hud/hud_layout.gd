@@ -3,55 +3,84 @@ class_name HudLayout
 extends RefCounted
 ## Le dessin et les entrées utilisent exactement les mêmes rectangles.
 
-const TOWER_ROW := Rect2(469.5, 894, 981, 174)
+const REFERENCE_SIZE := Vector2(1920, 1080)
+const SIDE_MENUS := ["pause", "pilots", "won", "lost"]
+const NAV_RADIUS := 20
+const CARD_RADIUS := 24
+const SMALL_PILL_RADIUS := 17
+const TOWER_ROW := Rect2(474, 924, 980, 120)
 const TOWER_ARROWS := {
-	"tower_prev": Rect2(418, 954, 48, 54), "tower_next": Rect2(1448, 954, 42, 54),
+	"tower_prev": Rect2(399, 954, 60, 60), "tower_next": Rect2(1461, 954, 60, 60),
 }
 const VISIBLE_TOWERS := 3
 const TOWER_STRIDE := TOWER_ROW.size.x / VISIBLE_TOWERS
-const FACTORY_ROW := Rect2(396, 255, 1128, 592)
-const FACTORY_VISIBLE := 2
-const FACTORY_STRIDE := FACTORY_ROW.size.x / FACTORY_VISIBLE
-const FACTORY_PREV := Rect2(277, 508, 88, 88)
-const FACTORY_NEXT := Rect2(1555, 508, 88, 88)
-const FACTORY_SCROLLBAR := Rect2(714, 848, 492, 32)
-const PILOT_PORTRAIT := Rect2(19, 888, 174, 174)
-const PILOT_COLUMNS := 3
+const PILOT_PORTRAIT := Rect2(36, 924, 356, 120)
+const PILOT_COLUMNS := 2
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
 const CITY_TABS := ["technologie", "usine", "genetique", "atelier"]
 const ZOOM := {
-	"zoom_in": Rect2(1814, 112, 74, 56), "overview": Rect2(1814, 172, 74, 56),
-	"zoom_out": Rect2(1814, 232, 74, 56),
+	"zoom_in": Rect2(1812, 680, 66, 66), "overview": Rect2(1812, 752, 66, 66),
+	"zoom_out": Rect2(1812, 824, 66, 66),
 }
+const STUDY := Rect2(460, 24, 276, 72)
 const HEADER := {
-	"city": Rect2(1332, 17, 173, 62), "skins": Rect2(1517, 17, 143, 62),
-	"sound": Rect2(1679, 17, 62, 62), "speed": Rect2(1752, 17, 66, 62),
-	"pause": Rect2(1829, 17, 62, 62),
+	"city": Rect2(1328, 24, 176, 66), "skins": Rect2(1510, 24, 148, 66),
+	"sound": Rect2(1670, 24, 66, 66), "speed": Rect2(1740, 24, 66, 66),
+	"pause": Rect2(1818, 24, 66, 66),
 }
 const MANAGE := {
-	"targeting": Rect2(747, 926, 222, 107), "upgrade": Rect2(982, 926, 195, 107),
-	"sell": Rect2(1190, 926, 168, 107), "cancel": Rect2(1372, 945, 70, 70),
+	"targeting": Rect2(748, 932, 220, 104), "upgrade": Rect2(980, 932, 220, 104),
+	"sell": Rect2(1212, 932, 197, 104), "cancel": Rect2(1422, 951, 66, 66),
 }
 const PRIORITY_NAMES := {
 	TowerState.FIRST: "Plus avancé", TowerState.NEAREST: "Plus proche",
 	TowerState.LEAST_HP: "Moins de PV", TowerState.MOST_HP: "Plus de PV",
 }
-const START := Rect2(1494, 902, 395, 160)
-const END := {
-	"restart": Rect2(712, 746, 496, 89),
-	"skins": Rect2(928, 652, 194, 64), "city": Rect2(1142, 652, 206, 64),
-	"atlas": Rect2(572, 854, 406, 70), "new_game": Rect2(998, 854, 350, 70),
+const SPECIALIZATION_ACTIONS := ["specialize_a", "specialize_b"]
+const START := Rect2(1540, 924, 344, 120)
+const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
+const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
+const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
+const DIALOGS := {
+	"settings": Rect2(592, 342, 736, 396),
+	"admin": Rect2(592, 226, 736, 628),
+	"targeting": Rect2(430, 125, 1060, 800),
+	"specialization": Rect2(410, 250, 1100, 580),
+	"new_game": Rect2(494, 245, 932, 554),
+	"switch": Rect2(542, 301.5, 836, 441),
+	"reset_error": Rect2(542, 301.5, 836, 441),
 }
+const RESULT_CITY := Rect2(1342, 788, 264, 66)
+const RESULT_SKINS := Rect2(1620, 788, 264, 66)
 const MENUS := {
 	"pause": {
-		"resume": Rect2(641, 365, 638, 82),
-		"restart": Rect2(641, 469, 638, 82),
-		"close": Rect2(1230, 211, 56, 56),
-		"atlas": Rect2(641, 611, 338, 72), "skins": Rect2(999, 611, 280, 72),
-		"sound": Rect2(641, 707, 338, 72), "music": Rect2(999, 707, 280, 72),
-		"full": Rect2(641, 803, 338, 72), "new_game": Rect2(999, 803, 280, 72),
+		"close": PANEL_CLOSE,
+		"settings": Rect2(1342, 526, 264, 66),
+		"admin": Rect2(1620, 526, 264, 66),
+		"restart": Rect2(1342, 608, 542, 66),
+		"full": Rect2(1342, 690, 542, 66),
+		"atlas": Rect2(1342, 772, 542, 66),
+		"new_game": Rect2(1342, 854, 542, 66),
+		"resume": PANEL_PRIMARY,
+	},
+	"settings": {
+		"close": Rect2(1214, 377, 70, 70),
+		"sound": Rect2(636, 480, 648, 100),
+		"music": Rect2(636, 596, 648, 100),
+	},
+	"admin": {
+		"close": Rect2(1214, 261, 70, 70),
+		"free_purchases": Rect2(636, 364, 648, 100),
+		"skip_story": Rect2(636, 480, 648, 100),
+		"one_wave_victory": Rect2(636, 596, 648, 100),
+		"unlock_all": Rect2(636, 712, 648, 100),
 	},
 	"atlas": {},
+	"specialization": {
+		"specialize_a": Rect2(454, 404, 494, 330),
+		"specialize_b": Rect2(972, 404, 494, 330),
+		"close": Rect2(1392, 290, 74, 74),
+	},
 	"targeting": {
 		TowerState.FIRST: Rect2(474, 289, 475, 119), TowerState.NEAREST: Rect2(971, 289, 475, 119),
 		TowerState.LEAST_HP: Rect2(474, 428, 475, 119), TowerState.MOST_HP: Rect2(971, 428, 475, 119),
@@ -59,29 +88,61 @@ const MENUS := {
 		"target_all": Rect2(474, 767, 972, 113),
 		"close": Rect2(1372, 166, 74, 74),
 	},
-	"pilots": {"close": Rect2(1396, 126, 76, 76)},
-	"tech": {
-		"tech_previous": Rect2(34, 18, 64, 64),
-		"tech_catalog": Rect2(1549, 18, 258, 64), "back": Rect2(1822, 18, 64, 64),
-	},
-	"factory": {"back": Rect2(278, 879, 330, 76)},
+	"pilots": {"close": PANEL_CLOSE, "apply_pilot": PANEL_PRIMARY},
+	"tech": {},
+	"factory": {},
 	"lab": {},
 	"workshop": {},
 	"new_game": {"back": Rect2(579, 652, 365, 86), "erase_progress": Rect2(976, 652, 365, 86)},
 	"reset_error": {"back": Rect2(762, 582, 396, 88)},
 	"switch": {"back": Rect2(612, 581, 325, 91), "change": Rect2(981, 581, 325, 91)},
 	"skins": {}, "purchase": {},
-	"lost": END,
-	"won": END,
+	"lost": {
+		"close": PANEL_CLOSE, "restart": PANEL_PRIMARY,
+		"skins": RESULT_SKINS, "city": RESULT_CITY,
+		"atlas": Rect2(1342, 870, 264, 66), "new_game": Rect2(1620, 870, 264, 66),
+	},
+	"won": {
+		"close": PANEL_CLOSE, "city": RESULT_CITY, "skins": RESULT_SKINS,
+		"atlas": Rect2(1342, 870, 542, 66),
+		"restart": PANEL_PRIMARY,
+	},
 }
 
-var destinations: Array[int] = []
+## Conserver le bouton dans son repère d’origine. Une fenêtre redimensionnée
+## pendant la visite déplace aussi le point d’arrivée au retour.
+class ButtonShape:
+	var rect: Rect2
+	var radius: float
+	var anchor: Vector2
+
+	func _init(box: Rect2, corner: float, pin := Vector2.ZERO) -> void:
+		rect = box
+		radius = corner
+		anchor = pin
+
+	func bounds(margin: Vector2) -> Rect2:
+		return Rect2(rect.position + anchor * margin, rect.size)
+
+# Le repère 1920 × 1080 reste centré dans le viewport étendu.
+var margin := Vector2.ZERO
+var visible_area: Rect2:
+	get:
+		return Rect2(-margin, REFERENCE_SIZE + margin * 2.0)
+
+static func margins(viewport_size: Vector2) -> Vector2:
+	return ((viewport_size - REFERENCE_SIZE) * 0.5).max(Vector2.ZERO)
+
+var next_level := 0
+var defeat_levels: Array[int] = []
 var pending_level := 0
+var services_unlocked := true
 var _menus := MENUS.duplicate(true)
 var skin_tab := 0
 var tower_tabs: Array[String] = []
 var tower_tab := 0
 var pilot_tab := 0
+var pilot_choice := ""
 var building_tab := 0
 var shows_towers: bool:
 	get:
@@ -115,28 +176,32 @@ func _init() -> void:
 	for i in pilots.size():
 		var col := i % PILOT_COLUMNS
 		var row := floori(float(i) / PILOT_COLUMNS)
-		_menus.pilots[pilots[i]] = Rect2(448 + col * 352, 239 + row * 348, 320, 316)
+		_menus.pilots[pilots[i]] = Rect2(1342 + col * 278, 118 + row * 277, 264, 260)
 
-func set_destinations(numbers: Array[int]) -> void:
-	destinations = numbers
+func set_destinations(numbers: Array[int], following: int) -> void:
+	next_level = following
+	_menus.won = MENUS.won.duplicate()
+	if next_level > 0:
+		_menus.won.restart = Rect2(1342, 966, 264, 78)
+		_menus.won["continue"] = Rect2(1620, 966, 264, 78)
+	defeat_levels = numbers
+	_menus.lost = MENUS.lost.duplicate()
 	if numbers.is_empty():
 		return
-	_menus.won.restart = Rect2(572, 746, 284, 89)
-	_menus.lost = _menus.won
-	var result_step := 492.0 / numbers.size()
+	var result_step := 542.0 / (numbers.size() + 1)
+	_menus.lost.restart = Rect2(1342, 966, result_step - 10, 78)
 	for i in numbers.size():
 		var id := "level%d" % numbers[i]
-		_menus.won[id] = Rect2(876 + result_step * i, 746, result_step - 20, 89)
+		_menus.lost[id] = Rect2(1342 + result_step * (i + 1), 966, result_step - 10, 78)
 
 func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 	offers.clear()
 	var category: String = SKIN_TABS[skin_tab]
 	if shows_towers:
-		var collections := skin.tower_collections()
-		tower_tabs.assign(collections.keys())
-		for id in collections[tower_tabs[tower_tab]]:
-			if level.tower(id.get_slice("_", 0)) and id in SkinCollection.PRICES:
-				offers[id] = Rect2()
+		tower_tabs.assign(SkinCollection.FAMILIES.keys())
+		for tower: String in CityState.PLAYABLE_TOWERS:
+			if level.tower(tower):
+				offers[tower + "_" + tower_tabs[tower_tab]] = Rect2()
 	elif shows_pilots:
 		var pilot: String = SkinCollection.PILOTS.keys()[pilot_tab]
 		offers[pilot] = Rect2()
@@ -151,40 +216,13 @@ func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 				if shows_buildings or skin.outfits.has(id):
 					offers[id] = Rect2()
 
-func arrange_factory(city: CityState, offset: float) -> void:
-	var buttons := {}
-	var count := CityState.FACTORY_TOWERS.size()
-	var x := FACTORY_ROW.position.x + (maxi(0, FACTORY_VISIBLE - count) * 0.5 - offset) * FACTORY_STRIDE
-	for id in CityState.FACTORY_TOWERS:
-		factory_cards[id] = Rect2(x + 16, 267, FACTORY_STRIDE - 32, 570)
-		x += FACTORY_STRIDE
-		# Une fiche coupée peut être glissée, mais aucun de ses boutons ne s'active.
-		if not FACTORY_ROW.encloses(factory_cards[id]):
-			continue
-		if city.can_build_tower(id):
-			for stat in CityState.UPGRADE_LIMITS:
-				if city.upgrade_level(id, stat) < CityState.UPGRADE_LIMITS[stat]:
-					buttons["improve_%s_%s" % [id, stat]] = upgrade_rect(id, stat)
-		elif not city.owns_model(id) and not city.needs_research(id):
-			buttons["model_" + id] = model_rect(id)
-	buttons.back = MENUS.factory.back
-	if count > FACTORY_VISIBLE:
-		buttons.factory_scroll = FACTORY_SCROLLBAR
-		if offset > 0.0:
-			buttons.factory_prev = FACTORY_PREV
-		if offset < count - FACTORY_VISIBLE:
-			buttons.factory_next = FACTORY_NEXT
-	_menus.factory = buttons
-
-func factory_actions() -> Array:
-	return _menus.factory.keys().filter(func(id: String): return not id.begins_with("factory_"))
-
-func model_rect(id: String) -> Rect2:
-	return Rect2(factory_cards[id].get_center().x - 167, 692, 334, 84)
-
-func upgrade_rect(id: String, stat: String) -> Rect2:
-	var row := CityState.UPGRADE_LIMITS.keys().find(stat)
-	return Rect2(factory_cards[id].end.x - 201, 527 + 102 * row, 162, 68)
+func arrange_factory(stage_width: float) -> void:
+	factory_cards.clear()
+	var gap := 12.0
+	var step := (stage_width - 72.0 + gap) / CityState.FACTORY_TOWERS.size()
+	for i in CityState.FACTORY_TOWERS.size():
+		var id: String = CityState.FACTORY_TOWERS[i]
+		factory_cards[id] = Rect2(36 + i * step, 930, step - gap, 114)
 
 func arrange(count: int, offset := 0.0) -> void:
 	tower_count = count
@@ -192,35 +230,62 @@ func arrange(count: int, offset := 0.0) -> void:
 	cards.clear()
 	var left := TOWER_ROW.position.x + maxf(0, VISIBLE_TOWERS - count) * TOWER_STRIDE * 0.5
 	for slot in range(floori(tower_offset), mini(count, ceili(tower_offset) + VISIBLE_TOWERS)):
-		var rect := Rect2(left + (slot - tower_offset) * TOWER_STRIDE + 8.5, 905, TOWER_STRIDE - 17, 151)
+		var rect := Rect2(left + (slot - tower_offset) * TOWER_STRIDE + 6, TOWER_ROW.position.y, TOWER_STRIDE - 12, TOWER_ROW.size.y)
 		if rect.intersects(TOWER_ROW):
 			cards[slot] = rect
 
 func menu_buttons(modal: String) -> Dictionary:
-	return _menus.get(modal, {})
+	var buttons: Dictionary = _menus.get(modal, {})
+	if services_unlocked or modal not in ["won", "lost"]:
+		return buttons
+	var available := buttons.duplicate()
+	for id in buttons:
+		if id in ["close", "city", "skins"] or id.begins_with("level"):
+			available.erase(id)
+	if modal == "lost":
+		available.restart = PANEL_PRIMARY
+	return available
+
+func menu_shape(modal: String, action: String) -> ButtonShape:
+	var buttons := HEADER if modal.is_empty() else menu_buttons(modal)
+	if not buttons.has(action):
+		return null
+	var rect: Rect2 = buttons[action]
+	if modal.is_empty():
+		return ButtonShape.new(rect, NAV_RADIUS, Vector2(1, -1))
+	if modal in SIDE_MENUS:
+		var radius: float = rect.size.x * 0.5 if action == "close" else NAV_RADIUS
+		return ButtonShape.new(rect, radius, Vector2.RIGHT)
+	return ButtonShape.new(rect, SMALL_PILL_RADIUS)
+
+func tower_row_area() -> Rect2:
+	return Rect2(TOWER_ROW.position + Vector2(0, margin.y), TOWER_ROW.size)
 
 func tower_arrow_at(point: Vector2) -> String:
-	return _find_action(point, TOWER_ARROWS) if scrollable else ""
+	return _find_action(point - Vector2(0, margin.y), TOWER_ARROWS) if scrollable else ""
 
 func hit(p: Vector2, modal: String, ready: bool, selected: bool) -> String:
 	if modal != "":
-		return _find_action(p, menu_buttons(modal))
-	if p.y < 120.0:
-		return _find_action(p, HEADER)
-	if PILOT_PORTRAIT.has_point(p):
+		var point := p - Vector2(margin.x, 0) if modal in SIDE_MENUS else p
+		var action := _find_action(point, menu_buttons(modal))
+		return "city" if action == "back" and modal in ["won", "lost"] else action
+	if p.y + margin.y < 120.0:
+		return _find_action(p - Vector2(margin.x, -margin.y), HEADER)
+	if PILOT_PORTRAIT.has_point(p - Vector2(-margin.x, margin.y)):
 		return "pilots"
-	if p.y < 890.0:
+	var dock_point := p - Vector2(0, margin.y)
+	if dock_point.y < TOWER_ROW.position.y - 12:
 		return ""
-	if ready and START.grow(4).has_point(p):
-		return "start"
+	if START.grow(4).has_point(p - Vector2(margin.x, margin.y)):
+		return "start" if ready else "pause"
 	if selected:
-		return _find_action(p, MANAGE)
+		return _find_action(dock_point, MANAGE)
 	var arrow := tower_arrow_at(p)
 	if (arrow == "tower_prev" and can_scroll_left) or (arrow == "tower_next" and can_scroll_right):
 		return arrow
-	if TOWER_ROW.has_point(p):
+	if TOWER_ROW.has_point(dock_point):
 		for slot in cards:
-			if cards[slot].grow(4).has_point(p):
+			if cards[slot].grow(4).has_point(dock_point):
 				return "buy%d" % slot
 	return ""
 

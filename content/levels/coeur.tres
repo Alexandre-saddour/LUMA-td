@@ -6,6 +6,18 @@
 [ext_resource type="Resource" path="res://content/towers/luciole.tres" id="luciole"]
 [ext_resource type="Resource" path="res://content/towers/givre.tres" id="givre"]
 [ext_resource type="Resource" path="res://content/towers/comete.tres" id="comete"]
+[ext_resource type="Resource" path="res://content/towers/canon.tres" id="canon"]
+[ext_resource type="Resource" path="res://content/towers/sniper.tres" id="sniper"]
+[ext_resource type="Resource" path="res://content/towers/railgun.tres" id="railgun"]
+[ext_resource type="Resource" path="res://content/towers/artillerie.tres" id="artillerie"]
+[ext_resource type="Resource" path="res://content/towers/acide.tres" id="acide"]
+[ext_resource type="Resource" path="res://content/towers/iem.tres" id="iem"]
+[ext_resource type="Resource" path="res://content/towers/inhibitrice.tres" id="inhibitrice"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+[ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/species/sablot.tres" id="sablot"]
+[ext_resource type="Resource" path="res://content/species/glissou.tres" id="glissou"]
 
 [resource]
 script = ExtResource("level")
@@ -16,6 +28,8 @@ biome = "Jardins du couchant"
 start_life = 12
 start_gold = 150
 resale_factor = 0.75
-towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete")])
+towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("acide"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
-defeat_hint = "Les deux moitiés du cœur se rejoignent en bas.\nProfite du croisement pour ralentir la charge."
+final_power = 30.0
+visitors = Array[ExtResource("species")]([ExtResource("carapace"), ExtResource("meduse"), ExtResource("sablot"), ExtResource("glissou")])
+defeat_hint = "Protège les boucles des deux côtés. Le troisième\nportail ouvre sous la serre à la vague 8."

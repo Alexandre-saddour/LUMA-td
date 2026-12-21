@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/splash.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+delay = 0.48
+speed = 1900.0
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 180
+radius = 3000
+period = 3.55
+damage = 30
+blast = 87
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 160
+radius = 3000
+period = 3.35
+damage = 48
+blast = 93
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 230
+radius = 3000
+period = 3.15
+damage = 75
+blast = 100
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 295
+radius = 3000
+period = 3.0
+damage = 104
+blast = 107
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 390
+radius = 3000
+period = 2.85
+damage = 142
+blast = 114
+specializations = PackedStringArray("crusher", "carpet")
+
+[resource]
+script = ExtResource("tower")
+id = "artillerie"
+display_name = "Artillerie"
+tag = "Carte entière"
+summary = "Bombarde une cible aléatoire sur toute la piste."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

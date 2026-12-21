@@ -3,8 +3,13 @@ extends RefCounted
 ## État d’une seule traversée. Les deux fleurs de Duolys ont des positions
 ## distinctes, mais seule la première porte les PV, les cœurs et le butin.
 
+## Zéro indique une capacité bloquée, une valeur positive un soin perdu.
+signal inhibited(mob: MobState, healing: int, now: float)
+
 const FIELD_RADIUS := 163.0
 const JUMP_DURATION := 0.94
+const WOUND_HEAL_FACTOR := .25
+const DEBUFF_MARKS := ["burn", "rivet", "wound", "beacon", "trap", "charge"]
 
 var id: int
 var species: Species
@@ -22,12 +27,26 @@ var hp: int:
 		else:
 			hp = value
 var max_hp: int
+var route: GroundPath
+var remaining: float:
+	get:
+		return (route.length if route else 0.0) - distance
+var previous_remaining: float:
+	get:
+		return (route.length if route else 0.0) - previous_distance
 var distance := 0.0
 var position: Vector2
 var angle := 0.0
 var spawned_at: float
 var last_hit := -INF
-var slow := 0.0
+## Le vent suit la position. Il n'allonge pas les ralentissements temporaires.
+var wind_slow := 0.0
+var timed_slow := 0.0
+var slow := 0.0:
+	get:
+		return maxf(timed_slow, wind_slow)
+	set(value):
+		timed_slow = value
 var phase := ""
 var phase_end := 0.0
 var ready_at := 0.0
@@ -38,7 +57,58 @@ var boosted := false
 var shield: MobState
 var disabled_until := 0.0
 var inhibited_until := 0.0
+var armor := 0
+var momentum_armor := 0
+var haste := 1.0
+var regen := 0
+var next_regen := 0.0
 var healed_at := -INF
+var marks := {}
+var speed_now := 0.0
+var injured := false
+var previous_distance := 0.0
+var _speed_limit_until := 0.0
+
+## Le blindage lié à l’élan disparaît sous 150 % de la vitesse de base.
+## Un freinage ou un plafond de vitesse suffit, quelle que soit sa source.
+func impact_armor() -> int:
+	if momentum_armor <= 0:
+		return armor
+	var ratio := speed_now / float(species.speed)
+	return armor + roundi(momentum_armor * clampf((ratio - 1.5) / 1.5, 0.0, 1.0))
+
+func cap_speed(until: float) -> void:
+	_speed_limit_until = maxf(until, _speed_limit_until)
+
+func is_weakened(now: float) -> bool:
+	if wind_slow > 0 or is_disabled(now) or now < disabled_until or now < inhibited_until or now < _speed_limit_until:
+		return true
+	if is_blocking(now) or now < marks.get("pulled", 0.0):
+		return true
+	# Givre peut avoir tiré pendant ce même pas, après le déplacement.
+	if twin and leader.is_weakened(now):
+		return true
+	if not twin and species.slow_factor > 0:
+		if slow > 0 and _slows.is_empty():
+			return true
+		for until in _slows.values():
+			if now < until:
+				return true
+	# Ne pas confondre un malus avec des PV perdus ou un délai de réactivation.
+	for key in DEBUFF_MARKS:
+		if now < marks.get(key, 0.0):
+			return true
+	return now < marks.get("window", 0.0) or now < marks.get("burst", 0.0)
+
+func thaw() -> void:
+	_slows.clear()
+	slow = 0
+
+func inherit_slow(parent: MobState, now: float) -> void:
+	for strength in parent._slows:
+		if parent._slows[strength] > now:
+			slow_down(strength, parent._slows[strength])
+
 var glide := 0.0
 var jump_height := 0.0
 var shortcut := Vector2.ZERO
@@ -80,10 +150,42 @@ func slow_down(strength: float, until: float) -> void:
 	elif strength > 0.0:
 		_slows[strength] = maxf(until, _slows.get(strength, 0.0))
 
+## Le bloc ne change pas la phase ni la possibilité de viser sa cible.
+## Les deux fleurs de Duolys ont un déplacement commun.
+func is_frozen(now: float) -> bool:
+	if twin:
+		return leader.is_frozen(now)
+	return not marks.is_empty() and now < marks.get("ice_until", 0.0)
+
+func is_stunned(now: float) -> bool:
+	return now < marks.get("stun", 0.0)
+
+func is_disabled(now: float) -> bool:
+	return is_frozen(now) or is_stunned(now)
+
+func is_blocking(now: float) -> bool:
+	return now < marks.get("block", 0.0)
+
+func freeze(now: float) -> void:
+	if twin:
+		leader.freeze(now)
+	elif species.slow_factor > 0 and not is_frozen(now):
+		marks.ice_start = now
+		marks.ice_until = now + TowerRank.FREEZE_DURATION * species.slow_factor
+		speed_now = 0.0
+		glide = 0.0
+
 func heal(amount: int, now: float) -> void:
-	if hp > 0 and hp < max_hp and now >= inhibited_until:
-		hp = mini(max_hp, hp + amount)
-		healed_at = now
+	if hp <= 0 or hp >= max_hp or amount <= 0:
+		return
+	if now < marks.get("wound", 0.0):
+		amount = ceili(amount * WOUND_HEAL_FACTOR)
+	amount = mini(amount, max_hp - hp)
+	if now < inhibited_until:
+		inhibited.emit(self, amount, now)
+		return
+	hp += amount
+	healed_at = now
 
 func disable_field(now: float, duration: float) -> void:
 	disabled_until = maxf(disabled_until, now + duration)
@@ -94,21 +196,26 @@ func disable_field(now: float, duration: float) -> void:
 		ready_at = now + 4.0
 
 func field_active(now: float) -> bool:
-	if hp <= 0 or now < disabled_until:
+	if hp <= 0 or now < disabled_until or is_disabled(now):
 		return false
 	match species.id:
 		"boreole", "aimantin": return true
 		"umbro": return phase == ""
 		"floe": return phase == "signal"
-		"lampion": return fmod(now - spawned_at, 4.0) >= 1.0
+		"lampion": return now >= inhibited_until and fmod(now - spawned_at, 4.0) >= 1.0
 	return false
 
 func wounded(now: float) -> void:
+	if is_disabled(now):
+		return
 	match species.id:
 		"frisson":
 			if now >= maxf(ready_at, disabled_until):
-				phase = "ghost"
-				phase_end = now + 1.12
+				if now < inhibited_until:
+					inhibited.emit(self, 0, now)
+				else:
+					phase = "ghost"
+					phase_end = now + 1.12
 		"sablot":
 			if hp * 10 <= max_hp * 3 and now >= ready_at:
 				_buried_hp = hp
@@ -121,13 +228,21 @@ func wounded(now: float) -> void:
 				phase = "heal"
 				ready_at = now + 0.75
 
-func place(route: GroundPath, at: float) -> void:
+func shares_lane(other: MobState) -> bool:
+	return route == other.route
+
+## Les deux fleurs de Duolys comptent pour une seule cible de Tir double.
+func shares_health(other: MobState) -> bool:
+	return (leader if twin else self) == (other.leader if other.twin else other)
+
+func place(path: GroundPath, at: float) -> void:
+	route = path
 	distance = clampf(at, 0.0, route.length)
 	var pose := route.sample(distance)
 	position = pose.origin
 	angle = pose.get_rotation() + (PI if returning else 0.0)
 
-func _jump(route: GroundPath, now: float) -> void:
+func _jump(now: float) -> void:
 	var from := route.sample(shortcut.x).origin
 	var to := route.sample(shortcut.y).origin
 	var u := clampf(1.0 - (phase_end - now) / JUMP_DURATION, 0, 1)
@@ -156,41 +271,75 @@ func _speed(dt: float) -> float:
 		speed += glide * 70.0
 	if boosted:
 		speed = minf(185.0, speed * 1.28)
-	return speed * (1.0 - slow)
+	return speed * haste * (1.0 - slow)
 
-func advance(route: GroundPath, dt: float, now: float) -> void:
-	if leader and spacing > 0:
-		slow = leader.slow
+func advance(path: GroundPath, dt: float, now: float) -> void:
+	route = path
+	previous_distance = distance
+	if regen > 0 and now >= next_regen:
+		if targetable:
+			heal(regen, now)
+		next_regen += .1
+		if hp <= 0:
+			return
+	# Une aura peut se rallumer entre deux impulsions de la tour.
+	if species.id == "lampion" and now < inhibited_until and now >= disabled_until and not is_disabled(now):
+		var phase_time := fmod(now - spawned_at, 4.0)
+		if phase_time >= 1.0 and phase_time - dt < 1.0:
+			inhibited.emit(self, 0, now)
+	if leader and spacing > 0 and not is_disabled(now) and not is_blocking(now):
+		slow = leader.timed_slow
+		wind_slow = leader.wind_slow
 		place(route, leader.distance - spacing)
 		link_position = leader.position
 		return
 	# Les effets faibles encore actifs reprennent à l’expiration du plus fort.
-	slow = 0.0
+	var strongest := 0.0
 	for strength in _slows.keys():
 		if _slows[strength] <= now:
 			_slows.erase(strength)
 		else:
-			slow = maxf(slow, strength * species.slow_factor)
+			strongest = maxf(strongest, strength * species.slow_factor)
+	slow = strongest
+	if is_disabled(now):
+		speed_now = 0.0
+		# Reprendre le saut ou l'action au même endroit après le contrôle.
+		if phase_end > now - dt:
+			phase_end += dt
+		if ready_at > now - dt:
+			ready_at += dt
+		return
 	if phase == "buried":
 		var progress := clampf(1.0 - (phase_end - now) / 2.0, 0, 1)
-		hp = floori(lerpf(_buried_hp, max_hp, progress))
+		var recovery := max_hp if now >= marks.get("wound", 0.0) else ceili(lerpf(_buried_hp, max_hp, WOUND_HEAL_FACTOR))
+		hp = floori(lerpf(_buried_hp, recovery, progress))
 		if now >= phase_end:
-			hp = max_hp
+			hp = recovery
 			phase = ""
 			ready_at = now + 7.0
 		return
 	if phase == "ghost" and now >= phase_end:
 		phase = ""
 		ready_at = now + 4.0
+	if is_blocking(now):
+		speed_now = 0.0
+		if phase == "jump":
+			phase_end += dt
+		return
 	if phase == "jump":
-		_jump(route, now)
+		# La progression du saut dépend de son horloge, pas de _speed().
+		phase_end += dt * wind_slow
+		_jump(now)
 		return
 	if phase == "signal" or species.id == "bourgeon":
 		return
-	var next := distance + _speed(dt) * dt * (-1.0 if returning else 1.0)
+	speed_now = _speed(dt)
+	if now < _speed_limit_until:
+		speed_now = minf(speed_now, 145 if species.boss else 110)
+	var next := distance + speed_now * dt * (-1.0 if returning else 1.0)
 	if shortcut != Vector2.ZERO and next >= shortcut.x:
 		phase = "jump"
 		phase_end = now + JUMP_DURATION
-		_jump(route, now)
+		_jump(now)
 	else:
 		place(route, next)

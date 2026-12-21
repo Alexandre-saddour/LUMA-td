@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_3tuhi"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iqexb"]
+atlas = ExtResource("1_3tuhi")
+region = Rect2(774.5625, 774.75, 178.875, 178.5)
+filter_clip = true
+
+[resource]
+resource_name = "Le jardin des sentinelles"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_iqexb")
+color = Color(0.4471, 0.8667, 1, 1)
+width = 122.625
+growth = 5.109375
+code = "C03"
+profile_pixels = 349.0
+portrait_region = Rect2(0.034179688, 0.03515625, 0.9316406, 0.9296875)
+portrait_anchor = Vector2(0.3243938, 0.9612049)
+origins = PackedVector2Array(471.213, 204.726, 451.824, 302.326, 256, 309.462, 60.176, 302.326, 40.787, 204.726, 76.063, 111.682, 256, 95.234, 435.937, 111.682)
+kicks = PackedVector2Array(-5.245, 0.437, -4.679, -2.409, 0, -5.263, 4.679, -2.409, 5.245, 0.437, 4.216, 3.15, 0, 5.263, -4.216, 3.15)
+head_lenses = PackedVector2Array()

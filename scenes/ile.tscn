@@ -17,6 +17,7 @@ skin = ExtResource("skin")
 [node name="Decor" type="Node2D" parent="." index="0"]
 
 [node name="Ile" type="Sprite2D" parent="Decor"]
+scale = Vector2(0.75, 0.75)
 centered = false
 
 [node name="Planete" type="Sprite2D" parent="Decor"]

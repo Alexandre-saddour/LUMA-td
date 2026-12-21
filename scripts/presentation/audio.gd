@@ -1,5 +1,5 @@
 extends Node
-## Les sons du jardin sont générés en mémoire une seule fois.
+## Les récompenses sont préchargées, les autres sons générés en mémoire une seule fois.
 ## Le mixage et la lecture des échantillons sont assurés par Godot.
 
 const RATE := 22050
@@ -14,8 +14,6 @@ const MELODY := [
 const CUES := {
 	"ui":      [[77], 0.04, 0.095, 0.052, 2, false],
 	"select":  [[72, 79], 0.043, 0.145, 0.045, 0, false],
-	"build":   [[60, 67, 76], 0.065, 0.285, 0.067, 0, false],
-	"upgrade": [[67, 72, 76, 84], 0.061, 0.31, 0.06, 0, false],
 	"sell":    [[76, 72, 67], 0.046, 0.17, 0.05, 0, false],
 	"invalid": [[53, 50], 0.071, 0.125, 0.045, -1, true],
 	"launch":  [[60, 64, 67, 72], 0.085, 0.32, 0.068, 0, false],
@@ -24,14 +22,29 @@ const CUES := {
 	"comet":   [[60], 0.0, 0.235, 0.041, -17, true],
 	"burst":   [[68], 0.0, 0.119, 0.034, 9, false],
 	"leak":    [[57, 48], 0.117, 0.26, 0.07, -2, false],
-	"clear":   [[67, 72, 76], 0.09, 0.43, 0.06, 0, false],
 	"boss":    [[45, 52, 48, 55], 0.119, 0.44, 0.072, -1, true],
 	"charge":  [[52, 59, 64, 71], 0.085, 0.27, 0.062, 2, true],
-	"win":     [[60, 64, 67, 72, 76, 79, 84], 0.115, 0.74, 0.076, 0, false],
 	"lose":    [[69, 64, 60, 57], 0.18, 0.83, 0.069, 0, false],
 }
-const GAPS_MS := {"laser": 117, "burst": 140, "frost": 280, "comet": 190, "leak": 240}
-const MENU := ["ui", "select", "invalid", "build", "upgrade", "win", "lose"]
+const REWARDS := {
+	"build": preload("res://assets/audio/rewards/build.wav"),
+	"upgrade": preload("res://assets/audio/rewards/upgrade.wav"),
+	"max_rank": preload("res://assets/audio/rewards/max_rank.wav"),
+	"study_start": preload("res://assets/audio/rewards/study_start.wav"),
+	"study_ready": preload("res://assets/audio/rewards/study_ready.wav"),
+	"study_complete": preload("res://assets/audio/rewards/study_complete.wav"),
+	"unlock": preload("res://assets/audio/rewards/unlock.wav"),
+	"purchase": preload("res://assets/audio/rewards/purchase.wav"),
+	"clear": preload("res://assets/audio/rewards/clear.wav"),
+	"win": preload("res://assets/audio/rewards/win.wav"),
+}
+const GAPS_MS := {"laser": 117, "burst": 140, "frost": 280, "comet": 190, "leak": 240, "story_explosion": 200}
+const MENU := ["ui", "select", "invalid", "build", "upgrade", "max_rank", "study_start",
+	"study_complete", "unlock", "purchase", "win", "lose", "story_explosion", "story_radio"]
+
+# Seuls les échantillons sont communs aux niveaux. Chaque scène garde son
+# mixage, sans resynthétiser les voix au milieu d’un voyage depuis l’atlas.
+static var _samples: Dictionary[String, AudioStreamWAV] = {}
 
 var _enabled := true
 var _paused := false
@@ -47,13 +60,22 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if _samples.is_empty():
+		for kind in CUES:
+			_samples[kind] = _synth(CUES[kind])
+		_samples.story_explosion = _noise_clip(1.15, true)
+		_samples.story_radio = _noise_clip(0.23, false)
+		_samples.bass = _synth([[45, 52], 0.04, 2.5, 0.039, 0, false], true)
+		_samples.chime = _synth([[74], 0.0, 1.65, 0.025, 0, false], true)
 	for kind in CUES:
-		var recipe: Array = CUES[kind]
-		_effects[kind] = _voice(_synth(recipe), 4)
-	_bass = _voice(_synth([[45, 52], 0.04, 2.5, 0.039, 0, false], true))
-	var chime := _synth([[74], 0.0, 1.65, 0.025, 0, false], true)
+		_effects[kind] = _voice(_samples[kind], 4)
+	for kind in REWARDS:
+		_effects[kind] = _voice(REWARDS[kind], 2)
+	for kind in ["story_explosion", "story_radio"]:
+		_effects[kind] = _voice(_samples[kind], 3)
+	_bass = _voice(_samples.bass)
 	for i in 4:
-		_chimes.append(_voice(chime))
+		_chimes.append(_voice(_samples.chime))
 	_sync()
 
 
@@ -93,6 +115,31 @@ func _synth(recipe: Array, soft := false) -> AudioStreamWAV:
 				phase -= 1.0
 			if i < ramp:
 				step *= glide
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = RATE
+	clip.data = data
+	return clip
+
+
+func _noise_clip(duration: float, explosion: bool) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4207
+	var count := roundi(RATE * duration)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rumble := 0.0
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		rumble = lerpf(rumble, noise, 0.045)
+		var envelope := minf(t / 0.012, 1.0) * pow(1.0 - t / duration, 2.0)
+		var value := (noise - rumble) * 0.065
+		if explosion:
+			phase += TAU * lerpf(74.0, 26.0, t / duration) / RATE
+			value = rumble * 1.4 + sin(phase) * 0.32 + noise * exp(-t * 18.0) * 0.28
+		data.encode_s16(i * 2, roundi(clampf(value * envelope, -1.0, 1.0) * 21000))
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = RATE
@@ -142,6 +189,10 @@ func play(kind: String) -> void:
 		voice.pitch_scale = pow(2.0, _rng.randf_range(-0.9, 0.9) / 12.0)
 	voice.play()
 
+func stop_story() -> void:
+	for kind in ["story_explosion", "story_radio"]:
+		_effects[kind].stop()
+
 
 func _process(delta: float) -> void:
 	_remaining -= delta
@@ -160,7 +211,8 @@ func _process(delta: float) -> void:
 
 func listen(events: MatchEvents, skin: GameSkin) -> void:
 	events.built.connect(play.bind("build").unbind(1))
-	events.upgraded.connect(play.bind("upgrade").unbind(1))
+	events.upgraded.connect(func(tower: TowerState):
+		play("max_rank" if tower.level + 1 == tower.definition.ranks.size() else "upgrade"))
 	events.sold.connect(play.bind("sell").unbind(2))
 	events.launched.connect(play.bind("launch").unbind(1))
 	events.charged.connect(play.bind("charge").unbind(1))
@@ -172,4 +224,8 @@ func listen(events: MatchEvents, skin: GameSkin) -> void:
 	events.spawned.connect(func(mob: MobState):
 		if mob.species.boss:
 			play("boss"))
-	events.finished.connect(func(won: bool): play("win" if won else "lose"))
+	events.finished.connect(func(won: bool):
+		# La fanfare ou le bilan doit rester lisible après les dernières récompenses.
+		for kind in REWARDS:
+			_effects[kind].stop()
+		play("win" if won else "lose"))

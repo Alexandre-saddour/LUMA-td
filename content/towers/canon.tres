@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/direct.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 135
+radius = 260
+period = 1.55
+damage = 66
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 125
+radius = 280
+period = 1.48
+damage = 108
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 175
+radius = 300
+period = 1.4
+damage = 167
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 245
+radius = 322
+period = 1.31
+damage = 250
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 325
+radius = 340
+period = 1.24
+damage = 350
+specializations = PackedStringArray("impale", "roadblock")
+
+[resource]
+script = ExtResource("tower")
+id = "canon"
+display_name = "Canon lourd"
+tag = "Anti-blindage"
+summary = "Un tir lourd, renforcé contre les blindés et les boss."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

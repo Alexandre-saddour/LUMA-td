@@ -1,11 +1,10 @@
 extends SceneTree
-## Achats du bois et de Jardin de minuit avec une ancienne sauvegarde isolée.
+## Ancien profil du bois, achats des Tisseurs de ciel et suivi du rayon à vitesse ×5.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
 const THEME := preload("res://content/styles/orbital.tres")
 const TOURS := ["luciole", "givre", "comete"]
-const MINUIT := ["luciole_minuit", "givre_minuit", "comete_minuit"]
-const NOMS := ["Belle-de-nuit", "Aurore boréale", "Éclipse"]
+const CIEL := ["luciole_E", "givre_E", "comete_E"]
 var erreurs := 0
 var fichier := "user://minuit_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
@@ -47,7 +46,7 @@ func _rayon() -> void:
 	s.advance(0.5)
 	s.speed = 5
 	s.launch()
-	for frame in 60:
+	for frame in 240:
 		s.advance(1.0 / 60)
 		current_scene.actualiser(1.0 / 60)
 		for effet in carte.effets.actifs:
@@ -57,15 +56,19 @@ func _rayon() -> void:
 			var tete: Sprite2D = carte._tours[1].tete
 			var depart := tour.position + style.shot_origin(tour.level, visee)
 			_verifier(visee != Vector2.ZERO and effet.p.is_equal_approx(depart), "Départ du rayon à vitesse ×5")
-			var lentille := style.head_lenses[style.direction(visee)]
-			var point := tete.transform * ((lentille - Vector2(0.5, 0.5)) * tete.texture.get_size())
+			var rig := style.combat_rig()
+			var vue := style.direction(visee)
+			var lentille := style.origins[vue] - TowerSkin.CELL * .5
+			if rig.mirrors[vue]:
+				lentille.x *= -1
+			var point := tete.transform * lentille
 			var recul: Vector2 = effet.recul * (TowerSkin.FLASH_TIME - (s.game.time - effet.debut))
 			_verifier((effet.p + recul).is_equal_approx(tour.position + point), "Le rayon suit le recul")
 			tour.aim = -visee
 			current_scene.actualiser(0.0)
-			_verifier(tete.texture == style.heads[style.direction(visee)], "Maintien de la pose pendant le rayon")
+			_verifier(carte._tours[1]._vue == vue and tete.texture == rig.piece(vue, "mobile"), "Maintien de la pose pendant le rayon")
 			carte._tours[1].actualiser(tour, tour.last_shot + 0.2, false)
-			_verifier(tete.texture == style.heads[style.direction(-visee)], "Suivi de la nouvelle cible après le tir")
+			_verifier(carte._tours[1]._vue == style.direction(-visee) and tete.texture == rig.piece(style.direction(-visee), "mobile"), "Suivi de la nouvelle cible après le tir")
 			return
 	_verifier(false, "La tour doit tirer sur la première vague")
 
@@ -78,24 +81,23 @@ func _rangs() -> void:
 	for i in TOURS.size():
 		var id: String = TOURS[i]
 		var style := carte.skin.towers[id]
-		_verifier(style == THEME.midnight[MINUIT[i]] and style.resource_name == NOMS[i], "Apparence • " + id)
-		_verifier(style.is_valid() and style.icon.get_size() == Vector2(1024, 1024), "PNG original • " + id)
-		if id != "givre":
-			_verifier(style.base(0) is AtlasTexture and style.base(0).atlas == style.icon, "Socle issu du PNG original")
-			_verifier(style.head_material != null and style.preview_rect().size == Vector2.ONE * style.width, "Portrait complet")
+		_verifier(style == THEME.tower_variant(CIEL[i]) and style.resource_name == "Les tisseurs de ciel", "Apparence • " + id)
+		_verifier(style.is_valid() and is_equal_approx(style.preview_rect().size.x, style.width) and style.icon.get_width() <= 192, "Vignette recadrée • " + id)
 		if i > 0:
 			_verifier(s.game.build(i + 1, id), "Nouvelle tour • " + id)
 		for rang in 5:
 			if rang > 0:
-				_verifier(s.game.improve(i + 1), "Amélioration • " + id)
+				var options := s.game.towers[i + 1].specialization_choices
+				var choix := options[0] if options else ""
+				_verifier(s.game.improve(i + 1, choix), "Amélioration • " + id)
 			current_scene.actualiser(0.0)
 			var acteur := carte._tours[i + 1]
-			_verifier(s.game.towers[i + 1].level == rang and acteur.base.texture == style.base(rang), "Socle • %s %d" % [id, rang])
+			_verifier(s.game.towers[i + 1].level == rang and acteur.base.texture == style.base(rang, acteur._orientation), "Socle • %s %d" % [id, rang])
 			_verifier(acteur.rang.visible == (rang > 0) and acteur.rang.get_child_count() > rang, "Étoiles • " + id)
 			if id != "givre":
-				_verifier(acteur.tete.visible and acteur.tete.material == style.head_material, "Tête • " + id)
+				_verifier(acteur.tete.visible and acteur.tete.texture == style.combat_rig().piece(acteur._orientation, "mobile"), "Tête • " + id)
 			else:
-				_verifier(acteur.base.texture == style.icon and not acteur.tete.visible, "Tour monobloc • %s %d" % [id, rang])
+				_verifier(acteur._vue == 0 and not style.tracks_target() and acteur.tete.visible, "Tour fixe • %s %d" % [id, rang])
 
 func _boutique(action: String) -> void:
 	var layout: HudLayout = current_scene.hud.layout
@@ -106,7 +108,7 @@ func _jouer() -> void:
 	var ancien := ConfigFile.new()
 	ancien.set_value("collection", "bois", PackedStringArray(["luciole"]))
 	ancien.set_value("collection", "equipes", PackedStringArray(["luciole"]))
-	ancien.set_value("collection", "or", 600)
+	ancien.set_value("collection", "or", 160)
 	ancien.set_value("audio", "sons", false)
 	_verifier(ancien.save(fichier) == OK, "Profil du bois")
 	var jardin := JARDIN.instantiate()
@@ -117,45 +119,45 @@ func _jouer() -> void:
 	await process_frame
 	var s: GameSession = jardin.session
 	var theme: GameSkin = jardin.carte.skin
-	_verifier(theme.towers.luciole == THEME.forest.luciole and s.game.build(1, "luciole"), "Ancien skin conservé")
+	_verifier(theme.towers.luciole == THEME.tower_variant("luciole_A") and s.game.build(1, "luciole"), "Ancien skin conservé")
 	_touche(KEY_S)
-	_verifier(jardin.hud.layout.offers.keys() == TOURS, "Collection du bois en premier")
-	_boutique("collection_1")
-	_verifier(jardin.hud.layout.offers.keys() == MINUIT, "Trois cartes de Jardin de minuit")
-	_boutique("skin_" + MINUIT[0])
-	_verifier(s.modal == "purchase" and s.pending_skin == MINUIT[0] and s.game.gold == 525, "Choix avant débit")
+	_verifier(jardin.hud.layout.offers.keys()[0] == "luciole_D", "Les petits pilotes en premier")
+	_boutique("collection_2")
+	_verifier(jardin.hud.layout.offers.keys().slice(0, 3) == CIEL, "Trois premiers modèles des Tisseurs de ciel")
+	_boutique("pick_luciole_E")
+	_boutique("skin_" + CIEL[0])
+	_verifier(s.modal == "purchase" and s.pending_skin == CIEL[0] and s.game.gold == 85, "Choix avant débit")
 	_touche(KEY_ESCAPE)
-	_verifier(s.modal == "skins" and theme.towers.luciole == THEME.forest.luciole and s.game.gold == 525, "Annulation")
+	_verifier(s.modal == "skins" and theme.towers.luciole == THEME.tower_variant("luciole_A") and s.game.gold == 85, "Annulation")
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
 	var acteur: Node2D = jardin.carte._tours[1]
-	_verifier(s.game.gold == 405 and acteur.tete.visible and acteur.base.texture == THEME.midnight.luciole_minuit.base(0), "Belle-de-nuit sur la tour existante")
-	_boutique("pick_" + MINUIT[1])
-	_boutique("skin_" + MINUIT[1])
+	_verifier(s.game.gold == 65 and acteur.tete.visible and acteur.base.texture == THEME.tower_variant("luciole_E").base(0, acteur._orientation), "Tisseurs de ciel sur la tour existante")
+	_boutique("pick_" + CIEL[1])
+	_boutique("skin_" + CIEL[1])
 	_boutique("confirm_skin")
-	_verifier(s.game.gold == 225 and not s.game.build(2, "givre"), "Le skin Aurore boréale ne débloque pas Givre")
-	_boutique("pick_" + MINUIT[2])
-	_boutique("preview_" + MINUIT[2])
-	_boutique("skin_" + MINUIT[2])
-	_verifier(s.modal == "skins" and MINUIT[2] not in s.collection.owned and s.game.gold == 225, "Solde insuffisant")
+	_verifier(s.game.gold == 35 and not s.game.build(2, "givre"), "Le skin de Givre ne débloque pas Givre")
+	_boutique("pick_" + CIEL[2])
+	_boutique("preview_" + CIEL[2])
+	_boutique("skin_" + CIEL[2])
+	_verifier(s.modal == "skins" and CIEL[2] not in s.collection.owned and s.game.gold == 35, "Solde insuffisant")
 	_touche(KEY_ESCAPE)
-	s.wallet.credit(15)
+	s.wallet.credit(5)
 	_touche(KEY_3)
 	_touche(KEY_ENTER)
 	var achat := _relire()
 	_verifier(achat.wallet.balance == 0 and achat.collection.owned.size() == 4 and achat.collection.equipped.size() == 3, "Trois achats, un skin actif par tour")
 	_touche(KEY_UP)
-	_boutique("skin_luciole")
-	_verifier(acteur.tete.material == null, "Retour aux couleurs du bois")
-	_verifier(acteur.tete.visible and theme.towers.luciole == THEME.forest.luciole and theme.towers.givre == THEME.midnight.givre_minuit, "Mélange des deux collections")
+	_touche(KEY_1)
+	_verifier(acteur.tete.material == null, "Pas de recoloration de la tête")
+	_verifier(acteur.tete.visible and theme.towers.luciole == THEME.tower_variant("luciole_A") and theme.towers.givre == THEME.tower_variant("givre_E"), "Mélange des deux collections")
 	_touche(KEY_DOWN)
-	_boutique("pick_" + MINUIT[0])
-	_boutique("skin_" + MINUIT[0])
-	_boutique("skin_" + MINUIT[0])
-	_verifier(theme.towers.luciole == THEME.towers.luciole and _relire().collection.current("luciole").is_empty(), "Retour au classique")
-	_boutique("skin_" + MINUIT[0])
+	_boutique("skin_" + CIEL[0])
+	_boutique("skin_" + CIEL[0])
+	_verifier(theme.towers.luciole == THEME.towers.luciole and _relire().collection.current("luciole") == "luciole_D", "Retour au classique")
+	_boutique("skin_" + CIEL[0])
 	_touche(KEY_S)
-	_verifier(s.game.gold == 0 and _relire().collection.current("luciole") == MINUIT[0], "Rééquipement gratuit et sauvegardé")
+	_verifier(s.game.gold == 0 and _relire().collection.current("luciole") == CIEL[0], "Rééquipement gratuit et sauvegardé")
 	_rangs()
 	_rayon()
 	var suite = load("res://scenes/niveau_03.tscn").instantiate()
@@ -165,9 +167,9 @@ func _jouer() -> void:
 	await process_frame
 	suite.set_process(false)
 	for i in TOURS.size():
-		_verifier(suite.carte.skin.towers[TOURS[i]] == THEME.midnight[MINUIT[i]], "Rechargement sur une autre carte • " + TOURS[i])
-	_verifier(suite.session.game.towers.count(null) == 12, "La carte reste vide")
+		_verifier(suite.carte.skin.towers[TOURS[i]] == THEME.tower_variant(CIEL[i]), "Rechargement sur une autre carte • " + TOURS[i])
+	_verifier(suite.session.game.towers.count(null) == 30, "La carte reste vide")
 	_verifier(stockage.reset_progress() == OK and _relire().collection.owned.is_empty(), "Nouvelle partie")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Jardin de minuit • %d erreur(s)" % erreurs)
+	print("Tisseurs de ciel • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

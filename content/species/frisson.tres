@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "frisson"
 display_name = "Frisson"
-hp = 39
+hp = 34
 speed = 143
 loot = 5
 hurt = 1
 role = "Phase fantôme"
-guide = "Blessé, il devient brièvement invulnérable.\nÉchelonne tes tours sur la piste."
-rule = "Il a peu de vie. Le premier coup lui inflige tous ses dégâts. S’il survit, il devient temporairement invulnérable et continue d’avancer. À sa réapparition, sa capacité doit se recharger avant de pouvoir se déclencher de nouveau."
-strategy = "Ouvre avec le Canon lourd ou le Sniper pour le vaincre d’un coup. Tu peux aussi provoquer la phase tôt et viser son retour. L’IEM pourrait interrompre ou empêcher la phase."
+guide = "Blessé, il devient invulnérable.\nL’Inhibitrice bloque son réflexe."
+rule = "Il a peu de vie. Le premier coup lui inflige tous ses dégâts. S’il survit, un réflexe biologique le fait passer en phase fantôme, temporairement invulnérable. Une Tour inhibitrice qui le touche avant sa transformation empêche ce réflexe pendant 2,2 secondes. À sa réapparition, sa capacité doit se recharger avant de pouvoir se déclencher de nouveau."
+strategy = "Place une Tour inhibitrice en amont des autres défenses pour empêcher son passage en fantôme. Tu peux aussi provoquer sa transformation tôt et placer une seconde Luciole là où Frisson redevient visible."
 alternative = "Échelonne les tirs sur tout le trajet. Pendant la phase, les tours passent aux autres ennemis. Une ligne renforcée le reprend dès sa réapparition, avant la recharge."

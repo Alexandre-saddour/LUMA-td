@@ -44,7 +44,7 @@ func _economie() -> void:
 			continue
 		var nom := fichier.get_basename()
 		var niveau := load("res://content/levels/%s" % fichier) as LevelDefinition
-		_verifier(niveau.waves.size() == 12, "Douze vagues • " + nom)
+		_verifier(niveau.waves.size() == [8, 8, 12, 12, 15][(niveau.number - 1) % 5], "Calendrier • " + nom)
 		var boss := 0
 		for i in niveau.waves.size():
 			var vague := niveau.waves[i]
@@ -53,15 +53,20 @@ func _economie() -> void:
 			for groupe in vague.groups:
 				total += groupe.count * groupe.species.loot
 				if groupe.species.boss:
-					_verifier(i == 11, "Boss uniquement à la fin • " + nom)
+					_verifier(i == niveau.waves.size() - 1, "Boss uniquement à la fin • " + nom)
 					boss += groupe.count
 		_verifier(boss == int(niveau.number % 5 == 0), "Un boss par cinquième carte • " + nom)
-	_verifier(total == 64530, "Butin et bonus des 360 vagues")
+	_verifier(total == 102176, "Butin et bonus des 330 vagues")
 	var collection := SkinCollection.new()
-	var wallet := GoldWallet.new(4515)
+	var wallet := GoldWallet.new(8220)
 	for id in SkinCollection.PRICES:
+		if id.begins_with("acide_"):
+			_verifier(not collection.purchase(id, wallet), "Vente suspendue • " + id)
+			continue
 		_verifier(collection.purchase(id, wallet) and not collection.purchase(id, wallet), "Achat unique • " + id)
-	_verifier(wallet.balance == 0 and collection.owned.size() == 36 and collection.equipped.size() == 9, "Trente-six skins pour neuf emplacements")
+	_verifier(wallet.balance == 0 and collection.owned.size() == 87 and collection.equipped.size() == 15, "87 skins pour quinze emplacements")
+	collection.restore(PackedStringArray(["acide_A"]), PackedStringArray(["acide_A"]))
+	_verifier("acide_A" in collection.owned, "Un ancien achat reste dans la sauvegarde")
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 
@@ -78,7 +83,8 @@ func _jouer() -> void:
 	_verifier(ancien.save(fichier) == OK, "Création du profil antérieur à la boutique")
 	var profil := _relire()
 	_verifier(profil.wallet.balance == 0 and profil.collection.owned.is_empty() and profil.best == 2, "Ancienne sauvegarde compatible")
-	ancien.set_value("collection", "or", 190)
+	ancien.set_value("collection", "or", 81)
+	ancien.set_value("collection", "cartes_visitees", PackedStringArray(["niveau_1", "niveau_3"]))
 	ancien.set_value("collection", "bois", PackedStringArray(["comete"]))
 	_verifier(ancien.save(fichier) == OK, "Profil avec l’ancienne boutique")
 	var jardin := JARDIN.instantiate()
@@ -88,13 +94,15 @@ func _jouer() -> void:
 	jardin.set_process(false)
 	await process_frame
 	var s: GameSession = jardin.session
-	_verifier(s.game.gold == 190 and "comete" in s.collection.owned and jardin.carte.skin.towers == CLASSIQUE.towers, "Ancien solde et achats conservés")
+	_verifier(s.game.gold == 81 and "comete_A" in s.collection.owned and jardin.carte.skin.towers == CLASSIQUE.towers, "Ancien solde et achats conservés")
 	_verifier(jardin.carte.acteurs.get_child_count() == 0, "Aucune tour au chargement du profil")
-	_verifier(s.game.build(1, "luciole") and s.game.gold == 115, "Première tour achetée")
+	_verifier(s.game.build(1, "luciole") and s.game.gold == 6, "Première tour achetée")
 	jardin.actualiser(0.0)
 	var luciole: Node2D = jardin.carte.acteurs.get_child(0)
-	_verifier(s.game.build(2, "luciole") and _relire().wallet.balance == 40, "Construction immédiatement débitée")
-	_verifier(s.game.sell(2) and _relire().wallet.balance == 115, "Vente immédiatement créditée")
+	s.wallet.credit(75)
+	_verifier(s.game.build(2, "luciole") and _relire().wallet.balance == 6, "Construction immédiatement débitée")
+	_verifier(s.game.sell(2) and _relire().wallet.balance == 81, "Vente immédiatement créditée")
+	_verifier(s.wallet.spend(75), "Préparer un solde inférieur au prix du skin")
 	s.launch()
 	s.advance(0.6)
 	var temps := s.game.time
@@ -102,36 +110,38 @@ func _jouer() -> void:
 	s.advance(2)
 	_verifier(s.modal == "skins" and s.game.time == temps, "La boutique suspend la vague")
 	_verifier(jardin.hud.hit(Vector2(1032, 76)) == "", "Aucun bouton d’agrandissement dans le bandeau")
-	_boutique("preview_luciole")
-	_boutique("skin_luciole")
-	_verifier(s.modal == "skins" and s.game.gold == 115 and "luciole" not in s.collection.owned, "Achat sans fonds refusé")
-	_verifier(jardin.hud.shop._preview == "luciole", "Aperçu possible sans or")
+	_boutique("collection_1")
+	_boutique("preview_luciole_A")
+	_boutique("skin_luciole_A")
+	_verifier(s.modal == "skins" and s.game.gold == 6 and "luciole_A" not in s.collection.owned, "Achat sans fonds refusé")
+	_verifier(jardin.hud.shop._preview == "luciole_A", "Aperçu possible sans or")
 	_boutique("close")
 	_boutique("close")
-	for i in 800:
+	for i in 1400:
 		s.advance(0.1)
 		if s.game.state != "wave":
 			break
-	_verifier(s.game.state == "ready" and s.game.gold == 195 and _relire().wallet.balance == 195, "Butin et bonus enregistrés une fois")
+	_verifier(s.game.state == "ready" and s.game.gold == 95 and _relire().wallet.balance == 95, "Butin et bonus enregistrés une fois")
 	_clic(1840, 57)
-	_clic(1139, 647)
-	_boutique("skin_luciole")
-	_verifier(s.modal == "purchase" and s.game.gold == 195, "Choix avant débit")
+	_touche(KEY_S)
+	_verifier(s.modal == "skins", "Le raccourci S reste disponible en pause")
+	_boutique("skin_luciole_A")
+	_verifier(s.modal == "purchase" and s.game.gold == 95, "Choix avant débit")
 	_boutique("back")
-	_verifier(s.modal == "skins" and _relire().wallet.balance == 195, "Annulation sans débit")
+	_verifier(s.modal == "skins" and _relire().wallet.balance == 95, "Annulation sans débit")
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
 	var achat := _relire()
-	_verifier(s.modal == "skins" and achat.wallet.balance == 75 and "luciole" in achat.collection.equipped, "Débit, équipement et sauvegarde")
-	_verifier(s.game.gold == 75 and not s.game.build(4, "givre") and luciole.tete.texture in CLASSIQUE.forest.luciole.heads, "Le skin réduit le budget des tours")
-	_verifier(jardin.hud.skin.towers.luciole == CLASSIQUE.forest.luciole and CLASSIQUE.towers.luciole != CLASSIQUE.forest.luciole, "Thèmes indépendants")
-	_boutique("skin_luciole")
-	_verifier(_relire().collection.equipped.is_empty() and luciole.tete.texture in CLASSIQUE.towers.luciole.heads, "Retour au classique enregistré")
-	_boutique("skin_luciole")
-	_verifier(s.game.gold == 75 and "luciole" in s.collection.equipped, "Rééquipement gratuit")
+	_verifier(s.modal == "skins" and achat.wallet.balance == 75 and "luciole_A" in achat.collection.equipped, "Débit, équipement et sauvegarde")
+	_verifier(s.game.gold == 75 and not s.game.build(4, "givre") and luciole.tete.texture == CLASSIQUE.tower_variant("luciole_A").combat_rig().piece(luciole._vue, "mobile"), "Le skin réduit le budget des tours")
+	_verifier(jardin.hud.skin.towers.luciole == CLASSIQUE.tower_variant("luciole_A") and CLASSIQUE.towers.luciole != CLASSIQUE.tower_variant("luciole_A"), "Thèmes indépendants")
+	_boutique("skin_luciole_A")
+	_verifier(_relire().collection.equipped.is_empty() and luciole.tete.texture == CLASSIQUE.towers.luciole.combat_rig().piece(luciole._vue, "mobile"), "Retour au classique enregistré")
+	_boutique("skin_luciole_A")
+	_verifier(s.game.gold == 75 and "luciole_A" in s.collection.equipped, "Rééquipement gratuit")
 	_boutique("close")
 	_verifier(s.modal == "pause", "Retour au menu précédent")
-	_clic(810, 647)
+	_clic(roundi(HudLayout.MENUS.pause.atlas.get_center().x), roundi(HudLayout.MENUS.pause.atlas.get_center().y))
 	_clic(1546, 257)
 	_clic(490, 936)
 	_clic(1140, 626)
@@ -139,29 +149,29 @@ func _jouer() -> void:
 	await process_frame
 	var bois = current_scene
 	_verifier(bois.level.number == 3 and bois.session.best == 0 and bois.session.game.gold == 75, "Changement avec l’or économisé")
-	_verifier(bois.carte.skin.towers.luciole == CLASSIQUE.forest.luciole and bois.carte.skin.towers.givre == CLASSIQUE.towers.givre, "Choix indépendant par tour")
+	_verifier(bois.carte.skin.towers.luciole == CLASSIQUE.tower_variant("luciole_A") and bois.carte.skin.towers.givre == CLASSIQUE.towers.givre, "Choix indépendant par tour")
 	_verifier(bois.session.game.build(2, "luciole"), "Construction sur une autre carte")
 	bois.actualiser(0)
-	_verifier(bois.carte.acteurs.get_child(0).tete.texture in CLASSIQUE.forest.luciole.heads, "Nouvelle tour avec skin")
+	_verifier(bois.carte.acteurs.get_child(0).tete.texture.atlas == CLASSIQUE.tower_variant("luciole_A").base(0).atlas, "Nouvelle tour avec skin")
 	bois.recommencer()
 	_verifier(bois.session.collection.owned.size() == 2 and bois.session.game.gold == 0 and _relire().best == 2, "Relance sans crédit supplémentaire")
 	_verifier(bois.session.game.needs_gold and _relire().wallet.balance == 0, "Un solde nul est enregistré")
-	var retour := JARDIN.instantiate()
-	retour._storage = stockage
-	change_scene_to_node(retour)
+	current_scene._changer_niveau(1)
 	await process_frame
 	await process_frame
+	var retour := current_scene
 	retour.set_process(false)
-	_verifier(retour.session.game.gold == 0 and retour.session.game.towers.count(null) == 9, "Retour au jardin sans prime ni tour")
-	_clic(548, 407)
+	_verifier(retour.session.game.gold == 0 and retour.session.game.towers.count(null) == 15, "Retour au jardin sans prime ni tour")
+	var socle: Vector2 = retour.carte.to_global(retour.session.game.board.slots[1])
+	_clic(roundi(socle.x), roundi(socle.y))
 	_clic(600, 965)
 	_verifier(retour.session.game.towers[1] != null and retour.session.game.gold == 0, "Placement gratuit sur le socle choisi")
 	retour.session.launch()
-	for i in 800:
+	for i in 1400:
 		retour.session.advance(0.1)
 		if retour.session.game.state != "wave":
 			break
-	_verifier(retour.session.game.gold == 80 and _relire().wallet.balance == 80, "Le jardin permet de repartir de zéro")
+	_verifier(retour.session.game.gold == 89 and _relire().wallet.balance == 89, "Le jardin permet de repartir de zéro")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Boutique et or • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

@@ -6,9 +6,9 @@
 script = ExtResource("species")
 id = "filou"
 display_name = "Filou"
-hp = 39
+hp = 33
 speed = 188
-loot = 5
+loot = 4
 hurt = 1
 role = "Vitesse constante"
 guide = "Le plus rapide sur toute la piste.\nPlace Givre avant une Luciole."

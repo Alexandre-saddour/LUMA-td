@@ -1,0 +1,148 @@
+extends SceneTree
+## Vérifie les entrées dans le viewport étendu et le redimensionnement pendant une partie.
+
+const JARDIN := preload("res://scenes/niveau_01.tscn")
+var jeu: Node
+var erreurs := 0
+
+func _initialize() -> void:
+	_jouer.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error("%s • %s" % [root.size, texte])
+
+func _clic(point: Vector2, tactile := false) -> void:
+	# push_input attend des coordonnées du viewport, avant la translation du canevas.
+	var ecran: Vector2 = point + jeu.hud.layout.margin
+	for presse in [true, false]:
+		if tactile:
+			var doigt := InputEventScreenTouch.new()
+			doigt.position = ecran
+			doigt.pressed = presse
+			root.push_input(doigt, true)
+		else:
+			var souris := InputEventMouseButton.new()
+			souris.position = ecran
+			souris.button_index = MOUSE_BUTTON_LEFT
+			souris.pressed = presse
+			root.push_input(souris, true)
+	jeu.actualiser(0.0)
+
+func _touche(code: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	root.push_input(event, true)
+	jeu.actualiser(0.0)
+
+func _boutique(marge: Vector2) -> void:
+	_clic(HudLayout.HEADER.skins.get_center() + Vector2(marge.x, -marge.y))
+	_verifier(jeu.session.modal == "skins", "Boutique accessible")
+	var zones: Dictionary = jeu.hud.layout.menu_buttons("skins")
+	_clic(zones.tab_0.get_center() + Vector2(marge.x, 0))
+	if jeu.hud.shop._preview == "comete_D":
+		_clic(zones.pick_luciole_D.get_center() + Vector2(marge.x, 0), true)
+	_clic(zones.pick_comete_D.get_center() + Vector2(marge.x, 0))
+	_verifier(jeu.hud.shop._preview == "comete_D", "Sélection dans le panneau ancré")
+	for i in [4, 6, 0]:
+		var famille: String = jeu.hud.layout.tower_tabs[i]
+		var bouton: Rect2 = zones["collection_%d" % i]
+		_clic(bouton.get_center() - Vector2(marge.x, 0), i != 6)
+		_verifier(jeu.hud.shop._preview == "comete_" + famille, "Famille à gauche • " + SkinCollection.FAMILIES[famille])
+	_clic(zones.preview_comete_D.get_center(), true)
+	_verifier(jeu.hud.shop._layer == "preview", "Aperçu central entre les deux panneaux")
+	_clic(zones.close.get_center())
+	_verifier(jeu.hud.shop._layer.is_empty(), "Retour aux familles")
+	_verifier(jeu.hud.hit(Vector2(1832, 73) + Vector2(marge.x, 0)) != "back", "Ancienne croix de la boutique inactive")
+	_clic(zones.close.get_center() - Vector2(marge.x, 0), true)
+	_verifier(jeu.session.modal.is_empty(), "Fermeture de la boutique")
+
+func _ville(marge: Vector2) -> void:
+	_clic(HudLayout.HEADER.city.get_center() + Vector2(marge.x, -marge.y))
+	_verifier(jeu.session.modal == "city", "Ville accessible")
+	var vue: CityView = jeu.hud.city
+	_clic(CityView.SKINS.get_center() - marge)
+	_verifier(jeu.session.modal == "skins", "Boutique accessible depuis la gauche de la ville")
+	_clic(jeu.hud.layout.menu_buttons("skins").close.get_center() - Vector2(marge.x, 0))
+	_verifier(jeu.session.modal == "city", "Retour de la boutique vers la ville")
+	_clic(CityView.BILAN.get_center() - Vector2(0, marge.y))
+	_verifier(vue.panneau == "bilan" and is_equal_approx(vue.panel_area().end.x, 1920 + marge.x), "Panneau de bonheur au bord de l’écran")
+	_clic(HudLayout.PANEL_CLOSE.get_center() + Vector2(marge.x, 0))
+	_clic(CityView.LIEUX.get_center() - Vector2(0, marge.y))
+	_clic(vue._ligne_lieu(0).get_center() + Vector2(marge.x, 0), true)
+	_verifier(vue.panneau == "fiche", "Accès à la fiche")
+	_clic(CityView.COMPARER.get_center() + Vector2(marge.x, 0))
+	_verifier(vue.panneau == "details", "Aperçu avant réparation")
+	_clic(CityView.RETOUR_FICHE.get_center() + Vector2(marge.x, 0))
+	_clic(HudLayout.PANEL_CLOSE.get_center() + Vector2(marge.x, 0))
+	_clic(HudLayout.PANEL_CLOSE.get_center() + Vector2(marge.x, 0))
+	_verifier(vue.panneau.is_empty(), "Retour à la carte")
+	_clic(vue._raccourci(0).get_center() - Vector2(marge.x, 0))
+	_verifier(jeu.session.modal == "tech", "Centre technique accessible")
+	var zones: Dictionary = jeu.hud.layout.menu_buttons("tech")
+	_clic(zones.tech_catalog.get_center() + Vector2(marge.x, 0))
+	_verifier(jeu.hud.research_tree._dialog == "catalog", "Catalogue de recherche")
+	_clic(zones.tech_close.get_center())
+	_verifier(jeu.hud.hit(Vector2(1851, 69) + Vector2(marge.x, 0)).is_empty(), "Ancienne croix inactive")
+	_clic(zones.back.get_center() - Vector2(marge.x, 0))
+	_verifier(jeu.session.modal == "city", "Retour du centre")
+	_clic(CityView.RETOUR.get_center() - marge)
+	_verifier(jeu.session.modal.is_empty(), "Retour au combat")
+
+func _format(taille: Vector2i) -> void:
+	root.size = taille
+	await process_frame
+	jeu.actualiser(0.0)
+	var marge: Vector2 = jeu.hud.layout.margin
+	var viewport := root.get_visible_rect().size
+	_verifier(absf(viewport.x / viewport.y - float(taille.x) / taille.y) <= 1.0 / viewport.y, "Le viewport occupe tout le format")
+	_verifier(root.canvas_transform.origin.is_equal_approx(marge), "Carte centrée")
+	_verifier(jeu.get_node("Interface").offset.is_equal_approx(marge), "HUD centré")
+	_verifier(jeu.controls._target(jeu.carte.to_global(jeu.session.game.board.slots[2])) == "pad2", "Socles cliquables")
+	_boutique(marge)
+	_ville(marge)
+	var cadre: Transform2D = jeu.carte.transform
+	_clic(HudLayout.HEADER.pause.get_center() + Vector2(marge.x, -marge.y))
+	_verifier(jeu.session.modal == "pause", "Pause au bord droit")
+	_clic(jeu.hud.layout.menu_buttons("pause").admin.get_center() + Vector2(marge.x, 0), true)
+	_verifier(jeu.session.modal == "admin" and jeu.session.backdrop == "pause", "Panneau Admin centré sur la pause")
+	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center())
+	_verifier(jeu.session.one_wave_victory, "Victoire en une vague cliquable")
+	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center(), true)
+	_verifier(not jeu.session.one_wave_victory, "Désactivation au toucher")
+	_clic(HudLayout.MENUS.admin.close.get_center())
+	_clic(jeu.hud.layout.menu_buttons("pause").resume.get_center() + Vector2(marge.x, 0), true)
+	_verifier(jeu.session.modal.is_empty() and jeu.carte.transform.is_equal_approx(cadre), "Reprise avec le cadrage d’origine")
+
+func _jouer() -> void:
+	root.size = Vector2i(1280, 720)
+	jeu = JARDIN.instantiate()
+	jeu.preferences = false
+	jeu.session.sound = false
+	jeu.session.music = false
+	jeu.session.wallet = GoldWallet.new(500)
+	jeu.session.city.restore(PackedStringArray(["port-13", "port-10"]))
+	root.add_child(jeu)
+	current_scene = jeu
+	jeu.set_process(false)
+	await process_frame
+	for taille in [Vector2i(1600, 720), Vector2i(2560, 1257), Vector2i(3440, 1440), Vector2i(3840, 1080), Vector2i(1920, 1200), Vector2i(1280, 720)]:
+		await _format(taille)
+	root.size = Vector2i(1600, 720)
+	await process_frame
+	_clic(jeu.hud.layout.cards[0].get_center())
+	_clic(jeu.carte.to_global(jeu.session.game.board.slots[1]), true)
+	_verifier(jeu.session.game.towers[1] != null, "Construction tactile sur grand écran")
+	_clic(HudLayout.PILOT_PORTRAIT.get_center() - Vector2(jeu.hud.layout.margin.x, 0))
+	_verifier(jeu.session.modal == "pilots", "Sélecteur de pilotes")
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_touche(KEY_2)
+	_touche(KEY_ENTER)
+	_verifier(jeu.session.modal.is_empty() and jeu.session.collection.current("pilote") == "pilote_zelie", "Choix du pilote après redimensionnement")
+	jeu.queue_free()
+	await process_frame
+	print("Écrans larges • six formats • %d erreur(s)" % erreurs)
+	quit(0 if erreurs == 0 else 1)

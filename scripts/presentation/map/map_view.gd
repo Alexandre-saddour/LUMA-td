@@ -34,7 +34,7 @@ var _tours: Array[Node2D] = []
 var _creatures: Dictionary[int, Node2D] = {}
 var _socles: Array[Node] = []
 var _classic: Dictionary[String, TowerSkin]
-var _portail: Portail
+var _portails: Array[Portail] = []
 
 func _ready() -> void:
 	_apply_skin()
@@ -60,7 +60,8 @@ func equip(collection: SkinCollection, game: Simulation) -> void:
 		local.towers = _classic.duplicate()
 		skin = local
 	for id in _classic:
-		var variant := skin.tower_variant(collection.current(id))
+		var current := collection.current(id)
+		var variant := skin.tower_variant(current) if not SkinCollection.is_classic(current) else null
 		skin.towers[id] = variant if variant else _classic[id]
 	if _serre and skin.outfits.has("serre"):
 		_serre.texture = skin.outfits.get(collection.current("serre"), skin.outfits.serre)
@@ -77,8 +78,7 @@ func slot_error() -> String:
 	return ""
 
 func layout() -> BoardLayout:
-	var path := GroundPath.new($Chemin.curve, $Chemin.projection_y, $Chemin.transform)
-	var board := BoardLayout.new(path)
+	var board: BoardLayout = $Chemin.plateau()
 	for marker in $Socles.get_children():
 		board.add_slot($Socles.transform * marker.position, marker.tour)
 	return board
@@ -94,14 +94,32 @@ func bind(game: Simulation, collection: SkinCollection = null) -> void:
 	if collection:
 		equip(collection, game)
 	effets.reinitialiser(game, skin)
-	var porte := get_node_or_null("Acces/Entree/Portail_01") as Sprite2D
-	if porte and porte.texture == preload("res://assets/portail.webp") and not porte.material:
-		_portail = Portail.new(effets.lueur, skin.images.etoile)
-		porte.add_child(_portail)
-	if _portail:
-		_portail.reinitialiser()
+	if _portails.is_empty():
+		_installer_portails(game.board)
+	for i in _portails.size():
+		_portails[i].reinitialiser(i < game.open_portals)
 	portee.skin = skin
 	game.events.sold.connect(_retirer_tour)
+
+func _installer_portails(board: BoardLayout) -> void:
+	var porte := get_node_or_null("Acces/Entree/Portail_01") as Sprite2D
+	if not porte or porte.texture != preload("res://assets/portail.webp") or porte.material:
+		return
+	var modele := porte.get_parent() as Node2D
+	var entrees: Array[Node2D] = [modele]
+	# Dupliquer avant d’ajouter les animations, chaque entrée a son propre shader.
+	for i in range(1, board.routes.size()):
+		var entree := modele.duplicate() as Node2D
+		var pose := board.routes[i].sample(0)
+		entree.name = "Entree%d" % (i + 1)
+		entree.position = pose.origin
+		entree.scale = modele.scale.abs() * Vector2(-1 if pose.x.x < 0 else 1, 1)
+		$Acces.add_child(entree)
+		entrees.append(entree)
+	for i in entrees.size():
+		var portail := Portail.new(effets.lueur, skin.images.etoile, board.routes[i].opens_at)
+		entrees[i].get_node("Portail_01").add_child(portail)
+		_portails.append(portail)
 
 func _retirer_tour(t: TowerState, _prix: int) -> void:
 	if _tours[t.slot]:
@@ -111,10 +129,10 @@ func _retirer_tour(t: TowerState, _prix: int) -> void:
 func greenhouse_at(point: Vector2) -> bool:
 	if not _serre or not _serre.is_visible_in_tree():
 		return false
-	return _serre.is_pixel_opaque(_serre.make_canvas_position_local(point))
+	return _serre.is_pixel_opaque(_serre.to_local(point))
 
 func slot_at(point: Vector2, game: Simulation) -> int:
-	var local := get_global_transform_with_canvas().affine_inverse() * point
+	var local := to_local(point)
 	var best := 1.0
 	var slot := -1
 	for i in game.board.slots.size():
@@ -131,21 +149,23 @@ func slot_at(point: Vector2, game: Simulation) -> int:
 
 func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta: float) -> void:
 	portee.actualiser(game, choix, survol, achat)
+	var harmonie := TowerState.harmony_level(game.towers)
 	for i in _socles.size():
 		var t := game.towers[i]
 		var lumineux := survol == i or (achat != "" and not t)
 		var importance := 2 if choix == i else int(lumineux)
 		_socles[i].actualiser(t != null, importance, achat if i == portee.index else "")
 		if t:
-			_afficher_tour(t, game)
+			_afficher_tour(t, game, harmonie)
 	_afficher_creatures(game)
-	if _portail:
-		_portail.actualiser(delta, game.state == "ready")
+	var ouverts := game.open_portals
+	for i in _portails.size():
+		_portails[i].actualiser(delta, game.state == "ready", i < ouverts)
 	var tour := game.towers[choix] if choix >= 0 else null
-	effets.actualiser(tour.target if tour else null)
+	effets.actualiser(tour.target if tour else null, tour.second_target if tour else null)
 	animate.emit(game.time, delta, cible)
 
-func _afficher_tour(t: TowerState, game: Simulation) -> void:
+func _afficher_tour(t: TowerState, game: Simulation, harmonie: int) -> void:
 	var i := t.slot
 	if not _tours[i]:
 		_tours[i] = skin.tower_scene.instantiate()
@@ -157,7 +177,8 @@ func _afficher_tour(t: TowerState, game: Simulation) -> void:
 		if ecart.y > 0 and ecart.y < 115 and absf(ecart.x) < 72:
 			derriere = true
 			break
-	_tours[i].actualiser(t, game.time, derriere)
+	var montage := t.fitted if game.state == "wave" else t.modules
+	_tours[i].actualiser(t, game.time, derriere, harmonie if Research.HARMONY in montage else 0)
 
 func _afficher_creatures(game: Simulation) -> void:
 	var actifs := {}
@@ -170,7 +191,7 @@ func _afficher_creatures(game: Simulation) -> void:
 			acteurs.add_child(instance)
 			instance.configure(skin.creatures[m.species.id], skin.images.ombre, skin.images.flocon, game.board.route.y_scale)
 			_creatures[m.id] = instance
-		_creatures[m.id].actualiser(m, game.time, game.board.route.length)
+		_creatures[m.id].actualiser(m, game.time, m.route.length)
 	for id in _creatures.keys():
 		if not actifs.has(id):
 			_creatures[id].queue_free()

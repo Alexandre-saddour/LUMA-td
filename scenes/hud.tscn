@@ -1,11 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/hud/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/tower_list.gd" id="towers"]
 
 [ext_resource type="Script" path="res://scripts/presentation/hud/skin_shop.gd" id="shop"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/menus.gd" id="menus"]
-[ext_resource type="Script" path="res://scripts/presentation/hud/factory_list.gd" id="factory"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/research_tree.gd" id="research"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/map_atlas.gd" id="atlas"]
 [ext_resource type="PackedScene" path="res://ville/ville.tscn" id="ville"]
@@ -45,15 +44,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("menus")
-
-[node name="Usine" type="Control" parent="Menus"]
-clip_contents = true
-mouse_filter = 2
-
-[node name="Cartes" type="Control" parent="Menus/Usine"]
-visible = false
-mouse_filter = 2
-script = ExtResource("factory")
 
 [node name="Recherches" type="Control" parent="."]
 visible = false

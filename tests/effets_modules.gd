@@ -1,0 +1,330 @@
+extends SceneTree
+## Tests déterministes des deux emplacements et des interactions entre modules.
+const JARDIN := preload("res://content/levels/jardin.tres")
+var erreurs := 0
+var route: GroundPath
+var ville := CityState.new()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _initialize() -> void:
+	var courbe := Curve2D.new()
+	courbe.add_point(Vector2.ZERO)
+	courbe.add_point(Vector2(1600, 0))
+	route = GroundPath.new(courbe, .8)
+	ville.restore(PackedStringArray(ville.sites.keys()), null, {"givre": {}, "comete": {}})
+	ville.research.restore_collection({}, null, PackedStringArray(Research.MODULES.keys()))
+	_montage()
+	_degats()
+	_synergies()
+	_harmonie()
+	_specialistes()
+	_roles()
+	_lampion()
+	_frisson()
+	_prix()
+	_combinaisons()
+	quit(int(erreurs > 0))
+
+func _montage() -> void:
+	var plateau := BoardLayout.new(route)
+	plateau.add_slot(Vector2(200, 0))
+	plateau.add_slot(Vector2(300, 0))
+	var s := GameSession.new()
+	s.city = ville
+	s.start(JARDIN, plateau)
+	var recherche := ville.research
+	_verifier(s.game.build(0, "luciole"), "Luciole de référence")
+	s.select_slot(0)
+	s.menu("city")
+	s.menu("workshop")
+	_verifier(not s.equip_module("luciole", -1, "M004") and not s.equip_module("luciole", 2, "M004"), "Deux emplacements exactement")
+	_verifier(not s.equip_module("luciole", 0, "M029") and not s.equip_module("luciole", 0, "inconnu"), "Compatibilité et possession")
+	_verifier(s.equip_module("luciole", 0, "M004") and not s.equip_module("luciole", 1, "M004"), "Une seule copie par tour")
+	_verifier(s.equip_module("luciole", 1, "M003"), "Deuxième emplacement")
+	_verifier(s.equip_module("luciole", 1, "M006", true), "Modification locale")
+	_verifier(s.game.build(1, "luciole") and s.game.towers[1].modules[1] == "M003" and s.selected.modules[1] == "M006", "Le socle ne modifie pas le modèle")
+	var sauvegarde := Preferences.new("user://montage_%d.cfg" % OS.get_process_id())
+	_verifier(sauvegarde.save(s, JARDIN.id) == OK, "Écriture du montage")
+	var lu := GameSession.new()
+	sauvegarde.read(lu, JARDIN.id)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sauvegarde._path))
+	var paire := PackedStringArray(["M004","M003"])
+	_verifier(lu.city.research.loadout("luciole") == paire, "Les deux choix du modèle persistent")
+	var etape := LevelCheckpoint.new(s.wallet, ville, s.collection)
+	_verifier(s.equip_module("luciole", 0, "M004") and s.game.towers[1].modules[0].is_empty(), "Retrait gratuit")
+	_verifier(s.selected.modules == PackedStringArray(["M004", "M006"]), "La personnalisation du socle est préservée")
+	etape.restore(s.wallet, ville, s.collection)
+	_verifier(recherche.loadout("luciole") == paire, "Restauration après défaite")
+	_verifier(s.equip_module("luciole", 1, "M003", true) and s.selected.custom_modules.is_empty(), "Retour au montage du modèle")
+	s.back()
+	s.back()
+	s.launch()
+	_verifier(s.selected == null and s.game.towers[0].fitted == paire and not s.equip_module("luciole", 0, "M004"), "Montage figé pendant la vague")
+	recherche.restore_equipment({"luciole": PackedStringArray(["M004", "M004", "M006"]), "givre": PackedStringArray(["M004"])})
+	_verifier(recherche.loadout("luciole") == PackedStringArray(["M004",""]) and recherche.loadout("givre") == PackedStringArray(Research.EMPTY), "Données invalides filtrées")
+
+func _tour(modele: String, a: String, b: String) -> TowerState:
+	var tour := TowerState.new(0, Vector2(220, 0), JARDIN.tower(modele), ville)
+	tour.custom_modules = PackedStringArray([a,b])
+	tour.prepare_wave()
+	return tour
+
+func _cible(id: int, espece: String, distance: float) -> MobState:
+	var mob := MobState.new(id, load("res://content/species/%s.tres" % espece), 10, 0, Vector2.ZERO)
+	mob.place(route, distance)
+	return mob
+
+func _degats() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var tour := _tour("luciole", "M003", "M004")
+	var cible := _cible(1, "pom", 200)
+	jeu.resolve(0, 1, [cible], [tour])
+	_verifier(cible.hp == cible.max_hp - 21, "Impact de base plus pointe")
+	tour.cooldown = 0
+	jeu.resolve(0, 1.5, [cible], [tour])
+	_verifier(cible.hp == cible.max_hp - 43, "Acharnement et pointe ensemble")
+	var perle := _cible(2, "perline", 200)
+	tour = _tour("luciole", "M002", "M001")
+	jeu.resolve(0, 2, [perle], [tour])
+	_verifier(perle.charges == 4 and perle.hp == perle.max_hp and not perle.marks.has("burn") and not perle.marks.has("rest"), "Aucun effet sur une perle absorbée")
+	tour = _tour("givre", "M085", "M093")
+	jeu.resolve(0, 3, [cible], [tour])
+	cible.advance(route, GameSession.STEP, 3.1)
+	_verifier(is_equal_approx(cible.slow, .43), "Impulsion renforcée")
+	cible.advance(route, GameSession.STEP, 4.5)
+	_verifier(is_equal_approx(cible.slow, .27), "Relais du ralentissement faible")
+	tour = _tour("givre", "M032", "M085")
+	_verifier(is_equal_approx(tour.radius, tour.rank.radius * .90), "La portée au sol suit Cœur dense")
+	tour = _tour("comete", "M029", "M004")
+	var voisin := _cible(3,"carapace",215)
+	var vie := cible.hp
+	jeu.resolve(0, 5, [cible,voisin], [tour])
+	jeu.resolve(.8, 5.8, [cible,voisin], [tour])
+	_verifier(cible.hp == vie - 43 and voisin.hp == voisin.max_hp - 50, "Bonus collectif, pointe uniquement sur la cible")
+
+func _synergies() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var cible := _cible(1, "pom", 200)
+	var luciole := _tour("luciole", "M001", "M022")
+	jeu.resolve(0, 0, [cible], [luciole])
+	cible.heal(10, .1)
+	_verifier(cible.hp == cible.max_hp - 11, "Les soins sont réduits de 75 % avec arrondi au supérieur")
+	jeu.resolve(0, .5, [cible], [luciole])
+	_verifier(cible.hp == cible.max_hp - 12, "Premier dégât de brûlure")
+	luciole = _tour("luciole", "M083", "")
+	jeu.resolve(0, .6, [cible], [luciole])
+	_verifier(cible.hp == cible.max_hp - 30 and not cible.marks.has("burn"), "Fusion consomme les trois ticks restants")
+
+	var apres := cible.hp
+	cible.heal(8, 3.0)
+	_verifier(cible.hp == apres + 8, "Après trois secondes, la cible retrouve ses soins")
+	var givre := _tour("givre", "M089", "M090")
+	luciole = _tour("luciole", "", "")
+	cible.hp = 25
+	jeu.resolve(0, 3, [cible], [givre, luciole])
+	_verifier(cible.hp == 0 and is_equal_approx(givre.cooldown, .84 * givre.period), "Fenêtre de tir et récupération sur élimination")
+
+	var porteur := _cible(2, "boreole", 700)
+	var protege := _cible(3, "pom", 415)
+	protege.shield = porteur
+	givre = _tour("givre", "M092", "M031")
+	jeu.resolve(0, 4, [porteur, protege], [givre])
+	_verifier(not porteur.field_active(5) and protege.hp == protege.max_hp - 6, "Champ coupé à distance avant les dégâts")
+	var retardataire := _cible(4, "pom", 235)
+	jeu.resolve(0, 4.7, [protege, retardataire], [givre])
+	_verifier(retardataire.hp == retardataire.max_hp - 3 and protege.hp == protege.max_hp - 6, "Onde de retour sur les nouveaux arrivants")
+
+	var arrivant := _cible(5, "filou", 200)
+	var coque := _cible(6, "transporteur", 200)
+	givre = _tour("givre", "M084", "")
+	jeu.resolve(0, 6, [coque], [givre])
+	jeu.effects.passenger(coque, arrivant, 6.1)
+	arrivant.advance(route, GameSession.STEP, 6.2)
+	_verifier(is_equal_approx(arrivant.slow, .40) and arrivant.hp == arrivant.max_hp, "Le passager hérite du freinage sans dégâts supplémentaires")
+
+func _specialistes() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var cible := _cible(1, "pom", 220)
+	cible.slow_down(.5, 6)
+	cible.advance(route, 0, 1)
+	var luciole := _tour("luciole", "M080", "M001")
+	jeu.resolve(0, 1, [cible], [luciole])
+	_verifier(cible.hp == cible.max_hp - 17 and cible.marks.burn == 5, "Hors saison augmente les dégâts et prolonge la brûlure de deux secondes")
+	luciole.cooldown = 0
+	jeu.resolve(0, 1.2, [cible], [luciole])
+	_verifier(cible.marks.burn == 5, "Un autre tir conserve la prolongation sans la cumuler")
+
+	var centre := _cible(2, "pom", 300)
+	var bord := _cible(3, "pom", 390)
+	var voisin := _cible(4, "pom", 450)
+	var comete := _tour("comete", "M032", "")
+	jeu.effects.advance(jeu, route, [centre, bord, voisin], [comete])
+	var tir := Projectile.new(comete, centre, .2)
+	jeu.effects.blast(jeu, tir)
+	_verifier(is_equal_approx(tir.radius, 94.5) and centre.hp == centre.max_hp - 60 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
+
+	comete = _tour("comete", "M081", "")
+	jeu.effects.advance(jeu, route, [centre, voisin], [comete])
+	jeu.effects.blast(jeu, Projectile.new(comete, centre, .2))
+	_verifier(voisin.hp == voisin.max_hp, "Un premier impact isolé prépare Tir de réglage")
+	jeu.effects.blast(jeu, Projectile.new(comete, centre, .2))
+	_verifier(voisin.hp == voisin.max_hp - 17, "Un éclat latéral atteint la cible hors du rayon principal")
+
+func _roles() -> void:
+	var combat := Combat.new(route, MatchEvents.new())
+	var canon := _tour("canon", "M077", "")
+	var cible := _cible(1, "pom", 270)
+	cible.armor = 64
+	_verifier(combat.hit(cible, 35) == 1 and combat.hit(cible, 120) == 56, "Le blindage absorbe les petits coups")
+	cible.armor = 0
+	combat.resolve(0, 1, [cible], [canon])
+	var charge := roundi(_tour("luciole", "", "").damage * .60)
+	_verifier(cible.marks.get("bomb", 0) == charge and charge < canon.damage * .60, "Même référence pour Détonateur sur le Canon")
+	var voisin := _cible(2, "pom", 250)
+	combat.resolve(0, 1.1, [voisin, cible], [_tour("luciole", "", "")])
+	_verifier(voisin.max_hp - voisin.hp == charge, "Un autre modèle amorce la charge une seule fois")
+	var regen := _cible(3, "pom", 205)
+	regen.regen = 20
+	regen.hp -= 100
+	regen.advance(route, GameSession.STEP, .1)
+	_verifier(regen.hp == regen.max_hp - 80, "Le groupe régénère ses PV")
+	combat.resolve(0, .2, [regen], [_tour("inhibitrice", "", "")])
+	var vie := regen.hp
+	regen.advance(route, GameSession.STEP, .3)
+	_verifier(regen.hp == vie and regen.inhibited_until > .3, "L’impulsion interrompt la régénération")
+	var noctin := _cible(4, "noctin", 205)
+	combat.resolve(0, .4, [noctin], [_tour("iem", "", "")])
+	_verifier(noctin.charges == 0, "Impulsion IEM sur la protection de Noctin")
+	var ligne: Array[MobState] = [_cible(5, "pom", 260), _cible(6, "pom", 340)]
+	combat.resolve(0, .5, ligne, [_tour("railgun", "", "")])
+	_verifier(ligne.all(func(m): return m.hp < m.max_hp), "Railgun traverse les cibles alignées")
+	var acide := _tour("acide", "", "")
+	cible = _cible(7, "pom", 265)
+	combat.resolve(0, 1, [cible], [acide])
+	combat.resolve(1, 2, [cible], [])
+	vie = cible.hp
+	combat.resolve(.6, 2.6, [cible], [])
+	_verifier(vie < cible.max_hp and cible.hp < vie, "La flaque reste active après l’impact")
+	var rapide := _cible(8, "pom", 200)
+	rapide.haste = 3.05
+	rapide.slow_down(.5, 5)
+	rapide.advance(route, .1, 1)
+	_verifier(is_equal_approx(rapide.speed_now, rapide.species.speed * 3.05 * .5), "Le ralentissement se combine avec le vent")
+
+	rapide.armor = 40
+	rapide.momentum_armor = 260
+	_verifier(rapide.impact_armor() < 50, "Le froid affaiblit le blindage lié à l’élan")
+	rapide.thaw()
+	rapide.advance(route, .1, 1.1)
+	_verifier(rapide.impact_armor() == 300, "Le blindage revient à pleine vitesse")
+	rapide.cap_speed(2)
+	rapide.advance(route, .1, 1.2)
+	_verifier(rapide.impact_armor() < 300, "Le Limiteur agit aussi sur le blindage")
+
+func _lampion() -> void:
+	var jeu := Simulation.new(JARDIN, BoardLayout.new(route))
+	var combat := Combat.new(route, MatchEvents.new())
+	var lampion := _cible(1, "lampion", 205)
+	var allie := _cible(2, "pom", 260)
+	jeu.mobs.assign([lampion, allie])
+	jeu.time = 1.2
+	Encounters.fields(jeu)
+	_verifier(lampion.field_active(jeu.time) and allie.boosted, "Lampion accélère son escorte")
+
+	combat.resolve(0, jeu.time, jeu.mobs, [_tour("iem", "", "")])
+	Encounters.fields(jeu)
+	_verifier(lampion.field_active(jeu.time) and allie.boosted, "L'IEM native laisse la bioluminescence active")
+	var inhibitrice := _tour("inhibitrice", "", "")
+	combat.resolve(0, jeu.time, jeu.mobs, [inhibitrice])
+	Encounters.fields(jeu)
+	_verifier(not lampion.field_active(jeu.time) and not allie.boosted, "L'inhibitrice éteint Lampion et coupe son aura")
+	jeu.time = 3.3
+	Encounters.fields(jeu)
+	_verifier(not lampion.field_active(jeu.time) and not allie.boosted, "Inhibition durant 2,2 secondes")
+	jeu.time = 3.5
+	Encounters.fields(jeu)
+	_verifier(lampion.field_active(jeu.time) and allie.boosted, "L'aura revient après l'inhibition")
+
+	inhibitrice = _tour("inhibitrice", "M094", "")
+	combat.resolve(0, jeu.time, [lampion], [inhibitrice])
+	_verifier(inhibitrice.counters.charges == 1, "Aimant à éclats compte toujours la neutralisation du Lampion")
+
+func _frisson() -> void:
+	var combat := Combat.new(route, MatchEvents.new())
+	var fantome := _cible(1, "frisson", 205)
+	combat.resolve(0, 1, [fantome], [_tour("iem", "", "")])
+	_verifier(fantome.phase == "ghost", "L'IEM native laisse Frisson déclencher sa phase fantôme")
+	var vie := fantome.hp
+	combat.resolve(0, 1.1, [fantome], [_tour("inhibitrice", "", "")])
+	_verifier(fantome.phase == "ghost" and fantome.hp == vie, "Une phase fantôme déjà active reste invulnérable")
+	combat.resolve(0, 1.2, [fantome], [_tour("iem", "M091", "")])
+	_verifier(fantome.targetable, "Fausse sortie neutralise toujours la phase fantôme")
+
+	var frisson := _cible(2, "frisson", 205)
+	combat.resolve(0, 2, [frisson], [_tour("inhibitrice", "", "")])
+	_verifier(frisson.targetable and is_equal_approx(frisson.inhibited_until, 4.2), "L'inhibitrice empêche la transformation durant 2,2 secondes")
+	combat.resolve(0, 4.1, [frisson], [])
+	combat.hit(frisson, 1)
+	_verifier(frisson.targetable, "Les coups suivants ne déclenchent pas la phase pendant l'inhibition")
+	combat.resolve(0, 4.3, [frisson], [])
+	combat.hit(frisson, 1)
+	_verifier(frisson.phase == "ghost", "Frisson retrouve son réflexe après l'inhibition")
+
+func _prix() -> void:
+	ville.research.equipment.luciole = PackedStringArray(["M102", "M004"])
+	var plateau := BoardLayout.new(route)
+	plateau.add_slot(Vector2.ZERO)
+	plateau.add_slot(Vector2(300, 0))
+	var jeu := Simulation.new(JARDIN, plateau, GoldWallet.new(500), ville)
+	_verifier(jeu.build(0, "luciole") and jeu.build(1, "luciole"), "Paire de tours")
+	_verifier(jeu.towers[0].upgrade_cost == 95 and jeu.towers[1].upgrade_cost == 67, "Remise de groupe, arrondi supérieur")
+	_verifier(jeu.improve(1) and jeu.refund(1) == 142 and jeu.towers[1].upgrade_cost == 140, "Une seule remise, remboursement réel")
+	_verifier(jeu.sell(1) and jeu.build(1, "luciole") and jeu.towers[1].upgrade_cost == 95, "Revente sans arbitrage")
+	_verifier(jeu.gold == 350 and jeu.tower_spending == 150, "Dépenses nettes")
+
+func _harmonie() -> void:
+	var tour := _tour("luciole", Research.HARMONY, "")
+	var tours: Array[TowerState] = [tour, null]
+	var jeu := Combat.new(route, MatchEvents.new())
+	var modeles := ["luciole", "givre", "comete", "canon", "sniper", "railgun"]
+	for i in modeles.size() + 1:
+		if i > 0:
+			var autre := _tour(modeles[i - 1], "", "")
+			autre.position = Vector2(10000, 10000)
+			tours.append(autre)
+		var nombre := clampi(i, 1, 5)
+		tour.cooldown = 0
+		jeu.resolve(0, float(i), [_cible(i + 1, "carapace", 220)], tours)
+		_verifier(is_equal_approx(tour.cooldown, tour.period / (1.0 + .05 * nombre)), "Harmonie · %d modèles au palier %d" % [i, nombre])
+	# Une vente retire le bonus quand le dernier exemplaire disparaît.
+	tours.remove_at(tours.size() - 1)
+	tours.remove_at(tours.size() - 1)
+	tour.cooldown = 0
+	jeu.resolve(0, 8, [_cible(100, "carapace", 220)], tours)
+	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.20), "Harmonie recalculée après les ventes")
+
+func _combinaisons() -> void:
+	var nombre := 0
+	var vus := {}
+	for modele in CityState.PLAYABLE_TOWERS:
+		var pieces := Research.MODULES.keys().filter(func(id): return ville.research.can_fit(modele, id))
+		for a in pieces.size():
+			vus[pieces[a]] = true
+			for b in a:
+				var tour := _tour(modele, pieces[a], pieces[b])
+				var combat := Combat.new(route, MatchEvents.new())
+				var cibles: Array[MobState] = [_cible(1,"pom",150), _cible(2,"carapace",215), _cible(3,"lampion",270)]
+				for i in 12:
+					var maintenant := i * .5
+					tour.cooldown = maxf(0.0, tour.cooldown - .5)
+					combat.resolve(.5, maintenant, cibles, [tour])
+					for mob in cibles:
+						mob.advance(route, .07, maintenant)
+				_verifier(tour.last_shot >= 0 and tour.cooldown >= 0 and cibles[2].hp < cibles[2].max_hp, "Combinaison • " + str(tour.fitted))
+				nombre += 1
+	_verifier(vus.size() == Research.MODULES.size(), "Chaque module équipe au moins une tour jouable")
+	print("%d modules • %d paires compatibles • %d erreur(s)" % [vus.size(), nombre, erreurs])

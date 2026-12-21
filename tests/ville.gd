@@ -46,7 +46,7 @@ func _relire() -> GameSession:
 
 func _regles() -> void:
 	var ville := CityState.new()
-	var or_dispo := GoldWallet.new(1)
+	var or_dispo := GoldWallet.new(105)
 	_verifier(not ville.build("inconnu", or_dispo) and not ville.build("ecume-1", or_dispo), "Pas d’achat hors carte")
 	_verifier(ville.build("port-4", or_dispo) and not ville.build("port-1", or_dispo), "Débit exact et refus sans or")
 	_verifier(ville.islands.size() == 1 and ville.income_per_wave == 1, "La gare seule ne suffit pas")
@@ -63,7 +63,7 @@ func _regles() -> void:
 		[ids.slice(0, 43), 94, 30], [ids, 100, 40],
 	]:
 		ville.restore(PackedStringArray(cas[0]))
-		_verifier(ville.happiness.total == cas[1] and ville.happiness_income == cas[2], "Revenu à %d de bonheur" % cas[1])
+		_verifier(ville.happiness.total == cas[1] and ville.happiness_income == cas[2] / 10 * CityState.GOLD_PER_THRESHOLD, "Revenu à %d de bonheur" % cas[1])
 	var a79 := ids.slice(0, 32) + ["petales-1", "petales-2", "petales-3", "petales-5", "petales-6", "veille-4"]
 	for cas in [
 		[[], 0, "triste"], [ids.slice(0, 12), 19, "triste"], [ids.slice(0, 13), 20, "espoir"],
@@ -74,7 +74,23 @@ func _regles() -> void:
 	]:
 		ville.restore(PackedStringArray(cas[0]))
 		_verifier(ville.happiness.total == cas[1] and ville.happiness.palier.slug == cas[2], "Palier %d" % cas[1])
-	_verifier(ville.happiness.points == 75 and ville.happiness.bonus == 25 and ville.site_income == 44 and ville.income_per_wave == 84, "Plafond unique")
+	_verifier(ville.happiness.points == 75 and ville.happiness.bonus == 25 and ville.site_income == 369 and ville.income_per_wave == 469, "Plafond unique")
+	# Une ancienne sauvegarde à 100 ne contient pas encore le nouveau module.
+	ville.research.restore_collection({}, null, PackedStringArray())
+	_verifier(ville.research.owns(Research.HARMONY), "Harmonie offerte à un archipel restauré avant la mise à jour")
+	ville.restore(PackedStringArray(ids.slice(0, 43)))
+	ville.research.restore_collection({}, null, PackedStringArray([Research.HARMONY]))
+	_verifier(not ville.research.owns(Research.HARMONY) and not ville.research.can_learn(Research.HARMONY), "Harmonie inaccessible avant 100, même avec un ancien achat")
+	var derniere: String = ids[-1]
+	var solde := GoldWallet.new(ville.sites[derniere].coutOr)
+	var skins := SkinCollection.new()
+	var checkpoint := LevelCheckpoint.new(solde, ville, skins)
+	_verifier(ville.build(derniere, solde) and solde.balance == 0 and ville.research.modules.count(Research.HARMONY) == 1, "Récompense offerte une seule fois après la dernière réparation")
+	skins.unlock_city_rewards(ville.happiness.total)
+	_verifier(skins.toggle("pilote_emerveillement"), "Récompense équipable après la dernière réparation")
+	checkpoint.restore(solde, ville, skins)
+	_verifier(not ville.research.owns(Research.HARMONY) and ville.happiness.total < 100, "La récompense suit le retour de la ville au point de départ")
+	_verifier(skins.owned.is_empty() and skins.current("pilote") == "pilote", "Le retour au checkpoint retire aussi Émerveillement")
 
 func _gestes() -> void:
 	var p := Vector2(955, 548)
@@ -114,6 +130,25 @@ func _gestes() -> void:
 	_clic(vue.FERMER.get_center())
 	_touche(KEY_0)
 
+func _navigation_lieux() -> void:
+	var centre := vue.carte.centre
+	var zoom := vue.carte.zoom
+	_clic(CityView.LIEUX.get_center())
+	_verifier(vue.panneau == "lieux" and vue.carte.zone_visible.end.x < HudCanvas.HUD_PANEL.position.x, "La liste laisse la carte visible")
+	_clic(CityView.PAGE_NEXT.get_center(), true)
+	_verifier(vue.hit(vue._ligne_lieu(0).get_center()) == "liste_port-9", "Deuxième page du port")
+	_touche(KEY_PAGEUP)
+	_clic(vue._ligne_lieu(0).get_center())
+	_verifier(vue.panneau == "fiche" and vue.selection == "port-1", "Fiche accessible depuis les lieux")
+	_clic(CityView.COMPARER.get_center())
+	_clic(CityView.RETOUR_FICHE.get_center())
+	_clic(vue._croix().get_center())
+	_verifier(vue.panneau == "lieux", "Retour de la fiche vers la liste")
+	_touche(KEY_ESCAPE)
+	_verifier(vue.carte.centre.is_equal_approx(centre) and is_equal_approx(vue.carte.zoom, zoom), "Restauration du cadrage de la ville")
+	_clic(CityView.FERMER.get_center())
+
+
 func _point(id: String) -> Vector2:
 	# La silhouette d’une ruine n’occupe pas nécessairement son centre.
 	var centre := vue.carte.ecran(vue.carte.foyer(id))
@@ -128,6 +163,8 @@ func _point(id: String) -> Vector2:
 func _parcours() -> void:
 	var carte := vue.carte
 	var nombre := 0
+	var reste := 18795
+	var production := 0
 	var iles := 1
 	var ordre := s.city.sites.keys()
 	ordre.erase(CityState.STRATEGIC.usine)
@@ -136,29 +173,34 @@ func _parcours() -> void:
 		var site := s.city.sites[id]
 		_verifier(vue.carte.cle_batiment(id) == site.ruine, "Ruine • " + id)
 		_clic(_point(id), nombre % 2 == 0)
-		_verifier(vue.selection == id and s.game.gold == 44 - nombre, "Sélection sans achat • " + id)
+		_verifier(vue.selection == id and s.game.gold == reste, "Sélection sans achat • " + id)
 		_clic(vue.FICHE.get_center())
 		_verifier(vue.panneau == "fiche" and vue.hit(Vector2(960, 540)) == "", "Fiche sans clic à travers")
 		_clic(Vector2(960, 565), nombre % 2 == 0)
 		_verifier(vue.panneau == "fiche" and vue.selection == id, "Lecture sans désélection • " + id)
 		_clic(vue.COMPARER.get_center())
-		_verifier(vue.panneau == "details" and vue.hit(vue._bouton_fiche().get_center()) == "", "Comparaison sans achat • " + id)
+		_verifier(vue.panneau == "details" and vue.hit(vue._bouton_fiche().get_center()) == "fiche", "Comparaison sans achat • " + id)
 		_touche(KEY_ESCAPE)
-		_verifier(vue.panneau == "fiche" and s.game.gold == 44 - nombre, "Retour de la comparaison • " + id)
+		_verifier(vue.panneau == "fiche" and s.game.gold == reste, "Retour de la comparaison • " + id)
 		if nombre % 2 == 0:
 			_clic(vue._bouton_fiche().get_center(), true)
 		else:
 			_touche(KEY_ESCAPE)
 			_clic(vue.ACTION.get_center())
 		nombre += 1
+		reste -= int(site.coutOr)
+		production += int(site.orParVague)
 		if id in ["port-4", "ecume-6", "alizes-6", "petales-6"]:
 			iles += 1
 		_verifier(id in s.city.built and s.city.islands.size() == iles and carte.lieux.size() == 20 + 6 * (iles - 1), "Découverte • " + id)
-		var revenu := nombre + 10 * floori(s.city.happiness.total / 25.0)
+		var revenu := production + 25 * floori(s.city.happiness.total / 25.0)
 		_verifier(s.city.income_per_wave == revenu and not s.build_in_city(id), "Revenu sans double débit • " + id)
 		var lu := _relire()
 		_verifier(lu.city.income_per_wave == revenu, "Revenu après relecture • " + id)
-		_verifier(lu.city.built == s.city.built and lu.wallet.balance == 44 - nombre and lu.city.happiness == s.city.happiness, "Sauvegarde • " + id)
+		_verifier(lu.city.built == s.city.built and lu.wallet.balance == reste and lu.city.happiness == s.city.happiness, "Sauvegarde • " + id)
+		_verifier(s.city.research.owns(Research.HARMONY) == (s.city.happiness.total == 100) and lu.city.research.owns(Research.HARMONY) == s.city.research.owns(Research.HARMONY), "Récompense et sauvegarde • " + id)
+		for tenue in SkinCollection.CITY_REWARDS:
+			_verifier((tenue in s.collection.owned) == (s.city.happiness.total == 100) and (tenue in lu.collection.owned) == (tenue in s.collection.owned), "Émerveillement et sauvegarde • " + tenue)
 		_verifier(carte._commandes[0].cle == s.city.happiness.palier.cle and carte.cle_batiment(id) == site.construit, "Apparence • " + id)
 		_verifier(carte._commandes.filter(func(d): return d.id == id and d.cle.begins_with("details/")).size() == 1, "Accessoire unique • " + id)
 		_verifier(carte._commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Habitants • " + id)
@@ -166,13 +208,14 @@ func _parcours() -> void:
 		if id in GameSession.CITY_MENUS.values():
 			_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Menu stratégique • " + id)
 			if s.modal == "tech":
-				s.wallet.credit(1)
+				s.wallet.credit(Research.TECH.ARM_01.gold)
 				_verifier(s.research("ARM_01"), "Préparation de la reconstruction de l’Usine")
 			_touche(KEY_C)
-		_verifier(s.modal == "city" and s.game.gold == 44 - nombre, "Aucun nouvel achat")
+		_verifier(s.modal == "city" and s.game.gold == reste, "Aucun nouvel achat")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/pilote-")).size() == 57, "57 habitants")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/navette-")).size() == 2, "Deux navettes")
 	_verifier(s.city.happiness.total == 100 and s.city.next_repair() == "", "Archipel complet")
+	_verifier(s.collection.current("pilote") == "pilote", "Récompenses offertes sans changer le pilote")
 
 func _atelier() -> void:
 	var id := CityState.STRATEGIC.atelier
@@ -183,6 +226,16 @@ func _atelier() -> void:
 	_verifier(vue.hit(module) == "lieu_" + id, "Le module doré fait partie de la zone cliquable")
 	_clic(vue._raccourci(3).get_center(), true)
 	_verifier(vue.selection == id and s.modal == "workshop" and "tech_filter_0" in boutons and "tech_find" not in boutons and "tech_family_0" in boutons and "back" in boutons, "Atelier avec familles et retour en ville")
+	var arbre: ResearchTree = current_scene.hud.research_tree
+	_clic(boutons["tech_family_9"].get_center())
+	for touche in arbre._diagram:
+		if arbre._diagram[touche].id == Research.HARMONY:
+			_clic(boutons[touche].get_center())
+			break
+	_verifier(arbre._current == Research.HARMONY and "tech_fit_luciole_0" in boutons, "Harmonie accessible dans la famille Construction après la restauration")
+	_clic(boutons["tech_fit_luciole_0"].get_center())
+	_verifier(_relire().city.research.loadout("luciole")[0] == Research.HARMONY, "Montage de la récompense sauvegardé")
+	_clic(boutons["tech_fit_luciole_0"].get_center())
 	_clic(vue._raccourci(1).get_center())
 	_verifier(s.modal == "workshop" and vue.selection == id, "Pas de clic à travers l’atelier")
 	_clic(boutons.back.get_center(), true)
@@ -200,7 +253,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(44)
+	jardin.session.wallet = GoldWallet.new(18795)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -217,6 +270,7 @@ func _jouer() -> void:
 	_verifier(s.sound and s.modal == "city", "Son accessible dans la ville")
 	_touche(KEY_M)
 	_gestes()
+	_navigation_lieux()
 	_parcours()
 	_atelier()
 	_clic(vue.BILAN.get_center())
@@ -225,6 +279,13 @@ func _jouer() -> void:
 	_verifier(vue.carte.zoom > 1 and vue.panneau == "", "Visite du cap")
 	_clic(vue.RETOUR.get_center(), true)
 	_verifier(s.modal == "" and s.game.build(1, "luciole"), "Retour et défense à zéro or")
+	s.city.research.equipment.luciole = PackedStringArray([Research.HARMONY, ""])
+	current_scene.actualiser(0.0)
+	var etoiles: Node2D = current_scene.carte._tours[1]._harmonie
+	_verifier(etoiles.visible and etoiles.get_child_count() == 5 and etoiles.get_child(0).modulate.a > etoiles.get_child(1).modulate.a, "Une étoile allumée pour un modèle posé")
+	s.city.research.equipment.erase("luciole")
+	current_scene.actualiser(0.0)
+	_verifier(not etoiles.visible, "Retrait des étoiles lorsque le module est retiré")
 	_touche(KEY_SPACE)
 	_clic(acces)
 	_touche(KEY_C)
@@ -237,7 +298,7 @@ func _jouer() -> void:
 		s.advance(0.1)
 		if s.game.state != "wave":
 			break
-	_verifier(s.game.gold == 164 and s.game.current_wave.city_income == 84, "Butin, bonus et revenu maximal")
+	_verifier(s.game.gold == 558 and s.game.current_wave.city_income == 469, "Butin, bonus et revenu maximal")
 	_touche(KEY_C)
 	var temps := s.game.time
 	_touche(KEY_RIGHT)

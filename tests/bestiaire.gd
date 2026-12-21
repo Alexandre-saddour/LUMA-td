@@ -7,6 +7,7 @@ var erreurs := 0
 
 func _initialize() -> void:
 	_saut()
+	_sauts_en_groupe()
 	_lucioles()
 	_desert()
 	_banquise()
@@ -21,13 +22,13 @@ func _verifier(ok: bool, texte: String) -> void:
 		erreurs += 1
 		push_error(texte)
 
-func _rencontre(ids: Array, or_initial := 100) -> Simulation:
+func _rencontre(ids: Array, or_initial := 100, raccourci := Vector2(0.1, 0.6)) -> Simulation:
 	var piste := Curve2D.new()
 	piste.add_point(Vector2.ZERO)
 	piste.add_point(Vector2(1200, 0))
 	var plateau := BoardLayout.new(GroundPath.new(piste, 0.8))
 	var niveau := LevelDefinition.new()
-	niveau.shortcut = Vector2(0.1, 0.6)
+	niveau.shortcut = raccourci
 	var vague := WaveDefinition.new()
 	vague.first_spawn = 0
 	for id in ids:
@@ -48,12 +49,38 @@ func _avancer(jeu: Simulation, duree: float) -> void:
 func _saut() -> void:
 	var jeu := _rencontre(["sautille"])
 	var lapin := jeu.mobs[0]
-	_avancer(jeu, 1.3)
+	var saut := lapin.shortcut
+	_avancer(jeu, saut.x / lapin.species.speed + MobState.JUMP_DURATION * 0.5)
 	_verifier(lapin.jump_height > 80 and lapin.targetable, "Saut vulnérable entre les deux tronçons")
 	jeu._combat.hit(lapin, 1)
-	_avancer(jeu, 0.7)
-	_verifier(lapin.distance > 720 and lapin.shortcut == Vector2.ZERO and lapin.jump_height == 0, "Saut unique et réception après un impact")
+	_avancer(jeu, MobState.JUMP_DURATION * 0.5 + 0.1)
+	_verifier(lapin.distance > saut.y and lapin.shortcut == Vector2.ZERO and lapin.jump_height == 0, "Saut unique et réception après un impact")
 	_verifier(lapin.hp == lapin.max_hp - 1 and lapin.position == jeu.board.route.sample(lapin.distance).origin, "Retour sur la courbe")
+
+func _sauts_en_groupe() -> void:
+	var groupe := ["sautille", "sautille", "sautille", "sautille", "sautille", "sautille"]
+	var reference := Vector2(0.5, 0.82)
+	var jeu := _rencontre(groupe, 100, reference)
+	var longueur := jeu.board.route.length
+	# Les départs vont de 45 % à 53 % de la piste pour une boucle de 32 %.
+	var boucle := (reference.y - reference.x) * longueur
+	var limite := 0.85 * longueur
+	var precedent := -INF
+	for lapin in jeu.mobs:
+		var saut := lapin.shortcut
+		_verifier(saut.x >= 0.45 * longueur and saut.y <= limite, "Assez de piste avant et après le saut")
+		_verifier(is_equal_approx(saut.y - saut.x, boucle), "Même longueur de raccourci pour tous les lapins")
+		_verifier(absf(saut.x - precedent) >= 0.02 * longueur, "Points de départ espacés pour deux lapins consécutifs")
+		precedent = saut.x
+	_verifier(jeu.level.shortcut == reference, "Raccourci de la carte inchangé")
+	jeu = _rencontre(["sautille"], 100, Vector2(0.5, 0.99))
+	var lapin := jeu.mobs[0]
+	var arrivee := lapin.shortcut.y
+	_verifier(arrivee > lapin.shortcut.x and arrivee <= limite, "Réception avancée si le raccourci mène à la serre")
+	_avancer(jeu, lapin.shortcut.x / lapin.species.speed + MobState.JUMP_DURATION + 0.1)
+	_verifier(lapin.distance > arrivee and lapin in jeu.mobs and jeu.life == 12, "Le lapin reprend sa marche sans perte de cœur")
+	jeu = _rencontre(["sautille"], 100, Vector2(0.9, 0.99))
+	_verifier(jeu.mobs[0].shortcut == Vector2.ZERO, "Pas de saut si le départ est déjà trop près de la serre")
 
 func _lucioles() -> void:
 	var jeu := _rencontre(["meduse", "lampion", "lampion", "vifollet", "moussu"])
@@ -81,11 +108,11 @@ func _desert() -> void:
 	jeu._combat.hit(galeo, 4)
 	jeu._combat.hit(galeo, 12)
 	_verifier(galeo.hp == galeo.max_hp - 8, "Armure fixe sans annuler les petits impacts")
-	jeu._combat.hit(sablot, sablot.hp - 25)
+	jeu._combat.hit(sablot, sablot.hp - 20)
 	var depart := sablot.distance
 	jeu._combat.hit(sablot, 500)
 	_avancer(jeu, 0.5)
-	_verifier(sablot.distance == depart and not sablot.targetable and sablot.hp > 25, "Sablot immobile et invulnérable pendant le soin")
+	_verifier(sablot.distance == depart and not sablot.targetable and sablot.hp > 20, "Sablot immobile et invulnérable pendant le soin")
 	_avancer(jeu, 1.6)
 	_verifier(sablot.targetable and sablot.hp == sablot.max_hp and sablot.distance > depart, "Reprise à pleine vie")
 	jeu._combat.hit(sablot, sablot.hp - 15)
@@ -154,7 +181,7 @@ func _jardins() -> void:
 	jeu = _rencontre(["transporteur"])
 	jeu._combat.hit(jeu.mobs[0], 500)
 	jeu.step(GameSession.STEP)
-	_verifier(jeu.state == "wave" and jeu.mobs.size() == 2 and jeu.mobs[1].species.id == "filou" and jeu.mobs[1].hp == 39, "Passagers indemnes après le coup fatal")
+	_verifier(jeu.state == "wave" and jeu.mobs.size() == 2 and jeu.mobs[1].species.id == "filou" and jeu.mobs[1].hp == Encounters.FILOU.hp, "Passagers indemnes après le coup fatal")
 	jeu = _rencontre(["azalee"])
 	_avancer(jeu, 6.05)
 	var reine := jeu.mobs[0]
@@ -190,9 +217,9 @@ func _citadelle() -> void:
 	var pom := jeu.mobs[1]
 	jeu._combat.hit(pom, 10)
 	_verifier(pom.hp == pom.max_hp and umbro.shield == null, "Escorte protégée, Umbro exposé")
-	jeu._combat.hit(umbro, 2300)
+	jeu._combat.hit(umbro, 11000)
 	_avancer(jeu, 0.9)
-	_verifier(umbro.hp > umbro.max_hp - 2300 and umbro.phase == "heal" and not pom.shield, "Régénération sans champ")
+	_verifier(umbro.hp > umbro.max_hp - 11000 and umbro.phase == "heal" and not pom.shield, "Régénération sans champ")
 	jeu._combat.hit(umbro, umbro.hp - 800)
 	_avancer(jeu, 1.0)
 	_verifier(umbro.charging and umbro.hp == 800, "Charge sans retour à la régénération")
@@ -208,6 +235,6 @@ func _vol() -> void:
 	_verifier(jeu.state == "won" and jeu.gold == 7 and jeu.current_wave.income == 0, "Récupération du sac sans gain supplémentaire")
 	jeu = _rencontre(["fourgon"])
 	_avancer(jeu, 16.2)
-	_verifier(jeu.state == "wave" and jeu.life == 12 and jeu.mobs.size() == 2 and jeu.gold == 80, "Deux fuyards à la serre")
+	_verifier(jeu.state == "wave" and jeu.life == 12 and jeu.mobs.size() == 2 and jeu.gold == 50, "Deux fuyards à la serre")
 	_avancer(jeu, 7.5)
-	_verifier(jeu.state == "won" and jeu.life == 12 and jeu.gold == 80 and jeu.current_wave.income == -20, "La vague attend la fuite et déduit le vol définitif")
+	_verifier(jeu.state == "won" and jeu.life == 12 and jeu.gold == 50 and jeu.current_wave.income == -50, "La vague attend la fuite et déduit le vol définitif")

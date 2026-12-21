@@ -6,13 +6,13 @@
 script = ExtResource("species")
 id = "ruchou"
 display_name = "Ruchou"
-hp = 90
+hp = 85
 speed = 95
-loot = 5
+loot = 9
 hurt = 1
 strategic = true
 role = "Nuées continues"
 guide = "Des ouvriers sortent régulièrement.\nDétruis la ruche près du portail."
 rule = "Cette ruche ambulante libère régulièrement de petits ouvriers fragiles à l’endroit où elle se trouve. Elle continue à produire tant qu’elle vit. La détruire arrête la production, mais les ouvriers déjà sortis poursuivent leur course."
-strategy = "Donne la priorité au porteur. Un Sniper ou un Canon lourd qui le détruit tôt fait disparaître toutes les sorties futures."
-alternative = "Installe plusieurs zones de dégâts successives. Les flaques et les explosions nettoient les nuées. L’Artillerie aide lorsque les groupes sont dispersés."
+strategy = "Fais viser le porteur par plusieurs Lucioles dès son entrée. Chaque seconde gagnée réduit le temps dont il dispose pour libérer ses nuées."
+alternative = "Place Comète dans le virage suivant. Son explosion rattrape les petites créatures qui dépassent le porteur."

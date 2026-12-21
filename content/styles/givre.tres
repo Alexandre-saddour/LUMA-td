@@ -1,19 +1,26 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_88n2t"]
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/recherche/Tours.png" id="planche"]
 
-[sub_resource type="AtlasTexture" id="givre"]
-atlas = ExtResource("planche")
-region = Rect2(1123, 373, 278, 332)
+[sub_resource type="AtlasTexture" id="AtlasTexture_t2u3i"]
+atlas = ExtResource("1_88n2t")
+region = Rect2(208.3125, 6.5625, 159.375, 178.875)
 filter_clip = true
 
 [resource]
+resource_name = "Les petits pilotes"
 script = ExtResource("skin")
-icon = SubResource("givre")
-color = Color(0.533333, 0.92549, 1.0, 1)
-bases = Array[Texture2D]([SubResource("givre")])
+icon = SubResource("AtlasTexture_t2u3i")
+color = Color(0.533333, 0.92549, 1, 1)
+width = 108.0
+growth = 4.5
 sparkles = true
-base_anchor = 0.82
-icon_width = 92.0
 effect = "frost"
+code = "D08"
+profile_pixels = 379.0
+portrait_region = Rect2(0.08496094, 0.034179688, 0.8300781, 0.9316406)
+portrait_anchor = Vector2(0.5173075, 0.9418944)
+origins = PackedVector2Array(291.569, 194.923, 267.915, 140.77, 234.818, 142.094)
+kicks = PackedVector2Array(0, 0, 0, 0, 0, 0)
+head_lenses = PackedVector2Array()

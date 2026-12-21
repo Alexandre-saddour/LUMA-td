@@ -5,14 +5,18 @@ const PERIODE := 8.0
 const CENTRE := Vector2(186, 152)
 const RAYONS := Vector2(57, 103)
 const INCLINAISON := 0.137
+const POLICE := preload("res://assets/Nunito.ttf")
 
 var _surface := ShaderMaterial.new()
 var _lueur: Texture2D
 var _etoile: Texture2D
 var _phase := 0.0
 var _repos := 1.0
+var _ouverture: int
+var _ouvert := false
 
-func _init(lueur: Texture2D, etoile: Texture2D) -> void:
+func _init(lueur: Texture2D, etoile: Texture2D, ouverture: int) -> void:
+	_ouverture = ouverture
 	_lueur = lueur
 	_etoile = etoile
 	_surface.shader = preload("res://scripts/presentation/map/portail.gdshader")
@@ -25,13 +29,22 @@ func _ready() -> void:
 	position = porte.get_rect().position + CENTRE
 	porte.material = _surface
 
-func reinitialiser() -> void:
+func reinitialiser(ouvert: bool) -> void:
 	_phase = 0.0
 	_repos = 1.0
+	_activer(ouvert)
 	_eclairer()
 
-func actualiser(delta: float, attente: bool) -> void:
-	if delta <= 0.0:
+func _activer(ouvert: bool) -> void:
+	_ouvert = ouvert
+	_surface.set_shader_parameter("ouvert", ouvert)
+	$"../../Halo".visible = ouvert
+	queue_redraw()
+
+func actualiser(delta: float, attente: bool, ouvert: bool) -> void:
+	if ouvert != _ouvert:
+		_activer(ouvert)
+	if not ouvert or delta <= 0.0:
 		return
 	# Le rythme est indépendant de la vitesse de combat. Un menu fige aussi le shader.
 	_phase = fposmod(_phase + TAU * delta / PERIODE, TAU)
@@ -60,6 +73,16 @@ func _etincelle(p: Vector2, r: float, intensite: float, etoile: bool) -> void:
 		draw_circle(p, r, Color("fffbd1", intensite), true, -1, true)
 
 func _draw() -> void:
+	if not _ouvert:
+		# L’étiquette reste lisible sur une entrée orientée vers la gauche.
+		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if global_transform.x.x < 0 else 1, 1))
+		for rayon in [47, 42]:
+			var couleur := Color("95deff") if rayon == 47 else Color("09234b")
+			draw_line(Vector2(-56, 0), Vector2(56, 0), couleur, 2 * rayon, true)
+			for cote in [-1, 1]:
+				draw_circle(Vector2(cote * 56, 0), rayon, couleur, true, -1, true)
+		draw_string(POLICE, Vector2(-80, 21), "V. %d" % _ouverture, HORIZONTAL_ALIGNMENT_CENTER, 160, 62, Color.WHITE)
+		return
 	var souffle := 0.5 + 0.5 * sin(_phase * 2.0)
 	var force := 0.32 + 0.68 * _repos
 	_halo(Vector2(50, 105), Vector2(132, 38), Color("ffb55e", force * (0.32 + 0.19 * souffle)))

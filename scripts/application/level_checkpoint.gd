@@ -5,8 +5,10 @@ extends RefCounted
 var _gold: int
 var _buildings: PackedStringArray
 var _research: PackedStringArray
+var _active_study: String
 var _studies: PackedStringArray
 var _modules: PackedStringArray
+var _equipment: Dictionary[String, PackedStringArray]
 var _factory: Dictionary[String, Dictionary]
 var _owned: PackedStringArray
 var _equipped: PackedStringArray
@@ -14,20 +16,27 @@ var _pilot_outfits: Dictionary[String, String]
 
 func _init(wallet: GoldWallet, city: CityState, skins: SkinCollection) -> void:
 	_gold = wallet.balance
+	capture_unlocks(city, skins)
+	_equipment = city.research.equipment.duplicate(true)
+	_equipped = skins.equipped.duplicate()
+	_pilot_outfits = skins.pilot_outfits.duplicate()
+
+## Les déblocages Admin sont acquis même si la tentative se termine par une défaite.
+func capture_unlocks(city: CityState, skins: SkinCollection) -> void:
 	_buildings = city.built.duplicate()
 	_research = city.research.learned.duplicate()
+	_active_study = city.research.active_study
 	_studies = city.research.studies.duplicate()
 	_modules = city.research.modules.duplicate()
 	_factory = city.factory.duplicate(true)
 	_owned = skins.owned.duplicate()
-	_equipped = skins.equipped.duplicate()
-	_pilot_outfits = skins.pilot_outfits.duplicate()
 
 func restore(wallet: GoldWallet, city: CityState, skins: SkinCollection) -> void:
 	# Les références restent partagées avec la simulation et les vues.
 	wallet.balance = _gold
 	city.restore(_buildings, null, _factory, _research)
-	# Les rencontres restent mémorisées, seuls les achats sont annulés.
-	city.research.studies = _studies.duplicate()
-	city.research.modules = _modules.duplicate()
-	skins.restore(_owned, _equipped, _pilot_outfits)
+	# Garder les rencontres et les éliminations de l’étude déjà payée à l’entrée.
+	# Un lancement remboursé avec les achats de la carte ne compte plus.
+	city.research.restore_collection(city.research.kills, _studies, _modules, _active_study)
+	city.research.restore_equipment(_equipment)
+	skins.restore(_owned, _equipped, _pilot_outfits, city.happiness.total)

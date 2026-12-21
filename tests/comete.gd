@@ -49,7 +49,7 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau.preferences = false
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(10000)
+	s.wallet = GoldWallet.new(30000)
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["explosif", "givre"]),
 			{"comete": {"cap": 2, "range": 3, "speed": 3}, "givre": {}})
@@ -59,13 +59,13 @@ func _jouer() -> void:
 	var effets = niveau.carte.effets.cometes
 	var skin: GameSkin = niveau.carte.skin
 	var glace := skin.towers.givre
-	_verifier(glace.icon is AtlasTexture and glace.base(0) == glace.icon and glace.base(4) == glace.icon, "Givre classique")
-	_verifier(glace.icon.atlas == preload("res://assets/recherche/Tours.png") and glace.icon.region == Rect2(1123, 373, 278, 332), "Vignette cryogénique de la planche")
-	for suffixe in ["", "_minuit", "_recif"]:
-		var variante := skin.tower_variant("givre" + suffixe)
-		_verifier(variante and variante != glace and skin.tower_variant("comete" + suffixe).effect == "comet", "Skins alternatifs et tir de Comète")
+	_verifier(glace.icon is AtlasTexture and not glace.tracks_target() and glace.base(0).atlas == glace.base(4).atlas, "Givre classique")
+	_verifier(glace.base(0).atlas == preload("res://assets/skins/tours_modulaires/D08.png"), "Givre des petits pilotes")
+	for famille in SkinCollection.FAMILIES:
+		var variante := skin.tower_variant("givre_" + famille)
+		_verifier(variante and variante.effect == "frost" and skin.tower_variant("comete_" + famille).effect == "comet", "Givre et Comète • " + famille)
 	var g := s.game
-	_verifier(g.build(1, "comete"), "Construction de Comète")
+	_verifier(g.build(7, "comete"), "Construction de Comète")
 	s.launch()
 	for i in 150:
 		_avancer()
@@ -86,7 +86,7 @@ func _jouer() -> void:
 		_avancer(1.0)
 		_verifier(vol.age == age and vol.point(vol.age) == point and vol.points == trace, "Traînée figée en pause")
 		s.back()
-		_verifier(g.sell(1), "Source retirée en plein vol")
+		_verifier(g.sell(7), "Source retirée en plein vol")
 		for i in 30:
 			_avancer()
 			if effets.impacts:
@@ -98,14 +98,15 @@ func _jouer() -> void:
 		_verifier(effets.impacts.is_empty(), "Extinction des braises")
 	var maximum := 0
 	var simultanes := 0
-	for collection in ["comete", "comete_minuit", "comete_recif"]:
+	for famille in SkinCollection.FAMILIES:
+		var collection := "comete_" + famille
 		s.collection.restore(PackedStringArray([collection]), PackedStringArray([collection]))
 		niveau.recommencer()
 		_verifier(effets.vols.is_empty() and effets.impacts.is_empty(), "Réinitialisation")
-		for index in [0, 1, 5]:
+		for index in [7, 10, 14]:
 			s.game.build(index, "comete")
 			for i in 4:
-				s.game.improve(index)
+				_verifier(s.game.improve(index, TowerRank.BLAZE if i == 3 else ""), "Amélioration de Comète")
 		s.speed = GameSession.MAX_SPEED
 		s.launch()
 		for i in 170:
@@ -116,7 +117,7 @@ func _jouer() -> void:
 			for actif in effets.vols.values():
 				_verifier(actif.points.size() >= floori(actif.age * Comete.PAS_PAR_SECONDE), "Pas de trou dans la trace à ×5")
 			if effets.impacts.size() > 1:
-				_verifier(effets.impacts[0].rayon == 164.0, "Rayon du niveau 5")
+				_verifier(effets.impacts[0].rayon == 140.0, "Rayon du niveau 5")
 				break
 	_verifier(maximum >= 2 and simultanes >= 2, "Tirs et déflagrations simultanés à ×5")
 	niveau.recommencer()

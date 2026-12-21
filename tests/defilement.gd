@@ -147,89 +147,69 @@ func _tours() -> void:
 	_verifier(s.buy == "luciole", "Retour direct en première position")
 	_touche(KEY_ESCAPE)
 
-func _position_usine(premiere: int) -> void:
-	var liste: FactoryList = jeu.hud.factory
-	for i in 120:
-		if not liste.is_processing():
-			break
-		await process_frame
+func _position_usine(index: int) -> void:
 	var zones: Dictionary = jeu.hud.layout.menu_buttons("factory")
-	_verifier(not liste.is_processing() and liste.offset == premiere, "Position de la liste de l’usine")
-	_verifier(liste.last_offset == 8 and zones.has("factory_prev") == (premiere > 0) and zones.has("factory_next") == (premiere < 8), "Bornes de l’usine")
-	for i in CityState.FACTORY_TOWERS.size():
-		var id: String = CityState.FACTORY_TOWERS[i]
-		var visible := i >= premiere and i < premiere + HudLayout.FACTORY_VISIBLE
-		var action := "improve_%s_range" % id if jeu.session.city.can_build_tower(id) else "model_" + id
-		_verifier(zones.has(action) == visible, "Achats sur les fiches visibles • " + id)
-		if visible and zones.has(action):
-			_verifier(jeu.hud.hit(zones[action].get_center()) == action, "Bouton aligné • " + id)
+	var id: String = CityState.FACTORY_TOWERS[index]
+	_verifier(jeu.hud.research_tree._factory_model == id, "Modèle sélectionné à l’usine")
+	for model in CityState.FACTORY_TOWERS:
+		var action := "tech_model_" + str(model)
+		_verifier(zones.has(action) and jeu.hud.hit(zones[action].get_center()) == action, "Modèle accessible • " + str(model))
+		var achat := "improve_%s_range" % model if jeu.session.city.can_build_tower(model) else "model_" + str(model)
+		if model != id:
+			_verifier(not zones.has(achat), "Achat réservé au modèle sélectionné • " + str(model))
 
 func _usine() -> void:
 	var s: GameSession = jeu.session
 	var hud: GameHud = jeu.hud
-	var centre := HudLayout.FACTORY_ROW.get_center()
 	var zoom := hud.camera.zoom
+	s.wallet.credit(620)
 	var solde := s.game.gold
 	s.city.restore(PackedStringArray(["technologie", "usine"]), null, null, PackedStringArray(Research.TECH.keys()))
 	s.menu("city")
 	s.menu("factory")
 	jeu.actualiser(0.0)
-	await _position_usine(0)
-	# Commencer sur un achat, glisser, puis revenir sur le même bouton.
-	var achat: Vector2 = hud.layout.menu_buttons("factory").model_givre.get_center()
+	_position_usine(0)
+	var zones := hud.layout.menu_buttons("factory")
+	_clic(zones.tech_model_givre.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(1)
+	# Un déplacement du doigt ne transforme pas le geste en achat.
+	var achat: Vector2 = zones.model_givre.get_center()
 	_doigt(achat, true)
 	_glisser(achat - Vector2(260, 0), true)
-	_verifier(hud.factory.offset > 0 and not hud.layout.menu_buttons("factory").has("improve_luciole_range"), "Fiche coupée sans achat possible")
 	_doigt(achat, false)
-	await _position_usine(0)
-	var palier: Vector2 = hud.layout.menu_buttons("factory").improve_luciole_range.get_center()
-	_souris(palier, MOUSE_BUTTON_LEFT)
-	_glisser(palier - Vector2(205, 0))
-	_souris(palier - Vector2(205, 0), MOUSE_BUTTON_LEFT, false)
-	await _position_usine(1)
-	_clic(HudLayout.FACTORY_NEXT.get_center())
+	_verifier(s.game.gold == solde and s.city.factory.is_empty(), "Geste sans achat")
 	_touche(KEY_RIGHT)
-	_souris(centre, MOUSE_BUTTON_WHEEL_DOWN)
-	await _position_usine(4)
-	var barre := HudLayout.FACTORY_SCROLLBAR
-	_clic(Vector2(barre.end.x - 4, barre.get_center().y))
-	await _position_usine(8)
-	_clic(HudLayout.FACTORY_NEXT.get_center())
-	_touche(KEY_RIGHT)
-	_souris(centre, MOUSE_BUTTON_WHEEL_DOWN)
-	await _position_usine(8)
-	_clic(HudLayout.FACTORY_PREV.get_center())
-	await _position_usine(7)
-	_pave(Vector2(-48, 0), centre)
-	await _position_usine(0)
-	_souris(centre, MOUSE_BUTTON_WHEEL_RIGHT)
-	await _position_usine(1)
-	_pave(Vector2(-5, 0), centre)
-	await _position_usine(0)
-	_clic(HudLayout.FACTORY_NEXT.get_center())
-	await _position_usine(1)
-	var curseur := hud.factory.thumb().get_center()
-	_doigt(curseur, true)
-	_glisser(curseur - Vector2(165, 0), true)
-	_doigt(curseur - Vector2(165, 0), false)
-	await _position_usine(0)
-	_doigt(achat, true)
-	_glisser(achat - Vector2(440, 0), true)
-	_doigt(achat, false, true)
-	await _position_usine(0)
-	_touche(KEY_RIGHT)
-	await _position_usine(1)
-	_verifier(s.game.gold == solde and s.city.factory.is_empty(), "Défilement sans achat ni amélioration")
-	_clic(hud.layout.menu_buttons("factory").model_comete.get_center())
 	jeu.actualiser(0.0)
-	await _position_usine(1)
-	_clic(hud.layout.menu_buttons("factory").improve_comete_range.get_center())
-	_verifier(s.game.gold == solde - 20 and s.city.factory == {"comete": {"range": 1}}, "Modèle et palier achetés sans changement de position")
-	_touche(KEY_LEFT)
+	_position_usine(2)
+	_clic(zones.tech_next_item.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(3)
+	_souris(Vector2(650, 400), MOUSE_BUTTON_WHEEL_DOWN)
+	jeu.actualiser(0.0)
+	_position_usine(4)
+	_clic(zones.tech_model_inhibitrice.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(-1)
+	_touche(KEY_RIGHT)
+	jeu.actualiser(0.0)
+	_position_usine(0)
+	_clic(zones.tech_prev.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(-1)
+	_clic(zones.tech_model_comete.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(2)
+	_verifier(s.game.gold == solde and s.city.factory.is_empty(), "Navigation sans achat ni amélioration")
+	_clic(zones.model_comete.get_center())
+	jeu.actualiser(0.0)
+	_position_usine(2)
+	_clic(zones.improve_comete_range.get_center())
+	_verifier(s.game.gold == solde - 620 and s.city.factory == {"comete": {"range": 1}}, "Modèle et palier achetés sans changement de sélection")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
 	jeu.actualiser(0.0)
-	_verifier(not hud.factory.is_processing() and not hud.factory.visible, "Arrêt du défilement en quittant l’usine")
+	_verifier(not hud.research_tree.visible, "Fermeture de l’usine")
 	_verifier(s.modal == "" and hud.camera.zoom == zoom and hud.layout.tower_offset == 0, "Caméra et bandeau inchangés")
 
 func _rangee(premiere: int) -> void:
@@ -250,19 +230,23 @@ func _rangee(premiere: int) -> void:
 
 func _ouvrir(etendu: bool) -> void:
 	jeu = load("res://scenes/niveau_04.tscn").instantiate()
+	jeu.level = jeu.level.duplicate()
+	jeu.level.towers = jeu.level.towers.slice(0, 3)
 	if etendu:
 		# Six modèles dans une copie locale du niveau, sans modifier la campagne.
-		jeu.level = jeu.level.duplicate()
-		jeu.level.towers = jeu.level.towers.duplicate()
+
 		jeu.carte.skin = jeu.carte.skin.duplicate()
 		jeu.carte.skin.towers = jeu.carte.skin.towers.duplicate()
 		for i in 3:
 			var tour := jeu.level.towers[0].duplicate() as TowerDefinition
 			tour.id = "essai_%d" % i
+			# Les modèles d’essai n’héritent pas des spécialisations réservées à Luciole.
+			tour.ranks = tour.ranks.slice(0, 1)
 			jeu.level.towers.append(tour)
 			jeu.carte.skin.towers[tour.id] = jeu.carte.skin.towers.luciole
 	jeu.preferences = false
 	jeu.session.sound = false
+	jeu.session.record_visit("niveau_herse")
 	root.add_child(jeu)
 	current_scene = jeu
 	await process_frame

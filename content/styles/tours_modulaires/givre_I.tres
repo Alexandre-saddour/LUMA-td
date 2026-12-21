@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_ctyki"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nhwcs"]
+atlas = ExtResource("1_ctyki")
+region = Rect2(198.5625, 592.5, 178.875, 159)
+filter_clip = true
+
+[resource]
+resource_name = "Les plis du vent"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_nhwcs")
+color = Color(0.533333, 0.92549, 1, 1)
+width = 124.125
+growth = 5.171875
+sparkles = true
+effect = "frost"
+code = "I08"
+profile_pixels = 470.0
+portrait_region = Rect2(0.034179688, 0.0859375, 0.9316406, 0.828125)
+portrait_anchor = Vector2(0.498102, 0.8909796)
+origins = PackedVector2Array(280.881, 135.513, 256, 224.966, 256, 231.862)
+kicks = PackedVector2Array(0, 0, 0, 0, 0, 0)
+head_lenses = PackedVector2Array()

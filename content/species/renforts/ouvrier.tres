@@ -6,7 +6,10 @@
 script = ExtResource("species")
 id = "ouvrier"
 display_name = "Ouvrier"
-hp = 9
+hp = 11
 speed = 161
 loot = 0
 hurt = 1
+role = "Renfort de la ruche"
+rule = "Ruchou libère ces petits ouvriers sur le chemin. Rapides et fragiles, ils continuent leur course même après la destruction de la ruche."
+strategy = "Vise Ruchou en priorité pour arrêter la production. Garde des tirs rapides en aval pour les ouvriers déjà sortis."

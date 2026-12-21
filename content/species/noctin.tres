@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "noctin"
 display_name = "Noctin"
-hp = 70
+hp = 58
 speed = 119
-loot = 5
+loot = 6
 hurt = 1
 role = "Leurres"
 guide = "Deux ombres interceptent les tirs directs.\nComète frappe le vrai Noctin."
 rule = "Des ombres absorbent chacune un tir monocible, quelle que soit sa puissance. Les dégâts de zone, les flaques et les tirs traversants touchent le vrai Noctin normalement. Les ombres sont de simples leurres."
 strategy = "Une Luciole dissipe les leurres à faible coût. Si tu as déjà une Comète sur le trajet, son explosion touche directement le corps."
-alternative = "Couvre les virages d’acide et les lignes droites de tirs traversants. Les Lucioles supplémentaires finissent les survivants."
+alternative = "Place les Lucioles au premier virage pour épuiser les leurres. Une deuxième ligne de tirs achève les survivants."

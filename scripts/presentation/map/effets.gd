@@ -2,15 +2,20 @@ extends Node2D
 ## Chaque effet conserve son point d’apparition, même si sa source disparaît.
 const Comete := preload("res://scripts/presentation/map/comete.gd")
 const Givre := preload("res://scripts/presentation/map/givre.gd")
+const Attaques := preload("res://scripts/presentation/vfx/attack_fx.gd")
+const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
+const Abilities := preload("res://scripts/presentation/vfx/abilities.gd")
+@onready var _marquages := Node2D.new()
+var attaques: Attaques
 var cometes: Comete
 var givre: Givre
 var partie: Simulation
 var skin: GameSkin
 var actifs: Array = []
-var entree := Vector2.ZERO
 var sortie := Vector2.ZERO
 var lueur := GradientTexture2D.new()
 var _cible: MobState
+var _seconde: MobState
 
 func _ready() -> void:
 	var degrades := Gradient.new()
@@ -26,33 +31,42 @@ func _ready() -> void:
 	add_child(givre)
 	cometes = Comete.new()
 	add_child(cometes)
+	attaques = Attaques.new(self, $"../Portee")
+	$"../Portee".add_child(_marquages)
+	_marquages.draw.connect(_dessiner_sol)
+
+func _dessiner_sol() -> void:
+	if partie:
+		Abilities.ground(_marquages, partie)
 
 func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	partie = g
 	skin = style
 	_cible = null
+	_seconde = null
 	actifs.clear()
 	givre.reinitialiser(g, style)
 	cometes.reinitialiser(g, style, lueur)
-	entree = g.board.route.sample(0).origin
+	attaques.reinitialiser(g.board.route.y_scale)
 	sortie = g.board.route.sample(g.board.route.length).origin
 	g.events.built.connect(_etoiles)
-	g.events.upgraded.connect(_etoiles)
+	g.events.upgraded.connect(_amelioration)
 	g.events.sold.connect(_etoiles.unbind(1))
 	g.events.spawned.connect(_portail)
 	g.events.killed.connect(_gain)
 	g.events.leaked.connect(_perte)
 	g.events.robbed.connect(_vol)
 	g.events.fired.connect(_tir)
+	g.events.imprisoned.connect(_prison)
 	g.events.exploded.connect(_choc)
+	g.events.detonation.connect(_detonation)
+	g.events.inverted.connect(_inversion)
+	g.events.boosted.connect(_transfert)
+	g.events.scored.connect(_chasse)
 	queue_redraw()
 
 func _centre(m: MobState) -> Vector2:
 	return m.position - Vector2(0, skin.creatures[m.species.id].hit_height + m.jump_height)
-
-func _origine(t: TowerState, aim: Vector2) -> Vector2:
-	var style := skin.towers[t.definition.id]
-	return t.position + style.shot_origin(t.level, aim)
 
 func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> Dictionary:
 	var effet := {"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time}
@@ -60,12 +74,19 @@ func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> Diction
 	return effet
 
 func _etoiles(t: TowerState) -> void:
+	if t.specialization == TowerRank.FIRE_RING:
+		attaques.invalider()
 	_ajouter("etoiles", t.position - Vector2(0, 37), 0.58)
+
+func _amelioration(t: TowerState) -> void:
+	_etoiles(t)
+	if t.specialization:
+		_ajouter("specialisation", t.position, 1.05, t.specialization)
 
 func _portail(mob: MobState) -> void:
 	if mob.summoned:
 		return
-	_ajouter("portail", entree - Vector2(2, 15), 0.35)
+	_ajouter("portail", mob.position - Vector2(2, 15), 0.35)
 
 func _gain(mob: MobState) -> void:
 	_ajouter("nuage", _centre(mob), 0.38)
@@ -79,28 +100,139 @@ func _vol(mob: MobState) -> void:
 func _perte(mob: MobState) -> void:
 	_ajouter("perte", sortie - Vector2(10, 54), 0.84, mob.species.hurt)
 
-func _tir(t: TowerState, cible: MobState) -> void:
+func _prison(t: TowerState, cible: MobState) -> void:
+	var direction := partie.board.route.ground_delta(t.position, cible.position)
 	var style := skin.towers[t.definition.id]
-	match style.effect:
-		"laser":
-			var rayon := _ajouter("rayon", _origine(t, t.shot_aim), 0.145, _centre(cible))
-			rayon.recul = style.recoil_vector(style.direction(t.shot_aim))
-		"frost":
+	var source := t.position + style.shot_origin(t.level, direction)
+	_ajouter("gel", source, .38, _centre(cible))
+
+func _tir(t: TowerState, cible: MobState) -> void:
+	var id := t.definition.id
+	var style := skin.towers[id]
+	if style.effect == "frost":
+		if t.specialization != TowerRank.BLIZZARD:
 			givre.lancer(t, partie.time)
+		return
+	if style.effect not in ["laser", "pulse"]:
+		return
+	# Photographier la pose avant les dégâts, les changements de cible et la vente.
+	var zone := t.affects_all_in_range
+	var duree: float = Attaques.DUREES.get(id, 0.45)
+	var depart := t.position + style.shot_origin(t.level, t.shot_aim)
+	# Seul le motif du tir change. La bouche du canon et la portée restent celles de la tour.
+	var rang_effet := t.level
+	if rang_effet == Attaques.Plans.RANG_CINQ and (id in ["luciole", "sniper"]
+			or t.specialization in [TowerRank.IMPALE, TowerRank.MAGNET]):
+		rang_effet -= 1
+	var tir := _ajouter("impulsion" if zone else "rayon", depart, duree, _centre(cible))
+	tir.id = id
+	tir.ultime = rang_effet == Attaques.Plans.RANG_CINQ
+	tir.centre = t.position
+	tir.recul = style.recoil_vector(style.direction(t.shot_aim), t.level)
+	tir.force = 1.0 + 0.065 * rang_effet
+	tir.phase = fposmod(t.slot * 0.618 + partie.time * 0.723 + cible.id * 0.41, 1.0)
+	tir.rayon = t.normal_radius
+	tir.specialisation = t.specialization
+	tir.rouge = t.teamwork_active(cible, partie.time)
+	if t.second_target:
+		tir.seconde = _centre(t.second_target)
+	if t.specialization == TowerRank.HEADHUNTER:
+		tir.socle = t.slot
+	elif t.specialization == TowerRank.IMPALE:
+		tir.point_obus = (cible.leader if cible.twin else cible).position
+	if id == "railgun":
+		if t.rail:
+			var trace := t.rail.points.duplicate()
+			# Le faisceau passe à hauteur des créatures. Les deux murs
+			# horizontaux gardent leur position exacte à l'écran.
+			var hauteur := minf(46, cible.position.y - tir.valeur.y)
+			var murs := partie.board.bounds
+			for i in trace.size():
+				if not is_equal_approx(trace[i].y, murs.end.y):
+					trace[i].y = maxf(murs.position.y, trace[i].y - hauteur)
+			tir.trace = trace
+		else:
+			var reste := maxf(0.0, t.radius - t.shot_aim.length())
+			tir.fin = tir.valeur + t.shot_aim.normalized() * reste * Vector2(1, partie.board.route.y_scale)
+	if zone:
+		tir.cibles = PackedVector2Array([tir.valeur])
+		for m in partie.mobs:
+			if tir.cibles.size() >= 6:
+				break
+			if m != cible and m.targetable and partie.board.route.distance(m.position, t.position) <= t.radius:
+				tir.cibles.append(_centre(m))
 
 func _choc(projectile: Projectile) -> void:
-	if skin.towers[projectile.source.definition.id].effect == "comet":
-		cometes.exploser(projectile, partie.time)
-	else:
-		_ajouter("choc", projectile.position, 0.32, projectile.radius)
+	cometes.exploser(projectile, partie.time)
 
-func actualiser(cible: MobState = null) -> void:
+## Le combat résout chaque tir juste après « fired », avant le départ du suivant.
+## Une élimination différée ne doit pas recolorer un ancien rayon encore visible.
+func _rayon_en_cours(choix: String) -> Dictionary:
+	for i in range(actifs.size() - 1, -1, -1):
+		var fx: Dictionary = actifs[i]
+		if fx.debut != partie.time:
+			break
+		if fx.nom == "rayon":
+			return fx if fx.specialisation == choix else {}
+	return {}
+
+func _detonation(choix: String, point: Vector2, rayon: float) -> void:
+	if choix == TowerRank.IMPALE:
+		var tir := _rayon_en_cours(choix)
+		if tir and tir.point_obus == point:
+			tir.ultime = true
+	var fx := _ajouter("detonation", point, .58, choix)
+	fx.rayon = rayon
+
+func _transfert(source: TowerState, allie: TowerState) -> void:
+	_ajouter("transfert", source.position - Vector2(0, 76), .73, allie.position - Vector2(0, 82))
+
+func _inversion(mob: MobState, montant: int) -> void:
+	# Rassembler les dix petits soins par seconde en nombres lisibles.
+	for fx in actifs:
+		if fx.nom == "inversion" and fx.id == mob.id and partie.time - fx.debut < .38:
+			fx.valeur += montant
+			return
+	var effet := _ajouter("inversion", _centre(mob), .68, montant)
+	effet.id = mob.id
+
+func _chasse(tour: TowerState) -> void:
+	var tir := _rayon_en_cours(TowerRank.HEADHUNTER)
+	if tir and tir.socle == tour.slot:
+		tir.rouge = true
+	_ajouter("chasse", tour.position - Vector2(0, 118), .82, tour.kills * TowerRank.KILL_PERCENT)
+
+func _bonus(p: Vector2, texte: String, couleur: Color) -> void:
+	var origine := p + Vector2(-60, 9)
+	draw_string_outline(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 120, 27, 8, Color("072142", couleur.a))
+	draw_string(skin.font, origine, texte, HORIZONTAL_ALIGNMENT_CENTER, 120, 27, couleur)
+
+func _lien(depart: Vector2, fin: Vector2, f: float, alpha: float) -> void:
+	var vert := SpecializationFX.POWER
+	var arc := PackedVector2Array()
+	var pointe := minf(1, f * 2.5)
+	for i in 25:
+		var x := pointe * i / 24
+		arc.append(depart.lerp(fin, x) + Vector2.UP * sin(x * PI) * 55)
+	draw_polyline(arc, Color("049b88", alpha * .56), 13, true)
+	draw_polyline(arc, Color(vert, alpha), 3.5, true)
+	for j in 3:
+		var p := arc[24 - j * 6]
+		_halo(p, 31, Color(vert, .73 * alpha))
+		SpecializationFX.emblem(self, TowerRank.TRANSFER, p, 13 - j * 2, alpha)
+	if f > .28:
+		_bonus(fin - Vector2(0, 36 + 48 * f), "+%d %%" % TowerRank.TRANSFER_PERCENT, Color(vert, alpha))
+
+func actualiser(cible: MobState = null, seconde: MobState = null) -> void:
 	_cible = cible
-	givre.actualiser(partie.time)
+	_seconde = seconde
+	givre.actualiser(partie, actifs)
 	cometes.actualiser(partie)
 	for i in range(actifs.size() - 1, -1, -1):
 		if partie.time - actifs[i].debut >= actifs[i].vie:
 			actifs.remove_at(i)
+	attaques.actualiser(partie, skin, actifs, cometes, givre)
+	_marquages.queue_redraw()
 	queue_redraw()
 
 func _image(tex: Texture2D, p: Vector2, w: float, alpha: float = 1.0) -> void:
@@ -114,43 +246,56 @@ func _draw() -> void:
 	if not partie:
 		return
 	var t: float = partie.time
+	for tour in partie.towers:
+		if not tour or tour.boosted_until <= t:
+			continue
+		var p := tour.position
+		var vert := SpecializationFX.POWER
+		draw_set_transform(p, 0, Vector2(1, .37))
+		draw_arc(Vector2.ZERO, 73, 0, TAU, 48, Color(vert, .8), 4, true)
+		draw_set_transform(Vector2.ZERO)
+		for cote: int in [-1, 1]:
+			for j in 2:
+				var phase := fposmod(t * 1.4 + j * .5, 1)
+				var sommet := p + Vector2(67 * cote, -11 - 64 * phase)
+				draw_polyline(PackedVector2Array([sommet + Vector2(-9, 8), sommet, sommet + Vector2(9, 8)]),
+						Color(vert, sin(PI * phase)), 5, true)
 	_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
 	_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
-	for boule in partie.projectiles:
-		if skin.towers[boule.source.definition.id].effect == "comet":
-			continue
-		var start: Vector2 = _origine(boule.source, boule.aim)
-		var cible := boule.position - Vector2(0, skin.creatures[boule.target.species.id].projectile_height)
-		var progression: float = boule.elapsed / boule.duration
-		var point := start.lerp(cible, progression) - Vector2(0, sin(progression * PI) * 46)
-		var direction := cible - start - Vector2(0, cos(progression * PI) * 145)
-		draw_set_transform(point, direction.angle())
-		_image(skin.images.projectile, Vector2(-13, 0), 61)
-		draw_set_transform(Vector2.ZERO)
 	for fx in actifs:
 		var f := clampf((t - fx.debut) / fx.vie, 0.0, 1.0)
 		var u := 1.0 - f
 		var p: Vector2 = fx.p
 		var alpha := minf(1.0, u * 1.6)
 		match fx.nom:
-			"rayon":
-				p += fx.recul * maxf(0.0, TowerSkin.FLASH_TIME - (t - fx.debut))
-				draw_line(p, fx.valeur, Color("94ff8a", alpha * 0.30), 19, true)
-				draw_line(p, fx.valeur, Color("b3ff8e", alpha), 9, true)
-				draw_line(p, fx.valeur, Color("f9ffdc", alpha), 4.5, true)
-				_image(skin.images.impact, fx.valeur, 54 - f * 22, alpha)
-			"choc":
-				var rayon: float = maxf(0.2, fx.valeur * (1.0 - u * u))
-				var teinte := Color("ffe887")
-				draw_set_transform(p, 0, Vector2(1.0, partie.board.route.y_scale))
-				draw_circle(Vector2.ZERO, rayon, Color(teinte, 0.24 * alpha))
-				draw_arc(Vector2.ZERO, rayon, 0, TAU, 88, Color(teinte, alpha), 5 * u + 1, true)
+			"detonation":
+				Abilities.blast(self, fx.valeur, p, fx.rayon, f)
+			"transfert":
+				_lien(p, fx.valeur, f, alpha)
+			"chasse":
+				var affiche := p - Vector2(0, 45 * sqrt(f))
+				SpecializationFX.emblem(self, TowerRank.HEADHUNTER, affiche - Vector2(62, 0), 19, alpha)
+				_bonus(affiche, "+%d %%" % fx.valeur, Color(SpecializationFX.HUNT, alpha))
+			"inversion":
+				var encre := SpecializationFX.REVERSE
+				var centre := p - Vector2(0, 58 + 76 * f)
+				_halo(p, 75, Color(encre, u * .78))
+				for i in 6:
+					var pos := p + Vector2.from_angle(i * PI / 3 + f) * (79 - 44 * sqrt(f))
+					draw_line(pos - Vector2(7, 0), pos + Vector2(7, 0), Color(encre, u), 4, true)
+					draw_line(pos - Vector2(0, 7), pos + Vector2(0, 7), Color(encre, u), 4, true)
+				SpecializationFX.emblem(self, TowerRank.INVERSION, centre - Vector2(47, 0), 17, alpha)
+				_bonus(centre, "−%d" % fx.valeur, Color(encre, alpha))
+			"specialisation":
+				var encre := SpecializationFX.tint(fx.valeur)
+				var signe := p - Vector2(0, 83 + 74 * (1 - pow(u, 4)))
+				_halo(signe, 76, Color(encre, 0.68 * alpha))
+				draw_circle(signe, 32, Color("072550", 0.9 * alpha), true, -1, true)
+				draw_arc(signe, 32, 0, TAU, 48, Color(encre, alpha), 3, true)
+				SpecializationFX.emblem(self, fx.valeur, signe, 23, alpha)
+				draw_set_transform(p, 0, Vector2(1, 0.42))
+				draw_arc(Vector2.ZERO, 51 + 113 * sqrt(f), 0, TAU, 64, Color(encre, u * u), 8 * u, true)
 				draw_set_transform(Vector2.ZERO)
-				for i in 9:
-					var v := Vector2.from_angle(i * TAU / 9.0) * rayon
-					v.y *= partie.board.route.y_scale
-					_image(skin.images.etoile, p + v, 18 * u + 6, alpha)
-				_halo(p - Vector2(0, 25), 100, Color("ffec92", alpha))
 			"portail":
 				_halo(p, 102, Color("ffd3b5", u * 0.72))
 			"gain", "perte", "vol":
@@ -172,15 +317,18 @@ func _draw() -> void:
 				for i in 10:
 					var delta := Vector2.from_angle(i * TAU / 10.0) * Vector2(40 + f * 42, 30 + f * 32)
 					_image(skin.images.etoile, p + delta - Vector2(0, 41 * f), 18 * u + 6, alpha)
+	Abilities.draw_active(self, partie)
 	if _cible and _cible.hp > 0 and partie.state == "wave":
 		_reticule(_cible)
+	if _seconde and _seconde.hp > 0 and partie.state == "wave":
+		_reticule(_seconde, SpecializationFX.MINT)
 
-func _reticule(mob: MobState) -> void:
+func _reticule(mob: MobState, encre := Color("ffe348")) -> void:
 	# Les quatre coins laissent visibles le sprite et sa barre de vie.
 	var centre := _centre(mob)
 	var rayon := skin.creatures[mob.species.id].width * 0.60
 	for i in 4:
 		var angle := PI * 0.25 + i * PI * 0.5
 		draw_arc(centre, rayon, angle - 0.39, angle + 0.39, 14, Color("051b42"), 8.0, true)
-		draw_arc(centre, rayon, angle - 0.36, angle + 0.36, 14, Color("ffe348"), 4.0, true)
+		draw_arc(centre, rayon, angle - 0.36, angle + 0.36, 14, encre, 4.0, true)
 

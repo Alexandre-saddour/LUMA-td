@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_jae8s"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_02u4w"]
+atlas = ExtResource("1_jae8s")
+region = Rect2(1163.25, 198.5625, 169.5, 178.875)
+filter_clip = true
+
+[resource]
+resource_name = "Les veilleurs du port"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_02u4w")
+color = Color(1, 0.8039, 0.3216, 1)
+width = 120.75
+growth = 5.03125
+effect = "none"
+code = "A06"
+profile_pixels = 388.0
+portrait_region = Rect2(0.05859375, 0.034179688, 0.8828125, 0.9316406)
+portrait_anchor = Vector2(0.4544641, 0.965)
+origins = PackedVector2Array(408.882, 98.938, 451.383, 191.401, 256, 128.732, 60.617, 191.401, 103.118, 98.938, 122.421, 69.825, 256, 44.14, 389.579, 69.825)
+kicks = PackedVector2Array(-4.646, 4.065, -6.11, 0.879, 0, -6.173, 6.11, 0.879, 4.646, 4.065, 3.524, 5.068, 0, 6.173, -3.524, 5.068)
+head_lenses = PackedVector2Array()

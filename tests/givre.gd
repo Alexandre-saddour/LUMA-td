@@ -30,12 +30,16 @@ func _jouer() -> void:
 	var fx = niveau.carte.effets.givre
 	_verifier(fx._sol.get_parent() == niveau.carte.portee and fx._sol.show_behind_parent, "Glace sous les acteurs et le repère de portée")
 	_verifier(fx._sol.material.shader == preload("res://scripts/presentation/map/givre.gdshader"), "Shader du flocon")
-	for id in ["", "givre", "givre_minuit", "givre_recif"]:
-		var equipement := PackedStringArray([id]) if id else PackedStringArray()
+	for famille in SkinCollection.FAMILIES:
+		var id := "givre_" + famille
+		var equipement := PackedStringArray([id]) if not SkinCollection.is_classic(id) else PackedStringArray()
 		s.collection.restore(equipement, equipement)
 		niveau.recommencer()
+		var style: TowerSkin = niveau.carte.skin.towers.givre
+		_verifier(style.resource_name == SkinCollection.FAMILIES[famille] and style.effect == "frost"
+				and not style.combat_rig().piece(0, "emission"), "Givre garde le flocon et la neige du jeu • " + famille)
 		_verifier(fx.souffles.is_empty(), "Aucun souffle au redémarrage")
-		_verifier(s.game.build(1, "givre"), "Construction • " + id)
+		_verifier(s.game.build(7, "givre"), "Construction • " + id)
 		_avancer(0.7)
 		_verifier(fx.souffles.is_empty(), "Aucun déclenchement hors vague")
 		s.launch()
@@ -47,28 +51,29 @@ func _jouer() -> void:
 		if fx.souffles.is_empty():
 			continue
 		var souffle = fx.souffles[0]
-		var tour := s.game.towers[1]
+		var tour := s.game.towers[7]
 		var cible := s.game.mobs[0]
 		_verifier(souffle.centre == tour.position and souffle.debut == tour.last_shot, "Départ à la base de la tour")
-		_verifier(is_equal_approx(souffle.rayon, tour.rank.radius * 1.3) and is_equal_approx(souffle.angle, tour.aim.angle()), "Portée et orientation du tir")
+		_verifier(souffle.sommet.is_equal_approx(tour.position + style.shot_origin(tour.level, tour.aim)), "Centre de Givre • " + famille)
+		_verifier(is_equal_approx(souffle.rayon, tour.rank.radius * 1.18) and is_equal_approx(souffle.angle, tour.aim.angle()), "Portée et orientation du tir")
 		_verifier(souffle.teinte == niveau.carte.skin.towers.givre.color, "Teinte de l’apparence équipée")
 		_avancer(0.20)
-		_verifier(cible.hp == cible.max_hp - tour.rank.damage and cible.slow > 0.0, "Effets de combat conservés")
+		_verifier(cible.hp == cible.max_hp - tour.damage and cible.slow > 0.0, "Effets de combat conservés")
 		var temps: float = fx._temps
 		s.menu("pause")
 		_avancer(2.0)
 		_verifier(fx._temps == temps and fx.souffles.front() == souffle, "Arrêt du flocon et des particules")
 		s.back()
-		_verifier(s.game.sell(1), "Retrait de la tour pendant l’effet")
+		_verifier(s.game.sell(7), "Retrait de la tour pendant l’effet")
 		_avancer(0.18)
 		_verifier(fx.souffles.size() == 1 and fx.souffles[0] == souffle, "L’impulsion en cours reste en place")
 		_avancer(0.54)
 		_verifier(fx.souffles.is_empty() and cible.slow > 0.0, "Extinction de l’animation indépendante de la durée du ralentissement")
 	niveau.recommencer()
-	for index in [0, 1, 5]:
+	for index in [7, 10, 14]:
 		s.game.build(index, "givre")
-		for i in 4:
-			s.game.improve(index)
+		for i in 3:
+			_verifier(s.game.improve(index), "Impulsion classique avant la spécialisation")
 	s.speed = GameSession.MAX_SPEED
 	s.launch()
 	var simultanes := 0
@@ -77,14 +82,33 @@ func _jouer() -> void:
 		_avancer()
 		simultanes = maxi(simultanes, fx.souffles.size())
 		for souffle in fx.souffles:
-			_verifier(is_equal_approx(souffle.rayon, 405.6), "Portée réelle du rang 5")
+			_verifier(is_equal_approx(souffle.rayon, s.game.level.tower("givre").ranks[3].radius * 1.18), "Portée réelle du rang 4")
 			attenuation = attenuation or souffle.opacite < 1.0
 		if attenuation:
 			break
 	_verifier(simultanes >= 2 and attenuation, "Lumière atténuée lors de tirs simultanés à ×5")
+	for index in [7, 10, 14]:
+		_verifier(s.game.improve(index, TowerRank.BLIZZARD), "Tempête au rang 5")
+	_avancer(.3)
+	var vent = fx.vent
+	_verifier(fx.souffles.is_empty() and vent.sol._points.size() == 12, "Trois tempêtes persistantes sans impulsion")
+	var etendue: Vector2 = vent.sol._points[2] - vent.sol._points[0]
+	_verifier(etendue.is_equal_approx(Vector2(1, s.game.board.route.y_scale) * 2.04 * s.game.towers[7].radius),
+			"Vent sur le rayon du rang 5, y compris les trois paliers de portée")
+	var particules: PackedVector2Array = vent.avant._points.duplicate()
+	s.menu("pause")
+	_avancer(.6)
+	_verifier(vent.avant._points == particules, "Rafales figées en pause")
+	s.back()
+	_avancer()
+	_verifier(vent.avant._points != particules, "Reprise du vent")
+	_verifier(s.game.sell(7), "Vente de la tour pendant le vent")
+	_avancer(0)
+	_verifier(vent.sol._points.size() == 8, "Seul le vent de la tour vendue disparaît")
 	niveau.recommencer()
-	_verifier(fx.souffles.is_empty() and fx._temps == 0.0, "Effets nettoyés à la relance")
+	_verifier(fx.souffles.is_empty() and fx._temps == 0.0 and vent.sol._points.is_empty()
+			and vent.avant._points.is_empty(), "Effets nettoyés à la relance")
 	niveau.queue_free()
 	await process_frame
-	print("Givre • 4 apparences • %d tirs simultanés à ×5 • %d erreur(s)" % [simultanes, erreurs])
+	print("Givre • 7 apparences • %d tirs simultanés à ×5 • %d erreur(s)" % [simultanes, erreurs])
 	quit(1 if erreurs else 0)

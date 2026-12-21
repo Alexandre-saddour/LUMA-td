@@ -92,7 +92,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(16)
+	jardin.session.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -115,11 +115,11 @@ func _jouer() -> void:
 			_verifier(s.pending_skin == id and id not in s.collection.owned, "Confirmation • " + id)
 			_boutique("confirm_skin")
 			var profil := _relire()
-			_verifier(profil.collection.current(categorie) == id and profil.wallet.balance == avant - 1, "Achat enregistré • " + id)
+			_verifier(profil.collection.current(categorie) == id and profil.wallet.balance == avant - SkinCollection.BUILDING_PRICE, "Achat enregistré • " + id)
 			_verifier(vue.carte.cle_batiment(lieu) == s.city.sites[lieu].ruine, "Ruine conservée • " + id)
 			_verifier(vue.carte.cle_batiment(lieu, true) == s.city.sites[lieu].skins[theme], "Aperçu • " + id)
 	_touche(KEY_ESCAPE)
-	_verifier(s.game.gold == 4 and s.collection.owned.size() == 12, "Douze skins de ville")
+	_verifier(s.game.gold == 1110 and s.collection.owned.size() == 12, "Douze skins de ville")
 	for i in HudLayout.CITY_TABS.size():
 		var id := CityState.STRATEGIC[HudLayout.CITY_TABS[i]]
 		_clic(vue._raccourci(i).get_center(), true)
@@ -127,6 +127,8 @@ func _jouer() -> void:
 		_verifier(vue.carte.cle_batiment(id) == s.city.sites[id].skins.eclipse, "Skin affiché après réparation")
 		_clic(vue.ACTION.get_center(), true)
 		_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Ouverture du lieu réparé")
+		if s.modal == "tech":
+			_verifier(s.research("ARM_01"), "Préparation de l’Usine")
 		_touche(KEY_C)
 		_touche(KEY_S)
 		_verifier(jardin.hud.layout.building_tab == i, "Accès direct à la bonne catégorie")
@@ -138,6 +140,7 @@ func _jouer() -> void:
 	_atelier(s, vue)
 	_combinaisons(s, vue)
 	_touche(KEY_C)
+	s.record_visit("niveau_farandole")
 	jardin._changer_niveau(9)
 	await process_frame
 	await process_frame

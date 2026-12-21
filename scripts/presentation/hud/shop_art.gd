@@ -1,43 +1,43 @@
 extends HudCanvas
 ## Décors et pictogrammes Bleu Nuit. Les apparences restent celles du jeu.
 
-const ICONS := {
-	"bois": preload("res://assets/boutique/icones/bois.webp"),
-	"minuit": preload("res://assets/boutique/icones/minuit.webp"),
-	"recif": preload("res://assets/boutique/icones/recif.webp"),
+const SHOP_DIVIDER := 1124.0
+const FAMILY_INK := {
+	"D": Color("ffdb62"), "A": Color("71ecff"), "E": Color("80dcf7"),
+	"I": Color("bfb5ff"), "C": Color("a2ef8e"), "J": Color("55ecce"), "H": Color("ff9985"),
 }
-const SCENERY := {
-	"luciole_minuit": preload("res://assets/boutique/decors/lune.webp"),
-	"givre_minuit": preload("res://assets/boutique/decors/aurore.webp"),
-	"comete_minuit": preload("res://assets/boutique/decors/crepuscule.webp"),
-	"luciole_recif": preload("res://assets/boutique/decors/lagon.webp"),
-	"givre_recif": preload("res://assets/boutique/decors/recif.webp"),
-	"comete_recif": preload("res://assets/boutique/decors/corail.webp"),
-}
-const ILLUSTRATIONS := {
-	"luciole": preload("res://assets/boutique/illustrations/luciole.webp"),
-	"givre": preload("res://assets/boutique/illustrations/givre.webp"),
-	"comete": preload("res://assets/boutique/illustrations/comete.webp"),
-}
+const FAMILY_SCENES := {"D": 7, "A": 5, "E": 4, "I": 8, "C": 6, "J": 2, "H": 1}
 const PORTRAITS := {
 	"pilote": preload("res://assets/boutique/pilotes/guide_classique.webp"),
 	"pilote_lunaire": preload("res://assets/boutique/pilotes/guide_lunaire.webp"),
 	"pilote_amanite": preload("res://assets/boutique/pilotes/guide_amanite.webp"),
+	"pilote_emerveillement": preload("res://assets/boutique/pilotes/guide_emerveillement.webp"),
+	"pilote_printemps_eternel": preload("res://assets/boutique/pilotes/guide_printemps_eternel.webp"),
 	"pilote_zelie": preload("res://assets/boutique/pilotes/zelie_classique.webp"),
 	"pilote_zelie_lunaire": preload("res://assets/boutique/pilotes/zelie_lunaire.webp"),
 	"pilote_zelie_amanite": preload("res://assets/boutique/pilotes/zelie_amanite.webp"),
+	"pilote_zelie_emerveillement": preload("res://assets/boutique/pilotes/zelie_emerveillement.webp"),
+	"pilote_zelie_printemps_eternel": preload("res://assets/boutique/pilotes/zelie_printemps_eternel.webp"),
 	"pilote_tao": preload("res://assets/boutique/pilotes/tao_classique.webp"),
 	"pilote_tao_lunaire": preload("res://assets/boutique/pilotes/tao_lunaire.webp"),
 	"pilote_tao_amanite": preload("res://assets/boutique/pilotes/tao_amanite.webp"),
+	"pilote_tao_emerveillement": preload("res://assets/boutique/pilotes/tao_emerveillement.webp"),
+	"pilote_tao_printemps_eternel": preload("res://assets/boutique/pilotes/tao_printemps_eternel.webp"),
 	"pilote_alba": preload("res://assets/boutique/pilotes/alba_classique.webp"),
 	"pilote_alba_lunaire": preload("res://assets/boutique/pilotes/alba_lunaire.webp"),
 	"pilote_alba_amanite": preload("res://assets/boutique/pilotes/alba_amanite.webp"),
+	"pilote_alba_emerveillement": preload("res://assets/boutique/pilotes/alba_emerveillement.webp"),
+	"pilote_alba_printemps_eternel": preload("res://assets/boutique/pilotes/alba_printemps_eternel.webp"),
 	"pilote_nils": preload("res://assets/boutique/pilotes/nils_classique.webp"),
 	"pilote_nils_lunaire": preload("res://assets/boutique/pilotes/nils_lunaire.webp"),
 	"pilote_nils_amanite": preload("res://assets/boutique/pilotes/nils_amanite.webp"),
+	"pilote_nils_emerveillement": preload("res://assets/boutique/pilotes/nils_emerveillement.webp"),
+	"pilote_nils_printemps_eternel": preload("res://assets/boutique/pilotes/nils_printemps_eternel.webp"),
 	"pilote_mei": preload("res://assets/boutique/pilotes/mei_classique.webp"),
 	"pilote_mei_lunaire": preload("res://assets/boutique/pilotes/mei_lunaire.webp"),
 	"pilote_mei_amanite": preload("res://assets/boutique/pilotes/mei_amanite.webp"),
+	"pilote_mei_emerveillement": preload("res://assets/boutique/pilotes/mei_emerveillement.webp"),
+	"pilote_mei_printemps_eternel": preload("res://assets/boutique/pilotes/mei_printemps_eternel.webp"),
 }
 const MINT := Color("71f7c6")
 const GOLD := Color("ffe184")
@@ -45,7 +45,7 @@ const SOFT := Color("bdd5f1")
 const LINE := Color("385781")
 const HOVER := Color("1b3c6a")
 const GLYPHS := {
-	"brand": preload("res://assets/boutique/bleu_nuit/brand.svg"),
+	"back": preload("res://assets/hud/retour.svg"),
 	"check": preload("res://assets/boutique/bleu_nuit/check.svg"),
 	"close": preload("res://assets/boutique/bleu_nuit/close.svg"),
 	"compare": preload("res://assets/boutique/bleu_nuit/compare.svg"),
@@ -64,12 +64,42 @@ const GLYPHS := {
 }
 var city_view: CityView
 var _background: Texture2D
+var _thumbnails: Texture2D
+var _tower_pictures: Dictionary[String, TowerPicture] = {}
+
+func _release_towers() -> void:
+	_thumbnails = null
+	_tower_pictures.clear()
+
+## Les deux listes et l'inventaire partagent une planche légère.
+## Une colonne par modèle, une ligne par famille (atelier_luma/miniatures_boutique.gd).
+func _thumbnail(id: String, box: Rect2) -> void:
+	if not _thumbnails:
+		_thumbnails = load("res://assets/boutique/bleu_nuit/tours.webp")
+	var column := CityState.ALL_TOWERS.find(id.get_slice("_", 0))
+	var row := SkinCollection.FAMILIES.keys().find(id.get_slice("_", 1))
+	var cell := _thumbnails.get_width() / float(CityState.ALL_TOWERS.size())
+	var region := Rect2(Vector2(column, row) * cell, Vector2.ONE * cell)
+	draw_texture_rect_region(_thumbnails, box, region)
 
 func _scene(index: int) -> void:
 	var path := "res://assets/boutique/bleu_nuit/decor%d.webp" % index
 	if not _background or _background.resource_path != path:
 		_background = load(path)
-	draw_texture_rect(_background, Rect2(0, 0, 1920, 1080), false)
+	var margin := _screen_margin()
+	if margin == Vector2.ZERO:
+		draw_texture_rect(_background, Rect2(Vector2.ZERO, HudLayout.REFERENCE_SIZE), false)
+	elif index == 9:
+		_screen_cover(_background, _screen_area())
+	else:
+		# Les décors contiennent la silhouette du panneau. Le paysage occupe la largeur restante.
+		var split := SHOP_DIVIDER
+		var scene := Rect2(-margin, Vector2(split, 1080) + margin * 2.0)
+		_screen_cover(_background, scene, Rect2(0, 0, split, 1080))
+		_hud_gradient(Rect2(scene.position, Vector2(scene.size.x, margin.y + 170)), Color("071637d0"), Color("07163700"))
+		_hud_gradient(Rect2(scene.position.x, 830, scene.size.x, 250 + margin.y), Color("081b3d00"), Color("081b3db0"))
+		var panel := Rect2(split + margin.x, -margin.y, 1920 - split, 1080 + margin.y * 2.0)
+		draw_texture_rect_region(_background, panel, Rect2(split, 0, 1920 - split, 1080))
 
 func _mark(id: String, p: Vector2, width: float, tint := Color.WHITE) -> void:
 	draw_texture_rect(GLYPHS[id], Rect2(p - Vector2.ONE * width * .5, Vector2.ONE * width), false, tint)
@@ -114,9 +144,9 @@ func _cover(tex: Texture2D, box: Rect2, radius: int, anchor := 0.5, tint := Colo
 	_crop(tex, box, radius, Rect2((Vector2.ONE - size_uv) * Vector2(0.5, anchor), size_uv), tint)
 
 func _shadow_floor(p: Vector2, w: float) -> void:
-	draw_set_transform(p, 0, Vector2(w * 0.45, w * 0.049))
+	_local_draw_transform(p, 0, Vector2(w * 0.45, w * 0.049))
 	draw_circle(Vector2.ZERO, 1, Color("0319347a"), true, -1, true)
-	draw_set_transform(Vector2.ZERO)
+	_local_draw_transform(Vector2.ZERO)
 
 func _building(id: String, box: Rect2) -> void:
 	var tex: Texture2D = skin.outfits[id] if id.get_slice("_", 0) == "serre" else city_view.texture_apparence(id)
@@ -124,7 +154,7 @@ func _building(id: String, box: Rect2) -> void:
 	var pos := box.get_center() - size * 0.5
 	draw_texture_rect(tex, Rect2(pos, size), false)
 
-func _picture(id: String, box: Rect2, radius: int) -> void:
+func _picture(id: String, box: Rect2, radius: int, reuse := false) -> void:
 	var slot := id.get_slice("_", 0)
 	if slot == "pilote":
 		_cover(PORTRAITS[id], box, radius, 0.22)
@@ -132,19 +162,19 @@ func _picture(id: String, box: Rect2, radius: int) -> void:
 	if slot == "serre" or slot in CityState.STRATEGIC:
 		_building(id, box)
 		return
-	if id in ILLUSTRATIONS:
-		_cover(ILLUSTRATIONS[id], box, radius)
+	if box.size.x <= 110:
+		_thumbnail(id, box)
 		return
-	var tower := skin.tower_variant(id)
-	if not tower:
-		return
+	if not _tower_pictures.has(id):
+		var style := skin.tower_variant(id)
+		if not style:
+			return
+		_tower_pictures[id] = TowerPicture.new(style)
+	var picture := _tower_pictures[id]
+	var bounds := picture.style.preview_rect()
+	var factor := minf(box.size.x / bounds.size.x, box.size.y / bounds.size.y)
+	var size := bounds.size * factor
 	var center := box.get_center()
-	if not id in SCENERY:
-		_rounded(box, radius, NAVY)
-		_image(tower.icon, center.x, center.y, minf(box.size.x, box.size.y) * .85)
-		return
-	_cover(SCENERY[id], box, radius)
-	var width := minf(box.size.x * 1.025, box.size.y * .98)
-	var foot := Vector2(center.x, box.position.y + box.size.y * .935)
-	_shadow_floor(foot - Vector2.DOWN * width * .024, width * .82)
-	draw_texture_rect(tower.icon, Rect2(foot - Vector2(.5, .928) * width, Vector2.ONE * width), false)
+	if box.size.y > 150:
+		_shadow_floor(center - bounds.get_center() * factor, minf(size.x, size.y) * .94)
+	picture.draw(self, Rect2(center - size * .5, size), 1.0, reuse)

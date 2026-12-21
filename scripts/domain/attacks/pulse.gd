@@ -10,6 +10,4 @@ func uses_target() -> bool:
 	return false
 
 func fire(combat: Combat, tower: TowerState, _first: MobState, nearby: Array[MobState]) -> void:
-	for mob in nearby:
-		mob.slow_down(tower.rank.slow, combat.time + duration)
-		combat.hit(mob, tower.rank.damage)
+	combat.effects.pulse(combat, tower, _first, nearby, duration)

@@ -6,13 +6,13 @@
 script = ExtResource("species")
 id = "carillon"
 display_name = "Carillon"
-hp = 74
+hp = 58
 speed = 108
-loot = 5
+loot = 7
 hurt = 1
 strategic = true
 role = "Soin de groupe"
 guide = "Ses clochettes soignent les blessés.\nVise-le avant la sonnerie."
 rule = "Au voisinage d’alliés blessés, il prépare un soin collectif. Ses clochettes s’épuisent à l’usage. Il ne soigne ni les boss, ni les autres Carillons, ni lui-même."
-strategy = "Élimine le soutien avec le Sniper avant la sonnerie. Tu peux aussi inhiber les alliés blessés qui recevraient le soin."
-alternative = "Renforce les tirs de zone dans le virage qui rassemble les blessés. Les tirs du Railgun et les explosions peuvent les achever avant la sonnerie."
+strategy = "Donne la priorité aux soutiens pour toucher Carillon avant la sonnerie. Blessure profonde réduit aussi les soins des alliés touchés."
+alternative = "Vise les ennemis les plus faibles avec Comète pour finir les blessés avant la sonnerie."

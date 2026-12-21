@@ -1,43 +1,77 @@
 extends Node2D
 ## La pose de repos vient du socle. Le domaine fournit uniquement la visée sur le sol.
 
+const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
+
 @onready var base: Sprite2D = $Base
 @onready var tete: Sprite2D = $Tete
+@onready var emission: Sprite2D = $Emission
 @onready var rang: Node2D = $Etoiles
 var _style: TowerSkin
+var _rig: TowerSkin.Rig
+var _sprites: Dictionary[String, Sprite2D]
+var _vue := -1
+var _niveau := -1
 var _orientation: int
 var _temps := 0.0
 var _eclat := 0.0
+var _specialisation := ""
+var _harmonie: Node2D
+
+func _ready() -> void:
+	_sprites = {"socle": base, "mobile": tete, "emission": emission}
+	for calque in ["affut", "detail", "avant"]:
+		var sprite := Sprite2D.new()
+		sprite.name = calque.capitalize()
+		sprite.texture_filter = base.texture_filter
+		add_child(sprite)
+		_sprites[calque] = sprite
+	_harmonie = Node2D.new()
+	_harmonie.name = "Harmonie"
+	_harmonie.hide()
+	add_child(_harmonie)
+	for i in 5:
+		_harmonie.add_child(Sprite2D.new())
 
 func configure(style: TowerSkin, orientation: int, star: Texture2D) -> void:
 	_style = style
 	_orientation = orientation
-	tete.texture = null
+	_rig = style.combat_rig()
+	_vue = -1
+	for sprite in _sprites.values():
+		sprite.texture = null
+		sprite.visible = false
 	tete.material = null
+	tete.self_modulate = Color.WHITE
 	for sprite in rang.get_children():
 		sprite.texture = star
+	for sprite in _harmonie.get_children():
+		sprite.texture = star
+		sprite.scale = Vector2.ONE * (17.0 / star.get_size().x)
 	queue_redraw()
 
-func actualiser(t: TowerState, temps: float, masque: bool) -> void:
+func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0) -> void:
 	position = t.position
 	modulate.a = 0.69 if masque else 1.0
 	_temps = temps
-	_eclat = maxf(0.0, TowerSkin.FLASH_TIME - (temps - t.last_shot))
+	_eclat = 0.0 if t.specialization == TowerRank.FIRE_RING else maxf(0.0, TowerSkin.FLASH_TIME - (temps - t.last_shot))
 	var duree := 0.3 if t.level == 0 else 0.32
 	var entree := clampf((duree - (temps - t.changed_at)) / 0.32, 0.0, 1.0)
 	scale = Vector2(1.0 - 0.09 * entree, 1.0 + sin(entree * 5.0) * 0.24 * entree)
-	_poser(base, _style.base(t.level), _style.base_rect(t.level))
-	tete.visible = not _style.heads.is_empty()
-	if tete.visible:
-		# La prochaine cible peut déjà avoir changé pendant l'éclat du tir.
-		var tir := _eclat > 0.0 and t.shot_aim != Vector2.ZERO
-		var direction := _style.direction(t.shot_aim if tir else t.aim, _orientation)
-		if tete.texture != _style.heads[direction]:
-			tete.material = _style.material_for(direction)
-			if tete.material:
-				tete.set_instance_shader_parameter("lens_center", _style.head_lenses[direction])
-		_poser(tete, _style.heads[direction], _style.head_rect(t.level, direction, _eclat))
-		tete.self_modulate = Color(1.0 + _eclat, 1.0 + _eclat, 1.0 + _eclat)
+	# La prochaine cible peut déjà avoir changé pendant l'éclat du tir.
+	var tir := _eclat > 0.0 and t.shot_aim != Vector2.ZERO
+	var direction := _style.direction(t.shot_aim if tir else t.aim, _orientation) if _style.tracks_target() else 0
+	if _rig:
+		if _vue != direction or _niveau != t.level:
+			_assembler(direction, t.level)
+		if _eclat > 0.0 or emission.visible:
+			tete.transform = base.transform.translated(_style.recoil_vector(direction, t.level) * _eclat)
+			emission.visible = _eclat > 0.0 and emission.texture != null
+			if emission.visible:
+				emission.transform = tete.transform
+				emission.self_modulate.a = .83 * _eclat / TowerSkin.FLASH_TIME
+	else:
+		_sprites_separes(direction, t.level)
 	rang.visible = t.level > 0
 	if rang.visible:
 		while rang.get_child_count() <= t.level:
@@ -46,8 +80,52 @@ func actualiser(t: TowerState, temps: float, masque: bool) -> void:
 			var etoile := rang.get_child(i) as Sprite2D
 			etoile.visible = i <= t.level
 			etoile.position.x = (i - t.level * 0.5) * minf(20, 100.0 / t.level)
-	if _style.sparkles:
+	_specialisation = t.specialization
+	_harmonie.visible = harmonie > 0
+	if harmonie > 0:
+		var largeur := _style.width + _style.growth * t.level
+		for i in 5:
+			var etoile := _harmonie.get_child(i) as Sprite2D
+			var angle := temps * .8 + i * TAU / 5
+			etoile.position = Vector2(cos(angle) * largeur * .62, -26 + sin(angle) * 29)
+			etoile.modulate = Color("fff3b1") if i < harmonie else Color("7092b866")
+	if _style.sparkles or _specialisation:
 		queue_redraw()
+
+## Réordonner uniquement lors des changements de pose. L'ordre entre tours
+## reste celui du terrain, y compris si le socle passe devant le canon.
+func _assembler(direction: int, niveau: int) -> void:
+	_vue = direction
+	_niveau = niveau
+	var cadre := _style.base_rect(niveau)
+	var echelle := cadre.size / TowerSkin.CELL
+	if _rig.mirrors[direction]:
+		echelle.x *= -1
+	for sprite in _sprites.values():
+		sprite.visible = false
+		sprite.texture = null
+	var index := 0
+	for image: AtlasTexture in _rig.poses[direction]:
+		var sprite := _sprites[image.resource_name]
+		sprite.texture = image
+		sprite.visible = sprite != emission
+		sprite.transform = Transform2D(0, echelle, 0, cadre.get_center())
+		move_child(sprite, index)
+		index += 1
+	move_child(rang, -1)
+	move_child(_harmonie, -1)
+
+func _sprites_separes(direction: int, niveau: int) -> void:
+	base.visible = true
+	_poser(base, _style.base(niveau), _style.base_rect(niveau))
+	tete.visible = not _style.heads.is_empty()
+	if tete.visible:
+		if tete.texture != _style.heads[direction]:
+			tete.material = _style.material_for(direction)
+			if tete.material:
+				tete.set_instance_shader_parameter("lens_center", _style.head_lenses[direction])
+		_poser(tete, _style.heads[direction], _style.head_rect(niveau, direction, _eclat))
+		tete.self_modulate = Color(1.0 + _eclat, 1.0 + _eclat, 1.0 + _eclat)
 
 func _poser(sprite: Sprite2D, image: Texture2D, rect: Rect2) -> void:
 	sprite.texture = image
@@ -55,6 +133,8 @@ func _poser(sprite: Sprite2D, image: Texture2D, rect: Rect2) -> void:
 	sprite.position = rect.get_center()
 
 func _draw() -> void:
+	if _specialisation:
+		SpecializationFX.aura(self, _specialisation, _temps, _eclat)
 	if not _style or not _style.sparkles:
 		return
 	for j in 4:

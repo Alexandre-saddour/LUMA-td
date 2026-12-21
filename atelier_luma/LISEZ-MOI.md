@@ -18,8 +18,8 @@ Le triangle menthe indique le sujet testé. Le jardin reste fixe. Les tailles co
 
 | Famille | Référence | Taille de départ |
 | --- | --- | --- |
-| 1 · Tour complète | Givre avec socle | 120 px de large |
-| 2 · Tête sur base | Luciole vue de trois quarts, sur sa base fixe | 89 px de haut |
+| 1 · Tour complète | Givre des petits pilotes avec socle | 108 px de large |
+| 2 · Tête sur base | Canon de Luciole vu du sud-ouest | 33 px de haut |
 | 3 · Créature | Pom sur le chemin, entre Pom et Filou | 68 px de large |
 | 4 · Décor | Duo de cristaux corail sur la rive | 78 px de large |
 

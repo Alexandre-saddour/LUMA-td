@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_uv8ky"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b1opy"]
+atlas = ExtResource("1_uv8ky")
+region = Rect2(1560.5625, 1158.5625, 142.875, 178.875)
+filter_clip = true
+
+[resource]
+resource_name = "La fanfare du port"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_b1opy")
+color = Color(0.6745, 0.4471, 1, 1)
+width = 97.125
+growth = 4.046875
+effect = "pulse"
+code = "H10"
+profile_pixels = 344.0
+portrait_region = Rect2(0.12792969, 0.034179688, 0.7441406, 0.9316406)
+portrait_anchor = Vector2(0.5016851, 0.9394037)
+origins = PackedVector2Array(249.42, 87.274, 256, 76.45, 256, 77.758)
+kicks = PackedVector2Array(0, 0, 0, 0, 0, 0)
+head_lenses = PackedVector2Array()

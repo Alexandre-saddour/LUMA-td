@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "galeo"
 display_name = "Galéo"
-hp = 75
+hp = 62
 speed = 101
-loot = 5
+loot = 6
 hurt = 1
 role = "Armure physique"
 guide = "Son grès absorbe 5 dégâts par impact.\nPrivilégie les gros tirs de Comète."
 rule = "Sa plaque de grès retranche une part fixe à chaque impact. Les petits tirs perdent une grande partie de leur efficacité, mais ils infligent toujours des dégâts."
-strategy = "Privilégie le Canon lourd. La protection absorbe une part bien plus faible d’un gros projectile."
-alternative = "Multiplie les tirs puissants à longue portée et utilise le Railgun pour traverser les colonnes. Plusieurs canons peuvent couvrir les virages."
+strategy = "Les cinq points absorbés par impact pèsent moins sur un gros tir. Améliore une Luciole avant de multiplier les tours de premier rang."
+alternative = "Les explosions de Comète frappent plusieurs Galéos à la fois. Rassemble la file dans un virage couvert par Givre."

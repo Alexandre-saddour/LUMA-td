@@ -6,7 +6,10 @@
 script = ExtResource("species")
 id = "pepin"
 display_name = "Pépin"
-hp = 13
+hp = 15
 speed = 165
 loot = 0
 hurt = 1
+role = "Dispersion"
+rule = "Trois Pépins remplacent la Figuine qui éclot à mi-chemin. Chacun court vers la serre et peut te faire perdre un cœur."
+strategy = "Détruis la Figuine avant l’éclosion ou place une Comète près du milieu du chemin pour toucher les trois Pépins."

@@ -6,13 +6,13 @@
 script = ExtResource("species")
 id = "fourgon"
 display_name = "Fourgon des Chapardeurs"
-hp = 197
+hp = 150
 speed = 75
-loot = 7
+loot = 10
 hurt = 0
 strategic = true
 role = "Transport de voleurs"
 guide = "Il transporte deux Chapardeurs.\nOuvre-le tôt pour récupérer leur butin."
 rule = "Variante lente et robuste du Transporteur. Sa destruction libère des Chapardeurs à sa position. S’il arrive intact, les voleurs descendent à la serre, y prennent leur butin et repartent vers le portail. Aucun de ces passages ne retire de cœur."
-strategy = "Ouvre le fourgon tôt. Les voleurs parcourent davantage de chemin sous le feu. Givre les retient sur un passage commun et le Railgun profite de leur fuite en file."
+strategy = "Ouvre le fourgon tôt. Les voleurs parcourent davantage de chemin sous le feu. Givre les retient sur un passage commun à l’aller et au retour."
 alternative = "Installe une défense forte à la serre et une autre au portail. Même si la malle atteint son but, tu récupères la part de chaque voleur tué au retour."

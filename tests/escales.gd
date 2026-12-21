@@ -2,7 +2,6 @@ extends SceneTree
 ## Contrôle les calques de l’atlas, les pivots, la pause et les skins en miroir.
 
 const MIROIRS := [3, 11, 12, 14, 15, 16, 22, 23, 25, 28, 29]
-const CROISEMENTS := [4, 9, 14, 20, 24, 29]
 const SERRES := ["serre", "serre_lagon", "serre_canopee", "serre_eclipse"]
 var erreurs := 0
 var accessoires := {}
@@ -52,7 +51,7 @@ func _serres(jeu: Node, numero: int) -> void:
 	carte.equip(s.collection, s.game)
 	_verifier(serre.texture == carte.skin.outfits.serre, "Rétablissement sans achat")
 
-func _piste(carte: MapView, route: GroundPath, numero: int) -> void:
+func _piste(carte: MapView, plateau: BoardLayout, numero: int) -> void:
 	var chemin := carte.get_node("Chemin")
 	var piste: Texture2D = chemin.illustration
 	pistes[piste.resource_path] = true
@@ -60,27 +59,28 @@ func _piste(carte: MapView, route: GroundPath, numero: int) -> void:
 	# Vérifier le tracé réellement parcouru, y compris au retour sur un croisement.
 	var cadre: Rect2 = chemin.CADRE_ILLUSTRATION
 	var image := piste.get_image()
-	for s in range(0, ceili(route.length), 4):
-		var point: Vector2 = chemin.to_local(carte.to_global(route.sample(s).origin))
-		var pixel := Vector2i((point - cadre.position) * piste.get_size() / cadre.size)
-		if not cadre.has_point(point) or image.get_pixelv(pixel).a < 0.5:
-			_verifier(false, "Trajectoire hors du dessin • carte %d, distance %d" % [numero, s])
-			break
+	for route in plateau.routes:
+		for s in range(0, ceili(route.length), 4):
+			var point: Vector2 = chemin.to_local(carte.to_global(route.sample(s).origin))
+			var pixel := Vector2i((point - cadre.position) * piste.get_size() / cadre.size)
+			if not cadre.has_point(point) or image.get_pixelv(pixel).a < 0.5:
+				_verifier(false, "Trajectoire hors du dessin • carte %d, distance %d" % [numero, s])
+				break
 
 func _verifier_cartes() -> void:
 	for numero in range(1, 31):
 		var jeu = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
 		jeu.preferences = false
-		jeu.session.wallet = GoldWallet.new(3)
+		jeu.session.wallet = GoldWallet.new(3 * SkinCollection.BUILDING_PRICE)
 		jeu.session.sound = false
 		root.add_child(jeu)
 		var carte: MapView = jeu.carte
 		var decor := carte.get_node("Decor") as Node2D
 		_verifier(decor.global_transform.is_equal_approx(Transform2D.IDENTITY), "Cadre 1920 × 1080")
 		var fond: Texture2D = decor.get_node("Ile").texture
-		_verifier(fond.get_size() == Vector2(1920, 1080), "Fond du biome")
+		_verifier(fond.get_size() * (decor.get_node("Ile") as Sprite2D).scale == Vector2(1920, 1080), "Fond du biome")
 		fonds[fond.resource_path] = true
-		_piste(carte, jeu.session.game.board.route, numero)
+		_piste(carte, jeu.session.game.board, numero)
 		for objet in decor.get_children():
 			if objet is Sprite2D and objet.texture.resource_path.begins_with("res://assets/atlas/accessoires/"):
 				accessoires[objet.texture.resource_path] = true
@@ -91,7 +91,7 @@ func _verifier_cartes() -> void:
 		var apres := astre.position
 		_verifier(avant != apres, "Mouvement de la planète")
 		var guide: float = carte.portee._guide
-		_verifier((guide > 0) == (numero in CROISEMENTS), "Guidage avant la vague • %d" % numero)
+		_verifier((guide > 0) == (jeu.session.game.board.routes.size() > 1), "Guidage avant la vague • %d" % numero)
 		jeu.session.menu("pause")
 		jeu.session.advance(0.8)
 		jeu.actualiser(0.8)

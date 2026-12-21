@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/direct.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 155
+radius = 313
+period = 1.53
+damage = 61
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 150
+radius = 335
+period = 1.46
+damage = 98
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 210
+radius = 360
+period = 1.38
+damage = 148
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 270
+radius = 382
+period = 1.3
+damage = 210
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 355
+radius = 404
+period = 1.23
+damage = 294
+specializations = PackedStringArray("wall_bounce", "guided_shot")
+
+[resource]
+script = ExtResource("tower")
+id = "railgun"
+display_name = "Railgun"
+tag = "Tir en ligne"
+summary = "Transperce les ennemis alignés sur le rayon du tir."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

@@ -40,9 +40,9 @@ Ces valeurs sont exprimées dans le plan Godot de 1 920 × 1 080 px. Elles dési
 
 | Sujet | Taille de référence | Repère d’alignement |
 | --- | --- | --- |
-| Base de tour | 120, 125, puis 130 px de large | Centre horizontal, 76 % de la hauteur depuis le haut. |
-| Tête de Luciole | Environ 89 px de haut au premier rang | Centre horizontal, 89 % de sa hauteur au point d’attache. |
-| Givre | 120 px de large au premier rang | Centre horizontal, 82 % de la hauteur. |
+| Cellule de tour | Largeur de profil propre à chaque apparence, puis 1/24 de plus par rang | Pied au point (256, 436) dans la cellule source de 512 × 512 px. |
+| Canon de Luciole | Environ 33 px de haut au premier rang | Centre du canon de la vue sud-ouest des petits pilotes. |
+| Givre | 108 px de large au premier rang | La pose fixe des petits pilotes mesure 379 px de large dans la cellule source. |
 | Filou, Pom, Méduse, Carapace | 68 px de large, 79 pour Carapace | Pivot du WebP indiqué par la ressource CreatureSkin. |
 | Roi Pom | 144 px de large | Le pied garde le même rôle que pour les petites créatures. |
 | Socle libre | Environ 116 × 72 px | Le repère Marker2D fixe le point sur le terrain. |
@@ -52,9 +52,9 @@ Pour le tracé et les portées, le facteur vertical de 0,8 s’applique au plan 
 
 ### Découpes utiles
 
-- **Tour orientable.** Réutilise une base fixe. Une fois la première vue validée, décline la tête en huit orientations. Dans le code, suis cet ordre en tournant dans le sens horaire à partir de la droite (E, SE, S, SO, O, NO, N, NE). La planche **pieces_luciole.png** les range autour du socle selon leur direction. Une simple rotation du dessin ferait tourner les reflets et l’ellipse de la tête.
-- **Tour fixe.** [Givre classique](References/givre_classique.jpg) utilise la quatrième vignette de la deuxième ligne de la [planche du Centre technologique](../../assets/recherche/Tours.png). Sa largeur augmente de 5 px par rang, en gardant le même point d’ancrage.
-- **Lance-acide.** Le [skin de base](../../content/styles/acide.tres) cadre le [PNG transparent](../../assets/acide.png) pour le catalogue, la fiche de la tour et les aperçus de Chimie. Ajuste la région de l’`AtlasTexture` pour modifier ces trois vues ensemble.
+- **Tour orientable.** Le [modèle de Luciole](../../content/styles/luciole.tres) associe au socle huit vues du canon et leurs éclats. Suis l’ordre horaire E, SE, S, SO, O, NO, N, NE. Pour SO, O et NO, retourne la cellule entière autour de x = 256. Garde le pied au même endroit dans les huit vues.
+- **Tour fixe.** [Givre des petits pilotes](References/givre_pilote.jpg) assemble les calques de la pose fixe de la [planche D08](../../assets/skins/tours_modulaires/D08.png). Le jeu dessine le flocon et la neige. Les tours IEM et inhibitrice ajoutent chacune une couche lumineuse.
+- **Lance-acide.** Le [skin de base](../../content/styles/acide.tres) utilise la [planche D07](../../assets/skins/tours_modulaires/D07.png). Le catalogue et la fiche emploient le [portrait HD](../../assets/skins/tours_hd/1024/D07.png) et sa vignette.
 - **Créature.** Le [bestiaire](../../assets/bestiaire) utilise des WebP orientés vers la droite. Donne aux variantes le même canevas et le même pivot. Le jeu retourne le corps dans les virages et ajoute séparément l’ombre, les effets et la barre de vie.
 - **Décor.** Prépare une version basse, une silhouette haute et une retombée de falaise. Réutilise des groupes de deux ou trois éléments de tailles différentes.
 - **Interface.** Garde Nunito, les fonds prune et les textes crème. Conserve les prix, les chiffres et les libellés dans Godot pour les actualiser sans redessiner les boutons.

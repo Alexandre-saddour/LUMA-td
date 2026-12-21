@@ -1,16 +1,20 @@
 extends Node2D
-## Les traînées, les braises et les ondes suivent l’horloge de la simulation.
+## Les trois projectiles partagent le même historique de vol. Le ruban de feu
+## et ses braises restent ici, les autres rendus sont dans projectile_fx.gd.
 
-const PLANCHE := preload("res://assets/recherche/Technologies.png")
-const EXPLOSION := Rect2(0, 314, 313, 313)
 const PERSISTANCE := 0.78
 const SILLAGE := 0.31
 const PAS_PAR_SECONDE := 120.0
+const Plans := preload("res://scripts/presentation/vfx/fx_canvas.gd")
 
 class Vol:
+	var id: String
+	var ultime: bool
+	var sol: Vector2
 	var depart: Vector2
 	var cible: Vector2
 	var fleche: Vector2
+	var normale: Vector2
 	# Tracé en coordonnées de la carte, indépendant de l'orientation du noyau.
 	var points := PackedVector2Array()
 	var dates := PackedFloat64Array()
@@ -25,29 +29,41 @@ class Vol:
 
 	func _init(boule: Projectile, skin: GameSkin, projection: float) -> void:
 		var tour := boule.source
-		var style := skin.towers[tour.definition.id]
+		id = tour.definition.id
+		ultime = tour.level == Plans.RANG_CINQ
+		var style := skin.towers[id]
+		sol = boule.position
 		depart = tour.position + style.shot_origin(tour.level, boule.aim)
 		hauteur = skin.creatures[boule.target.species.id].projectile_height
 		cible = tour.position + boule.aim * Vector2(1, projection) - Vector2(0, hauteur)
 		var delta := cible - depart
 		var axe := delta.normalized()
+		normale = axe.orthogonal()
 		# Sur un tir vertical, incurver aussi de côté pour éviter un aller-retour sur place.
 		var cote := Vector2(axe.y * (-1.0 if axe.x < 0 else 1.0), -absf(axe.x))
 		var courbe := Vector2.UP.lerp(cote, 0.85 * (1.0 - smoothstep(0.1, 0.72, absf(axe.x))))
 		fleche = courbe.normalized() * clampf(12.0 + 0.27 * delta.length(), 18.0, 110.0)
+		match id:
+			"artillerie":
+				fleche = courbe.normalized() * clampf(108.0 + delta.length() * 0.16, 120, 310)
+			"acide":
+				fleche *= 0.40
 		points.append(depart)
 		dates.append(0.0)
 		distances.append(0.0)
 		duree = boule.duration
 		rayon = boule.radius
 		taille = clampf(1.0 + (rayon - 112.0) / 230.0, 0.9, 1.3)
+		if ultime:
+			taille *= 1.15 if id == "acide" else 1.37
 		variation = fposmod(tour.slot * 0.618 + boule.target.id * 0.37 + tour.last_shot, 1.0)
 
 	func suivre(boule: Projectile) -> void:
 		var fin := minf(boule.elapsed, duree)
 		if fin <= age:
 			return
-		var but := boule.position - Vector2(0, hauteur + boule.target.jump_height)
+		sol = boule.position
+		var but := sol - Vector2(0, hauteur + boule.target.jump_height)
 		# À ×5, remplir les pas entre deux images. Une cible qui tourne ne
 		# déplace jamais les points déjà traversés, même lors de l'impact.
 		var pas := maxi(1, roundi((fin - age) * PAS_PAR_SECONDE))
@@ -129,17 +145,19 @@ func actualiser(jeu: Simulation) -> void:
 		if boule not in jeu.projectiles:
 			vols.erase(boule)
 	for boule in jeu.projectiles:
-		if _skin.towers[boule.source.definition.id].effect != "comet":
-			continue
 		if not vols.has(boule):
 			vols[boule] = Vol.new(boule, _skin, _projection)
 		vols[boule].suivre(boule)
-	while not impacts.is_empty() and _temps - impacts.front().impact >= PERSISTANCE:
-		impacts.pop_front()
+	for i in range(impacts.size() - 1, -1, -1):
+		var vie := 2.0 if impacts[i].id == "acide" else PERSISTANCE
+		if _temps - impacts[i].impact >= vie:
+			impacts.remove_at(i)
 	_redessiner()
 
 func _boules() -> void:
 	for vol in vols.values():
+		if vol.id != "comete":
+			continue
 		var taille: float = vol.taille * lerpf(0.65, 1.0, smoothstep(0.0, 0.08, vol.age))
 		var r := Vector2.ONE * 56.0 * taille
 		var rect := Rect2(vol.point(vol.age) - r, 2.0 * r)
@@ -147,8 +165,12 @@ func _boules() -> void:
 
 func _rubans() -> void:
 	for vol in vols.values():
+		if vol.id != "comete":
+			continue
 		_ruban(vol, 0.0)
 	for vol in impacts:
+		if vol.id != "comete":
+			continue
 		if vol.impact > _temps:
 			break
 		_ruban(vol, _temps - vol.impact)
@@ -189,7 +211,11 @@ func _lueur(p: Vector2, r: float, couleur: Color) -> void:
 	draw_texture_rect(_halo, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2), false, couleur)
 
 func _etoile(p: Vector2, r: float, alpha: float) -> void:
-	draw_texture_rect(_skin.images.etoile, Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2), false, Color(1.3, 1.25, 1.35, alpha))
+	draw_set_transform(p, 0, Vector2.ONE * r)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -1), Vector2(.19, -.19), Vector2(.83, 0),
+			Vector2(.19, .19), Vector2(0, 1), Vector2(-.19, .19), Vector2(-.83, 0), Vector2(-.19, -.19)]),
+			Color("fffce0", alpha))
+	draw_set_transform(Vector2.ZERO)
 
 func _etincelle(p: Vector2, queue: Vector2, r: float, alpha: float, etoile: bool) -> void:
 	if r < 0.06 or alpha <= 0.0:
@@ -198,7 +224,10 @@ func _etincelle(p: Vector2, queue: Vector2, r: float, alpha: float, etoile: bool
 	var rayon := 4.3 * r
 	if queue.length_squared() > rayon * rayon:
 		var cote := queue.orthogonal().normalized() * rayon
-		draw_colored_polygon(PackedVector2Array([p - queue, p + cote, p - cote]), Color("ff6921", alpha))
+		# Trianguler près de l’origine pour garder la précision des petites étincelles sur les grands terrains.
+		draw_set_transform(p)
+		draw_colored_polygon(PackedVector2Array([-queue, cote, -cote]), Color("ff6921", alpha))
+		draw_set_transform(Vector2.ZERO)
 	draw_circle(p, rayon, Color("ff9c15", alpha), true, -1, true)
 	if etoile:
 		_etoile(p, 12.5 * r, alpha)
@@ -246,7 +275,7 @@ func _onde(p: Vector2, rayon: float, age: float, angle: float) -> void:
 func _deflagration(vol: Vol, age: float) -> void:
 	var p := vol.cible
 	var angle := vol.variation * TAU
-	_onde(p + Vector2(0, vol.hauteur), vol.rayon, age, angle)
+	_onde(vol.sol, vol.rayon, age, angle)
 	var f := age / PERSISTANCE
 	var eclat := 1.0 - smoothstep(0.04, 0.31, age)
 	_lueur(p, vol.rayon * 1.18, Color("ff8d16", 0.84 * eclat))
@@ -266,10 +295,6 @@ func _deflagration(vol: Vol, age: float) -> void:
 		_etincelle(pos, queue, r, alpha, i % 5 == 0)
 	# Le cœur se déploie puis laisse s’élever de petites bouffées incandescentes.
 	if age < 0.46:
-		var vague := 1.0 - smoothstep(0.13, 0.46, age)
-		var taille := (0.40 + 0.96 * (1.0 - pow(1.0 - minf(1.0, age / 0.19), 3))) * vol.rayon
-		var centre := p + Vector2.UP * (taille * 0.13 + age * 63)
-		draw_texture_rect_region(PLANCHE, Rect2(centre - Vector2.ONE * taille * 0.5, Vector2.ONE * taille), EXPLOSION, Color(1, 1, 1, vague))
 		_lueur(p, 72 * eclat, Color("fffb97", eclat))
 		_etoile(p, 48 * eclat, eclat)
 	for i in 8:
@@ -283,8 +308,12 @@ func _deflagration(vol: Vol, age: float) -> void:
 
 func _draw() -> void:
 	for vol in vols.values():
+		if vol.id != "comete":
+			continue
 		_sillage(vol, 0.0)
 	for vol in impacts:
+		if vol.id != "comete":
+			continue
 		if vol.impact > _temps:
 			break
 		var age := _temps - vol.impact

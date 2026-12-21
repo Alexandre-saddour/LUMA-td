@@ -1,5 +1,5 @@
 extends SceneTree
-## Les six pilotes partagent un emplacement, chaque tenue s’achète séparément.
+## Les six pilotes partagent un emplacement et mémorisent leur tenue.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
 const BOIS := preload("res://scenes/niveau_03.tscn")
@@ -72,14 +72,16 @@ func _jouer() -> void:
 	_profil("pilote_lunaire", 0)
 	_clic(Vector2(99, 967))
 	var choix: Dictionary = jardin.hud.layout.menu_buttons("pilots")
-	_verifier(s.modal == "pilots" and choix.size() == 7, "Six personnages et une croix, sans achat")
+	_verifier(s.modal == "pilots" and choix.size() == 8, "Six personnages, une croix et la confirmation, sans achat")
 	for id in SkinCollection.PILOTS:
 		_verifier(jardin.hud.hit(choix[id].get_center()) == id, "Portrait cliquable • " + id)
 	s.select_pilot("pilote_zelie_amanite")
 	_touche(KEY_S)
 	_verifier(s.modal == "pilots" and s.pending_skin.is_empty(), "La sélection ne donne pas accès aux tenues")
 	_clic(choix.pilote_zelie.get_center())
-	_verifier(s.modal.is_empty() and s.collection.owned.size() == 2, "Choix gratuit et retour immédiat")
+	_verifier(s.modal == "pilots" and s.collection.current("pilote") == "pilote_lunaire", "Le portrait prépare le choix")
+	_clic(choix.apply_pilot.get_center())
+	_verifier(s.modal.is_empty() and s.collection.owned.size() == 2, "Choix gratuit confirmé")
 	_profil("pilote_zelie", 0)
 	_toucher(154, 1034)
 	_touche(KEY_LEFT)
@@ -151,11 +153,13 @@ func _jouer() -> void:
 	_toucher(99, 967)
 	s.advance(2.0)
 	_verifier(s.modal == "pilots" and s.game.time == temps, "La vague reste en pause pendant le choix")
-	_toucher(960, 390)
+	_clic(choix.pilote_zelie.get_center())
+	_clic(choix.apply_pilot.get_center())
 	_verifier(s.modal.is_empty() and s.game.state == "wave" and s.game.time == temps, "Reprise de la même vague")
 	_profil("pilote_zelie_amanite", 0)
 	_clic(Vector2(99, 967))
 	_touche(KEY_5)
+	_touche(KEY_ENTER)
 	_profil("pilote_nils_lunaire", 0)
 	for i in 12:
 		s.launch()
@@ -171,12 +175,79 @@ func _jouer() -> void:
 	_verifier(s.game.life == 12 and s.game.wave == 0 and s.collection.current("pilote") == "pilote_mei", "Restauration du pilote au point de départ")
 	_toucher(99, 967)
 	_touche(KEY_5)
+	_touche(KEY_ENTER)
 	_profil("pilote_nils_amanite", 0)
+	# Printemps éternel utilise le même achat, avec un identifiant à deux mots.
+	var solde_printemps := SkinCollection.PILOTS.size() * SkinCollection.PILOT_PRICE
+	s.wallet.credit(solde_printemps)
+	_touche(KEY_S)
+	_boutique("tab_1")
+	for i in SkinCollection.PILOTS.size():
+		var pilote: String = SkinCollection.PILOTS.keys()[i]
+		var id := pilote + "_printemps_eternel"
+		_boutique("pilot_%d" % i)
+		_touche(KEY_4)
+		_verifier(s.pending_skin == id and s.modal == "purchase", "Confirmation • " + id)
+		_touche(KEY_ENTER)
+		solde_printemps -= SkinCollection.PILOT_PRICE
+		_profil(id, solde_printemps)
+		_verifier(s.collection.pilot_outfit(pilote) == id and SkinCollection.pilot_id(id) == pilote, "Tenue mémorisée • " + id)
+		var portrait: Texture2D = suite.hud.skin.pilot_texture(id)
+		_verifier(portrait.get_size() == Vector2(512, 512) and portrait.resource_path.ends_with("printemps_eternel.webp"), "Portrait en jeu • " + id)
+	var printemps := GameSession.new()
+	stockage.read(printemps, suite.level.id)
+	for pilote in SkinCollection.PILOTS:
+		_verifier(printemps.collection.pilot_outfit(pilote) == pilote + "_printemps_eternel", "Tenue relue • " + pilote)
+	_boutique("pilot_4")
+	_touche(KEY_3)
+	_touche(KEY_S)
+	_profil("pilote_nils_amanite", 0)
+	# Une tenue de récompense ne peut être achetée, même avec la gratuité Admin.
+	var admin := GoldWallet.new(100000)
+	admin.admin = true
+	var recompenses := PackedStringArray(SkinCollection.CITY_REWARDS)
+	for id in recompenses:
+		_verifier(not s.collection.can_buy(id, admin) and not s.collection.toggle(id), "Émerveillement verrouillé • " + id)
+	var collection := SkinCollection.new()
+	collection.restore(recompenses, recompenses, {"pilote": "pilote_emerveillement"}, 99)
+	_verifier(collection.owned.is_empty() and collection.pilot_outfits.is_empty() and collection.equipped.is_empty(), "Bonheur insuffisant au chargement")
+	# Ancien profil : tous les lieux réparés, aucune tenue Émerveillement enregistrée.
+	s.city.restore(PackedStringArray(s.city.sites.keys()))
+	for skip in [false, true]:
+		s.skip_story = skip
+		_verifier(stockage.save(s, suite.level.id) == OK, "Ancienne sauvegarde à 100 bonheur")
+		var lu := GameSession.new()
+		stockage.read(lu, suite.level.id)
+		_verifier(lu.city.happiness.total == 100 and Array(recompenses).all(func(id): return id in lu.collection.owned) and lu.services_unlocked and lu.skip_story == skip, "Six récompenses offertes au chargement")
+		_verifier(lu.collection.current("pilote") == "pilote_nils_amanite", "Tenue active préservée")
+	s.start(s.game.level, s.game.board)
+	_touche(KEY_S)
+	_boutique("tab_1")
+	for i in SkinCollection.PILOTS.size():
+		var id: String = SkinCollection.PILOTS.keys()[i] + "_emerveillement"
+		_boutique("pilot_%d" % i)
+		_touche(KEY_5)
+		_profil(id, 0)
+		_verifier(suite.hud.skin.pilot_texture(id).get_size() == Vector2(512, 512), "Portrait en jeu • " + id)
+		_verifier(s.collection.pilot_outfit(SkinCollection.pilot_id(id)) == id, "Tenue mémorisée • " + id)
+	_touche(KEY_S)
+	s.skip_story = true
+	suite._changer_niveau(1)
+	await process_frame
+	await process_frame
+	current_scene.set_process(false)
+	s = current_scene.session
+	_profil("pilote_mei_emerveillement", 0)
+	_verifier(s.skip_story and s.services_unlocked and Array(recompenses).all(func(id): return id in s.collection.owned), "Récompenses conservées au changement de carte")
+	_toucher(99, 967)
+	_touche(KEY_1)
+	_touche(KEY_ENTER)
+	_profil("pilote_emerveillement", 0)
 	var vide := GameSession.new()
 	_verifier(stockage.reset_progress() == OK, "Nouvelle partie")
 	stockage.read(vide, "niveau_1")
 	_verifier(vide.collection.current("pilote") == "pilote" and vide.collection.owned.is_empty()
 			and vide.collection.pilot_outfits.is_empty(), "Guide d’origine, achats et tenues mémorisées effacés")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Cinq nouveaux pilotes et quinze portraits • %d erreur(s)" % erreurs)
+	print("Six pilotes et trente tenues • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

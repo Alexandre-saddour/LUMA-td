@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/splash.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+delay = 0.08
+speed = 1600.0
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 145
+radius = 248
+period = 1.68
+damage = 26
+blast = 94
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 140
+radius = 270
+period = 1.59
+damage = 41
+blast = 100
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 200
+radius = 290
+period = 1.5
+damage = 63
+blast = 106
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 260
+radius = 315
+period = 1.41
+damage = 91
+blast = 113
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 345
+radius = 335
+period = 1.32
+damage = 127
+blast = 120
+
+[resource]
+script = ExtResource("tower")
+id = "acide"
+display_name = "Lance-acide"
+tag = "Zone corrosive"
+summary = "Une flaque corrosive persiste deux secondes sur le chemin."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

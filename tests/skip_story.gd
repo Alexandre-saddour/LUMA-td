@@ -1,0 +1,137 @@
+extends SceneTree
+## Vérifie le réglage narratif à travers les commandes du jeu et la sauvegarde.
+
+const JARDIN := preload("res://scenes/niveau_01.tscn")
+const PLAN := preload("res://tests/campagne.gd").PLAN_JARDIN
+var fichier := "user://skip_story_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
+var stockage := Preferences.new(fichier)
+var erreurs := 0
+
+func _initialize() -> void:
+	_jouer.call_deferred()
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _clic(point: Vector2) -> void:
+	for etat in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point + current_scene.hud.layout.margin
+		event.pressed = etat
+		current_scene._input(event)
+	if current_scene:
+		current_scene.actualiser(0.0)
+
+func _touche(code: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	current_scene._input(event)
+	current_scene.actualiser(0.0)
+
+func _bouton(id: String) -> void:
+	var rect: Rect2 = current_scene.hud.layout.menu_buttons(current_scene.session.modal)[id]
+	_clic(rect.get_center())
+
+func _profil() -> GameSession:
+	var lu := GameSession.new()
+	stockage.read(lu, current_scene.level.id)
+	return lu
+
+func _basculer(actif: bool, clavier := false) -> void:
+	var s: GameSession = current_scene.session
+	_clic(HudLayout.HEADER.pause.get_center())
+	_bouton("admin")
+	if clavier:
+		for i in 2:
+			_touche(KEY_TAB)
+		_touche(KEY_SPACE)
+	else:
+		_bouton("skip_story")
+	_verifier(s.skip_story == actif and _profil().skip_story == actif, "Réglage enregistré : " + str(actif))
+	_bouton("close")
+	_bouton("resume")
+
+func _acces(ouverts: bool) -> void:
+	var hud: GameHud = current_scene.hud
+	for action in ["city", "skins"]:
+		var point: Vector2 = HudLayout.HEADER[action].get_center()
+		_verifier((hud.hit(point) == action) == ouverts and (action in hud.combat_actions()) == ouverts, "Accès " + action)
+		_clic(point)
+		if ouverts:
+			_verifier(current_scene.session.modal == action, "Ouverture de " + action)
+			_touche(KEY_ESCAPE)
+		_verifier(current_scene.session.modal.is_empty(), "Retour au combat")
+
+func _jouer() -> void:
+	var jeu := JARDIN.instantiate()
+	jeu._storage = stockage
+	jeu.session.sound = false
+	root.add_child(jeu)
+	current_scene = jeu
+	jeu.set_process(false)
+	await process_frame
+	var s: GameSession = jeu.session
+	_verifier(s.modal == "intro" and not s.skip_story, "Histoire active par défaut")
+	var cadre: Transform2D = jeu.carte.transform
+	for i in 200:
+		jeu.actualiser(0.1)
+		if jeu._prologue.arriving:
+			break
+	jeu.actualiser(0.1)
+	s.toggle_skip_story()
+	jeu.actualiser(0.0)
+	_verifier(s.modal.is_empty() and jeu.carte.transform == cadre and not jeu._prologue.visible, "Séquence interrompue sans décaler le terrain")
+	var ciel: ExtendedSky = jeu._extended_sky
+	_verifier(not ciel._arrival and ciel._terrain.material == ciel._terrain_material, "Le ciel d'arrivée est désactivé après Skip story")
+	_acces(true)
+	_basculer(false)
+	_acces(false)
+	_basculer(true, true)
+	_acces(true)
+	_verifier(not s.can_visit_map_number(2), "Skip story ne débloque pas les cartes non visitées")
+	# Simuler une carte déjà visitée pour vérifier le transfert du réglage.
+	s.record_visit("niveau_2")
+	jeu._changer_niveau(2)
+	await process_frame
+	await process_frame
+	jeu = current_scene
+	jeu.set_process(false)
+	_verifier(jeu.level.number == 2 and jeu.session.skip_story, "Réglage transmis à la carte suivante")
+	_basculer(false)
+	_acces(true)
+	_basculer(true)
+	_clic(HudLayout.HEADER.pause.get_center())
+	_bouton("new_game")
+	_bouton("erase_progress")
+	await process_frame
+	await process_frame
+	jeu = current_scene
+	jeu.set_process(false)
+	s = jeu.session
+	_verifier(s.game.level.number == 1 and s.skip_story and s.modal.is_empty() and s.prologue == "defend" and not jeu._prologue.visible, "Nouvelle partie directement jouable")
+	_verifier(s.game.gold == 0 and s.city.built.is_empty(), "Progression réinitialisée")
+	_acces(true)
+	var reprise := _profil()
+	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()) and reprise.modal.is_empty() and reprise.skip_story, "Le mode est conservé à la reprise")
+	for actions in PLAN:
+		for action in actions:
+			var ok := s.game.improve(action[0]) if action.size() == 1 else s.game.build(action[0], action[1])
+			_verifier(ok, "Construction de la défense")
+		s.launch()
+		for i in 1600:
+			s.advance(0.1)
+			if s.game.state != "wave":
+				break
+		jeu.actualiser(0.0)
+	_verifier(s.modal == "won" and s.prologue == "complete" and not jeu._prologue.visible, "Première victoire sans transmission ni achat imposé")
+	_verifier(s.game.gold == 1101 and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Phare reconstruit gratuitement")
+	var lu := _profil()
+	_verifier(stockage.resume(lu, s.game.level, s.game.board, stockage.active_run()) and lu.modal == "won" and lu.city.built == s.city.built and lu.skip_story, "Victoire et phare restaurés")
+	current_scene.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
+	print("Skip story • %d erreur(s)" % erreurs)
+	quit(int(erreurs > 0))

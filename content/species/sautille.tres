@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "sautille"
 display_name = "Sautille"
-hp = 64
+hp = 44
 speed = 131
 loot = 5
 hurt = 1
 role = "Raccourci lunaire"
 guide = "Ses oreilles dorées annoncent un saut.\nVise aussi la zone d’atterrissage."
-rule = "À un endroit précis de la carte, Sautille coupe une boucle en sautant sur le tronçon d’en face, plus loin sur le même chemin. Il suit alors ce tronçon en direction de la serre. Il reste vulnérable pendant le saut et les dégâts ne l’interrompent pas. Ce saut unique par trajet ne se recharge pas."
-strategy = "Place une Luciole entre les deux tronçons pour couvrir à la fois le point d’appel et la zone d’atterrissage."
-alternative = "Renforce la zone d’atterrissage avec une Luciole améliorée. Un Sniper peut continuer à viser Sautille lorsqu’il s’éloigne vers la serre."
+rule = "Une fois par trajet, Sautille coupe une boucle d’un bond vers le tronçon d’en face. Le point de départ varie d’un lapin à l’autre. Plus il s’élance tôt, plus il lui reste de chemin jusqu’à la serre. Il reste vulnérable en l’air et les dégâts n’interrompent pas son saut."
+strategy = "Place une Luciole entre les deux tronçons pour couvrir la zone d’élan et celle d’atterrissage."
+alternative = "Renforce la zone d’atterrissage avec une Luciole améliorée. Laisse les autres tours s’occuper des ennemis qui suivent le chemin complet."

@@ -1,8 +1,12 @@
 extends Node2D
 ## La carte partage le repère du HUD. Sa transformation n’affecte jamais le terrain de combat.
 
+signal zoom_modifie
+
 const DONNEES := preload("res://ville/archipel/archipel.tres")
 const DESSIN := preload("res://ville/archipel/illustrations.gd")
+const NETTETE := preload("res://ville/archipel/nettete.gdshader")
+const DUREE_ROUE := 0.145
 const ECRAN := Rect2(0, 0, 1920, 1080)
 const ZONE := Rect2(0, 104, 1920, 846)
 const MONDE := Rect2(0, 0, 2000, 1125)
@@ -15,17 +19,39 @@ var lieux := {}
 var centre := Vector2.ZERO
 var zoom := 1.0
 var cadre := PORT
+var zone_visible := ZONE
 var _ville: CityState
 var _collection: SkinCollection
 var _commandes := []
 var _masques := {}
-var _portraits := {}
-var _miniatures := {}
+var _depart_roue := Transform2D.IDENTITY
+var _arrivee_roue := Transform2D.IDENTITY
+var _temps_roue := DUREE_ROUE
+var _recadrer := false
 
 func _ready() -> void:
 	pinceau.init(DONNEES.svg, plan.assets)
+	var filtre := ShaderMaterial.new()
+	filtre.shader = NETTETE
+	material = filtre
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	get_viewport().size_changed.connect(queue_redraw)
+	set_process(false)
+
+func _exit_tree() -> void:
+	pinceau.fermer()
+
+func _process(delta: float) -> void:
+	if _temps_roue < DUREE_ROUE:
+		_temps_roue = minf(_temps_roue + delta, DUREE_ROUE)
+		var progression := 1.0 - pow(1.0 - _temps_roue / DUREE_ROUE, 3.0)
+		transform = _depart_roue.interpolate_with(_arrivee_roue, progression)
+		zoom_modifie.emit()
+		_recadrer = true
+	if pinceau.avancer(delta) or _recadrer:
+		queue_redraw()
+		_recadrer = false
+	set_process(pinceau.en_cours() or _temps_roue < DUREE_ROUE)
 
 func configurer(ville: CityState, collection: SkinCollection) -> void:
 	var precedent := cadre
@@ -56,14 +82,13 @@ func cle_batiment(id: String, apercu := false) -> String:
 
 # Seuls les portraits sont recadrés. La carte et ses masques conservent les marges du pack.
 func portrait(cle: String) -> Texture2D:
-	if not _portraits.has(cle):
-		var largeur := 640 if cle.begins_with("port/") else 256
-		var img := pinceau.rasteriseur(cle, largeur)
-		img = img.get_region(img.get_used_rect())
-		img.fix_alpha_edges()
-		img.generate_mipmaps()
-		_portraits[cle] = ImageTexture.create_from_image(img)
-	return _portraits[cle]
+	return pinceau.base(cle + "#portrait")
+
+func zone_interface(zone: Rect2) -> void:
+	if zone_visible == zone:
+		return
+	zone_visible = zone
+	placer(centre, zoom)
 
 func ensemble() -> void:
 	placer(cadre.get_center(), 1.0)
@@ -85,26 +110,44 @@ func cadrer_lieu(id: String) -> void:
 		_cadrer(foyer(id), Vector2(265, 225).max(lieux[id].taille * 1.62))
 
 func _cadrer(cible: Vector2, dimensions: Vector2) -> void:
-	var ratio := ZONE.size / dimensions
+	var ratio := zone_visible.size / dimensions
 	placer(cible, minf(ratio.x, ratio.y) / _ajustement())
 
 func _ajustement() -> float:
-	var ratio := ZONE.size / cadre.size
+	var ratio := zone_visible.size / cadre.size
 	return minf(ratio.x, ratio.y)
 
 func placer(cible: Vector2, facteur: float) -> void:
+	_temps_roue = DUREE_ROUE
 	zoom = clampf(facteur, 1.0, plan.zoomMax)
 	scale = Vector2.ONE * (_ajustement() * zoom)
 	# Laisser une marge de ciel autour des îles de bordure pour dégager les commandes.
 	var marge := Vector2(220, 100) * clampf(zoom - 1.0, 0.0, 1.0)
-	var bords := ((ZONE.size / _ajustement() - ZONE.size / scale) * 0.5 + marge).min(cadre.size * 0.48)
+	var bords := ((zone_visible.size / _ajustement() - zone_visible.size / scale) * 0.5 + marge).min(cadre.size * 0.48)
 	centre = cible.clamp(cadre.get_center() - bords, cadre.get_center() + bords)
-	position = ZONE.get_center() - centre * scale
-	queue_redraw()
+	position = zone_visible.get_center() - centre * scale
+	# Laisser la transition positionner la caméra avant le premier dessin.
+	_recadrer = true
+	set_process(true)
 
 func zoomer(facteur: float, point: Vector2, ancre: Vector2) -> void:
 	var futur := clampf(facteur, 1.0, plan.zoomMax)
-	placer(ancre - (point - ZONE.get_center()) / (_ajustement() * futur), futur)
+	placer(ancre - (point - zone_visible.get_center()) / (_ajustement() * futur), futur)
+
+func molette(facteur: float, point: Vector2) -> void:
+	# Cumuler les crans sur la cible, puis repartir du cadrage réellement affiché.
+	if is_equal_approx(zoom, clampf(facteur, 1.0, plan.zoomMax)):
+		return
+	_depart_roue = transform
+	zoomer(facteur, point, monde(point))
+	_arrivee_roue = transform
+	transform = _depart_roue
+	_temps_roue = 0.0
+
+func interrompre_roue() -> void:
+	# Un glissement reprend exactement la position de la carte sous la souris.
+	if _temps_roue > 0.0 and _temps_roue < DUREE_ROUE:
+		placer(monde(zone_visible.get_center()), scale.x / _ajustement())
 
 func monde(p: Vector2) -> Vector2:
 	return (p - position) / scale
@@ -213,8 +256,14 @@ func _routes() -> void:
 func _draw() -> void:
 	if not _ville:
 		return
-	var vue := Rect2(monde(Vector2.ZERO), ECRAN.size / scale)
+	var size := get_viewport_rect().size
+	var margin := HudLayout.margins(size)
+	var vue := Rect2(monde(-margin), size / scale)
 	var densite := get_screen_transform().get_scale().x
+	var cible := _ajustement() * zoom
+	var finale := Rect2(centre - (zone_visible.get_center() + margin) / cible, size / cible)
+	pinceau.prevoir(_commandes, finale, minf(10.0, densite * cible / scale.x))
+	set_process(pinceau.en_cours() or _temps_roue < DUREE_ROUE)
 	pinceau.debut(vue, minf(10.0, densite))
 	pinceau.ciel(self, vue)
 	_routes()
@@ -231,8 +280,6 @@ func _draw() -> void:
 			pinceau.terrain(self, d.cle, r, d.opacity)
 		else:
 			pinceau.sprite(self, d.cle, r)
-	if pinceau.fin():
-		call_deferred("queue_redraw")
 
 func _rapport(zone: Rect2) -> float:
 	var rapport := zone.size / cadre.size
@@ -250,13 +297,8 @@ func apercu(canvas: CanvasItem, zone: Rect2) -> void:
 			if cle.begins_with("decor/") or cle.begins_with("details/"):
 				continue
 		var r: Rect2 = d.cadre
-		# La carte peut purger ses tuiles entre deux dessins du HUD.
-		if cle not in _miniatures:
-			var image := pinceau.rasteriseur(cle, 384 if d.sol else 80)
-			image.generate_mipmaps()
-			_miniatures[cle] = ImageTexture.create_from_image(image)
-		canvas.draw_texture_rect(_miniatures[cle], Rect2(depart + r.position * k, r.size * k), false, Color(1, 1, 1, d.opacity))
-	var vue := Rect2(monde(ZONE.position), ZONE.size / scale).intersection(cadre)
+		canvas.draw_texture_rect(pinceau.base(cle), Rect2(depart + r.position * k, r.size * k), false, Color(1, 1, 1, d.opacity))
+	var vue := Rect2(monde(zone_visible.position), zone_visible.size / scale).intersection(cadre)
 	var rect := Rect2(depart + vue.position * k, vue.size * k)
 	canvas.draw_rect(rect, Color("ffdf4922"))
 	canvas.draw_rect(rect, Color("260e4e"), false, 5)

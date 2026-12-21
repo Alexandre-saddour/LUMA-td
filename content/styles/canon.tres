@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_tjnua"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_an54j"]
+atlas = ExtResource("1_tjnua")
+region = Rect2(582.5625, 19.5, 178.875, 153)
+filter_clip = true
+
+[resource]
+resource_name = "Les petits pilotes"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_an54j")
+color = Color(1, 0.5647, 0.2078, 1)
+width = 131.25
+growth = 5.46875
+code = "D02"
+profile_pixels = 399.0
+portrait_region = Rect2(0.034179688, 0.1015625, 0.9316406, 0.796875)
+portrait_anchor = Vector2(0.4265677, 0.8813883)
+origins = PackedVector2Array(441.893, 204.489, 445.457, 293.966, 256, 273.737, 66.543, 293.966, 70.107, 204.489, 93.982, 124.55, 256, 132.951, 418.018, 124.55)
+kicks = PackedVector2Array(-5.871, 1.377, -5.673, -2.043, 0, -6.03, 5.673, -2.043, 5.871, 1.377, 4.537, 3.972, 0, 6.03, -4.537, 3.972)
+head_lenses = PackedVector2Array()

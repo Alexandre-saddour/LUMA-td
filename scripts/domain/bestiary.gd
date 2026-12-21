@@ -2,6 +2,21 @@ class_name Bestiary
 extends RefCounted
 ## Une fiche par espèce programmée, dans l’ordre de découverte du biome.
 
+# Le laboratoire reprend les mêmes fiches, y compris celles des renforts
+# qui ne figurent pas dans les groupes de départ d’une vague.
+static var species_by_id: Dictionary[String, Species] = _catalog()
+
+static func _catalog() -> Dictionary[String, Species]:
+	var result: Dictionary[String, Species] = {}
+	for roster in [preload("res://content/biomes/nacre.tres"), preload("res://content/biomes/lucioles.tres"),
+			preload("res://content/biomes/desert.tres"), preload("res://content/biomes/banquise.tres"),
+			preload("res://content/biomes/couchant.tres"), preload("res://content/biomes/citadelle.tres")]:
+		for unit in roster.units:
+			result[unit.id] = unit
+	for unit in [Encounters.SEED, Encounters.WORKER, Encounters.WAGON, Encounters.BUD]:
+		result[unit.id] = unit
+	return result
+
 class Entry:
 	var species: Species
 	var counts := PackedInt32Array()
@@ -40,7 +55,7 @@ func _init(definition: LevelDefinition) -> void:
 			total += group.count
 	# La première vague peut commencer par la nouvelle rencontre.
 	if level.roster:
-		for unit in level.roster.units:
+		for unit in level.roster.units + level.visitors:
 			if by_id.has(unit.id):
 				entries.append(by_id[unit.id])
 	else:

@@ -3,6 +3,7 @@ extends RefCounted
 ## Point d’entrée des règles. Le pilote choisit le pas de temps et gère la pause.
 
 var level: LevelDefinition
+var catalog: Array[TowerDefinition]
 var board: BoardLayout
 var wallet: GoldWallet
 var events := MatchEvents.new()
@@ -12,6 +13,7 @@ var state := "ready"
 var life: int
 var time := 0.0
 var wave := 0
+var one_wave_victory := false
 var defeated := 0
 var last_leak: Species
 var _serial := 0
@@ -26,6 +28,10 @@ var ongoing: bool:
 var current_wave: WaveRun:
 	get:
 		return waves[wave - 1] if wave > 0 else null
+## En préparation, montrer les entrées de la vague à lancer.
+var open_portals: int:
+	get:
+		return board.open_portals(wave + int(state == "ready"))
 var gold: int:
 	get:
 		return wallet.balance
@@ -35,18 +41,31 @@ var towers: Array[TowerState]:
 var needs_gold: bool:
 	get:
 		return _shop.needs_gold
+var fallback_tower: String:
+	get:
+		return _shop.fallback_tower
+var tower_spending: int:
+	get:
+		return _shop.spent
 var projectiles: Array[Projectile]:
 	get:
 		return _combat.projectiles
+var ground_zones: Array[Dictionary]:
+	get:
+		return _combat.effects._pools
+var active_abilities: Array[Dictionary]:
+	get:
+		return _combat.abilities.casts
 
 func _init(definition: LevelDefinition, layout: BoardLayout, funds: GoldWallet = null, city: CityState = null) -> void:
 	level = definition
+	catalog = level.playable_towers()
 	board = layout
 	life = level.start_life
 	wallet = funds if funds else GoldWallet.new(level.start_gold)
 	_city = city if city else CityState.new()
 	_shop = TowerShop.new(level, board, events, wallet, _city)
-	_combat = Combat.new(board.route, events)
+	_combat = Combat.new(board.route, events, board.bounds)
 	for spec in level.waves:
 		waves.append(WaveRun.new(spec))
 	events.killed.connect(_on_killed)
@@ -54,14 +73,17 @@ func _init(definition: LevelDefinition, layout: BoardLayout, funds: GoldWallet =
 func build_cost(definition: TowerDefinition) -> int:
 	return _shop.build_cost(definition)
 
+func can_build(definition: TowerDefinition) -> bool:
+	return ongoing and _shop.can_build(definition)
+
 func tower_radius(kind: String, rank: int) -> float:
 	return _city.tower_radius(level.tower(kind), rank)
 
 func build(index: int, kind: String) -> bool:
 	return ongoing and _shop.build(index, kind, time)
 
-func improve(index: int) -> bool:
-	return ongoing and _shop.improve(index, time)
+func improve(index: int, choice := "") -> bool:
+	return ongoing and _shop.improve(index, time, choice)
 
 func refund(index: int) -> int:
 	return _shop.refund(index, wave > 0)
@@ -72,39 +94,56 @@ func sell(index: int) -> bool:
 func launch() -> bool:
 	if state != "ready" or wave >= waves.size() or board.route.length <= 0.0:
 		return false
+	for tower in towers:
+		if tower:
+			tower.prepare_wave()
+	_combat.effects.start_wave()
 	wave += 1
 	state = "wave"
 	events.launched.emit(wave)
 	return true
 
-func _create(species: Species, power: float, distance: float) -> MobState:
+func _create(species: Species, power: float, distance: float, route: GroundPath) -> MobState:
 	_serial += 1
 	var mob := MobState.new(_serial, species, power, time, Vector2.ZERO)
-	mob.place(board.route, distance)
+	mob.place(route, distance)
 	mobs.append(mob)
 	return mob
 
-func _spawn(species: Species, power: float) -> void:
-	var mob := _create(species, power, 0)
+func _spawn(species: Species, power: float, index: int) -> void:
+	# Les renforts n’avancent pas la rotation. Le calendrier reste commun.
+	var mob := _create(species, power, 0, board.routes[index % open_portals])
+	var spec := current_wave.definition
+	mob.armor = spec.armor
+	mob.momentum_armor = spec.momentum_armor
+	mob.haste += spec.haste_percent * .01
+	mob.regen = roundi(mob.max_hp * spec.regen_percent * .001)
+	mob.next_regen = time + .1
 	Encounters.enter(self, mob)
 	events.spawned.emit(mob)
 
-func reinforce(species: Species, distance: float, leader: MobState = null, spacing := 0.0) -> MobState:
-	var mob := _create(species, current_wave.definition.power, distance)
+func reinforce(species: Species, distance: float, source: MobState = null, spacing := 0.0) -> MobState:
+	var mob := _create(species, current_wave.definition.power, distance, source.route if source else board.route)
 	mob.summoned = true
-	mob.leader = leader
-	mob.twin = species.id == "duolys" and leader != null
+	# Seuls les suivants et les bourgeons disparaissent avec leur porteur.
+	if spacing > 0 or species.id == "bourgeon":
+		mob.leader = source
+	mob.twin = species.id == "duolys" and mob.leader != null
 	mob.spacing = spacing
 	if not mob.twin:
 		current_wave.reinforcements += 1
 	events.spawned.emit(mob)
 	return mob
 
+func receive_passenger(parent: MobState, child: MobState) -> void:
+	_combat.effects.passenger(parent, child, time)
+
 func _on_killed(mob: MobState) -> void:
 	var payout := mob.loot + mob.stolen
 	wallet.credit(payout)
 	current_wave.income += payout
 	defeated += 1
+	current_wave.kills += 1
 	current_wave.resolved += 1
 	match mob.species.id:
 		"transporteur", "fourgon":
@@ -139,13 +178,18 @@ func _arrive(mob: MobState) -> void:
 		events.finished.emit(false)
 
 func _end_wave() -> void:
+	_shop.reset_discounts()
 	projectiles.clear()
-	var reward := current_wave.definition.reward
-	current_wave.city_income = _city.income_per_wave
+	active_abilities.clear()
+	# Sans défense, laisser passer la première vague puis relancer ne doit
+	# pas produire l’intégralité de la rente de l’archipel.
+	var defended := not level.roster or current_wave.kills > 0
+	var reward := current_wave.definition.reward if defended else 0
+	current_wave.city_income = _city.income_per_wave if defended else 0
 	var payout := reward + current_wave.city_income
 	wallet.credit(payout)
 	current_wave.income += payout
-	if wave == waves.size():
+	if wave == waves.size() or (one_wave_victory and wave == 1):
 		state = "won"
 		events.finished.emit(true)
 	else:
@@ -159,17 +203,25 @@ func step(dt: float) -> void:
 	for tower in towers:
 		if tower:
 			tower.cooldown = maxf(0.0, tower.cooldown - dt)
+			if state != "wave" and tower.boosted_until <= time:
+				tower.boosted_until = 0.0
 	if state != "wave":
 		return
 	current_wave.advance(dt, _spawn)
+	# Y compris au premier pas après une apparition, un achat ou une vente.
+	_combat.apply_wind(mobs, towers)
+	_combat.abilities.begin_motion(mobs, time)
 	# Les naissances de ce pas commencent à avancer au pas suivant.
 	for i in mobs.size():
 		var mob := mobs[i]
 		if mob.hp <= 0 or (mob.summoned and mob.species.id in ["filou", "chapardeur"] and time < mob.ready_at):
 			continue
-		mob.advance(board.route, dt, time)
+		mob.advance(mob.route, dt, time)
+		if mob.hp <= 0:
+			continue
+		_combat.abilities.constrain(mob, dt, time)
 		Encounters.update(self, mob)
-		if mob.hp > 0 and (mob.distance <= 0 if mob.returning else mob.distance >= board.route.length):
+		if mob.hp > 0 and (mob.distance <= 0 if mob.returning else mob.remaining <= 0):
 			_arrive(mob)
 			if not ongoing:
 				return

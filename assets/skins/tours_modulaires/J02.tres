@@ -1,0 +1,142 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/skins/tours_modulaires/J02.png" id="1_babup"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_rig.gd" id="2_jvr6u"]
+
+[sub_resource type="AtlasTexture" id="E_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_babup")
+region = Rect2(392, 250, 367, 168)
+margin = Rect2(64, 281, 145, 344)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="E_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_babup")
+region = Rect2(322, 642, 110, 36)
+margin = Rect2(205, 341, 402, 476)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="E_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_babup")
+region = Rect2(8, 8, 368, 266)
+margin = Rect2(63, 63, 144, 246)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="E_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_babup")
+region = Rect2(8, 523, 217, 139)
+margin = Rect2(261, 79, 295, 373)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="E_emission"]
+resource_name = "emission"
+atlas = ExtResource("1_babup")
+region = Rect2(500, 627, 65, 66)
+margin = Rect2(403, 115, 447, 446)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="SE_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_babup")
+region = Rect2(500, 434, 211, 177)
+margin = Rect2(257, 120, 301, 335)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="SE_emission"]
+resource_name = "emission"
+atlas = ExtResource("1_babup")
+region = Rect2(280, 290, 66, 66)
+margin = Rect2(386, 201, 446, 446)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_babup")
+region = Rect2(392, 8, 312, 226)
+margin = Rect2(101, 222, 200, 286)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_babup")
+region = Rect2(775, 250, 256, 217)
+margin = Rect2(128, 85, 256, 295)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_babup")
+region = Rect2(890, 655, 108, 34)
+margin = Rect2(202, 345, 404, 478)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_babup")
+region = Rect2(890, 483, 154, 156)
+margin = Rect2(179, 122, 358, 356)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="S_emission"]
+resource_name = "emission"
+atlas = ExtResource("1_babup")
+region = Rect2(241, 642, 65, 65)
+margin = Rect2(224, 167, 447, 447)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="NE_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_babup")
+region = Rect2(280, 434, 204, 192)
+margin = Rect2(254, 16, 308, 320)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="NE_emission"]
+resource_name = "emission"
+atlas = ExtResource("1_babup")
+region = Rect2(581, 627, 65, 66)
+margin = Rect2(372, 43, 447, 446)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_socle"]
+resource_name = "socle"
+atlas = ExtResource("1_babup")
+region = Rect2(720, 8, 312, 226)
+margin = Rect2(101, 222, 200, 286)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_affut"]
+resource_name = "affut"
+atlas = ExtResource("1_babup")
+region = Rect2(8, 290, 256, 217)
+margin = Rect2(128, 85, 256, 295)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_detail"]
+resource_name = "detail"
+atlas = ExtResource("1_babup")
+region = Rect2(8, 678, 108, 34)
+margin = Rect2(202, 345, 404, 478)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_mobile"]
+resource_name = "mobile"
+atlas = ExtResource("1_babup")
+region = Rect2(727, 483, 147, 225)
+margin = Rect2(183, 41, 365, 287)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="N_emission"]
+resource_name = "emission"
+atlas = ExtResource("1_babup")
+region = Rect2(280, 372, 65, 25)
+margin = Rect2(224, 43, 447, 487)
+filter_clip = true
+
+[resource]
+script = ExtResource("2_jvr6u")
+poses = Array[Array]([[SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("E_mobile"), SubResource("E_emission")], [SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("SE_mobile"), SubResource("SE_emission")], [SubResource("S_socle"), SubResource("S_affut"), SubResource("S_detail"), SubResource("S_mobile"), SubResource("S_emission")], [SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("SE_mobile"), SubResource("SE_emission")], [SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("E_mobile"), SubResource("E_emission")], [SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("NE_mobile"), SubResource("NE_emission")], [SubResource("N_socle"), SubResource("N_affut"), SubResource("N_detail"), SubResource("N_mobile"), SubResource("N_emission")], [SubResource("E_socle"), SubResource("E_detail"), SubResource("E_affut"), SubResource("NE_mobile"), SubResource("NE_emission")]])
+mirrors = PackedByteArray(0, 0, 0, 1, 1, 1, 0, 0)

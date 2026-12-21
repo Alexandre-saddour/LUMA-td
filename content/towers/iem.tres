@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/pulse.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+duration = 1.15
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 105
+radius = 230
+period = 1.517
+damage = 11
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 100
+radius = 252
+period = 1.411
+damage = 18
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 145
+radius = 275
+period = 1.325
+damage = 28
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 185
+radius = 296
+period = 1.248
+damage = 40
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 240
+radius = 319
+period = 1.171
+damage = 55
+specializations = PackedStringArray("magnet", "short_circuit")
+
+[resource]
+script = ExtResource("tower")
+id = "iem"
+display_name = "Tour IEM"
+tag = "Anti-bouclier"
+summary = "Suspend les champs et fait sauter les boucliers à portée."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

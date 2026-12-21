@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TowerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_definition.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/domain/definitions/tower_rank.gd" id="rank"]
+[ext_resource type="Script" path="res://scripts/domain/attacks/direct.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="Rank_1"]
+script = ExtResource("rank")
+cost = 140
+radius = 464
+period = 1.82
+damage = 56
+
+[sub_resource type="Resource" id="Rank_2"]
+script = ExtResource("rank")
+cost = 125
+radius = 505
+period = 1.74
+damage = 92
+
+[sub_resource type="Resource" id="Rank_3"]
+script = ExtResource("rank")
+cost = 185
+radius = 548
+period = 1.63
+damage = 141
+
+[sub_resource type="Resource" id="Rank_4"]
+script = ExtResource("rank")
+cost = 235
+radius = 587
+period = 1.55
+damage = 203
+
+[sub_resource type="Resource" id="Rank_5"]
+script = ExtResource("rank")
+cost = 320
+radius = 635
+period = 1.45
+damage = 280
+specializations = PackedStringArray("sky_eye", "headhunter")
+
+[resource]
+script = ExtResource("tower")
+id = "sniper"
+display_name = "Sniper"
+tag = "Longue portée"
+summary = "Un tir précis à très longue portée."
+attack = SubResource("Attack")
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])

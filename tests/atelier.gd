@@ -42,14 +42,14 @@ func _tester() -> void:
 
 	for i in 4:
 		_touche(KEY_1 + i)
-		_verifier(atelier.mode == i and atelier.taille.value == [120, 89, 68, 78][i], "Taille de la famille %d." % i)
+		_verifier(atelier.mode == i and atelier.taille.value == [108, 33, 68, 78][i], "Taille de la famille %d." % i)
 	_verifier(atelier.charger(ProjectSettings.globalize_path("res://assets/comete_tete_so.webp")), "Lecture d’un WebP.")
 	_touche(KEY_2)
 	atelier.taille.value = 136
 	atelier.decalage.value = 12
 	var essai: String = atelier.info.text
 	_touche(KEY_SPACE)
-	_verifier(atelier.info.text.contains("Luciole") and atelier.mesure.text.contains("89 px"), "Pose de référence.")
+	_verifier(atelier.info.text.contains("Luciole") and atelier.mesure.text.contains("33 px"), "Pose de référence.")
 	_touche(KEY_SPACE, false)
 	_verifier(atelier.info.text == essai and atelier.hauteur.text.contains("+12 px"), "Rétablissement de l’essai.")
 	var avant: Texture2D = atelier.source

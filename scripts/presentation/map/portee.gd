@@ -32,20 +32,22 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 		elif choix >= 0 and chemin.illustration and g.level.tower("luciole"):
 			# Sur un + sélectionné seul, prendre la tour disponible dès le départ.
 			type = "luciole"
-	var rayon := partie.tower_radius(type, rang) if type else 0.0
+	var rayon := 0.0
+	if type:
+		var tour := partie.towers[index]
+		rayon = tour.radius if tour else partie.tower_radius(type, rang)
 	var distance := -1.0
 	if guider_avant_depart and g.wave == 0 and rayon <= 0.0:
-		# Laisser passer les trois flèches dans la serre avant de repartir.
-		var longueur := g.board.route.length + 144.0
-		distance = fposmod(g.time * maxf(390.0, longueur / 14.0), longueur)
+		distance = g.time * 390.0
 	if _guide != distance:
 		_guide = distance
 		queue_redraw()
 	if nouvelle_carte or precedent != index or rayon != _rayon:
 		_rayon = rayon
 		_passages.clear()
-		if chemin.illustration and _rayon > 0.0:
-			_reperer_passages(partie.board.route, partie.board.slots[index])
+		if (chemin.illustration or is_inf(_rayon)) and _rayon > 0.0:
+			for route in partie.board.routes:
+				_reperer_passages(route, partie.board.slots[index])
 		queue_redraw()
 	elif _rayon > 0.0 or not chemin.illustration:
 		queue_redraw()
@@ -54,7 +56,7 @@ func _reperer_passages(route: GroundPath, centre: Vector2) -> void:
 	# La trajectoire et la distance sont celles du combat, bonus d’usine compris.
 	var troncon := PackedVector2Array()
 	for distance in range(0, ceili(route.length) + 4, 4):
-		var point := route.sample(distance).origin
+		var point := route.sample(minf(distance, route.length)).origin
 		if route.distance(centre, point) <= _rayon:
 			troncon.append(point)
 		elif not troncon.is_empty():
@@ -64,22 +66,22 @@ func _reperer_passages(route: GroundPath, centre: Vector2) -> void:
 	if troncon.size() > 1:
 		_passages.append(troncon)
 
-func _fleches() -> void:
+func _fleches(route: GroundPath) -> void:
 	var actif: bool = partie.state == "wave"
-	var piste: float = maxf(1, partie.board.route.length - 110)
+	var piste: float = maxf(1, route.length - 110)
 	var nombre := clampi(roundi(piste / 323.0), 12, 27) if get_parent().zoom_enabled else 12
 	for i in (3 if actif else nombre):
 		var s: float = i * 39 if actif else fposmod(i * piste / nombre + partie.time * 54, piste)
-		var p := partie.board.route.sample(65 + s)
+		var p := route.sample(65 + s)
 		draw_set_transform(p.origin, p.get_rotation())
 		var encre := Color(indication, 0.42 if actif else 0.76)
 		draw_polyline(PackedVector2Array([Vector2(-6, -9), Vector2(4, 0), Vector2(-6, 9)]), encre, 5.5, true)
 
-func _guider() -> void:
-	var route := partie.board.route
+func _guider(route: GroundPath) -> void:
+	var guide := fposmod(_guide, route.length + 144.0)
 	var chevron := PackedVector2Array([Vector2(-8, -12), Vector2(6, 0), Vector2(-8, 12)])
 	for i in 3:
-		var s := _guide - i * 36.0
+		var s := guide - i * 36.0
 		var opacite := smoothstep(0, 80, minf(s, route.length - s)) * (1.0 - i * 0.25)
 		if opacite <= 0.0:
 			continue
@@ -91,12 +93,21 @@ func _guider() -> void:
 func _draw() -> void:
 	if not partie:
 		return
-	if _guide >= 0.0:
-		_guider()
-	elif not chemin.illustration:
-		_fleches()
+	for i in partie.open_portals:
+		if _guide >= 0.0:
+			_guider(partie.board.routes[i])
+		elif not chemin.illustration:
+			_fleches(partie.board.routes[i])
 	if _rayon <= 0.0:
 		return
+	if is_finite(_rayon):
+		_cercle()
+	draw_set_transform(Vector2.ZERO)
+	for troncon in _passages:
+		draw_polyline(troncon, Color("061f5899"), 16.0, true)
+		draw_polyline(troncon, Color("ffed70"), 9.0, true)
+
+func _cercle() -> void:
 	var couleur := skin.towers[type].color
 	draw_set_transform(partie.board.slots[index], 0, Vector2(1.0, partie.board.route.y_scale))
 	draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if chemin.illustration else Color(couleur, 0.17))
@@ -105,7 +116,3 @@ func _draw() -> void:
 	for i in segments:
 		var debut: float = i * pas + partie.time * 14.0 / _rayon
 		draw_arc(Vector2.ZERO, _rayon, debut, debut + pas * 0.56, 4, Color.WHITE if chemin.illustration else couleur, 4, true)
-	draw_set_transform(Vector2.ZERO)
-	for troncon in _passages:
-		draw_polyline(troncon, Color("061f5899"), 16.0, true)
-		draw_polyline(troncon, Color("ffed70"), 9.0, true)

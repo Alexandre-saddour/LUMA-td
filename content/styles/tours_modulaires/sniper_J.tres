@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_sg02m"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rsy7l"]
+atlas = ExtResource("1_sg02m")
+region = Rect2(777.1875, 966.5625, 173.625, 178.875)
+filter_clip = true
+
+[resource]
+resource_name = "Les îlots vivants"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_rsy7l")
+color = Color(0.4471, 0.8667, 1, 1)
+width = 127.875
+growth = 5.328125
+code = "J03"
+profile_pixels = 395.0
+portrait_region = Rect2(0.047851563, 0.034179688, 0.9042969, 0.9316406)
+portrait_anchor = Vector2(0.4045738, 0.9380674)
+origins = PackedVector2Array(476.061, 153.569, 452.371, 259.298, 256, 235.565, 59.629, 259.298, 35.939, 153.569, 75.422, 52.668, 256, 46.716, 436.578, 52.668)
+kicks = PackedVector2Array(-6.136, 0.469, -5.349, -3.042, 0, -6.154, 5.349, -3.042, 6.136, 0.469, 4.825, 3.82, 0, 6.154, -4.825, 3.82)
+head_lenses = PackedVector2Array()

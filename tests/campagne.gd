@@ -1,18 +1,21 @@
 extends SceneTree
-## Trois victoires sur le même profil. Les achats entre les cartes sont faits dans le HUD.
+## Quatre victoires sur le même profil. Les achats entre les cartes sont faits dans le HUD.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
 const CRATERES := preload("res://scenes/niveau_03.tscn")
+# Temps de combat en secondes du parcours précédent avec ce même plan.
+const DUREES_JARDIN := [10.85, 18.65, 20.33, 18.70, 19.70, 16.40, 20.30, 22.77]
 const PLAN_JARDIN := [
-	[[1, "luciole"]], [[7, "luciole"]], [], [[6, "comete"]],
-	[[1]], [[6]], [[6]], [[7], [1]],
-	[[2, "givre"], [2]], [[2]], [[7]], [],
+	[[1, "luciole"]], [[7, "luciole"]], [[1]], [[6, "luciole"]], [[7]], [[1]],
+	[[6]], [[7]],
 ]
-const PLAN_OPALE := preload("res://tests/opale.gd").PLAN
+const PLAN_OPALE := [
+	[[6, "luciole"], [8, "luciole"], [6]], [[6], [8]], [[7, "luciole"], [8]], [[7]],
+	[[7]], [], [], [],
+]
 const PLAN_CRATERES := [
-	[[4, "comete"]], [[6, "luciole"]], [], [[4], [6]],
-	[], [[4]], [[6], [8, "luciole"]], [[1, "luciole"], [10, "luciole"], [5, "givre"]],
-	[[8]], [[8], [1]], [[1], [10]], [[10], [5]],
+	[[0, "luciole"], [1, "luciole"], [0], [1]], [[0], [1]], [], [],
+	[], [], [], [], [[2, "comete"], [2], [2], [3, "comete"], [3], [3]], [[4, "givre"]], [], [],
 ]
 var erreurs := 0
 var fichier := "user://campagne_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -31,7 +34,8 @@ func _touche(code: int) -> void:
 	event.keycode = code
 	event.pressed = true
 	root.push_input(event, true)
-	current_scene.actualiser(0.0)
+	if current_scene:
+		current_scene.actualiser(0.0)
 
 func _toucher(x: int, y: int) -> void:
 	for presse in [true, false]:
@@ -60,9 +64,7 @@ func _debloquer_tours() -> void:
 	var s: GameSession = current_scene.session
 	var avant := s.game.gold
 	_touche(KEY_C)
-	# Les trois lieux réparés rapportent chacun 1 or par vague.
-	_touche(KEY_TAB)
-	_touche(KEY_ENTER)
+	# Le phare, reconstruit gratuitement après la première victoire, est déjà actif.
 	_verifier("port-1" in s.city.built, "Le phare finance la suite de la campagne")
 	_toucher(89, 395)
 	_toucher(1437, 988)
@@ -76,43 +78,133 @@ func _debloquer_tours() -> void:
 	_toucher(89, 517)
 	_toucher(1437, 988)
 	_toucher(89, 517)
-	_touche(KEY_RIGHT)
-	_touche(KEY_TAB)
-	for id in ["model_comete", "model_givre"]:
-		var bouton: Rect2 = current_scene.hud.layout.menu_buttons("factory")[id]
+	for id in ["comete", "givre"]:
+		var choix: Rect2 = current_scene.hud.layout.menu_buttons("factory")["tech_model_" + id]
+		_toucher(roundi(choix.get_center().x), roundi(choix.get_center().y))
+		var bouton: Rect2 = current_scene.hud.layout.menu_buttons("factory")["model_" + id]
 		_toucher(roundi(bouton.get_center().x), roundi(bouton.get_center().y))
 	_verifier(s.modal == "factory" and s.city.factory.size() == 2, "Achat des deux modèles à l’usine")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
-	_solde(avant - 28)
+	_solde(avant - 1895)
+
+func _intro() -> void:
+	var s: GameSession = current_scene.session
+	_verifier(s.modal == "intro" and s.prologue == "intro", "Transmission initiale")
+	var cadre: Transform2D = current_scene.carte.transform
+	var hud: GameHud = current_scene.hud
+	var socles: Array[Node] = current_scene.carte.get_node("Socles").get_children()
+	for i in 200:
+		current_scene.actualiser(0.1)
+		if current_scene._prologue.arriving:
+			break
+	_verifier(current_scene._prologue.arriving and current_scene.carte.scale.x < cadre.x.x, "Le Jardin se rapproche depuis l’espace")
+	_verifier(hud.towers.get_parent().position.y > hud.layout.tower_row_area().position.y and socles[0].self_modulate.a == 0.0, "Les commandes et les socles attendent leur entrée")
+	var ciel: ExtendedSky = current_scene._extended_sky
+	var fond: Vector4 = ciel._background.material.get_shader_parameter("field")
+	var planete: Transform2D = ciel._planet.global_transform
+	_verifier(ciel._arrival and ciel._terrain.material != ciel._terrain_material, "Île détourée sur le ciel indépendant")
+	_touche(KEY_SPACE)
+	_toucher(roundi(HudLayout.START.get_center().x), roundi(HudLayout.START.get_center().y))
+	s.advance(1.0)
+	_verifier(s.modal == "intro" and s.game.state == "ready" and s.game.wave == 0 and s.game.time == 0.0, "Le combat attend la fin de l’arrivée")
+	for i in 10:
+		current_scene.actualiser(0.1)
+	_verifier(current_scene.carte.scale.x < cadre.x.x and ciel._background.material.get_shader_parameter("field") == fond and ciel._planet.global_transform.is_equal_approx(planete), "Le ciel et la planète restent fixes pendant le déplacement")
+	for i in 12:
+		current_scene.actualiser(0.1)
+	_verifier(current_scene.carte.transform.is_equal_approx(cadre) and socles.all(func(slot): return slot.self_modulate.a == 1.0), "Cadrage final et socles déployés")
+	_verifier(hud.towers.get_parent().position.y > hud.layout.tower_row_area().position.y and s.modal == "intro", "Le HUD arrive après le terrain")
+	for i in 12:
+		current_scene.actualiser(0.1)
+	_verifier(s.modal.is_empty() and s.prologue == "defend" and not s.services_unlocked, "Arrivée au Jardin")
+	_verifier(hud.towers.get_parent().position.is_equal_approx(hud.layout.tower_row_area().position) and hud.hit(HudLayout.START.get_center()) == "start", "Commandes à leur emplacement final")
+	_verifier(not ciel._arrival and ciel._terrain.material == ciel._terrain_material, "Illustration de jeu restaurée au cadrage final")
+	for action in ["city", "skins"]:
+		_verifier(current_scene.hud.hit(HudLayout.HEADER[action].get_center()).is_empty() and action not in current_scene.hud.combat_actions(), "Commande masquée • " + action)
+	s.menu("city")
+	s.menu("skins")
+	_touche(KEY_C)
+	_touche(KEY_S)
+	_verifier(s.modal.is_empty(), "Aucun accès avant la victoire")
+	var reprise := GameSession.new()
+	stockage.read(reprise, s.game.level.id)
+	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()), "Reprise après la transmission")
+	_verifier(reprise.prologue == "defend" and reprise.modal.is_empty(), "Introduction jouée une seule fois")
+	reprise.game.state = "lost"
+	reprise.game.events.finished.emit(false)
+	_verifier(reprise.modal == "lost" and not reprise.can_visit_city and not reprise.services_unlocked, "Défaite avant le déblocage")
+	reprise.advance(GameSession.RETRY_DELAY)
+	_verifier(reprise.modal.is_empty() and reprise.prologue == "defend", "Nouvel essai directement au Jardin")
+	s.menu("atlas")
+	current_scene.hud.atlas.select_number(2)
+	_verifier("visit" not in current_scene.hud.layout.menu_buttons("atlas"), "Les cartes suivantes attendent la première victoire")
+	_touche(KEY_ENTER)
+	_verifier(s.modal == "atlas", "Pas de changement de carte avant la reconstruction")
+	_touche(KEY_ESCAPE)
+
+func _phare() -> void:
+	var s: GameSession = current_scene.session
+	_verifier(s.modal == "rebuild" and s.city.built.is_empty(), "Port-Croissant en ruine")
+	_verifier(current_scene.hud.city.visible and current_scene.hud.city.carte.cle_batiment(CityState.LIGHTHOUSE).ends_with("ruine"), "Arrivée sur le phare détruit")
+	_verifier(not current_scene.hud.city.carte._commandes.any(func(d): return d.cle.begins_with("decor/pilote-")), "Port évacué")
+	var reprise := GameSession.new()
+	stockage.read(reprise, s.game.level.id)
+	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()), "Victoire sauvegardée avant la réparation")
+	_verifier(reprise.modal == "rebuild" and reprise.city.built.is_empty(), "Transmission retrouvée après réouverture")
+	for i in 200:
+		current_scene.actualiser(0.1)
+		if current_scene._prologue._repair_ready():
+			break
+	var avant := s.game.gold
+	_toucher(960, 942)
+	_verifier(s.city.built == PackedStringArray([CityState.LIGHTHOUSE]) and s.services_unlocked and s.game.gold == avant, "Phare reconstruit gratuitement")
+	_verifier(not s.rebuild_lighthouse(), "Achat unique")
+	var restaure := GameSession.new()
+	stockage.read(restaure, s.game.level.id)
+	_verifier(stockage.resume(restaure, s.game.level, s.game.board, stockage.active_run()), "Reprise après reconstruction")
+	_verifier(restaure.modal == "won" and restaure.services_unlocked and restaure.city.built == s.city.built and restaure.wallet.balance == avant, "Phare et déblocage durables")
+	for i in 25:
+		current_scene.actualiser(0.1)
+	_verifier(s.modal == "won" and s.city.income_per_wave == 1, "Retour à la victoire avec les services accessibles")
 
 func _victoire(plan: Array, solde: int) -> void:
 	var s: GameSession = current_scene.session
 	for actions in plan:
-		if s.game.level.number == 1 and s.game.wave == 2:
+		if s.game.level.number == 3 and s.game.wave == 8:
 			_debloquer_tours()
 		for action in actions:
 			var ok := s.game.improve(action[0]) if action.size() == 1 else s.game.build(action[0], action[1])
 			_verifier(ok, "Action %s avant la vague %d avec %d or" % [action, s.game.wave + 1, s.game.gold])
+		var debut := s.game.time
 		s.launch()
-		for i in 1600:
+		for i in 3200:
 			s.advance(0.1)
 			if s.game.state != "wave":
 				break
+		if s.game.level.number == 1:
+			_verifier(s.game.time - debut >= 3 * DUREES_JARDIN[s.game.wave - 1], "Durée de la vague %d du Jardin" % s.game.wave)
 		current_scene.actualiser(0.0)
-	_verifier(s.modal == "won" and s.game.life == 12, "Victoire • " + s.game.level.title)
+	_verifier(s.game.state == "won" and s.game.life == 12, "Victoire • " + s.game.level.title)
+	if s.prologue == "rebuild":
+		_phare()
+	_verifier(s.modal == "won", "Bilan de victoire")
 	_solde(solde)
 	print("%s • %d or" % [s.game.level.title, s.game.gold])
 
-func _suivant(x: int, numero: int, solde: int) -> void:
-	_toucher(x, 790)
+func _suivant(numero: int, solde: int, clavier := false) -> void:
+	if clavier:
+		_touche(KEY_ENTER)
+	else:
+		var centre: Vector2 = current_scene.hud.layout.menu_buttons("won")["continue"].get_center()
+		_toucher(roundi(centre.x), roundi(centre.y))
 	await process_frame
 	await process_frame
 	current_scene.set_process(false)
 	_verifier(current_scene.level.number == numero and current_scene.session.game.towers.count(null) == current_scene.session.game.board.slots.size(),
 			"Nouvelle carte sans tours")
-	_verifier(current_scene.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies conservées")
-	_verifier(current_scene.session.city.factory.size() == 2, "Modèles de l’usine conservés")
+	_verifier(current_scene.session.city.research.completed() == ["luciole"], "Ouverture avec Luciole seulement")
+	_verifier(current_scene.session.city.factory.is_empty(), "Aucun modèle accordé en changeant de carte")
 	_solde(solde)
 
 func _boutique(action: String) -> void:
@@ -128,25 +220,26 @@ func _jouer() -> void:
 	current_scene = debut
 	debut.set_process(false)
 	await process_frame
-	_verifier(debut.session.game.towers.count(null) == 9, "Première carte sans tours")
+	_verifier(debut.session.game.towers.count(null) == 15, "Première carte sans tours")
 	_verifier(debut.session.game.gold == 0, "Premier profil de la Citadelle à zéro or")
-	_victoire(PLAN_JARDIN, 758)
+	_intro()
+	_victoire(PLAN_JARDIN, 1101)
 	_touche(KEY_B)
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
 	_touche(KEY_TAB)
 	_touche(KEY_2)
 	_touche(KEY_ESCAPE)
-	_solde(758)
+	_solde(1101)
 	_apparence("pilote", "serre")
 	_touche(KEY_2)
 	_touche(KEY_ENTER)
-	_solde(518)
+	_solde(861)
 	_boutique("tab_2")
 	_boutique("pick_serre_canopee")
 	_boutique("skin_serre_canopee")
 	_boutique("confirm_skin")
-	_solde(517)
+	_solde(701)
 	_apparence("pilote_lunaire", "serre_canopee")
 	_touche(KEY_S)
 	_touche(KEY_B)
@@ -157,9 +250,9 @@ func _jouer() -> void:
 		var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
 		_verifier(maison.texture == page.theme.outfits.serre_canopee, "Mise à jour des aperçus")
 	_touche(KEY_ESCAPE)
-	await _suivant(990, 2, 517)
+	await _suivant(2, 701)
 	_apparence("pilote_lunaire", "serre_canopee")
-	_victoire(PLAN_OPALE, 769)
+	_victoire(PLAN_OPALE, 1595)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
 	_touche(KEY_3)
@@ -175,28 +268,35 @@ func _jouer() -> void:
 	_touche(KEY_3)
 	_touche(KEY_RIGHT)
 	_touche(KEY_2)
-	_solde(528)
+	_solde(1195)
 	_touche(KEY_ESCAPE)
-	await _suivant(1230, 3, 528)
+	var rejouer: Vector2 = current_scene.hud.layout.menu_buttons("won").restart.get_center()
+	_toucher(roundi(rejouer.x), roundi(rejouer.y))
+	_victoire(PLAN_OPALE, 2089)
+	await _suivant(3, 2089, true)
 	_apparence("pilote_amanite", "serre_lagon")
-	_victoire(PLAN_CRATERES, 750)
-	_toucher(1160, 892)
-	_verifier(current_scene.session.modal == "new_game", "Nouvelle partie depuis la victoire")
-	_toucher(760, 695)
-	_verifier(current_scene.session.modal == "won" and stockage.records().size() == 3, "Annuler conserve les trois records")
+	# Les quatre apparences ont coûté 800. Rejouer le sillon permet
+	# de financer les deux modèles dès la troisième carte.
+	_victoire(PLAN_CRATERES, 1806)
+	_verifier(not current_scene.hud.layout.menu_buttons("won").has("new_game"), "Nouvelle partie absente de la victoire")
+	_verifier(stockage.records().size() == 3, "Les trois records sont conservés")
 	var retour := CRATERES.instantiate()
 	retour._storage = stockage
 	change_scene_to_node(retour)
 	await process_frame
 	await process_frame
 	_apparence("pilote_amanite", "serre_lagon")
-	_solde(750)
+	_solde(1806)
 	_verifier(retour.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies rechargées")
 	_verifier(retour.session.collection.owned.size() == 4 and retour.session.collection.equipped.size() == 2, "Quatre achats, deux skins actifs")
 	retour.set_process(false)
+	_verifier(retour.session.game.state == "won" and retour.session.modal == "won", "Victoire restaurée à la réouverture")
+	retour.recommencer()
 	_touche(KEY_S)
+	_touche(KEY_DOWN)
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
+	_verifier(retour.session.collection.current("luciole") == "luciole_A", "Skin équipé avant la remise à zéro")
 	_touche(KEY_ESCAPE)
 	_verifier(retour.session.game.build(2, "comete"), "Défense avant réinitialisation")
 	_touche(KEY_V)
@@ -204,18 +304,18 @@ func _jouer() -> void:
 	retour.session.advance(0.7)
 	var restant: int = retour.session.game.gold
 	_touche(KEY_P)
-	_toucher(1125, 839)
+	_toucher(roundi(HudLayout.MENUS.pause.new_game.get_center().x), roundi(HudLayout.MENUS.pause.new_game.get_center().y))
 	_verifier(retour.session.modal == "new_game", "Confirmation obligatoire en pause")
 	_touche(KEY_ESCAPE)
 	_verifier(retour.session.modal == "pause" and retour.session.game.state == "wave", "La vague reste en pause après annulation")
 	_solde(restant)
-	_toucher(1125, 839)
+	_toucher(roundi(HudLayout.MENUS.pause.new_game.get_center().x), roundi(HudLayout.MENUS.pause.new_game.get_center().y))
 	_toucher(1160, 694)
 	await process_frame
 	await process_frame
 	var s: GameSession = current_scene.session
 	_verifier(s.game.level.number == 1 and s.game.wave == 0 and s.game.life == 12 and s.speed == 1, "Retour au jardin et réinitialisation de la partie")
-	_verifier(s.game.towers.count(null) == 9 and s.best == 0 and stockage.records().is_empty(), "Neuf socles libres et aucun record")
+	_verifier(s.game.towers.count(null) == 15 and s.best == 0 and stockage.records().is_empty(), "Quinze socles libres et aucun record")
 	_verifier(s.city.research.learned.is_empty() and s.city.factory.is_empty() and s.city.built.is_empty(), "Ville et achats effacés")
 	_verifier(s.collection.equipped.is_empty() and s.collection.owned.is_empty() and not s.sound, "Inventaire effacé et réglage sonore conservé")
 	_solde(0)
@@ -230,13 +330,15 @@ func _jouer() -> void:
 	_verifier(relance.carte.skin.towers == preload("res://content/styles/orbital.tres").towers, "Tours classiques après réinitialisation")
 	relance.set_process(false)
 	_verifier(relance.carte.acteurs.get_child_count() == 0, "Aucune tour après rechargement")
+	_intro()
 	_touche(KEY_1)
-	_verifier(relance.session.buy == "luciole" and relance.session.game.towers.count(null) == 9, "Choix avant placement")
-	_toucher(548, 407)
-	_verifier(relance.session.game.towers[1] != null and relance.session.game.towers.count(null) == 8, "Première Luciole placée à la main")
+	_verifier(relance.session.buy == "luciole" and relance.session.game.towers.count(null) == 15, "Choix avant placement")
+	var socle: Vector2 = relance.carte.to_global(relance.session.game.board.slots[1])
+	_toucher(roundi(socle.x), roundi(socle.y))
+	_verifier(relance.session.game.towers[1] != null and relance.session.game.towers.count(null) == 14, "Première Luciole placée à la main")
 	_solde(0)
 	# La première Luciole vient d’être placée à la main.
-	_victoire([[]] + PLAN_JARDIN.slice(1), 758)
+	_victoire([[]] + PLAN_JARDIN.slice(1), 1101)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Campagne et skins • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

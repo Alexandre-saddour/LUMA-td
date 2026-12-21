@@ -6,9 +6,6 @@ extends Resource
 const PILOT_KIT := preload("res://assets/pilotes/portrait.gd")
 
 @export var towers: Dictionary[String, TowerSkin]
-@export var forest: Dictionary[String, TowerSkin]
-@export var midnight: Dictionary[String, TowerSkin]
-@export var reef: Dictionary[String, TowerSkin]
 @export var outfits: Dictionary[String, Texture2D]
 @export var creatures: Dictionary[String, CreatureSkin]
 @export var tower_scene: PackedScene
@@ -70,24 +67,23 @@ const PILOT_KIT := preload("res://assets/pilotes/portrait.gd")
 func pilot_texture(id: String) -> Texture2D:
 	if outfits.has(id):
 		return outfits[id]
-	var pilot := PILOT_KIT.PERSONNAGES.find(id.get_slice("_", 1))
-	var look := id.get_slice("_", 2)
+	var base := SkinCollection.pilot_id(id)
+	var pilot := PILOT_KIT.PERSONNAGES.find(base.trim_prefix("pilote_"))
+	var look := id.trim_prefix(base).trim_prefix("_")
 	var outfit := PILOT_KIT.TENUES.find(look if look else "classique")
 	if pilot < 0 or outfit < 0:
 		return images.pilote
 	return PILOT_KIT.PORTRAITS[pilot][outfit]
 
-func tower_collections() -> Dictionary[String, Dictionary]:
-	return {
-		"Collection du bois": forest,
-		"Jardin de minuit": midnight,
-		"Récif enchanté": reef,
-	}
+func _variant_path(id: String) -> String:
+	if SkinCollection.is_classic(id):
+		return "res://content/styles/%s.tres" % id.get_slice("_", 0)
+	return "res://content/styles/tours_modulaires/%s.tres" % id
 
+## Sélectionner une variante ne charge ni sa planche de combat ni son portrait HD.
 func tower_variant(id: String) -> TowerSkin:
-	for variants in tower_collections().values():
-		if variants.has(id):
-			return variants[id]
+	if id.get_slice("_", 0) in SkinCollection.TOWER_PRICES and (id in SkinCollection.PRICES or SkinCollection.is_classic(id)):
+		return load(_variant_path(id)) as TowerSkin
 	return null
 
 func common_error() -> String:
@@ -111,10 +107,11 @@ func validation_error(level: LevelDefinition) -> String:
 			return "Identifiant de tour incompatible avec le menu des socles (%s)." % tower.id
 		if not towers.get(tower.id) or not towers[tower.id].is_valid():
 			return "Apparence de tour manquante ou incomplète (%s)." % tower.id
-	for variants in tower_collections().values():
-		for id in variants:
-			if not variants[id] or not variants[id].is_valid():
-				return "Skin de tour incomplet (%s)." % id
+		if tower.id in SkinCollection.TOWER_PRICES:
+			for family in SkinCollection.FAMILIES:
+				var id := tower.id + "_" + family
+				if not ResourceLoader.exists(_variant_path(id)):
+					return "Skin de tour manquant (%s)." % id
 	for wave in level.waves:
 		for group in wave.groups:
 			var id := group.species.id

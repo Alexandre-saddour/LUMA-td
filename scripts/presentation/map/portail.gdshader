@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform float phase = 0.0;
+uniform bool ouvert = true;
 uniform float repos : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 centre;
 uniform vec2 rayons;
@@ -39,7 +40,10 @@ void fragment() {
 	p.x += p.y * inclinaison;
 	p /= rayons;
 	float r = length(p);
-	if (r < 1.75) {
+	if (!ouvert) {
+		float gris = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
+		COLOR.rgb = mix(vec3(0.03, 0.07, 0.22), vec3(0.57, 0.78, 0.94), gris);
+	} else if (r < 1.75) {
 		float angle = atan(p.y, p.x + 0.00001);
 		float souffle = 0.5 + 0.5 * sin(phase * 2.0);
 		if (r < 1.03) {

@@ -4,7 +4,7 @@
 
 ## Composer la carte
 
-La [scène du bois](../../scenes/bois.tscn) est la deuxième carte de la Nuit des lucioles. Son [décor](../../assets/atlas/bois) réunit une île, une planète animée et des détails propres au tracé. Le chemin mesure environ 8 720 px dans le repère du combat. Neuf emplacements entourent ses boucles.
+La [scène du bois](../../scenes/bois.tscn) est la deuxième carte de la Nuit des lucioles. Son [décor](../../assets/atlas/bois) réunit une île, une planète animée et des détails propres au tracé. Chaque chemin mesure environ 8 557 unités au sol entre son portail et la serre. Le portail de droite s’ouvre à la quatrième vague. Parmi les trente socles, celui du centre, juste sous la serre, permet à une Luciole de rang 1 de couvrir les deux voies.
 
 ## Planches historiques du bois
 
@@ -36,7 +36,7 @@ Les [trois fiches de la boutique](References/boutique_skins.jpg) fournissent les
 | ![Mycélios](../../assets/bestiaire/mycelios.webp) | ![Charge de Mycélios](../../assets/bestiaire/mycelios_charge.webp) |
 | 84 px/s | 117,6 px/s |
 
-À la vague 12 du [Grand chêne](References/Bestiaire/carte_10.webp), le chapeau de [Mycélios](../../content/species/mycelios.tres) devient rouge à mi-vie. Son portrait change au même moment. La charge conserve la sensibilité de Mycélios à Givre.
+À la vague 15 du [Grand chêne](References/Bestiaire/carte_10.webp), le chapeau de [Mycélios](../../content/species/mycelios.tres) devient rouge à mi-vie. Son portrait change au même moment. La charge conserve la sensibilité de Mycélios à Givre.
 
 ## Consignes originales de génération
 

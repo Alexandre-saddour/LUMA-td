@@ -1,23 +1,25 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_yrgpm"]
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/icone_comete.webp" id="icone_comete"]
-[ext_resource type="Texture2D" path="res://assets/base_comete.webp" id="base_comete"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_e.webp" id="comete_tete_e"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_se.webp" id="comete_tete_se"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_s.webp" id="comete_tete_s"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_so.webp" id="comete_tete_so"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_o.webp" id="comete_tete_o"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_no.webp" id="comete_tete_no"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_n.webp" id="comete_tete_n"]
-[ext_resource type="Texture2D" path="res://assets/comete_tete_ne.webp" id="comete_tete_ne"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_eano6"]
+atlas = ExtResource("1_yrgpm")
+region = Rect2(390.5625, 22.125, 178.875, 147.75)
+filter_clip = true
 
 [resource]
+resource_name = "Les petits pilotes"
 script = ExtResource("skin")
-icon = ExtResource("icone_comete")
-color = Color(1.0, 0.733333, 0.45098, 1)
-bases = Array[Texture2D]([ExtResource("base_comete")])
-heads = Array[Texture2D]([ExtResource("comete_tete_e"), ExtResource("comete_tete_se"), ExtResource("comete_tete_s"), ExtResource("comete_tete_so"), ExtResource("comete_tete_o"), ExtResource("comete_tete_no"), ExtResource("comete_tete_n"), ExtResource("comete_tete_ne")])
-head_height = 0.96
+icon = SubResource("AtlasTexture_eano6")
+color = Color(1, 0.733333, 0.45098, 1)
+width = 127.875
+growth = 5.328125
 effect = "comet"
-head_lenses = PackedVector2Array(0.88, 0.53, 0.8, 0.68, 0.5, 0.72, 0.2, 0.68, 0.12, 0.53, 0.18, 0.135, 0.5, 0.075, 0.82, 0.135)
+code = "D04"
+profile_pixels = 431.0
+portrait_region = Rect2(0.034179688, 0.115234375, 0.9316406, 0.76953125)
+portrait_anchor = Vector2(0.5531058, 0.8622391)
+origins = PackedVector2Array(403.536, 143.495, 427.645, 300.353, 256, 218.714, 84.355, 300.353, 108.464, 143.495, 146.064, 97.678, 256, 106.566, 365.936, 97.678)
+kicks = PackedVector2Array(-5.5, 3.505, -6.026, -2.495, 0, -6.522, 6.026, -2.495, 5.5, 3.505, 3.879, 5.243, 0, 6.522, -3.879, 5.243)
+head_lenses = PackedVector2Array()

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
 [ext_resource type="Texture2D" path="res://assets/atlas/couchant/ile.png" id="fond"]
 [ext_resource type="Texture2D" path="res://assets/atlas/couchant/planete.svg" id="planete"]
@@ -14,16 +15,40 @@
 [sub_resource type="Curve2D" id="Route"]
 bake_interval = 2.0
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 670, 537, 0, 0, -50.23, -0.15, 426, 536.27, 0, 40.19, 0, 0, 335, 463.2, 0, 0, 0, -40.19, 335, 422.8, -50.23, 0, 0, 0, 426, 350, 0, 0, 50.23, 0, 645, 350, -39.55, -24.78, 0, 0, 807.64, 394.89, 0, 0, 39.55, 24.78, 1122.36, 592.11, -50.23, 0, 0, 0, 1285, 637, 0, 0, 50.23, 0, 1464, 637, 0, 40.19, 0, 0, 1555, 564.2, 0, 0, 0, -40.19, 1555, 424.8, 50.23, 0, 0, 0, 1464, 352, 0, 0, -50.23, 0, 1449, 352, 0, -40.19, 0, 0, 1358, 424.8, 0, 0, 0, 34.41, 1358, 447.67, 43.01, 0, 0, 0, 1280.09, 510, 0, 0, 0, 0, 1199, 510)
+"points": PackedVector2Array(0, 0, 58.22, -20.235, 172, 445, -60.2972383, 12.7775852, 54.3647168, -11.5204248, 336, 388, -52.3289706, -18.7061879, 30.2595745, 10.8169773, 492, 375, -4.5140397, -31.8162269, 4.42248897, 31.1709515, 557, 438, 27.2300652, -15.8022205, -34.0817822, 19.7784263, 513, 515, 30.9344712, 24.4092711, -13.181132, -10.400754, 402, 515, -8.03645446, 14.7422293, 13.3272228, -24.4477183, 391, 469, 4.23123622, 27.5209455, -6.58494637, -42.8300243, 465, 443, 39.4396773, -17.9522798, -22.5061192, 10.2444081, 343, 439, -2.3612433, -24.614992, 4.01908012, 41.8972603, 299, 493, -38.566414, -16.8571983, 50.8370362, 22.2206296, 390, 569, -50.4942383, 22.9889653, 43.1020513, -19.623458, 545, 589, -11.4233673, 45.9605657, 7.6598456, -30.8184817, 619, 478, -20.5306406, 24.2269446, 17.9385894, -21.1682247, 610, 389, -20.0347559, -19.1962309, 36.1506729, 34.6376399, 688, 384, 11.1482924, -48.8093518, -10.8598277, 47.5463983, 685, 525, -21.002815, -44.0167878, 29.3669413, 61.5459605, 628, 650, -66.4345192, -15.3875649, 51.548205, 11.9395964, 814, 698, -51.83, -10.65, 0, 0, 960, 728)
 }
-point_count = 18
+point_count = 19
+
+[sub_resource type="Curve2D" id="Route2"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, -58.22, -20.235, 1748, 445, 60.2972383, 12.7775852, -54.3647168, -11.5204248, 1584, 388, 52.3289706, -18.7061879, -30.2595745, 10.8169773, 1428, 375, 4.5140397, -31.8162269, -4.42248897, 31.1709515, 1363, 438, -27.2300652, -15.8022205, 34.0817822, 19.7784263, 1407, 515, -30.9344712, 24.4092711, 13.181132, -10.400754, 1518, 515, 8.03645446, 14.7422293, -13.3272228, -24.4477183, 1529, 469, -4.23123622, 27.5209455, 6.58494637, -42.8300243, 1455, 443, -39.4396773, -17.9522798, 22.5061192, 10.2444081, 1577, 439, 2.3612433, -24.614992, -4.01908012, 41.8972603, 1621, 493, 38.566414, -16.8571983, -50.8370362, 22.2206296, 1530, 569, 50.4942383, 22.9889653, -43.1020513, -19.623458, 1375, 589, 11.4233673, 45.9605657, -7.6598456, -30.8184817, 1301, 478, 20.5306406, 24.2269446, -17.9385894, -21.1682247, 1310, 389, 20.0347559, -19.1962309, -36.1506729, 34.6376399, 1232, 384, -11.1482924, -48.8093518, 10.8598277, 47.5463983, 1235, 525, 21.002815, -44.0167878, -29.3669413, 61.5459605, 1292, 650, 66.4345192, -15.3875649, -51.548205, 11.9395964, 1106, 698, 51.83, -10.65, 0, 0, 960, 728)
+}
+point_count = 19
+
+[sub_resource type="Resource" id="Portail_2"]
+script = ExtResource("voie")
+ouverture = 1
+courbe = SubResource("Route2")
+
+[sub_resource type="Curve2D" id="Route3"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 53.96, -11.715, 793, 353, -55.2119984, -0.747034135, 62.5035194, 0.8456905, 945, 320, -26.0731054, -56.8119556, 11.456323, 24.9627385, 1116, 362, 24.6290462, -12.1571269, -57.3155343, 28.2914823, 1081, 431, 63.5294418, -7.03480458, -48.3691474, 5.35605997, 904, 398, -1.76516197, -48.6327668, 1.53926776, 42.4090545, 778, 452, -42.0252866, -5.89682428, 59.1461049, 8.29915072, 891, 491, -57.2012076, -17.180206, 42.2963585, 12.7035806, 1059, 482, 5.91261469, -43.7653275, -5.14577836, 38.089185, 1159, 556, 38.4179981, -1.14998701, -51.3968632, 1.5384905, 1058, 595, 51.2474477, 4.20756531, -51.4874896, -4.22727345, 920, 551, 11.7507457, -50.3065741, -8.53375866, 36.5342057, 776, 572, -35.14176, -13.1388709, 62.5718977, 23.3945052, 863, 632, -14.993163, -65.0980054, 10, 24, 1050, 653, 24, -20, 0, 0, 960, 728)
+}
+point_count = 15
+
+[sub_resource type="Resource" id="Portail_3"]
+script = ExtResource("voie")
+ouverture = 5
+courbe = SubResource("Route3")
 
 [node name="Lanternes" instance=ExtResource("base")]
-scale = Vector2(0.69, 0.69)
+scale = Vector2(0.25, 0.25)
 slot_texture = ExtResource("support")
 
 [node name="Decor" parent="." index="0"]
-scale = Vector2(1.44927536, 1.44927536)
+scale = Vector2(4, 4)
 
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
@@ -40,97 +65,226 @@ texture = ExtResource("details")
 ambiance = 5
 
 [node name="Lanterne_de_pierre_01" type="Sprite2D" parent="Decor" index="4"]
-position = Vector2(430, 616)
+position = Vector2(240, 580)
 scale = Vector2(0.165217391, 0.165217391)
 texture = ExtResource("lanterne-de-pierre")
 
 [node name="Lanterne_de_pierre_02" type="Sprite2D" parent="Decor" index="5"]
-position = Vector2(1661, 351)
+position = Vector2(1720, 512)
 scale = Vector2(0.179710145, 0.179710145)
 texture = ExtResource("lanterne-de-pierre")
 
 [node name="Bassin_aux_lotus_03" type="Sprite2D" parent="Decor" index="6"]
-position = Vector2(1107, 327)
+position = Vector2(1176, 316)
 scale = Vector2(0.275689223, 0.275689223)
 texture = ExtResource("bassin-aux-lotus")
 
 [node name="Azalees_04" type="Sprite2D" parent="Decor" index="7"]
-position = Vector2(961, 703)
+position = Vector2(580, 328)
 scale = Vector2(0.248803828, 0.248803828)
 texture = ExtResource("azalees")
 
 [node name="Azalees_05" type="Sprite2D" parent="Decor" index="8"]
-position = Vector2(583, 619)
+position = Vector2(200, 524)
 scale = Vector2(-0.222488038, 0.222488038)
 texture = ExtResource("azalees")
 
 [node name="Chemin" parent="." index="1"]
-scale = Vector2(1.44927536, 1.44927536)
+scale = Vector2(4, 4)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3")])
+teintes = Dictionary[String, Color]({"lisere": Color(1, 0.92549, 0.721569, 1), "milieu": Color(1, 0.839216, 0.72549, 1), "marques": Color(0.709804, 0.372549, 0.282353, 1)})
 
 [node name="Socles" parent="." index="2"]
 
 [node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(330.434783, 685.507246)
+position = Vector2(2592, 1696)
 orientation = 1
 
 [node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(639.130435, 639.130435)
-orientation = 1
-
-[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(820.289855, 639.130435)
-orientation = 1
-
-[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1139.13043, 749.275362)
-orientation = 7
-
-[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1275.36232, 497.101449)
-orientation = 1
-
-[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1246.37681, 808.695652)
-orientation = 7
-
-[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1413.04348, 540.57971)
+position = Vector2(5088, 1696)
 orientation = 3
 
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3360, 2336)
+orientation = 7
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1424, 1952)
+orientation = 1
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(6256, 1952)
+orientation = 3
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3376, 1792)
+orientation = 1
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1856, 1616)
+orientation = 1
+
 [node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1465.21739, 891.304348)
-orientation = 5
+position = Vector2(5824, 1616)
+orientation = 3
 
 [node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1846.37681, 830.434783)
+position = Vector2(4400, 2208)
 orientation = 5
 
 [node name="Socle_10" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(2105.7971, 768.115942)
-orientation = 5
+position = Vector2(2128, 2208)
+orientation = 7
 
 [node name="Socle_11" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(2101.44928, 607.246377)
-orientation = 3
+position = Vector2(5552, 2208)
+orientation = 5
 
 [node name="Socle_12" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(2391.30435, 678.26087)
+position = Vector2(4000, 1824)
 orientation = 3
 
 [node name="Socle_13" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(1824.63768, 486.956522)
-orientation = 3
-
-[node name="Socle_14" parent="Socles" instance=ExtResource("socle")]
-position = Vector2(992.753623, 881.15942)
+position = Vector2(2592, 2096)
 orientation = 7
 
+[node name="Socle_14" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(5088, 2096)
+orientation = 5
+
+[node name="Socle_15" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3920, 2416)
+orientation = 5
+
+[node name="Socle_16" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2688, 2592)
+orientation = 7
+
+[node name="Socle_17" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4992, 2592)
+orientation = 5
+
+[node name="Socle_18" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3680, 1440)
+orientation = 1
+
+[node name="Socle_19" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1744, 2256)
+orientation = 7
+
+[node name="Socle_20" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(5936, 2256)
+orientation = 5
+
+[node name="Socle_21" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4272, 1488)
+orientation = 3
+
+[node name="Socle_22" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1328, 1664)
+orientation = 1
+
+[node name="Socle_23" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(6352, 1664)
+orientation = 3
+
+[node name="Socle_24" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3696, 2112)
+orientation = 7
+
+[node name="Socle_25" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2096, 1792)
+orientation = 1
+
+[node name="Socle_26" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(5584, 1792)
+orientation = 3
+
+[node name="Socle_27" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4432, 1856)
+orientation = 3
+
+[node name="Socle_28" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3232, 2896)
+orientation = 7
+
+[node name="Socle_29" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4528, 2880)
+orientation = 5
+
+[node name="Socle_30" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4240, 2480)
+orientation = 5
+
+[node name="Socle_31" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(976, 1840)
+orientation = 1
+
+[node name="Socle_32" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(6704, 1840)
+orientation = 3
+
+[node name="Socle_33" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3472, 1232)
+orientation = 1
+
+[node name="Socle_34" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1792, 1984)
+orientation = 7
+
+[node name="Socle_35" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(5888, 1984)
+orientation = 5
+
+[node name="Socle_36" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4304, 1216)
+orientation = 3
+
+[node name="Socle_37" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2432, 2368)
+orientation = 7
+
+[node name="Socle_38" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(5248, 2368)
+orientation = 5
+
+[node name="Socle_39" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3696, 1744)
+orientation = 1
+
+[node name="Socle_40" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1264, 2320)
+orientation = 7
+
+[node name="Socle_41" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(6416, 2320)
+orientation = 5
+
+[node name="Socle_42" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2992, 1648)
+orientation = 1
+
+[node name="Socle_43" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1552, 1408)
+orientation = 1
+
+[node name="Socle_44" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(6128, 1408)
+orientation = 3
+
+[node name="Socle_45" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(4080, 2192)
+orientation = 5
+
 [node name="Entree" parent="Acces" index="0"]
-position = Vector2(971.014493, 778.26087)
-scale = Vector2(-1.03623188, 1.03623188)
+position = Vector2(688, 1780)
+scale = Vector2(2.06, 2.06)
 
 [node name="Sortie" parent="Acces" index="1"]
-position = Vector2(1737.68116, 739.130435)
-scale = Vector2(-0.884057971, 0.884057971)
+position = Vector2(3840, 2912)
+scale = Vector2(-1.948, 1.948)
+
+[node name="Portee" parent="." index="4"]
+guider_avant_depart = true

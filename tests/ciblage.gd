@@ -88,14 +88,21 @@ func _strategiques() -> void:
 	var mobs: Array[MobState] = [ordinaire, grand, avance, proche, loin, elimine]
 	var avec := [avance, proche, avance, proche]
 	var sans := [ordinaire, ordinaire, ordinaire, grand]
-	for modele in ["luciole", "comete"]:
+	for modele in ["luciole", "comete", "givre"]:
 		var tour := TowerState.new(0, Vector2.ZERO, NIVEAU.tower(modele), CityState.new())
+		if modele == "givre":
+			tour.level = 4
+			tour.specialization = TowerRank.ICE_PRISON
+			tour.ability_ready_at = 2.0
 		tour.cooldown = 1.0
 		for i in TowerState.PRIORITIES.size():
 			tour.priority = TowerState.PRIORITIES[i]
 			tour.prioritize_strategic = false
 			combat.resolve(0, 1, mobs, [tour])
-			_verifier(tour.target == sans[i], "Option désactivée • " + tour.priority)
+			if modele == "givre":
+				_verifier(tour.prioritize_strategic and tour.target == avec[i], "Priorité native de la prison • " + tour.priority)
+			else:
+				_verifier(tour.target == sans[i], "Option désactivée • " + tour.priority)
 			tour.prioritize_strategic = true
 			for sens in 2:
 				combat.resolve(0, 1, mobs, [tour])
@@ -186,7 +193,7 @@ func _deblocage() -> void:
 	_verifier("tech_link_ARM_01" in boutons and "tech_study" in boutons, "Prérequis et achat de Ciblage")
 	_verifier(not boutons.keys().any(func(key): return key.begins_with("tech_tower_")), "Aucun lien vers une tour sur la fiche Ciblage")
 	_clic(boutons.tech_study, true)
-	_verifier(s.game.gold == or_avant - 1 and _relire().city.targeting_unlocked, "Ciblage sauvegardé pour une pièce")
+	_verifier(s.game.gold == or_avant - Research.TECH.ARM_05.gold and _relire().city.targeting_unlocked, "Ciblage sauvegardé au prix annoncé")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
 	_verifier(s.selected.can_configure_targeting and "targeting" in hud.combat_actions(), "Ciblage accessible sans reconstruire Comète")
@@ -270,6 +277,24 @@ func _commandes() -> void:
 	var relu := _relire()
 	_verifier(relu.target_defaults == {"luciole": TowerState.MOST_HP, "comete": TowerState.NEAREST}, "Préférences du profil relues depuis le disque")
 	_verifier(relu.strategic_models == PackedStringArray(["luciole"]), "Seule Luciole privilégie les stratégiques")
+	session.city.factory.givre = {"cap": 2}
+	for rang in 3:
+		_verifier(g.improve(3), "Amélioration de Givre")
+	_verifier(g.improve(3, TowerRank.ICE_PRISON), "Spécialisation de Givre")
+	_touche(KEY_T)
+	_verifier(session.modal == "targeting" and not hud.hit(menu.target_strategic.get_center()), "Priorité fixe de Givre hors des boutons")
+	_clic(menu.target_strategic, true)
+	_touche(KEY_5)
+	_touche(KEY_2)
+	_touche(KEY_DOWN)
+	_touche(KEY_DOWN)
+	_verifier(hud.hover == "target_all" and session.selected.prioritize_strategic
+			and session.selected.priority == TowerState.NEAREST, "Les commandes conservent la priorité stratégique et le départage")
+	_touche(KEY_UP)
+	_verifier(hud.hover == TowerState.MOST_HP, "Retour direct aux quatre modes de ciblage")
+	_clic(menu.target_all)
+	_verifier(session.default_priority("givre") == TowerState.NEAREST and session.selected.prioritize_strategic
+			and _relire().strategic_models == PackedStringArray(["luciole"]), "Le mode est enregistré, la priorité appartient à la spécialisation")
 	var board := BoardLayout.new(g.board.route)
 	board.add_slot(Vector2.ZERO, "luciole")
 	relu.start(NIVEAU, board)
@@ -283,6 +308,7 @@ func _jouer() -> void:
 	_ancien_profil()
 	var profil := GameSession.new()
 	profil.wallet = GoldWallet.new(3000)
+	profil.record_visit("niveau_2")
 	profil.city = preload("res://tests/balance.gd").ville_equipee()
 	profil.sound = false
 	_verifier(stockage.save(profil, NIVEAU.id) == OK, "Profil de test isolé")

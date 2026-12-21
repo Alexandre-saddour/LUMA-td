@@ -4,14 +4,18 @@ extends RefCounted
 ## Seule la carte change d’échelle. Le HUD reste dans son CanvasLayer.
 
 const ECRAN := Vector2(1920, 1080)
-const TERRAIN := Rect2(0, 108, 1920, 778)
+const TERRAIN := BoardLayout.TERRAIN
 const PAS := 0.25
 const MAXIMUM := 2.5
+const PANEL_SCALE := 0.95
 
 var zoom := 1.0
 var _jardin: MapView
 var _echelle_initiale: float
 var _curseur := Vector2.ZERO
+var _panel_open := false
+var _before_panel := Transform2D.IDENTITY
+var _margin := Vector2.ZERO
 
 
 func _init(jardin: MapView) -> void:
@@ -20,6 +24,7 @@ func _init(jardin: MapView) -> void:
 
 
 func ensemble() -> void:
+	panel_mode(false)
 	zoom = 1.0
 	_jardin.scale = Vector2.ONE * _echelle_initiale
 	deplacer(Vector2.ZERO)
@@ -56,3 +61,25 @@ func _parallaxe() -> void:
 	var centre: Vector2 = _jardin.to_local(ECRAN * 0.5)
 	var mouvement := (Vector2.ONE - centre / (ECRAN * 0.5 / _echelle_initiale)) / (1.0 - 1.0 / MAXIMUM)
 	_jardin.cible = (_curseur + mouvement) * Vector2(5, 3)
+
+# Le volet passe devant le terrain. Le point observé reste au centre,
+# même après un zoom ou un déplacement sur le bord de la carte.
+func panel_mode(open: bool) -> void:
+	if _panel_open == open:
+		return
+	_panel_open = open
+	if open:
+		_before_panel = _jardin.transform
+		var center := ECRAN * 0.5
+		var view := _before_panel.scaled(Vector2.ONE * PANEL_SCALE)
+		view.origin += center * (1.0 - PANEL_SCALE)
+		_jardin.transform = view
+	else:
+		_jardin.transform = _before_panel
+		_parallaxe()
+
+func resize_display(margin: Vector2) -> void:
+	_margin = margin
+
+func terrain_area() -> Rect2:
+	return Rect2(TERRAIN.position - _margin, TERRAIN.size + _margin * 2.0)

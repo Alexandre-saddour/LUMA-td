@@ -13,41 +13,42 @@ speed = 1700.0
 script = ExtResource("rank")
 cost = 150
 radius = 309
-period = 1.41
+period = 1.621
 damage = 40
-blast = 112
+blast = 105
 
 [sub_resource type="Resource" id="Rank_2"]
 script = ExtResource("rank")
-cost = 130
+cost = 140
 radius = 330
-period = 1.29
+period = 1.509
 damage = 64
-blast = 124
+blast = 113
 
 [sub_resource type="Resource" id="Rank_3"]
 script = ExtResource("rank")
-cost = 195
+cost = 210
 radius = 359
-period = 1.2
-damage = 100
-blast = 140
+period = 1.398
+damage = 96
+blast = 121
 
 [sub_resource type="Resource" id="Rank_4"]
 script = ExtResource("rank")
-cost = 260
+cost = 270
 radius = 382
-period = 1.14
-damage = 142
-blast = 152
+period = 1.307
+damage = 134
+blast = 130
 
 [sub_resource type="Resource" id="Rank_5"]
 script = ExtResource("rank")
-cost = 335
+cost = 360
 radius = 405
-period = 1.08
-damage = 190
-blast = 164
+period = 1.229
+damage = 178
+blast = 140
+specializations = PackedStringArray("blaze", "fire_ring")
 
 [resource]
 script = ExtResource("tower")

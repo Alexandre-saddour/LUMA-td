@@ -1,18 +1,25 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_ninyc"]
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
-[ext_resource type="Texture2D" path="res://assets/acide.png" id="image"]
 
-[sub_resource type="AtlasTexture" id="acide"]
-atlas = ExtResource("image")
-region = Rect2(152, 72, 976, 1040)
+[sub_resource type="AtlasTexture" id="AtlasTexture_b36uc"]
+atlas = ExtResource("1_ninyc")
+region = Rect2(1350.5625, 14.25, 178.875, 163.5)
 filter_clip = true
 
 [resource]
+resource_name = "Les petits pilotes"
 script = ExtResource("skin")
-icon = SubResource("acide")
-icon_width = 92.0
+icon = SubResource("AtlasTexture_b36uc")
 color = Color(0.69, 1, 0.18, 1)
-bases = Array[Texture2D]([SubResource("acide")])
-base_anchor = 0.89
+width = 125.625
+growth = 5.234375
 effect = "none"
+code = "D07"
+profile_pixels = 437.0
+portrait_region = Rect2(0.034179688, 0.07421875, 0.9316406, 0.8515625)
+portrait_anchor = Vector2(0.454263, 0.9024452)
+origins = PackedVector2Array(460.595, 220.914, 446.252, 315.133, 256, 288.901, 65.748, 315.133, 51.406, 220.914, 85.287, 171.207, 349.495, 84.459, 426.713, 171.207)
+kicks = PackedVector2Array(-6.143, 2.393, -5.889, -2.964, 0, -6.593, 5.889, -2.964, 6.143, 2.393, 4.473, 4.844, 0, 6.593, -4.473, 4.844)
+head_lenses = PackedVector2Array()

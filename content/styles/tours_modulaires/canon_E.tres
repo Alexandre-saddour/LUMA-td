@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TowerSkin" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_pbqmg"]
+[ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5761w"]
+atlas = ExtResource("1_pbqmg")
+region = Rect2(582.5625, 408.1875, 178.875, 143.625)
+filter_clip = true
+
+[resource]
+resource_name = "Les tisseurs de ciel"
+script = ExtResource("skin")
+icon = SubResource("AtlasTexture_5761w")
+color = Color(1, 0.5647, 0.2078, 1)
+width = 132.75
+growth = 5.53125
+code = "E02"
+profile_pixels = 416.0
+portrait_region = Rect2(0.034179688, 0.12597656, 0.9316406, 0.7480469)
+portrait_anchor = Vector2(0.4282708, 0.8733921)
+origins = PackedVector2Array(453.654, 295.995, 445.638, 350.562, 256, 340.024, 66.362, 350.562, 58.346, 295.995, 79.402, 238.588, 256, 124.637, 432.598, 238.588)
+kicks = PackedVector2Array(-6.258, 0.563, -5.831, -2.339, 0, -6.283, 5.831, -2.339, 6.258, 0.563, 5.138, 3.617, 0, 6.283, -5.138, 3.617)
+head_lenses = PackedVector2Array()

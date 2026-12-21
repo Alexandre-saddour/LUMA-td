@@ -3,6 +3,7 @@ extends Path2D
 ## La piste peinte et la simulation utilisent les mêmes points de Bézier.
 
 const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
+const Voie := preload("res://scripts/presentation/map/voie.gd")
 
 ## Illustration de la piste et de ses flèches dans le cadre logique de l’atlas.
 ## Libérer cette texture permet de dessiner un autre tracé directement dans l’éditeur.
@@ -19,6 +20,18 @@ const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
 @export_range(44, 140, 2) var largeur: int = 88:
 	set(value):
 		largeur = value
+		queue_redraw()
+
+## Par ordre d’ouverture. La première voie correspond à la courbe du Path2D.
+@export var voies: Array[Voie] = []:
+	set(value):
+		for voie in voies:
+			if voie and voie.changed.is_connected(queue_redraw):
+				voie.changed.disconnect(queue_redraw)
+		voies = value
+		for voie in voies:
+			if voie and not voie.changed.is_connected(queue_redraw):
+				voie.changed.connect(queue_redraw)
 		queue_redraw()
 
 ## Les biomes peuvent adapter la piste sans dupliquer tout le thème du jeu.
@@ -68,15 +81,30 @@ func _actualiser() -> void:
 		debut.position = transform * curve.get_point_position(0)
 		fin.position = transform * curve.get_point_position(curve.point_count - 1)
 
+func plateau() -> BoardLayout:
+	var board := BoardLayout.new(GroundPath.new(curve, projection_y, transform))
+	# Les murs sont fixes dans le repère du combat, quel que soit le zoom.
+	board.bounds = transform * BoardLayout.TERRAIN
+	for voie in voies:
+		if voie:
+			board.add_route(GroundPath.new(voie.courbe, projection_y, transform), voie.ouverture)
+	return board
+
 func _draw() -> void:
 	if not skin or not curve or curve.point_count < 2:
 		return
 	if illustration:
 		draw_texture_rect(illustration, CADRE_ILLUSTRATION, false)
 		return
+	_dessiner_voie(curve)
+	for voie in voies:
+		if voie and voie.courbe:
+			_dessiner_voie(voie.courbe)
+
+func _dessiner_voie(piste: Curve2D) -> void:
 	var projection := Vector2(1.0, projection_y)
 	var route := PackedVector2Array()
-	for p in curve.get_baked_points():
+	for p in piste.get_baked_points():
 		route.append(p / projection)
 	if route.size() < 2:
 		return
@@ -98,18 +126,18 @@ func _draw() -> void:
 	draw_polyline_colors(route, tons, largeur - 4, true)
 	draw_polyline(route, skin.path_highlight, largeur - 25.0, true)
 	draw_set_transform(Vector2.ZERO)
-	var longueur := curve.get_baked_length()
+	var longueur := piste.get_baked_length()
 	var s := 6.0
 	while s < longueur:
-		draw_line(curve.sample_baked(s), curve.sample_baked(s + 12), marques, 4.5, true)
-		draw_line(curve.sample_baked(s + 44), curve.sample_baked(s + 67), marques, 4.5, true)
+		draw_line(piste.sample_baked(s), piste.sample_baked(s + 12), marques, 4.5, true)
+		draw_line(piste.sample_baked(s + 44), piste.sample_baked(s + 67), marques, 4.5, true)
 		s += 118.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3974
 	for i in 840:
 		s = rng.randf() * longueur
-		var point := curve.sample_baked(s)
-		var droite := (curve.sample_baked(s + 1.0) - curve.sample_baked(s - 1.0)).normalized().orthogonal()
+		var point := piste.sample_baked(s)
+		var droite := (piste.sample_baked(s + 1.0) - piste.sample_baked(s - 1.0)).normalized().orthogonal()
 		var ecart := rng.randf_range(0.33, 0.46) * largeur * (-1 if i % 2 else 1)
 		var centre := point + droite * projection * ecart
 		var teinte := skin.path_grain_light if rng.randf() > 0.5 else grain

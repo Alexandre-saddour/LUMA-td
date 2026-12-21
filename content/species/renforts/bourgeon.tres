@@ -6,8 +6,11 @@
 script = ExtResource("species")
 id = "bourgeon"
 display_name = "Bourgeon"
-hp = 12
+hp = 17
 speed = 1
 loot = 0
 hurt = 0
 strategic = true
+role = "Floraison"
+rule = "Dame Azalée le sème sur le chemin. Il reste sur place et libère trois Pom à l’éclosion. Si Azalée tombe avant qu’il ne s’ouvre, il fane."
+strategy = "Détruis le bourgeon avant l’ouverture de ses pétales pour empêcher les Pom de sortir."

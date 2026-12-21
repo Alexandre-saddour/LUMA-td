@@ -6,6 +6,13 @@
 [ext_resource type="Resource" path="res://content/towers/luciole.tres" id="luciole"]
 [ext_resource type="Resource" path="res://content/towers/givre.tres" id="givre"]
 [ext_resource type="Resource" path="res://content/towers/comete.tres" id="comete"]
+[ext_resource type="Resource" path="res://content/towers/canon.tres" id="canon"]
+[ext_resource type="Resource" path="res://content/towers/sniper.tres" id="sniper"]
+[ext_resource type="Resource" path="res://content/towers/railgun.tres" id="railgun"]
+[ext_resource type="Resource" path="res://content/towers/artillerie.tres" id="artillerie"]
+[ext_resource type="Resource" path="res://content/towers/acide.tres" id="acide"]
+[ext_resource type="Resource" path="res://content/towers/iem.tres" id="iem"]
+[ext_resource type="Resource" path="res://content/towers/inhibitrice.tres" id="inhibitrice"]
 
 [resource]
 script = ExtResource("level")
@@ -16,7 +23,8 @@ biome = "Lune de nacre"
 start_life = 12
 start_gold = 150
 resale_factor = 0.75
-towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete")])
+towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("acide"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 shortcut = Vector2(0.32, 0.70)
-defeat_hint = "Au centre du huit, les créatures passent deux fois.\nEssaie Givre juste au-dessus du croisement."
+final_power = 5.4
+defeat_hint = "Les deux portails sont ouverts. Place une tour\nprès du croisement de chaque côté."

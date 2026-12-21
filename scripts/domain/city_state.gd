@@ -3,22 +3,31 @@ extends RefCounted
 ## Les bâtiments et leurs achats sont communs à toutes les cartes.
 
 const ARCHIPEL := preload("res://ville/archipel/archipel.tres")
+const LIGHTHOUSE := "port-1"
 # Les réparations utilisent les clés du plan, y compris pour les bâtiments sans skins.
 const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
 }
 const LEGACY_TECHNOLOGIES: Dictionary[String, String] = {"explosif": "comete", "givre": "givre"}
-const PLAYABLE_TOWERS := ["luciole", "givre", "comete"]
-const FACTORY_TOWERS := PLAYABLE_TOWERS + [
-	"canon", "sniper", "railgun", "artillerie", "acide", "iem", "inhibitrice",
+# Garder l’ordre des colonnes de la planche et les identifiants des anciennes sauvegardes.
+const ALL_TOWERS := [
+	"luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "acide", "iem", "inhibitrice",
 ]
-const MODEL_COST := 10
-const UPGRADE_COST := 10
+const HIDDEN_TOWERS := ["acide"]
+static var PLAYABLE_TOWERS := visible_towers(ALL_TOWERS)
+static var FACTORY_TOWERS := PLAYABLE_TOWERS
+const MODEL_COST: Dictionary[String, int] = {
+	"givre": 360, "comete": 485, "canon": 180, "sniper": 210, "railgun": 270,
+	"artillerie": 250, "acide": 185, "iem": 205, "inhibitrice": 225,
+}
+const UPGRADE_COST := {
+	"range": [135, 320, 535], "speed": [120, 310, 520], "cap": [385, 750],
+}
 const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "cap": 2}
-const BONUS_PERCENT := 10
+const BONUS_PERCENT := {"range": 6, "speed": 10, "cap": 12}
 const BASE_CAP := 3
 const HAPPINESS_THRESHOLDS := [25, 50, 75, 100]
-const GOLD_PER_THRESHOLD := 10
+const GOLD_PER_THRESHOLD := 25
 
 var built := PackedStringArray()
 var islands: Array[Dictionary] = []
@@ -36,6 +45,11 @@ var targeting_unlocked: bool:
 
 # Une entrée par modèle acheté, avec ses paliers. Luciole est disponible d’office.
 var factory: Dictionary[String, Dictionary] = {}
+
+static func visible_towers(models: Array) -> Array:
+	var visible := models.filter(func(id): return id not in HIDDEN_TOWERS)
+	visible.make_read_only()
+	return visible
 
 func _init() -> void:
 	for island in ARCHIPEL.plan.iles:
@@ -80,6 +94,7 @@ func _rebuild(repairs: PackedStringArray) -> void:
 		if tier.min <= total and total <= tier.max:
 			happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress, "palier": tier}
 			break
+	research.update_city_reward(total >= Research.HARMONY_HAPPINESS)
 
 func next_repair() -> String:
 	if islands.size() < ARCHIPEL.plan.iles.size():
@@ -104,17 +119,15 @@ func restore(saved: Variant, legacy_tech: Variant = null,
 	_restore_research(saved_research, legacy_tech)
 	factory.clear()
 	if STRATEGIC.usine in built and saved_factory is Dictionary:
-		for tower in FACTORY_TOWERS:
+		for tower in ALL_TOWERS:
 			if not saved_factory.get(tower) is Dictionary:
 				continue
 			if tower != "luciole" and STRATEGIC.technologie not in built:
 				continue
 			# Seuls les anciens profils exigeaient une technologie achetée à part.
-			if legacy_tech is PackedStringArray and needs_research(tower):
+			if legacy_tech is PackedStringArray and not research.missing_for(tower).is_empty():
 				continue
 			factory[tower] = {}
-			if tower not in PLAYABLE_TOWERS:
-				continue
 			for stat in UPGRADE_LIMITS:
 				var value: Variant = saved_factory[tower].get(stat)
 				if value is int and value > 0:
@@ -137,18 +150,25 @@ func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 		saved = merged
 	research.restore(saved)
 
+func unlock_all() -> void:
+	_rebuild(PackedStringArray(sites.keys()))
+	research.unlock_all()
+	for tower in FACTORY_TOWERS:
+		factory[tower] = UPGRADE_LIMITS.duplicate()
+
 func repair_locked(id: String) -> bool:
 	return id == STRATEGIC.usine and id not in built and (
 		STRATEGIC.technologie not in built or not research.owns(Research.FACTORY_UNLOCK))
 
-func build(id: String, wallet: GoldWallet) -> bool:
+func build(id: String, wallet: GoldWallet, free_lighthouse := false) -> bool:
 	id = STRATEGIC.get(id, id)
 	if not sites.has(id) or id in built or repair_locked(id):
 		return false
 	var site := sites[id]
 	if not islands.any(func(island): return site in island.sites):
 		return false
-	if not wallet.spend(int(site.coutOr)):
+	var cost := 0 if free_lighthouse and id == LIGHTHOUSE else int(site.coutOr)
+	if not wallet.spend(cost):
 		return false
 	var repairs := built.duplicate()
 	repairs.append(id)
@@ -170,7 +190,7 @@ func can_build_tower(tower: String) -> bool:
 func buy_model(tower: String, wallet: GoldWallet) -> bool:
 	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or owns_model(tower):
 		return false
-	if needs_research(tower) or not wallet.spend(MODEL_COST):
+	if needs_research(tower) or not wallet.spend(MODEL_COST[tower]):
 		return false
 	factory[tower] = {}
 	return true
@@ -178,11 +198,15 @@ func buy_model(tower: String, wallet: GoldWallet) -> bool:
 func upgrade_level(tower: String, stat: String) -> int:
 	return factory[tower].get(stat, 0) if tower in factory else 0
 
+func upgrade_price(tower: String, stat: String) -> int:
+	var current := upgrade_level(tower, stat)
+	return UPGRADE_COST[stat][current] if current < UPGRADE_LIMITS.get(stat, 0) else 0
+
 func upgrade_model(tower: String, stat: String, wallet: GoldWallet) -> bool:
-	if STRATEGIC.usine not in built or tower not in PLAYABLE_TOWERS or not owns_model(tower):
+	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or not owns_model(tower):
 		return false
 	var current := upgrade_level(tower, stat)
-	if current >= UPGRADE_LIMITS.get(stat, 0) or not wallet.spend(UPGRADE_COST):
+	if current >= UPGRADE_LIMITS.get(stat, 0) or not wallet.spend(upgrade_price(tower, stat)):
 		return false
 	if tower not in factory:
 		factory[tower] = {}
@@ -190,16 +214,23 @@ func upgrade_model(tower: String, stat: String, wallet: GoldWallet) -> bool:
 	return true
 
 func bonus_percent(tower: String, stat: String) -> int:
-	return upgrade_level(tower, stat) * BONUS_PERCENT
+	return upgrade_level(tower, stat) * BONUS_PERCENT.get(stat, 0)
 
-func tower_radius(definition: TowerDefinition, level: int) -> float:
-	return definition.ranks[level].radius * (1.0 + bonus_percent(definition.id, "range") / 100.0)
+func damage(definition: TowerDefinition, level: int) -> int:
+	return roundi(definition.ranks[level].damage * (1.0 + bonus_percent(definition.id, "cap") / 100.0))
+
+func tower_radius(definition: TowerDefinition, level: int, custom := PackedStringArray()) -> float:
+	var radius := definition.ranks[level].radius * (1.0 + bonus_percent(definition.id, "range") / 100.0)
+	# Cœur dense concentre l'impulsion de Givre. Pour Comète, seul le souffle est réduit.
+	if not definition.attack.uses_target() and "M032" in (custom if custom else research.loadout(definition.id)):
+		return radius * .90
+	return radius
 
 func firing_period(definition: TowerDefinition, level: int) -> float:
 	# La vitesse est une fréquence. Une cadence doublée divise le délai par deux.
 	return definition.ranks[level].period / (1.0 + bonus_percent(definition.id, "speed") / 100.0)
 
 func level_cap(definition: TowerDefinition) -> int:
-	if definition.id not in PLAYABLE_TOWERS:
+	if definition.id not in ALL_TOWERS:
 		return definition.ranks.size()
 	return mini(definition.ranks.size(), BASE_CAP + upgrade_level(definition.id, "cap"))

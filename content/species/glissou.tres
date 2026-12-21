@@ -6,7 +6,7 @@
 script = ExtResource("species")
 id = "glissou"
 display_name = "Glissou"
-hp = 68
+hp = 49
 speed = 109
 loot = 5
 hurt = 1
@@ -14,4 +14,4 @@ role = "Ligne droite"
 guide = "Il accélère dans les lignes droites.\nGivre lui fait perdre son élan."
 rule = "Il prend son élan en ligne droite et le perd dans les virages ou sous Givre. Il peut dépasser les soutiens qui devaient le protéger."
 strategy = "Place Givre sur la ligne droite et Luciole au coude où le patineur ralentit naturellement."
-alternative = "Aligne plusieurs tirs traversants avec le chemin. Les Lucioles en sortie de ligne rattrapent ce qui a survécu."
+alternative = "Place Comète à la fin de la ligne droite et une Luciole au virage suivant pour reprendre les patineurs ralentis."

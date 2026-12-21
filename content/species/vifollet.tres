@@ -6,12 +6,12 @@
 script = ExtResource("species")
 id = "vifollet"
 display_name = "Vifollet"
-hp = 63
+hp = 49
 speed = 108
 loot = 5
 hurt = 1
 role = "Accélération progressive"
 guide = "Il accélère à mesure qu’il perd des PV.\nRassemble tes tours pour l’achever."
 rule = "Plus il perd de vie, plus il court vite. Il accélère progressivement et garde cette allure tant qu’il est blessé. Filou reste le plus rapide du jeu."
-strategy = "Évite de le blesser légèrement loin des autres tours. Fais coïncider le gros impact du Canon lourd et le ralentissement de Givre."
+strategy = "Chaque blessure accélère Vifollet. Garde tes Lucioles dans le cercle de Givre pour qu’il reste à portée des tirs suivants."
 alternative = "Fais se chevaucher les champs de tir de plusieurs tours améliorées. Garde des Lucioles près de la serre pour achever les plus rapides."

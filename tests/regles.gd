@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var board := BoardLayout.new(path)
 	board.add_slot(Vector2(100, 50))
 	_validation(board)
+	_rythme()
 	_slows(path)
 	_projectiles(board)
 	_sessions(board)
@@ -42,6 +43,27 @@ func _validation(board: BoardLayout) -> void:
 	_check(not board.validation_error(LEVEL).is_empty(), "Tour de départ inconnue acceptée.")
 	board.starters.clear()
 	_check(board.validation_error(LEVEL).is_empty(), "Carte valide refusée.")
+
+func _rythme() -> void:
+	var wave := WaveRun.new(LEVEL.waves.front())
+	var sorties: Array[int] = []
+	var spawn := func(_kind: Species, _power: float, index: int): sorties.append(index)
+	_check(wave.size == 21 and wave.definition.groups.size() == 1, "Une seule colonne de 21 Pom.")
+	wave.reinforcements = 1
+	wave.advance(19.0, spawn)
+	_check(sorties.size() > 7 and sorties.size() < 21, "Les départs continuent avec les premiers ennemis en jeu.")
+	wave.advance(16.0, spawn)
+	_check(sorties == range(21) and wave.size == 22, "Tous les départs ont lieu même si un renfort reste sur la piste.")
+	_check(is_equal_approx(wave._times[-1] - wave._times[0], 34.0), "Durée du défilé.")
+	var dense := WaveRun.new(LEVEL.waves.back())
+	var ecarts: Array[float] = []
+	for i in range(1, dense._times.size()):
+		ecarts.append(dense._times[i] - dense._times[i - 1])
+	_check(ecarts.min() > 0.0 and ecarts.max() > 4 * ecarts.min(), "Accélérations et respirations dans la vague.")
+	var libre := WaveDefinition.new()
+	libre.groups = wave.definition.groups
+	var exacte := WaveRun.new(libre)
+	_check(is_equal_approx(exacte._times[-1], libre.first_spawn + 20 * libre.groups[0].interval), "Intervalles manuels conservés.")
 
 func _slows(route: GroundPath) -> void:
 	var species := Species.new()

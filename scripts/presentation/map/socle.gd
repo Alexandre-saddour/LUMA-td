@@ -33,6 +33,7 @@ func _validate_property(property: Dictionary) -> void:
 var _occupe := false
 var _surbrillance := 0
 var _fantome := ""
+var _planche: TowerSkin.Rig
 
 func actualiser(occupe: bool, surbrillance: int, fantome: String) -> void:
 	if _occupe == occupe and _surbrillance == surbrillance and _fantome == fantome:
@@ -43,6 +44,8 @@ func actualiser(occupe: bool, surbrillance: int, fantome: String) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if not _fantome and not (Engine.is_editor_hint() and tour):
+		_planche = null
 	if not skin or not skin.images.get("ombre") or not skin.images.get("socle_plus"):
 		return
 	if not texture or _occupe or _fantome or (Engine.is_editor_hint() and tour):
@@ -72,4 +75,4 @@ func _icone(nom: String, alpha: float) -> void:
 	var style: TowerSkin = skin.towers.get(nom)
 	if not style or not style.is_valid():
 		return
-	style.draw_preview(self, orientation, Color(1, 1, 1, alpha))
+	_planche = style.draw_preview(self, orientation, Color(1, 1, 1, alpha))
