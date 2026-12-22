@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_cristaux.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/chemin_cristaux.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/glace.tres" id="terrain"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fleur-de-givre.png" id="fleur-de-givre"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/perce-neige.png" id="perce-neige"]
 
@@ -27,6 +29,7 @@ point_count = 32
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 1
 courbe = SubResource("Route2")
 
@@ -39,6 +42,7 @@ point_count = 32
 
 [sub_resource type="Resource" id="Portail_3"]
 script = ExtResource("voie")
+identifiant = "Portail_03"
 ouverture = 1
 courbe = SubResource("Route3")
 
@@ -78,12 +82,26 @@ position = Vector2(1644, 596)
 scale = Vector2(0.161383285, 0.161383285)
 texture = ExtResource("fleur-de-givre")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_02", "Socle_38")
+rayon = 31.0
+hauteur = 13.0
+graine = 2
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_24", "Socle_27")
+rayon = 27.0
+hauteur = 12.0
+graine = 91
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(3.5335689, 3.5335689)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 3759732391
+profil = ExtResource("terrain")
+graine = 43
 voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3")])
-teintes = Dictionary[String, Color]({"lisere": Color(0.701961, 0.858824, 1, 1), "milieu": Color(0.47451, 0.596078, 0.886275, 1), "marques": Color(1, 1, 1, 1)})
 
 [node name="Socles" parent="." index="2"]
 

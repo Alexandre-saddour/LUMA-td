@@ -130,6 +130,8 @@ func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	jeu.launch()
 	jeu.step(0.4)
 	var donnees := Snapshot.capture(session)
+	donnees.version = 3
+	donnees.erase("layout")
 	donnees.slots.resize(nombre)
 	var ennemi: Dictionary = donnees.mobs[jeu.mobs[0].id]
 	ennemi.portal = portail

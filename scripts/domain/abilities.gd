@@ -29,17 +29,20 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 		damage *= 2
 		delay = TowerRank.MAGNET_DELAY
 	else:
-		# La tête du groupe détermine la voie. Les points suivent ses virages.
-		# Près de l'entrée on resserre le tapis sans marteler le même point.
-		var path := first.route
-		var start := minf(path.length, maxf(first.distance + radius * .7, 3.5 * radius))
-		var stride := minf(1.25 * radius, start / (TowerRank.CARPET_COUNT - 1))
-		for i in TowerRank.CARPET_COUNT:
-			points.append(path.sample(start - stride * i).origin)
+		points = carpet_points(first.route, first.distance, radius)
 	casts.append({"kind": kind, "origin": tower.position, "points": points, "start": now,
 			"portal": anchor.route.portal, "distance": anchor.distance, "damage": damage,
 			"radius": radius, "index": 0, "next": now + delay})
 	tower.ability_ready_at = now + TowerRank.AUTO_COOLDOWNS[kind]
+
+## Même répartition près de l'entrée et dans les virages après un changement de carte.
+static func carpet_points(path: GroundPath, distance: float, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var start := minf(path.length, maxf(distance + radius * .7, 3.5 * radius))
+	var stride := minf(1.25 * radius, start / (TowerRank.CARPET_COUNT - 1))
+	for i in TowerRank.CARPET_COUNT:
+		points.append(path.sample(start - stride * i).origin)
+	return points
 
 func _cluster(first: MobState, nearby: Array[MobState]) -> MobState:
 	var best := first

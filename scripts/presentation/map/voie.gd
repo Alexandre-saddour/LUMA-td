@@ -1,6 +1,7 @@
 @tool
 extends Resource
 ## Une voie complète, de son portail jusqu’à la porte de la serre.
+@export var identifiant := ""
 @export_range(1, 15) var ouverture := 1
 @export var courbe: Curve2D:
 	set(value):

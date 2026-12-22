@@ -1,40 +1,81 @@
 @tool
 extends Path2D
-## La piste peinte et la simulation utilisent les mêmes points de Bézier.
+## Les mêmes courbes pilotent la simulation, le relief et le marquage.
+signal geometrie_changee
 
+const Voie := preload("voie.gd")
+const Cours := preload("terrain/cours.gd")
+const Pont := preload("terrain/pont.gd")
+const Profil := preload("terrain/profil.gd")
+const Surface := preload("terrain/surface.gd")
+const Precalcul := preload("terrain/relief_precalcule.gd")
+const Empreinte := preload("terrain/empreinte.gd")
 const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
-const Voie := preload("res://scripts/presentation/map/voie.gd")
 
-## Illustration de la piste et de ses flèches dans le cadre logique de l’atlas.
-## Libérer cette texture permet de dessiner un autre tracé directement dans l’éditeur.
+@export var identifiant := "Portail_01"
+## Les deux habillages partagent les mêmes repères et la même simulation.
+@export var relief_actif := true:
+	set(value):
+		relief_actif = value
+		_invalider()
+## Avec un précalcul, seule la piste reste dynamique si le tracé change.
+@export var relief_precalcule: Precalcul:
+	set(value):
+		relief_precalcule = value
+		if is_node_ready():
+			_observer_socles()
+		_invalider()
 @export var illustration: Texture2D:
 	set(value):
 		illustration = value
-		queue_redraw()
-
+		_invalider()
+@export_storage var signature_illustration := 0
+var illustration_active := false
+var piste_encaissee := false
+@export var profil: Profil:
+	set(value):
+		profil = value
+		_invalider()
+@export var graine := 0:
+	set(value):
+		graine = value
+		_invalider()
+@export_range(0, 1, 0.05) var profondeur := 1.0:
+	set(value):
+		profondeur = value
+		_invalider()
 @export_range(0.1, 1.0, 0.01) var projection_y := 0.8:
 	set(value):
 		projection_y = value
-		queue_redraw()
-
-@export_range(44, 140, 2) var largeur: int = 88:
+		_invalider()
+## Unités du plateau de combat. Le dessin applique l'inverse de l'échelle de Chemin.
+@export_range(44, 140, 2) var largeur := 88:
 	set(value):
 		largeur = value
-		queue_redraw()
-
-## Par ordre d’ouverture. La première voie correspond à la courbe du Path2D.
+		_invalider()
 @export var voies: Array[Voie] = []:
 	set(value):
 		for voie in voies:
-			if voie and voie.changed.is_connected(queue_redraw):
-				voie.changed.disconnect(queue_redraw)
+			if voie and voie.changed.is_connected(_invalider):
+				voie.changed.disconnect(_invalider)
 		voies = value
 		for voie in voies:
-			if voie and not voie.changed.is_connected(queue_redraw):
-				voie.changed.connect(queue_redraw)
-		queue_redraw()
+			if voie and not voie.changed.is_connected(_invalider):
+				voie.changed.connect(_invalider)
+		_invalider()
 
-## Les biomes peuvent adapter la piste sans dupliquer tout le thème du jeu.
+@export var cours: Array[Cours] = []:
+	set(value):
+		for lit in cours:
+			if lit and lit.changed.is_connected(_invalider):
+				lit.changed.disconnect(_invalider)
+		cours = value
+		for lit in cours:
+			if lit and not lit.changed.is_connected(_invalider):
+				lit.changed.connect(_invalider)
+		_invalider()
+
+## Les cartes sans profil utilisent les couleurs du thème et ces retouches locales.
 @export var teintes: Dictionary[String, Color] = {}:
 	set(value):
 		teintes = value
@@ -48,58 +89,181 @@ const Voie := preload("res://scripts/presentation/map/voie.gd")
 		epaisseur_lisere = value
 		queue_redraw()
 
+var ponts: Array[Pont] = []
+var lits: Array[Surface] = []
 var skin: GameSkin
+var piste: Surface
+var _sale := true
 var _observee: Curve2D
-var _transformation: Transform2D
+var _details_masques: CanvasItem
+
+func relief_dynamique() -> bool:
+	return relief_actif and relief_precalcule == null
+
+func _observer_socle(socle: Node) -> void:
+	if socle is BuildSlot and not socle.fondation_deplacee.is_connected(_invalider):
+		socle.fondation_deplacee.connect(_invalider)
+
+func _observer_socles() -> void:
+	if not relief_precalcule:
+		return
+	var socles := get_node("../Socles")
+	if socles.child_entered_tree.is_connected(_observer_socle):
+		return
+	for socle in socles.get_children():
+		_observer_socle(socle)
+	socles.child_entered_tree.connect(_observer_socle)
+	socles.child_order_changed.connect(_invalider)
 
 func _ready() -> void:
-	set_process(Engine.is_editor_hint())
-	_observer()
+	_observer_socles()
+	set_notify_local_transform(true)
+	recomposer()
 
 func _process(_delta: float) -> void:
-	if curve != _observee:
-		_observer()
-	elif transform != _transformation:
-		_actualiser()
+	if _observee != curve:
+		recomposer()
 
-func _observer() -> void:
-	if _observee and _observee.changed.is_connected(_actualiser):
-		_observee.changed.disconnect(_actualiser)
-	_observee = curve
-	if curve:
-		curve.changed.connect(_actualiser)
-	_actualiser()
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED:
+		_invalider()
+
+func _invalider() -> void:
+	_sale = true
+	if is_node_ready():
+		_actualiser.call_deferred()
 
 func _actualiser() -> void:
-	_transformation = transform
+	if _sale and is_inside_tree():
+		recomposer()
+
+func courbes() -> Array[Curve2D]:
+	var resultat: Array[Curve2D] = [curve]
+	for voie in voies:
+		if voie and voie.courbe:
+			resultat.append(voie.courbe)
+	return resultat
+
+func _configurer_relief() -> void:
+	piste_encaissee = false
+	var collines := get_node_or_null("../Decor/Ile/Collines")
+	if not collines:
+		return
+	var afficher := relief_actif and curve != null and curve.point_count >= 2
+	if relief_precalcule:
+		afficher = afficher and relief_precalcule.valable(self)
+	else:
+		afficher = afficher and profil != null
+	collines.visible = afficher
+	if afficher:
+		# La piste et le terrain restent deux textures. En cas de coupe, les deux
+		# se dessinent sous les accessoires, dans le même repère que le fond.
+		piste_encaissee = illustration_active and relief_precalcule != null and relief_precalcule.piste_encaissee
+		collines.configurer(profil, graine, relief_precalcule,
+				illustration if piste_encaissee else null, CADRE_ILLUSTRATION)
+	# Les cailloux du fond plat se retrouveraient sur les parois des terrasses.
+	if afficher and relief_precalcule and relief_precalcule.remplace_details:
+		var details := get_node_or_null("../Decor/Details") as CanvasItem
+		if details and details.visible:
+			_details_masques = details
+			details.hide()
+	elif is_instance_valid(_details_masques):
+		_details_masques.show()
+		_details_masques = null
+
+func recomposer() -> void:
+	_sale = false
+	if _observee != curve:
+		if _observee and _observee.changed.is_connected(_invalider):
+			_observee.changed.disconnect(_invalider)
+		_observee = curve
+		if curve:
+			curve.changed.connect(_invalider)
 	queue_redraw()
-	if not is_inside_tree() or not curve or curve.point_count < 2:
+	ponts.clear()
+	illustration_active = false
+	for lit in lits:
+		lit.free()
+	lits.clear()
+	if piste:
+		piste.free()
+		piste = null
+	geometrie_changee.emit()
+	var traces := courbes()
+	var diametre := largeur / absf(scale.x)
+	if curve and curve.point_count >= 2 and not relief_dynamique() and illustration:
+		illustration_active = signature_illustration == Empreinte.signature(traces, diametre, projection_y)
+	_configurer_relief()
+	if not curve or curve.point_count < 2:
 		return
 	var debut := get_node_or_null("../Acces/Entree") as Node2D
 	var fin := get_node_or_null("../Acces/Sortie") as Node2D
 	if debut and fin:
 		debut.position = transform * curve.get_point_position(0)
 		fin.position = transform * curve.get_point_position(curve.point_count - 1)
+	if illustration_active or not profil:
+		return
+	if relief_dynamique():
+		for lit in cours:
+			if not lit or not lit.courbe or lit.courbe.point_count < 2:
+				continue
+			var surface := Surface.new()
+			surface.name = "Lit%d" % lits.size()
+			add_child(surface, false, Node.INTERNAL_MODE_BACK)
+			surface.peindre([lit.courbe], lit.largeur, projection_y, profil, graine, 1.0, lit)
+			lits.append(surface)
+			ponts.append_array(Pont.trouver(traces, lit, diametre, projection_y))
+	piste = Surface.new()
+	piste.name = "Piste"
+	add_child(piste, false, Node.INTERNAL_MODE_BACK)
+	piste.peindre(traces, diametre, projection_y, profil, graine, profondeur if relief_dynamique() else 0.0)
+
+func animer(temps: float) -> void:
+	for lit in lits:
+		lit.animer(temps)
 
 func plateau() -> BoardLayout:
-	var board := BoardLayout.new(GroundPath.new(curve, projection_y, transform))
-	# Les murs sont fixes dans le repère du combat, quel que soit le zoom.
+	var board := BoardLayout.new(GroundPath.new(curve, projection_y, transform), identifiant)
 	board.bounds = transform * BoardLayout.TERRAIN
 	for voie in voies:
 		if voie:
-			board.add_route(GroundPath.new(voie.courbe, projection_y, transform), voie.ouverture)
+			board.add_route(GroundPath.new(voie.courbe, projection_y, transform), voie.ouverture, voie.identifiant)
 	return board
 
 func _draw() -> void:
 	if not skin or not curve or curve.point_count < 2:
 		return
-	if illustration:
-		draw_texture_rect(illustration, CADRE_ILLUSTRATION, false)
+	if illustration_active:
+		if not piste_encaissee:
+			draw_texture_rect(illustration, CADRE_ILLUSTRATION, false)
 		return
-	_dessiner_voie(curve)
-	for voie in voies:
-		if voie and voie.courbe:
-			_dessiner_voie(voie.courbe)
+	for trace in courbes():
+		if trace.point_count < 2:
+			continue
+		if profil:
+			_marquer(trace)
+		else:
+			_dessiner_voie(trace)
+	for pont in ponts:
+		pont.dessiner(self)
+
+func _marquer(trace: Curve2D) -> void:
+	var longueur := trace.get_baked_length()
+	var taille := largeur / absf(scale.x)
+	var pas := maxf(taille * 0.58, 15.0)
+	var total := maxi(1, roundi(longueur / pas))
+	var unite := clampf(taille / 32.0, 0.76, 1.38)
+	var marque := PackedVector2Array([Vector2(-2.8, -5), Vector2(3.2, 0), Vector2(-2.8, 5)])
+	for i in range(1, total):
+		var s := longueur * i / total
+		var point := trace.sample_baked(s)
+		var direction := trace.sample_baked(s + 2.0) - trace.sample_baked(s - 2.0)
+		draw_set_transform(point, direction.angle(), Vector2.ONE * unite)
+		if i % 6 == 3:
+			draw_polyline(marque, profil.fleches, 3.6, true)
+		else:
+			draw_line(Vector2(-3, 0), Vector2(3, 0), Color(profil.lumiere.lightened(0.85), 0.72), 2.1, true)
+	draw_set_transform(Vector2.ZERO)
 
 func _dessiner_voie(piste: Curve2D) -> void:
 	var projection := Vector2(1.0, projection_y)
@@ -142,4 +306,3 @@ func _dessiner_voie(piste: Curve2D) -> void:
 		var centre := point + droite * projection * ecart
 		var teinte := skin.path_grain_light if rng.randf() > 0.5 else grain
 		draw_line(centre, centre + Vector2(rng.randf_range(2, 8), 0), teinte, rng.randf_range(1.5, 3.2), true)
-

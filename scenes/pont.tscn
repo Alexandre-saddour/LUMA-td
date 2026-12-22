@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/cours.gd" id="lit"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_10.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/chemin_10.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/glace.tres" id="terrain"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fleur-de-givre.png" id="fleur-de-givre"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/perce-neige.png" id="perce-neige"]
 
@@ -27,8 +30,25 @@ point_count = 50
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 4
 courbe = SubResource("Route2")
+
+[sub_resource type="Curve2D" id="Source"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, -0.667, 14.5, 807, 367, -9.833, -17.0, 9.833, 17.0, 803, 454, -24.333, 3.833, 24.333, -3.833, 866, 469, -31.333, 3.5, 31.333, -3.5, 949, 431, -27.0, 1.5, 27.0, -1.5, 1054, 448, -7.333, 12.333, 7.333, -12.333, 1111, 422, 1.5, 13.333, -1.5, -13.333, 1098, 374, 17.167, 10.0, -17.167, -10.0, 1102, 342, 21.333, 20.0, -21.333, -20.0, 995, 314, 3.5, 15.333, 0, 0, 974, 222)
+}
+point_count = 10
+
+[sub_resource type="Resource" id="Torrent"]
+script = ExtResource("lit")
+courbe = SubResource("Source")
+largeur = 32.0
+matiere = 3
+ouvrage = 2
+chute = -1
+appui = 8.0
 
 [node name="Pont" instance=ExtResource("base")]
 scale = Vector2(0.431, 0.431)
@@ -71,12 +91,39 @@ position = Vector2(908, 316)
 scale = Vector2(-0.167146974, 0.167146974)
 texture = ExtResource("fleur-de-givre")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_04")
+rayon = 38.0
+hauteur = 16.0
+graine = 4
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_20", "Socle_06")
+rayon = 32.0
+hauteur = 16.0
+graine = 87
+
+[node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_13", "Socle_23", "Socle_15")
+rayon = 33.0
+hauteur = 14.0
+graine = 147
+
+[node name="Terrasse_04" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_29")
+rayon = 32.0
+hauteur = 15.0
+graine = 230
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.32018561, 2.32018561)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 2936557538
+profil = ExtResource("terrain")
+cours = Array[ExtResource("lit")]([SubResource("Torrent")])
+graine = 128
 voies = Array[ExtResource("voie")]([SubResource("Portail_2")])
-teintes = Dictionary[String, Color]({"lisere": Color(0.701961, 0.858824, 1, 1), "milieu": Color(0.47451, 0.596078, 0.886275, 1), "marques": Color(1, 1, 1, 1)})
 
 [node name="Socles" parent="." index="2"]
 

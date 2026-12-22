@@ -77,10 +77,16 @@ func slot_error() -> String:
 			return "%s doit être une instance de socle.tscn." % marker.name
 	return ""
 
+func socle_par_id(id: String) -> BuildSlot:
+	for repere in $Socles.get_children():
+		if repere is BuildSlot and repere.id == id:
+			return repere
+	return null
+
 func layout() -> BoardLayout:
 	var board: BoardLayout = $Chemin.plateau()
 	for marker in $Socles.get_children():
-		board.add_slot($Socles.transform * marker.position, marker.tour)
+		board.add_slot($Socles.transform * marker.position, marker.tour, marker.id)
 	return board
 
 func bind(game: Simulation, collection: SkinCollection = null) -> void:
@@ -163,6 +169,7 @@ func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta:
 		_portails[i].actualiser(delta, game.state == "ready", i < ouverts)
 	var tour := game.towers[choix] if choix >= 0 else null
 	effets.actualiser(tour.target if tour else null, tour.second_target if tour else null)
+	$Chemin.animer(game.time)
 	animate.emit(game.time, delta, cible)
 
 func _afficher_tour(t: TowerState, game: Simulation, harmonie: int) -> void:

@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/cours.gd" id="lit"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +10,8 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/decor_16.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/chemin_16.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/citadelle.tres" id="terrain"]
+[ext_resource type="Resource" path="res://content/terrains/remparts.tres" id="roche"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fanion-des-ombres.svg" id="fanion-des-ombres"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/feuillage-carmin.svg" id="feuillage-carmin"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/source-de-braise.svg" id="source-de-braise"]
@@ -29,6 +33,7 @@ point_count = 42
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 1
 courbe = SubResource("Route2")
 
@@ -41,8 +46,25 @@ point_count = 32
 
 [sub_resource type="Resource" id="Portail_3"]
 script = ExtResource("voie")
+identifiant = "Portail_03"
 ouverture = 5
 courbe = SubResource("Route3")
+
+[sub_resource type="Curve2D" id="Source"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 0.667, 9.167, 728, 347, 1.667, -19.833, -1.667, 19.833, 732, 402, 0.667, -17.0, -0.667, 17.0, 718, 466, 2.567, -13.5, -2.567, 13.5, 728, 504, 0, -13, 0, 13, 702.6, 547, 5.933, -15.833, -5.933, 15.833, 703, 590, 18.5, -12.167, -18.5, 12.167, 667, 642, 19.0, -10.0, -19.0, 10.0, 592, 663, 15.833, -10.667, -15.833, 10.667, 553, 702, 19.167, -4.833, -19.167, 4.833, 497, 727, 18.333, -5.0, -18.333, 5.0, 438, 731, 8.5, -4.333, 0, 0, 387, 757)
+}
+point_count = 12
+
+[sub_resource type="Resource" id="Torrent"]
+script = ExtResource("lit")
+courbe = SubResource("Source")
+largeur = 15.0
+matiere = 2
+ouvrage = 1
+chute = -1
+appui = 8.0
 
 [node name="Remparts" instance=ExtResource("base")]
 scale = Vector2(0.32, 0.32)
@@ -90,12 +112,53 @@ position = Vector2(1210, 333)
 scale = Vector2(0.185, 0.185)
 texture = ExtResource("guetteur")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_22", "Socle_01")
+rayon = 30.0
+hauteur = 13.0
+graine = 22
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_02", "Socle_23")
+rayon = 30.0
+hauteur = 13.0
+graine = 69
+
+[node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_09")
+rayon = 28.0
+hauteur = 14.0
+graine = 143
+
+[node name="Terrasse_04" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_03", "Socle_28", "Socle_39")
+rayon = 27.0
+hauteur = 11.0
+graine = 204
+
+[node name="Terrasse_05" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_26", "Socle_42", "Socle_27")
+rayon = 25.0
+hauteur = 9.0
+graine = 294
+
+[node name="Terrasse_06" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_13")
+rayon = 31.0
+hauteur = 18.0
+graine = 348
+
 [node name="Chemin" parent="." index="1"]
+relief_actif = true
+relief_precalcule = ExtResource("roche")
 scale = Vector2(3.125, 3.125)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 3659551597
+profil = ExtResource("terrain")
+cours = Array[ExtResource("lit")]([SubResource("Torrent")])
+graine = 992
 voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3")])
-teintes = Dictionary[String, Color]({"lisere": Color(1, 0.792157, 0.494118, 1), "milieu": Color(1, 0.564706, 0.47451, 1), "marques": Color(0.533333, 0.188235, 0.266667, 1)})
 
 [node name="Socles" parent="." index="2"]
 

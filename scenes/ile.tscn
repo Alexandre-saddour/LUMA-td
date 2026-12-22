@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
 [ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/collines.gd" id="collines"]
 [ext_resource type="Script" path="res://scripts/presentation/map/brise.gd" id="brise"]
 [ext_resource type="Script" path="res://scripts/presentation/map/astre.gd" id="astre"]
 [ext_resource type="Texture2D" path="res://assets/atlas/portail_ombre.svg" id="halo"]
@@ -20,6 +21,10 @@ skin = ExtResource("skin")
 scale = Vector2(0.75, 0.75)
 centered = false
 
+[node name="Collines" type="Node2D" parent="Decor/Ile"]
+scale = Vector2(1.33333333, 1.33333333)
+script = ExtResource("collines")
+
 [node name="Planete" type="Sprite2D" parent="Decor"]
 centered = false
 script = ExtResource("astre")
@@ -33,6 +38,7 @@ script = ExtResource("brise")
 quantite = 32
 
 [node name="Chemin" parent="." index="1"]
+relief_actif = false
 
 [node name="Socles" parent="." index="2"]
 
@@ -64,5 +70,8 @@ centered = false
 scale = Vector2(0.25, 0.25)
 offset = Vector2(-456, -920)
 texture = ExtResource("serre")
+
+[node name="Portee" parent="." index="4"]
+surligner_passages = true
 
 [connection signal="animate" from="." to="Decor/Planete" method="actualiser"]

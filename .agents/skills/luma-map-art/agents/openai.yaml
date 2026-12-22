@@ -1,0 +1,4 @@
+interface:
+  display_name: "LUMA · Direction artistique des cartes"
+  short_description: "Composer et vérifier les reliefs des cartes de LUMA"
+  default_prompt: "Utilise $luma-map-art pour identifier le biome de cette carte de LUMA et retravailler son relief dans son style, en conservant ses tracés et ses socles."

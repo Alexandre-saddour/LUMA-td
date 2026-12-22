@@ -2,6 +2,18 @@
 class_name BuildSlot
 extends Marker2D
 ## Le déplacement du repère déplace aussi sa zone interactive et sa tour.
+signal fondation_deplacee
+## Conserver l'ancien identifiant si le nœud change de nom.
+@export var identifiant := ""
+var id: String:
+	get:
+		return identifiant if identifiant else str(name)
+## Dessin optionnel sous le socle, conservé lorsqu'une tour est installée.
+@export var fondation: Texture2D:
+	set(value):
+		fondation = value
+		queue_redraw()
+
 ## La première option de Départ laisse ce socle libre.
 @export var depart: String = "libre":
 	set(value):
@@ -24,6 +36,13 @@ var skin: GameSkin:
 		skin = value
 		notify_property_list_changed()
 		queue_redraw()
+
+func _ready() -> void:
+	set_notify_local_transform(true)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED:
+		fondation_deplacee.emit()
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name == "depart" and skin:
@@ -48,6 +67,8 @@ func _draw() -> void:
 		_planche = null
 	if not skin or not skin.images.get("ombre") or not skin.images.get("socle_plus"):
 		return
+	if fondation:
+		draw_texture(fondation, -fondation.get_size() * 0.5)
 	if not texture or _occupe or _fantome or (Engine.is_editor_hint() and tour):
 		draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
 	if Engine.is_editor_hint() and tour != "":

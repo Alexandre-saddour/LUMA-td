@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -9,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/bois/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/bois/decor_05.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/bois/chemin_05.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/bois.tres" id="terrain"]
 
 [sub_resource type="Curve2D" id="Route"]
 bake_interval = 2.0
@@ -26,6 +28,7 @@ point_count = 20
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 4
 courbe = SubResource("Route2")
 
@@ -51,12 +54,32 @@ texture = ExtResource("details")
 [node name="Brise" parent="Decor" index="3"]
 ambiance = 2
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_08", "Socle_24")
+rayon = 34.0
+hauteur = 18.0
+graine = 8
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_07", "Socle_23")
+rayon = 34.0
+hauteur = 18.0
+graine = 74
+
+[node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_26", "Socle_28")
+rayon = 31.0
+hauteur = 14.0
+graine = 160
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.54452926, 2.54452926)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 1157042263
+profil = ExtResource("terrain")
+graine = 95
 voies = Array[ExtResource("voie")]([SubResource("Portail_2")])
-teintes = Dictionary[String, Color]({"lisere": Color(0.396078, 0.8, 0.862745, 1), "milieu": Color(0.215686, 0.423529, 0.611765, 1), "marques": Color(0.733333, 0.992157, 0.984314, 1)})
 
 [node name="Socles" parent="." index="2"]
 

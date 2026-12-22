@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/relief_precalcule.gd" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/atlas/citadelle/remparts.png" id="roche"]
+
+[resource]
+script = ExtResource("relief")
+image = ExtResource("roche")
+cadre = Rect2(0, 256, 1920, 576)
+remplace_details = true
+piste_encaissee = true
+signature = 3273066678

@@ -297,21 +297,24 @@ L’[atelier graphique](atelier_luma/COMMENCER_ICI.md) réunit les références 
 
 ## Modifier le niveau dans Godot
 
-Dans l’espace de travail **2D**, ouvre une carte dans [scenes](scenes), par exemple [opale.tscn](scenes/opale.tscn). Les 30 cartes héritent de [ile.tscn](scenes/ile.tscn). Modifie cette scène commune pour appliquer un changement à tous les terrains.
+Les 30 cartes héritent de [ile.tscn](scenes/ile.tscn). Chaque carte se compose directement dans sa scène, par exemple [petales.tscn](scenes/petales.tscn). Le [guide de composition](ARCHITECTURE.md#une-carte) détaille les pièces réutilisables, les contrôles et les captures en jeu.
 
 | Nœud | Modification |
 | --- | --- |
-| Chemin | La piste illustrée et la Curve2D partent du même tracé. Avant toute retouche manuelle de la courbe, vide **Illustration** pour que le dessin suive les poignées du Path2D. **Largeur** règle alors l’épaisseur de la piste. |
+| Chemin | La campagne affiche les pistes illustrées d’origine. Une retouche de courbe déclenche le dessin automatique de la piste. Active **Relief actif** et laisse **Relief précalculé** vide pour afficher les collines, terrasses, cours d’eau et ponts dynamiques. |
+| Chemin → Relief précalculé | La carte 26 utilise un [décor précalculé](ARCHITECTURE.md#une-carte). Après un changement de tracé ou de socle, le jeu le masque jusqu’à sa mise à jour avec `atelier_luma/terrains/recompiler.sh`. |
+| Chemin → Cours | Ajoute une courbe d’eau, de lave ou de faille. Le pont apparaît à l’intersection et suit la direction du chemin. |
 | Portee | Active **Guider avant départ** pour montrer les trajets des portails ouverts. Les flèches disparaissent pendant le survol avec une tour à placer ou dès la première vague. |
 | Chemin → Voies | Ajoute jusqu’à trois voies dans l’ordre d’ouverture. Pour chacune, indique la première vague active et dessine une courbe complète de son portail jusqu’à la porte de la serre. |
 | Acces | Le premier portail et la serre suivent les points extrêmes de la courbe principale. Les autres portails sont créés au lancement. Déplace leurs sprites enfants pour ajuster les illustrations par rapport à la piste. |
-| Socles | Déplace les Marker2D, règle **Orientation** et laisse **Depart** sur **libre**. Duplique un repère ou ajoute une instance de **scenes/socle.tscn** pour créer un emplacement. |
-| Decor | Règle le fond de l’île, la planète, les détails du terrain et les accessoires. |
+| Socles | Déplace les repères, règle **Orientation** et laisse **Depart** sur **libre**. Pour un emplacement supplémentaire, instancie [socle.tscn](scenes/socle.tscn) avec un nom unique. |
+| Decor | Règle le fond de l’île, la planète, les détails du terrain et les accessoires. Un [ancrage](scripts/presentation/map/terrain/ancrage.gd) peut lier un accessoire à un socle, une voie ou un cours d’eau. |
+| Decor → Terrasse | Ajoute [terrasse.tscn](scenes/terrasse.tscn) et indique les socles à soutenir ou un contour libre. |
 | Decor/Brise | Choisis l’ambiance et la quantité de particules. |
 | Acteurs | Les instances de tours et de créatures sont ajoutées au lancement puis triées selon leur coordonnée Y. |
 | Portee et Effets | Les flèches, rayons de portée, halos, effets de gel, impacts et récompenses sont dessinés en jeu. |
 
-Les socles sont numérotés à partir de 01 dans l’éditeur et de 0 dans les scripts. Après une modification de la carte, rejoue le niveau et adapte les attentes des tests si nécessaire.
+Les socles sont numérotés à partir de 01 dans les scènes et de 0 dans la simulation. La sauvegarde associe chaque tour à l’identifiant du socle, par défaut le nom du repère. Conserve cet identifiant et ceux des portails quand tu déplaces un élément. Relance le niveau pour jouer la nouvelle géométrie.
 
 ### Où modifier le jeu
 
@@ -352,6 +355,8 @@ godot --headless --script res://tests/equilibrage.gd
 godot --headless --script res://tests/support/floraison.gd
 godot --headless --script res://tests/bestiaire.gd
 godot --headless --script res://tests/escales.gd
+godot --headless --script res://tests/cartographie.gd
+godot --headless --script res://tests/terrains.gd
 godot --headless --script res://tests/portail.gd
 godot --headless --script res://tests/givre.gd
 godot --headless --script res://tests/comete.gd
@@ -394,6 +399,8 @@ godot --headless --script res://tests/atelier.gd
 - **biomes** parcourt les 30 niveaux depuis 0 or. Il vérifie les 1 204 socles, les six boss et les 330 vagues avec la même ville et le même portefeuille.
 - **bestiaire** isole les capacités, les renforts, le ciblage, les soins, les boucliers et le trajet de l’or dérobé.
 - **escales** vérifie les six îles, la correspondance entre les 30 pistes et les trajectoires, les flèches des 27 cartes à plusieurs entrées, les 13 accessoires, la pause, les portions à portée de Givre et les 120 combinaisons de carte et de serre.
+- **cartographie** mesure les voies et la couverture de tir des socles, détecte les conflits de décor et peut capturer le jeu.
+- **terrains** déplace des pistes, un cours d’eau et un socle en mémoire puis vérifie la reprise après réaménagement.
 - **portail** vérifie les tracés, les vagues d’ouverture, la répartition des ennemis, les animations et la reprise à quatre entrées.
 - **givre** contrôle les impulsions des sept apparences de Givre, la portée du vent et la superposition des tempêtes dans le jardin.
 - **comete** vérifie la courbure des tirs horizontaux et verticaux, la stabilité de la traînée quand la cible tourne, les impacts simultanés à ×5, la pause, la revente, les skins et l’apparence de Givre.

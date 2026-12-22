@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96">
+  <defs>
+    <linearGradient id="carmin" x1="0.45" y1="0" x2="0.6" y2="1">
+      <stop stop-color="#ff4760"/><stop offset="0.53" stop-color="#e41a4b"/><stop offset="1" stop-color="#800939"/>
+    </linearGradient>
+    <radialGradient id="ombre"><stop stop-color="#131032" stop-opacity=".95"/><stop offset=".66" stop-color="#161037" stop-opacity=".69"/><stop offset="1" stop-color="#141033" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="78" cy="79" rx="76" ry="17" fill="url(#ombre)"/>
+  <path d="M75 79Q27 67 18 29Q54 28 75 79 M78 81Q49 21 112 4Q113 57 78 81 M74 81Q98 48 148 47Q131 83 74 81" fill="#260d39" stroke="#260d39" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M75 79Q27 67 18 29Q54 28 75 79 M78 81Q49 21 112 4Q113 57 78 81 M74 81Q98 48 148 47Q131 83 74 81" fill="url(#carmin)"/>
+  <path d="M78 80Q80 48 111 6Q112 55 78 80 M75 79Q48 42 19 30Q54 29 75 79 M75 81Q112 73 147 48Q132 82 75 81" fill="#900032" opacity=".53"/>
+  <path d="M76 78Q54 64 7 59Q16 80 76 78" fill="#d32253" stroke="#450f35" stroke-width="2"/>
+  <path d="M68 45Q72 20 112 4Q76 22 68 45 M100 58Q124 45 148 47L135 50Q120 49 100 58 M18 29Q37 27 52 46Q37 32 18 29" fill="#ff9271"/>
+</svg>

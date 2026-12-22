@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/couchant/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/couchant/decor_15.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/couchant/chemin_15.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/couchant.tres" id="terrain"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/lanterne-de-pierre.png" id="lanterne-de-pierre"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/bassin-aux-lotus.png" id="bassin-aux-lotus"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/azalees.png" id="azalees"]
@@ -28,6 +30,7 @@ point_count = 17
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 1
 courbe = SubResource("Route2")
 
@@ -40,6 +43,7 @@ point_count = 17
 
 [sub_resource type="Resource" id="Portail_3"]
 script = ExtResource("voie")
+identifiant = "Portail_03"
 ouverture = 1
 courbe = SubResource("Route3")
 
@@ -89,12 +93,26 @@ position = Vector2(172, 544)
 scale = Vector2(0.193779904, 0.193779904)
 texture = ExtResource("azalees")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_13", "Socle_19")
+rayon = 29.0
+hauteur = 15.0
+graine = 13
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_09", "Socle_39")
+rayon = 26.0
+hauteur = 13.0
+graine = 76
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(3.64963504, 3.64963504)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 3644251039
+profil = ExtResource("terrain")
+graine = 580
 voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3")])
-teintes = Dictionary[String, Color]({"lisere": Color(1, 0.92549, 0.721569, 1), "milieu": Color(1, 0.839216, 0.72549, 1), "marques": Color(0.709804, 0.372549, 0.282353, 1)})
 
 [node name="Socles" parent="." index="2"]
 

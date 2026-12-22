@@ -2,7 +2,10 @@ extends RefCounted
 ## Instantané de la simulation, sans ressources ni références aux nœuds de la scène.
 ## Les identifiants relient aussi les projectiles aux tours vendues et aux cibles éliminées.
 
-const VERSION := 3
+const LayoutSnapshot := preload("layout_snapshot.gd")
+const STABLE_LAYOUT := 4
+const VERSION := STABLE_LAYOUT
+const CONTINUOUS_WAVES := 3
 # Les parties en version 3 sur les anciens tracés avaient déjà les vagues
 # continues. Les identifiants restent stables même si la campagne change d’ordre.
 # Pour chaque niveau, le nombre de socles identifie les longueurs par portail.
@@ -123,6 +126,7 @@ static func capture(session: GameSession) -> Dictionary:
 	var game := session.game
 	var data := _capture(game, GAME_FIELDS)
 	data.version = VERSION
+	data.layout = LayoutSnapshot.capture(game.board)
 	data.speed = session.speed
 	data.checkpoint = _capture(session._checkpoint, CHECKPOINT_FIELDS)
 	data.waves = []
@@ -151,7 +155,9 @@ static func capture(session: GameSession) -> Dictionary:
 	return data
 
 static func resume(session: GameSession, level: LevelDefinition, board: BoardLayout, data: Variant) -> bool:
-	if not data is Dictionary or data.get("version") not in [1, 2, VERSION]:
+	if not data is Dictionary or data.get("version") not in [1, 2, 3, VERSION]:
+		return false
+	if not board.validation_error(level).is_empty():
 		return false
 	# Reconstruire sans transactions ni événements, puis relier la scène à la partie complète.
 	var game := Simulation.new(level, board, session.wallet, session.city)
@@ -175,20 +181,25 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 			or (game.state == "ready" and game.wave == game.waves.size()) \
 			or (game.state == "won" and game.wave not in [1, game.waves.size()]):
 		return false
-	if data.version < VERSION and level.roster and game.state == "wave":
+	if data.version < CONTINUOUS_WAVES and level.roster and game.state == "wave":
 		_retime(game.current_wave, data.version)
 	var checkpoint := LevelCheckpoint.new(session.wallet, session.city, session.collection)
 	if not _restore(checkpoint, data.get("checkpoint"), CHECKPOINT_FIELDS):
 		return false
-	if not _restore_actors(game, data) or not _restore(game._combat.effects, data.get("effects"), EFFECT_FIELDS):
+	var layout := LayoutSnapshot.new()
+	if not _restore_actors(game, data, layout) or not _restore(game._combat.effects, data.get("effects"), EFFECT_FIELDS):
 		return false
-	if not game._combat.abilities.restore(data.get("abilities", []), board):
+	if not game._combat.abilities.restore(layout.restore_casts(data.get("abilities", []), board), board):
 		return false
 	if game.state == "won" and game.wave < game.waves.size() and (game.current_wave.resolved != game.current_wave.size or not game.mobs.is_empty()):
 		return false
 	game._combat.time = game.time
 	game._combat.apply_wind(game.mobs, game.towers)
 	game._combat._barrage.state = data.get("barrage", game._combat._barrage.state)
+	# Un socle réellement retiré libère son investissement une fois la partie validée.
+	if layout.refund > 0:
+		game.wallet.credit(layout.refund)
+		game._shop.spent -= layout.refund
 	_retire_hidden_towers(game)
 	session.start(level, board, game, checkpoint, clampi(data.get("speed", 1), 1, GameSession.MAX_SPEED))
 	return true
@@ -257,24 +268,29 @@ static func _retime(wave: WaveRun, version: int) -> void:
 	if wave._next > 0:
 		wave._elapsed = wave._times[wave._next - 1]
 
-static func _restore_actors(game: Simulation, data: Dictionary) -> bool:
+static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSnapshot) -> bool:
 	if not data.get("mobs") is Dictionary or not data.get("towers") is Dictionary \
 			or not data.get("active_mobs") is Array or not data.get("slots") is Array \
 			or not data.get("projectiles") is Array:
 		return false
-	# Les indices existants restent valides, les nouveaux socles sont libres.
-	var lengths := []
 	var count: int = data.slots.size()
-	if count != game.towers.size():
+	if data.version >= STABLE_LAYOUT:
+		if not layout.match_board(data.get("layout"), game.board, count):
+			return false
+	else:
+		# Versions 1 à 3, indices historiques de la campagne.
+		layout.slots = PackedInt32Array(range(count))
+		layout.portals = PackedInt32Array(range(game.board.routes.size()))
+	if data.version < STABLE_LAYOUT and count != game.towers.size():
 		var previous: Dictionary = PREVIOUS_ROUTES.get(game.level.id, {})
 		if count > game.towers.size() or not previous.has(count):
 			return false
-		lengths = previous[count]
-	if data.version < VERSION and game.level.roster:
+		layout.lengths = previous[count]
+	if data.version < CONTINUOUS_WAVES and game.level.roster:
 		var number := game.level.number
 		if number < 1 or number > OLD_LENGTHS.size():
 			return false
-		lengths = OLD_LENGTHS[number - 1]
+		layout.lengths = OLD_LENGTHS[number - 1]
 	var species := Bestiary.species_by_id.duplicate()
 	for wave in game.waves:
 		for group in wave.definition.groups:
@@ -286,18 +302,25 @@ static func _restore_actors(game: Simulation, data: Dictionary) -> bool:
 			return false
 		var mob := MobState.new(id, species[saved.species], 1.0, game.time, Vector2.ZERO)
 		var portal: Variant = 0 if data.version == 1 else saved.get("portal")
-		if not portal is int or portal < 0 or portal >= game.open_portals:
+		if not portal is int or portal < 0 or portal >= layout.portals.size():
 			return false
-		mob.route = game.board.routes[portal]
+		var current := layout.portals[portal]
+		if current < 0 or current >= game.open_portals:
+			return false
+		mob.route = game.board.routes[current]
 		if not _restore(mob, saved, MOB_FIELDS):
 			return false
-		if not lengths.is_empty():
-			if portal >= lengths.size():
-				return false
-			var ratio: float = mob.route.length / lengths[portal]
+		if data.version >= STABLE_LAYOUT:
+			layout.restore_marks(mob.marks)
+		if not layout.lengths.is_empty() and portal >= layout.lengths.size():
+			return false
+		if not layout.lengths.is_empty() and layout.lengths[portal] > 0.0:
+			var ratio: float = mob.route.length / layout.lengths[portal]
 			mob.previous_distance *= ratio
 			mob.shortcut *= ratio
 			mob.place(mob.route, mob.distance * ratio)
+			if mob.phase == "jump":
+				mob._jump(game.time)
 		mobs[id] = mob
 	for id in mobs:
 		var mob: MobState = mobs[id]
@@ -320,7 +343,9 @@ static func _restore_actors(game: Simulation, data: Dictionary) -> bool:
 		var definition := game.level.tower(saved.model)
 		if not definition or slot < 0 or slot >= data.slots.size():
 			return false
-		var tower := TowerState.new(slot, game.board.slots[slot], definition, game._city)
+		var target := layout.slots[slot]
+		var point := game.board.slots[target] if target >= 0 else Vector2.ZERO
+		var tower := TowerState.new(target, point, definition, game._city)
 		if not _restore(tower, saved, TOWER_FIELDS) or tower.level < 0 or tower.level >= definition.ranks.size():
 			return false
 		var choice: Variant = saved.get("specialization", "")
@@ -339,9 +364,14 @@ static func _restore_actors(game: Simulation, data: Dictionary) -> bool:
 		towers[id] = tower
 	for i in data.slots.size():
 		var tower: TowerState = towers.get(data.slots[i])
-		if data.slots[i] != 0 and (not tower or tower.slot != i):
+		if data.slots[i] != 0 and (not tower or data.towers[data.slots[i]].slot != i):
 			return false
-		game.towers[i] = tower
+		if layout.slots[i] >= 0:
+			game.towers[layout.slots[i]] = tower
+		elif tower:
+			if tower.paid < 0:
+				return false
+			layout.refund += tower.paid
 	# Les marques différées retrouvent la tour d’origine, même entre deux tirs.
 	for mob: MobState in mobs.values():
 		for key in ["freezer", "trap_owner", "burst_owner", "charge_owner"]:
@@ -360,5 +390,6 @@ static func _restore_actors(game: Simulation, data: Dictionary) -> bool:
 		if not saved.get("crushing", false) is bool:
 			return false
 		shot.crushing = saved.get("crushing", false)
-		game.projectiles.append(shot)
+		if shot.source.slot >= 0:
+			game.projectiles.append(shot)
 	return true

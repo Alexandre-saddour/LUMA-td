@@ -57,9 +57,13 @@ Chaque terrain hérite de [ile.tscn](scenes/ile.tscn). Les [illustrations](asset
 
 La racine applique le facteur `kpad` de l’atlas aux acteurs et aux socles. **Decor** et **Chemin** appliquent son inverse pour conserver le cadre 1 920 × 1 080. [TerrainCamera](scripts/presentation/map/terrain_camera.gd) multiplie l’échelle initiale par le zoom. Les coordonnées de simulation et le HUD restent stables. Les 1 204 socles ont des coordonnées locales. Les 80 trajets de la campagne mesurent au moins 8 000 unités au sol. Sur une carte à plusieurs entrées, la plupart des socles à portée d’une voie lui sont propres avec une Luciole au premier rang. Sur chaque carte, [le test des portails](tests/portail.gd) vérifie qu’au moins un socle couvre deux voies avec une Luciole de rang 1, ou deux tronçons séparés de la même voie si le portail est unique.
 
-**Chemin → Illustration** affiche le tracé et les flèches du SVG. La `Curve2D` reprend ses points et ses poignées de Bézier pour le combat. Pour modifier le parcours à la main, vide **Illustration** afin d’activer le dessin dynamique de [chemin.gd](scripts/presentation/map/chemin.gd). [Portee](scripts/presentation/map/portee.gd) échantillonne la trajectoire de la simulation pour surligner les portions à portée de tir.
+La `Curve2D` de [Chemin](scripts/presentation/map/chemin.gd) définit la voie principale. **Chemin → Voies** contient jusqu’à trois ressources [Voie](scripts/presentation/map/voie.gd), classées par vague d’ouverture. Chaque courbe va de son portail à la même porte de serre. La simulation échantillonne les courbes dans [GroundPath](scripts/domain/ground_path.gd). [Portee](scripts/presentation/map/portee.gd) utilise ces mêmes trajectoires pour les flèches animées et les tronçons à portée.
 
-**Chemin → Voies** contient jusqu’à trois ressources [Voie](scripts/presentation/map/voie.gd), classées par vague d’ouverture. Chacune porte une courbe entière, du portail à la même porte de serre que la courbe du `Path2D`. Le SVG regroupe toutes les voies sous le même habillage. Le déplacement, les flèches et la portée utilisent les mêmes `GroundPath`.
+[ile.tscn](scenes/ile.tscn) conserve le rendu d’origine par défaut avec `Chemin.relief_actif = false`. La carte 26 utilise son propre relief précalculé. Le jeu affiche la texture `illustration` de la carte tant que `signature_illustration` correspond aux courbes, à la projection et à la largeur de piste. Après une retouche du tracé, la piste se redessine automatiquement sans activer les reliefs. Conserver la signature de l’illustration d’origine tant que le dessin reste inchangé.
+
+Pour le dessin dynamique, [Empreinte](scripts/presentation/map/terrain/empreinte.gd) réunit les Bézier dans un même masque de distance. Cette union évite les coutures aux carrefours. Avec `relief_actif = true` et sans précalcul, le [shader de relief](scripts/presentation/map/terrain/relief.gdshader) ajoute les talus et les ombres. Les collines, les terrasses et les cours de la scène deviennent visibles. Les [profils de terrain](content/terrains) partagent une palette par biome.
+
+Les [cours d’eau, coulées et failles](scripts/presentation/map/terrain/cours.gd) ont chacun leur courbe. [Pont](scripts/presentation/map/terrain/pont.gd) trouve les intersections avec chaque voie, calcule l’orientation et la longueur du tablier dans le plan du sol puis le projette à l’écran. Un passage qui disparaît perd son pont. Une nouvelle traversée en reçoit un. Les animations d’eau et de lave suivent le temps de simulation. Les [terrasses](scripts/presentation/map/terrain/terrasse.gd) suivent un groupe de socles ou utilisent un contour libre. La hauteur du décor reste purement visuelle.
 
 `Simulation` répartit les apparitions à tour de rôle entre les portails ouverts. Les renforts héritent du trajet du porteur et la rotation se poursuit au prochain ennemi programmé. La priorité de tête compare la distance restante jusqu’à la serre. Les portails de la prochaine vague s’activent dès sa préparation.
 
@@ -155,7 +159,13 @@ Les emplacements de chaque carte gardent la valeur par défaut `libre` de `Build
 
 La Luciole offerte du jardin (`LevelDefinition.fallback_tower`) reste prioritaire sur le prêt. Si le plateau redevient vide avec une dette en cours, `TowerShop.fallback_tower` propose le modèle débloqué le moins cher sans nouveau débit. La revente se calcule sur la somme réellement payée.
 
-[Preferences](scripts/infrastructure/preferences.gd) enregistre dans `user://citadelle.cfg` le profil et l’instantané de la partie active avec [RunSnapshot](scripts/infrastructure/run_snapshot.gd). En l’absence de ce profil, la campagne démarre avec les valeurs par défaut, sans reprise de progression ni de réglages. Les anciens fichiers `user://archipel.cfg` et `user://jardin.cfg` restent intacts. Le niveau, les vagues, les tours, les ennemis, les projectiles et les effets de combat sont reconstruits au chargement sans rejouer leurs transactions. Chaque créature sauvegardée conserve le numéro de son portail. Pour les anciens tracés de version 3, l’identifiant du niveau et le nombre de socles permettent de retrouver les longueurs précédentes. Les tours gardent leur indice et les ennemis leur progression relative sur leur voie. Pour les versions 1 et 2, le chargement recale aussi le calendrier sur le dernier départ. Les instantanés de version 1 reprennent sur la piste principale, à la formation correspondante ou à la suivante si elle a disparu. Le profil et la simulation sont écrits ensemble par remplacement atomique du fichier. Les achats, les ventes, les changements d’apparence, les lancements et les fins de vague, les interruptions et un intervalle de cinq secondes pendant le combat déclenchent la sauvegarde. Les records sont propres à chaque niveau. Après confirmation de **Nouvelle partie**, `reset_progress()` efface la partie active, la collection et les records, écrit explicitement un solde nul et préserve les options audio. Le jeu recharge la scène initiale.
+[Preferences](scripts/infrastructure/preferences.gd) enregistre dans `user://citadelle.cfg` le profil et l’instantané de la partie active avec [RunSnapshot](scripts/infrastructure/run_snapshot.gd). En l’absence de ce profil, la campagne démarre avec les valeurs par défaut, sans reprise de progression ni de réglages. Les anciens fichiers `user://archipel.cfg` et `user://jardin.cfg` restent intacts. Le niveau, les vagues, les tours, les ennemis, les projectiles et les effets de combat sont reconstruits au chargement sans rejouer leurs transactions.
+
+Depuis la version 4, [LayoutSnapshot](scripts/infrastructure/layout_snapshot.gd) enregistre les identifiants des socles et des portails, la longueur et une empreinte géométrique de chaque voie. Au chargement, une tour retrouve son socle même si son indice a changé. Un socle ajouté est libre. Une suppression rembourse une seule fois la somme payée pour la tour occupante, après validation de la reprise. Un changement de courbe conserve la progression relative des créatures et recale les impacts des capacités sur la nouvelle voie. La reprise échoue si un portail encore utilisé a disparu ou est fermé. Prévoir une migration explicite dans ce cas.
+
+Les versions 1 à 3 retrouvent les tours par indice. Pour les anciens tracés de version 3, l’identifiant du niveau et le nombre de socles permettent de retrouver les longueurs précédentes. Pour les versions 1 et 2, le chargement recale aussi le calendrier sur le dernier départ. Les instantanés de version 1 reprennent sur la piste principale, à la formation correspondante ou à la suivante si elle a disparu.
+
+Le profil et la simulation sont écrits ensemble par remplacement atomique du fichier. Les achats, les ventes, les changements d’apparence, les lancements et les fins de vague, les interruptions et un intervalle de cinq secondes pendant le combat déclenchent la sauvegarde. Les records sont propres à chaque niveau. Après confirmation de **Nouvelle partie**, `reset_progress()` efface la partie active, la collection et les records, écrit explicitement un solde nul et préserve les options audio. Le jeu recharge la scène initiale.
 
 Au début de chaque tentative, `GameSession.start` prend un [instantané de la progression](scripts/application/level_checkpoint.gd), une fois le solde initial déterminé. La copie inclut les recherches du Centre et les paliers imbriqués de l’usine. Elle est enregistrée avec la partie et récupérée lors de sa reprise. Seule la perte du dernier cœur restaure cet état dans les objets partagés, avant la sauvegarde du profil. La carte et l’atlas réappliquent les apparences. Le décompte de `RETRY_DELAY` secondes avance uniquement sur le bilan de défaite. À son terme, le signal `started` relie la nouvelle simulation à la scène. Les changements de carte, la relance volontaire et la victoire gardent la progression courante.
 
@@ -227,12 +237,62 @@ Pour ajouter un écran, choisis son mouvement dans `_navigate`. Pour les vues in
 
 ### Une carte
 
-1. Crée une scène héritée de [scenes/carte.tscn](scenes/carte.tscn). Choisis un **Skin**, par exemple [orbital.tres](content/styles/orbital.tres).
-2. Sur **Chemin**, crée une `Curve2D` avec au moins deux points distincts. **Projection Y** est partagée par les déplacements, les portées et les zones d’effet. Si tu ajoutes les nœuds `Acces/Entree` et `Acces/Sortie`, ils suivront les extrémités.
-3. Sous **Socles**, instancie [scenes/socle.tscn](scenes/socle.tscn) pour chaque emplacement. Règle **Depart** et **Orientation**. Leur ordre détermine les indices et la navigation au clavier.
-4. Place le décor derrière le chemin ou devant les effets selon le résultat voulu. Les calques **Portee**, **Acteurs** et **Effets** sont fournis par la scène de base. La parallaxe du jardin est facultative.
+La carte est une scène Godot. Pour la campagne, partir d’une scène héritée de [ile.tscn](scenes/ile.tscn) et la relier à son niveau dans [le registre](scenes/campagne.tscn). Pour activer les modules dynamiques sur une seule carte, régler `relief_actif = true` et laisser `relief_precalcule` vide sur son nœud `Chemin`. Dans ce mode, [Petales](scenes/petales.tscn) montre la rivière, le pont de bois et la cascade et [Pont](scenes/pont.tscn) une faille à trois traversées. [Plaine](tests/plaine.tscn) illustre la version minimale avec un thème et un chemin simple.
 
-Une [carte minimale](tests/plaine.tscn) sert au test des extensions. La simulation reçoit une copie de la géométrie au démarrage. Pour tester une modification de la carte, relance la scène du niveau.
+**Relief précalculé de la carte 26.** [Remparts](scenes/remparts.tscn) conserve deux textures indépendantes. Si l’illustration de la piste est à jour et que [le terrain](content/terrains/remparts.tres) active `piste_encaissee`, `Chemin` confie le dessin de la piste à `Collines`. Celui-ci dessine la piste, puis le terrain ajouré dont les parois projettent leur ombre sur ses bords. Les socles, les portails et les personnages restent indépendants. Les shaders de fabrication restent dans `atelier_luma`, exclu de l’export.
+
+Le précalcul se partage entre trois fichiers.
+
+- [Reliefs](atelier_luma/terrains/reliefs.gd) mesure la distance aux courbes projetées et aux socles. Le [shader du sol](atelier_luma/terrains/sol.gdshader) creuse les voies, limite la hauteur des parois dans les passages étroits et dessine les ombres en double définition.
+- [Citadelle](atelier_luma/terrains/biomes/citadelle.gd) définit le contour et la palette communs au biome. Pour essayer un autre biome, créer `biomes/<dossier de l’atlas>.gd` avec son propre contour et ses couleurs.
+- [Remparts](atelier_luma/terrains/remparts.gd) définit sept crêtes dans `sculpter()`. Chaque `crete()` suit la lèvre d’une falaise de gauche à droite dans le repère du décor. Les points `Vector3(x, y, hauteur)` reviennent à hauteur nulle aux extrémités. Utiliser `ancre(id, dx, dy, hauteur)` pour suivre un socle et `au_pied()` pour placer un détail sous la dernière crête.
+
+Depuis la racine du dépôt, avec Godot et un affichage graphique, commencer par un essai. Il écrit seulement `build/<scène>-essai.png` et signale les conflits. En l’absence de composition locale, l’essai utilise le sol du biome seul.
+
+```sh
+atelier_luma/terrains/recompiler.sh essai remparts
+atelier_luma/terrains/recompiler.sh essai griffes
+# Actualiser le terrain de la carte 26 et vérifier la campagne
+atelier_luma/terrains/recompiler.sh remparts
+```
+
+Pour intégrer une autre carte, créer `atelier_luma/terrains/<scène>.gd` héritant du biome et composer ses crêtes. Le précalcul définitif exige cette composition. Il vérifie les appuis des socles et l’ouverture des voies avant de remplacer le PNG. Conserver la texture, son fichier d’import avec mipmaps et la ressource `content/terrains/<scène>.tres`. Affecter celle-ci à `Chemin.relief_precalcule`, activer `relief_actif` sur la carte et vérifier le rendu en préparation et en combat.
+
+Après déplacement d’une courbe ou d’un socle, le jeu masque le terrain périmé et `tests/cartographie.gd` le signale. Vérifier les ancrages et relancer le précalcul. Si le tracé a changé, régénérer aussi l’illustration de la piste et sa `signature_illustration` pour retrouver les ombres sur les bords. En attendant, le jeu dessine le tracé courant par-dessus le sol.
+
+Pour comparer avec le visuel d’origine, utiliser `relief=non`. Pour retrouver l’essai de lave et son pont dynamique, vider `Chemin.relief_precalcule` en mémoire en conservant `relief_actif = true`, comme dans [escales.gd](tests/escales.gd).
+
+| Élément | Comment le composer |
+| --- | --- |
+| Fond et végétation | Garder le centre de l’île libre pour les trajets. Ajouter les accessoires indépendants sous `Decor`. Régler la zone et l’intensité du relief de fond dans `Decor/Ile/Collines`. |
+| Accessoires mobiles | Attacher [Ancrage](scripts/presentation/map/terrain/ancrage.gd) à un sprite ou un groupe directement sous `Decor`. Choisir une cible parmi `socle` ou `portail` par identifiant, ou `lit` par référence à une ressource de la carte. Sur une courbe, `fraction` choisit la position de 0 à 1 et `decalage` les distances le long et en travers du tracé. Une fraction négative suit la cascade. `degagement` réserve un rayon autour du pivot pour la vérification des pistes et des socles. Voir les deux azalées et la lanterne près de l’eau dans [Petales](scenes/petales.tscn). |
+| Chemin | Définir les Bézier en coordonnées du dessin 1 920 × 1 080. Choisir `profil`, `graine` et `profondeur`. La largeur de piste est en unités de combat. La simulation copie la géométrie au démarrage, relancer le niveau pour jouer une modification. |
+| Portails | Donner à chaque voie un `identifiant` unique et stable, y compris au portail principal. La propriété `ouverture` détermine la première vague active. `Acces/Entree` et `Acces/Sortie` suivent les extrémités. |
+| Socles | Instancier [socle.tscn](scenes/socle.tscn) sous `Socles`. Sur les îles, diviser la position du dessin par l’échelle de la carte pour obtenir la position locale du socle. Le nom du nœud sert d’identifiant par défaut. En cas de renommage, renseigner l’ancien nom dans `identifiant`. Garder l’ordre pour le clavier et les anciennes sauvegardes. Une texture `fondation` reste visible sous la tour. |
+| Terrasses | Instancier [terrasse.tscn](scenes/terrasse.tscn) directement sous `Decor`. Renseigner `supports = PackedStringArray("Socle_11", "Socle_12")` pour une plateforme qui suit ces deux repères. Ajuster `rayon`, `hauteur` et `graine`. Pour une pièce fixe, laisser `supports` vide et donner un polygone local à `contour`. La texture `sommet` est facultative. |
+| Eau, lave et faille | Ajouter une ressource [Cours](scripts/presentation/map/terrain/cours.gd) à `Chemin.cours`. Définir sa courbe et sa largeur en coordonnées du dessin, sa matière et son ouvrage. `appui` prolonge chaque bout du pont sur la rive. `chute` place une cascade en fraction du parcours. Un `tablier` personnalisé se dessine de gauche à droite avec un fond transparent. |
+
+#### Vérifier une composition
+
+Depuis la racine du jeu, enregistrer la première mesure avant la retouche. Après une modification visuelle, comparer la campagne ou les numéros concernés à cette référence.
+
+```sh
+godot --headless --path . --script res://tests/cartographie.gd -- rapport=res://build/avant.json
+godot --headless --path . --script res://tests/cartographie.gd -- comparer=res://build/avant.json rapport=res://build/apres.json
+godot --headless --path . --script res://tests/terrains.gd
+godot --headless --path . --script res://tests/escales.gd
+```
+
+[Cartographie](tests/cartographie.gd) lit les numéros de l’atlas. Sans sélection, elle mesure toute la campagne. Pour un rééquilibrage voulu, comparer les deux rapports pour chaque niveau et relancer les tests des portails, de la reprise et des biomes. La couverture indiquée est une estimation par pas de quatre unités au sol avec la portée de Luciole au rang 1. Le [contrôle géométrique](scripts/presentation/map/terrain/controle.gd) signale notamment un pont trop oblique, une voie longeant une rive sans pont, un support absent ou une terrasse traversée par un tracé. Déplacer la courbe du lit ou ajuster la pièce concernée pour résoudre un conflit de décor.
+
+Les captures utilisent un affichage graphique et une session temporaire sans accès au profil. Par défaut, elles suivent le choix de chaque scène. Les options `relief=oui` et `relief=non` permettent de tester les deux rendus en mémoire. Examiner les raccords, les silhouettes, la visibilité des signes + et la lecture des flèches. Les accessoires peints peuvent masquer une partie du jeu malgré un contrôle géométrique réussi.
+
+```sh
+godot --path . --minimized --audio-driver Dummy --script res://tests/cartographie.gd -- 16 21 26 captures=res://build/cartes
+godot --path . --minimized --audio-driver Dummy --script res://tests/cartographie.gd -- 16 21 26 relief=oui captures=res://build/reliefs-test
+godot --path . --minimized --audio-driver Dummy --script res://tests/cartographie.gd -- 21 mode=terrain captures=res://build/terrain
+godot --path . --minimized --audio-driver Dummy --script res://tests/cartographie.gd -- 21 mode=combat captures=res://build/combat
+```
 
 Sur les 30 cartes, `MapView.bind` anime `Acces/Entree/Portail_01` si le sprite utilise `portail.webp` sans matériau personnalisé. [Portail](scripts/presentation/map/portail.gd) et son [shader](scripts/presentation/map/portail.gdshader) partagent la géométrie de l’ouverture et une boucle de huit secondes. L’animation suit le temps d’affichage, se fige dans les menus et s’atténue pendant les vagues. Chaque aperçu de l’atlas a son propre matériau.
 
@@ -263,7 +323,7 @@ Duplique une ressource de [content/species](content/species), choisis un identif
 
 ### Un style graphique
 
-Duplique [orbital.tres](content/styles/orbital.tres) et affecte la copie au **Skin** de la carte. Le thème regroupe la police, la palette des boutons, les images partagées, les apparences et les scènes des acteurs. Dans **Chemin et socles**, ajuste les bords, le dégradé et les marquages de la piste ainsi que la surbrillance des socles. Les images du décor restent sur les sprites de la carte. Le tracé, les effets et le dessin de l’interface sont dans [map](scripts/presentation/map) et [hud](scripts/presentation/hud).
+Duplique [orbital.tres](content/styles/orbital.tres) et affecte la copie au **Skin** de la carte. Le thème regroupe la police, la palette des boutons, les images partagées, les apparences et les scènes des acteurs. Les [profils de terrain](content/terrains) colorent les pistes et les talus de la campagne. Le thème règle la surbrillance des socles et la piste des cartes simples. Les images du décor restent sur les sprites de la carte. Le tracé, les effets et le dessin de l’interface sont dans [map](scripts/presentation/map) et [hud](scripts/presentation/hud).
 
 - Une tour peut avoir une base unique ou plusieurs bases selon son rang. Si elle possède une tête orientable, fournis huit vues dans l’ordre est, sud-est, sud, sud-ouest, ouest, nord-ouest, nord et nord-est. L’aperçu partage les calculs de pose du jeu.
 - Les [60 WebP du bestiaire](assets/bestiaire) conservent leurs pivots. **Variants** associe un état à une texture de même canevas. Pour une créature, seule l’image **Right** est indispensable. Sans **Left**, le sprite est retourné. Sans **Hit**, un éclair de couleur remplace la pose de réaction.

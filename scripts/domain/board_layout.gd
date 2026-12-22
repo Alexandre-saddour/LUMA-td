@@ -6,19 +6,23 @@ extends RefCounted
 const TERRAIN := Rect2(0, 108, 1920, 810)
 var bounds := TERRAIN
 var routes: Array[GroundPath] = []
+var route_ids := PackedStringArray()
+var slot_ids := PackedStringArray()
 var route: GroundPath:
 	get:
 		return routes[0]
 var slots: Array[Vector2] = []
 var starters: Dictionary[int, String] = {}
 
-func _init(path: GroundPath) -> void:
+func _init(path: GroundPath, id := "Portail_01") -> void:
 	routes.append(path)
+	route_ids.append(id)
 
-func add_route(branch: GroundPath, opening: int) -> void:
+func add_route(branch: GroundPath, opening: int, id := "") -> void:
 	branch.portal = routes.size()
 	branch.opens_at = opening
 	routes.append(branch)
+	route_ids.append(id if id else "Portail_%02d" % routes.size())
 
 func open_portals(wave: int) -> int:
 	var count := 1
@@ -26,12 +30,19 @@ func open_portals(wave: int) -> int:
 		count += 1
 	return count
 
-func add_slot(position: Vector2, starter := "") -> void:
+func add_slot(position: Vector2, starter := "", id := "") -> void:
 	if not starter.is_empty():
 		starters[slots.size()] = starter
 	slots.append(position)
+	slot_ids.append(id if id else "Socle_%02d" % slots.size())
 
 func validation_error(level: LevelDefinition) -> String:
+	if route_ids.size() != routes.size() or slot_ids.size() != slots.size():
+		return "Chaque voie et chaque socle doivent avoir un identifiant."
+	for ids in [route_ids, slot_ids]:
+		for id in ids:
+			if id.is_empty() or ids.count(id) != 1:
+				return "Identifiant de voie ou de socle vide ou répété (%s)." % id
 	if not route or route.length <= 0:
 		return "Le chemin doit comporter au moins deux points distincts."
 	if routes.size() > 4:

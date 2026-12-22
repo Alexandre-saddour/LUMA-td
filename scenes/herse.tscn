@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/decor_herse.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/citadelle/chemin_herse.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/citadelle.tres" id="terrain"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fanion-des-ombres.svg" id="fanion-des-ombres"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/source-de-braise.svg" id="source-de-braise"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/guetteur.svg" id="guetteur"]
@@ -28,6 +30,7 @@ point_count = 38
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 1
 courbe = SubResource("Route2")
 
@@ -40,6 +43,7 @@ point_count = 46
 
 [sub_resource type="Resource" id="Portail_3"]
 script = ExtResource("voie")
+identifiant = "Portail_03"
 ouverture = 5
 courbe = SubResource("Route3")
 
@@ -52,6 +56,7 @@ point_count = 46
 
 [sub_resource type="Resource" id="Portail_4"]
 script = ExtResource("voie")
+identifiant = "Portail_04"
 ouverture = 9
 courbe = SubResource("Route4")
 
@@ -96,12 +101,26 @@ position = Vector2(508, 692)
 scale = Vector2(0.177777778, 0.177777778)
 texture = ExtResource("guetteur")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_18", "Socle_46")
+rayon = 22.0
+hauteur = 14.0
+graine = 18
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_17", "Socle_45")
+rayon = 22.0
+hauteur = 14.0
+graine = 84
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(4.14937759, 4.14937759)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 956151273
+profil = ExtResource("terrain")
+graine = 613
 voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3"), SubResource("Portail_4")])
-teintes = Dictionary[String, Color]({"lisere": Color(1, 0.792157, 0.494118, 1), "milieu": Color(1, 0.564706, 0.47451, 1), "marques": Color(0.533333, 0.188235, 0.266667, 1)})
 
 [node name="Socles" parent="." index="2"]
 

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
@@ -7,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_01.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/chemin_01.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="terrain"]
 
 [sub_resource type="Curve2D" id="Route"]
 bake_interval = 2.0
@@ -36,10 +38,37 @@ texture = ExtResource("details")
 [node name="Brise" parent="Decor" index="3"]
 ambiance = 5
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_08", "Socle_10", "Socle_02")
+rayon = 55.0
+hauteur = 25.0
+graine = 8
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_09", "Socle_12", "Socle_07")
+rayon = 51.0
+hauteur = 21.0
+graine = 76
+
+[node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_06", "Socle_01")
+rayon = 46.0
+hauteur = 17.0
+graine = 140
+
+[node name="Terrasse_04" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_05", "Socle_03")
+rayon = 48.0
+hauteur = 20.0
+graine = 206
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(1.88679245, 1.88679245)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 1856083180
+profil = ExtResource("terrain")
+graine = 227
 
 [node name="Socles" parent="." index="2"]
 

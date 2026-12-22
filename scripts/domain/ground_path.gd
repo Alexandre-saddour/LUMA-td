@@ -6,6 +6,7 @@ extends RefCounted
 const SAMPLES_PER_SEGMENT := 90
 
 var length := 0.0
+var geometry_hash: int
 var portal := 0
 var opens_at := 1
 var y_scale: float
@@ -29,6 +30,8 @@ func _init(curve: Curve2D, projection: float, transform := Transform2D.IDENTITY)
 			_points.append(point)
 			_distances.append(length)
 			last = point
+	# Deux tracés de même longueur peuvent suivre des courbes différentes.
+	geometry_hash = hash([_points, y_scale])
 
 func ground_delta(a: Vector2, b: Vector2) -> Vector2:
 	return Vector2(b.x - a.x, (b.y - a.y) / y_scale)

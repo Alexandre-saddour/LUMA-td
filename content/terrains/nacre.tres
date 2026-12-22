@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/profil.gd" id="profil"]
+
+[resource]
+script = ExtResource("profil")
+piste = Color(0.776471, 0.709804, 0.984314, 1)
+lumiere = Color(1.0, 0.952941, 1.0, 1)
+bord = Color(0.52549, 0.454902, 0.823529, 1)
+fleches = Color(1.0, 0.976471, 1.0, 1)
+ombre = Color(0.192157, 0.160784, 0.431373, 1)
+roche = Color(0.34902, 0.317647, 0.733333, 1)
+herbe = Color(0.643137, 0.607843, 0.933333, 1)
+soleil = Color(1.0, 0.886275, 1.0, 1)
+facettes = 0.38

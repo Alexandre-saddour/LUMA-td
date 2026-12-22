@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_11.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/chemin_11.svg" id="piste"]
+[ext_resource type="Resource" path="res://content/terrains/glace.tres" id="terrain"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/perce-neige.png" id="perce-neige"]
 [ext_resource type="Texture2D" path="res://assets/atlas/accessoires/fleur-de-givre.png" id="fleur-de-givre"]
 
@@ -27,6 +29,7 @@ point_count = 24
 
 [sub_resource type="Resource" id="Portail_2"]
 script = ExtResource("voie")
+identifiant = "Portail_02"
 ouverture = 1
 courbe = SubResource("Route2")
 
@@ -71,12 +74,32 @@ position = Vector2(200, 560)
 scale = Vector2(-0.161764706, 0.161764706)
 texture = ExtResource("perce-neige")
 
+[node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_28", "Socle_29")
+rayon = 36.0
+hauteur = 14.0
+graine = 28
+
+[node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_22")
+rayon = 49.0
+hauteur = 20.0
+graine = 89
+
+[node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
+supports = PackedStringArray("Socle_23")
+rayon = 47.0
+hauteur = 16.0
+graine = 157
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.35294118, 2.35294118)
 curve = SubResource("Route")
 illustration = ExtResource("piste")
+signature_illustration = 1177571848
+profil = ExtResource("terrain")
+graine = 935
 voies = Array[ExtResource("voie")]([SubResource("Portail_2")])
-teintes = Dictionary[String, Color]({"lisere": Color(0.701961, 0.858824, 1, 1), "milieu": Color(0.47451, 0.596078, 0.886275, 1), "marques": Color(1, 1, 1, 1)})
 
 [node name="Socles" parent="." index="2"]
 

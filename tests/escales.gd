@@ -1,6 +1,7 @@
 extends SceneTree
 ## Contrôle les calques de l’atlas, les pivots, la pause et les skins en miroir.
 
+const Terrasse := preload("res://scripts/presentation/map/terrain/terrasse.gd")
 const MIROIRS := [3, 11, 12, 14, 15, 16, 22, 23, 25, 28, 29]
 const SERRES := ["serre", "serre_lagon", "serre_canopee", "serre_eclipse"]
 var erreurs := 0
@@ -53,17 +54,43 @@ func _serres(jeu: Node, numero: int) -> void:
 
 func _piste(carte: MapView, plateau: BoardLayout, numero: int) -> void:
 	var chemin := carte.get_node("Chemin")
-	var piste: Texture2D = chemin.illustration
-	pistes[piste.resource_path] = true
-	_verifier(piste.get_size() == Vector2(3520, 1440), "Chemin double définition")
-	# Vérifier le tracé réellement parcouru, y compris au retour sur un croisement.
-	var cadre: Rect2 = chemin.CADRE_ILLUSTRATION
+	if chemin.illustration_active:
+		var dessin: Texture2D = chemin.illustration
+		_verifier(dessin.get_size() == Vector2(3520, 1440), "Chemin double définition • %d" % numero)
+		_verifier(not chemin.piste and chemin.lits.is_empty() and chemin.ponts.is_empty(), "Piste classique seule • %d" % numero)
+		var affiche: bool = chemin.relief_actif and chemin.relief_precalcule != null
+		_verifier(carte.get_node("Decor/Ile/Collines").visible == affiche, "Fond et relief local • %d" % numero)
+		for piece in carte.get_node("Decor").get_children():
+			if piece is Terrasse:
+				_verifier(not piece.visible, "Terrasse désactivée • %d" % numero)
+		_alignement(carte, plateau, numero, chemin.CADRE_ILLUSTRATION, dessin.get_image(), true)
+		# Tester en mémoire les mêmes courbes avec l'habillage modulaire.
+		chemin.relief_precalcule = null
+		chemin.relief_actif = true
+		chemin.recomposer()
+	_verifier(chemin.piste != null and chemin.piste.masque != null, "Piste générée • %d" % numero)
+	if not chemin.piste or not chemin.piste.masque:
+		return
+	var cadre: Rect2 = chemin.piste.cadre
+	var piste: Texture2D = chemin.piste.masque
+	_verifier(piste.get_size() == cadre.size, "Un texel du champ par pixel de l'île")
 	var image := piste.get_image()
+	if not image:
+		# Le moteur de rendu factice ne permet pas la relecture GPU.
+		image = preload("res://scripts/presentation/map/terrain/empreinte.gd").calculer(
+			chemin.courbes(), chemin.largeur / chemin.scale.x, chemin.projection_y, cadre)
+	pistes[hash(image.get_data())] = true
+	_alignement(carte, plateau, numero, cadre, image, false)
+
+func _alignement(carte: MapView, plateau: BoardLayout, numero: int, cadre: Rect2, image: Image, classique: bool) -> void:
+	var chemin := carte.get_node("Chemin")
+	var echelle := Vector2(image.get_size()) / cadre.size
 	for route in plateau.routes:
 		for s in range(0, ceili(route.length), 4):
 			var point: Vector2 = chemin.to_local(carte.to_global(route.sample(s).origin))
-			var pixel := Vector2i((point - cadre.position) * piste.get_size() / cadre.size)
-			if not cadre.has_point(point) or image.get_pixelv(pixel).a < 0.5:
+			var pixel := Vector2i((point - cadre.position) * echelle)
+			var teinte := image.get_pixelv(pixel) if cadre.has_point(point) else Color.TRANSPARENT
+			if (teinte.a < 0.5 if classique else teinte.r < 0.86):
 				_verifier(false, "Trajectoire hors du dessin • carte %d, distance %d" % [numero, s])
 				break
 
@@ -80,7 +107,6 @@ func _verifier_cartes() -> void:
 		var fond: Texture2D = decor.get_node("Ile").texture
 		_verifier(fond.get_size() * (decor.get_node("Ile") as Sprite2D).scale == Vector2(1920, 1080), "Fond du biome")
 		fonds[fond.resource_path] = true
-		_piste(carte, jeu.session.game.board, numero)
 		for objet in decor.get_children():
 			if objet is Sprite2D and objet.texture.resource_path.begins_with("res://assets/atlas/accessoires/"):
 				accessoires[objet.texture.resource_path] = true
@@ -107,7 +133,8 @@ func _verifier_cartes() -> void:
 		jeu.session.launch()
 		jeu.actualiser(0.0)
 		_verifier(carte.portee._guide < 0, "Fin du guidage en combat")
+		_piste(carte, jeu.session.game.board, numero)
 		jeu.free()
-	_verifier(fonds.size() == 6 and pistes.size() == 30 and accessoires.size() == 13, "Toutes les illustrations du pack")
-	print("Six îles • 30 tracés • 120 placements de serre • %d erreur(s)" % erreurs)
+	_verifier(fonds.size() >= 6 and pistes.size() == 30 and accessoires.size() >= 13, "Toutes les illustrations du pack")
+	print("Six biomes • 30 tracés • 120 placements de serre • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

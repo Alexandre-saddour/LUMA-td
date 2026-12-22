@@ -3,7 +3,8 @@ extends Node2D
 @export var indication := Color("fff9e8")
 ## Montre dans quel ordre les créatures traversent les croisements.
 @export var guider_avant_depart := false
-@onready var chemin := $"../Chemin"
+## Le guidage tactique reste indépendant de la matière de la piste.
+@export var surligner_passages := false
 var partie: Simulation
 var skin: GameSkin
 var index := -1
@@ -29,7 +30,7 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 			rang = tour.level
 		elif achat:
 			type = achat
-		elif choix >= 0 and chemin.illustration and g.level.tower("luciole"):
+		elif choix >= 0 and surligner_passages and g.level.tower("luciole"):
 			# Sur un + sélectionné seul, prendre la tour disponible dès le départ.
 			type = "luciole"
 	var rayon := 0.0
@@ -45,11 +46,11 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 	if nouvelle_carte or precedent != index or rayon != _rayon:
 		_rayon = rayon
 		_passages.clear()
-		if (chemin.illustration or is_inf(_rayon)) and _rayon > 0.0:
+		if (surligner_passages or is_inf(_rayon)) and _rayon > 0.0:
 			for route in partie.board.routes:
 				_reperer_passages(route, partie.board.slots[index])
 		queue_redraw()
-	elif _rayon > 0.0 or not chemin.illustration:
+	elif _rayon > 0.0 or not surligner_passages:
 		queue_redraw()
 
 func _reperer_passages(route: GroundPath, centre: Vector2) -> void:
@@ -96,7 +97,7 @@ func _draw() -> void:
 	for i in partie.open_portals:
 		if _guide >= 0.0:
 			_guider(partie.board.routes[i])
-		elif not chemin.illustration:
+		elif not surligner_passages:
 			_fleches(partie.board.routes[i])
 	if _rayon <= 0.0:
 		return
@@ -110,9 +111,9 @@ func _draw() -> void:
 func _cercle() -> void:
 	var couleur := skin.towers[type].color
 	draw_set_transform(partie.board.slots[index], 0, Vector2(1.0, partie.board.route.y_scale))
-	draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if chemin.illustration else Color(couleur, 0.17))
+	draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if surligner_passages else Color(couleur, 0.17))
 	var segments := maxi(1, roundi(TAU * _rayon / 25.0))
 	var pas := TAU / segments
 	for i in segments:
 		var debut: float = i * pas + partie.time * 14.0 / _rayon
-		draw_arc(Vector2.ZERO, _rayon, debut, debut + pas * 0.56, 4, Color.WHITE if chemin.illustration else couleur, 4, true)
+		draw_arc(Vector2.ZERO, _rayon, debut, debut + pas * 0.56, 4, Color.WHITE if surligner_passages else couleur, 4, true)
