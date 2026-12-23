@@ -205,7 +205,10 @@ func _parcours() -> void:
 		_verifier(carte._commandes.filter(func(d): return d.id == id and d.cle.begins_with("details/")).size() == 1, "Accessoire unique • " + id)
 		_verifier(carte._commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Habitants • " + id)
 		_clic(_point(id), nombre % 2 == 1)
-		if id in GameSession.CITY_MENUS.values():
+		if id == CityState.SKIN_SHOP:
+			_verifier(s.modal == "skins" and lu.can_open_skin_shop, "Boutique accessible par sa silhouette réparée")
+			_touche(KEY_ESCAPE)
+		elif id in GameSession.CITY_MENUS.values():
 			_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Menu stratégique • " + id)
 			if s.modal == "tech":
 				s.wallet.credit(Research.TECH.ARM_01.gold)
@@ -213,7 +216,7 @@ func _parcours() -> void:
 			_touche(KEY_C)
 		_verifier(s.modal == "city" and s.game.gold == reste, "Aucun nouvel achat")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/pilote-")).size() == 57, "57 habitants")
-	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/navette-")).size() == 2, "Deux navettes")
+	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/navette-")).size() == 5, "Cinq navettes")
 	_verifier(s.city.happiness.total == 100 and s.city.next_repair() == "", "Archipel complet")
 	_verifier(s.collection.current("pilote") == "pilote", "Récompenses offertes sans changer le pilote")
 
@@ -265,6 +268,7 @@ func _jouer() -> void:
 	_clic(acces)
 	s.menu("tech")
 	s.menu("workshop")
+	s.menu("skins")
 	_verifier(s.modal == "city" and vue.visible and vue.carte.lieux.size() == 20, "Seul le port est accessible")
 	_touche(KEY_M)
 	_verifier(s.sound and s.modal == "city", "Son accessible dans la ville")

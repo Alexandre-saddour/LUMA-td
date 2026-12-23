@@ -28,6 +28,9 @@ func _init(session: GameSession, view: MapView, hud: GameHud) -> void:
 	session.menu_changed.connect(reset.unbind(1))
 
 func _on_building_clicked(id: String) -> void:
+	if id == CityState.SKIN_SHOP:
+		_session.menu("skins")
+		return
 	for menu in GameSession.CITY_MENUS:
 		if GameSession.CITY_MENUS[menu] == id:
 			_action(menu)
@@ -549,6 +552,15 @@ func _action(id: String) -> void:
 			_session.select_pilot(_hud.layout.pilot_choice)
 			return
 		"skins":
+			if not _session.can_open_skin_shop:
+				if not _session.can_visit_city:
+					_session.menu(id)
+					return
+				if _session.modal != "city":
+					_session.menu("city")
+				if _session.modal == "city":
+					_hud.city.reperer_boutique()
+				return
 			if _session.modal == "city":
 				var category := _hud.city.categorie()
 				if category in HudLayout.CITY_TABS:

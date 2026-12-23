@@ -513,6 +513,42 @@ func _reset() -> void:
 	_label("Réinitialiser", 1053, 640, 27, NAVY)
 
 
+func _zoom_sections(info: Dictionary) -> Array[Dictionary]:
+	const WIDTH := 700.0
+	const HEADING_PX := 30
+	const BODY_PX := 25
+	const LINE_STEP := BODY_PX + 5
+	const HEADING_GAP := 48.0
+	const SECTION_GAP := 54.0
+	const TOP := 272.0
+	const BOTTOM := 918.0
+	var raw := [
+		["Effet détaillé", info.detail, PAPER],
+		["Exemple", info.example, PALE],
+		["Limites", info.limit, PALE],
+	]
+	var blocks: Array[Dictionary] = []
+	var total := 0.0
+	for item in raw:
+		var lines := _paragraph_lines(item[1], WIDTH, BODY_PX)
+		var body_h := BODY_PX + maxf(0, lines.size() - 1) * LINE_STEP
+		var height := HEADING_GAP + body_h
+		blocks.append({"title": item[0], "text": item[1], "ink": item[2], "lines": lines, "body_h": body_h, "height": height})
+		total += height
+	var gap := minf(SECTION_GAP, maxf(24.0, (BOTTOM - TOP - total) / maxf(1, blocks.size() - 1)))
+	var stack_h := total + gap * maxf(0, blocks.size() - 1)
+	var y := TOP + maxf(0.0, (BOTTOM - TOP - stack_h) * 0.5)
+	for block in blocks:
+		block.top = y
+		block.title_y = y + HEADING_PX * 0.5
+		block.body_y = y + HEADING_GAP + block.body_h * 0.5
+		block.bottom = y + block.height
+		block.width = WIDTH
+		block.heading_px = HEADING_PX
+		block.body_px = BODY_PX
+		y += block.height + gap
+	return blocks
+
 func _zoom() -> void:
 	var info: Dictionary = Research.TOWERS[_tower] if _tower else Research.entry(_current)
 	_label(info.name, 960, 204, 42)
@@ -520,7 +556,6 @@ func _zoom() -> void:
 		_tower_portrait(_tower, Vector2(960, 578), 570)
 	else:
 		_art(_current, Vector2(565, 551), 486)
-		_label("Exemple", 1230, 325, 32, CYAN)
-		_paragraph(info.example, Vector2(1230, 451), 700, 26)
-		_label("Limites", 1230, 607, 32, CYAN)
-		_paragraph(info.limit, Vector2(1230, 728), 700, 26)
+		for block in _zoom_sections(info):
+			_label(block.title, 1230, block.title_y, block.heading_px, CYAN)
+			_paragraph(block.text, Vector2(1230, block.body_y), block.width, block.body_px, block.ink)

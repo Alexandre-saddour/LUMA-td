@@ -62,6 +62,7 @@ func _jouer() -> void:
 	s.back()
 	s.menu("city")
 	_verifier(s.build_in_city("genetique"), "Nouvelle construction")
+	_verifier(s.build_in_city(CityState.SKIN_SHOP), "Boutique reconstruite pendant la tentative")
 	_verifier(s.build_in_city("port-4") and s.city.islands.size() == 2, "Découverte de la baie")
 	s.menu("tech")
 	_verifier(s.research("ARM_03") and s.research("CHI_01") and s.research("ARM_02"), "Recherche")
@@ -82,7 +83,7 @@ func _jouer() -> void:
 		s.advance(0.1)
 		if s.game.life <= 5:
 			break
-	_verifier(s.game.state == "wave" and s.game.life == 5 and s.game.gold == avant and s.city.income_per_wave == 5, "Une perte partielle conserve les achats, aucune rente sans élimination")
+	_verifier(s.game.state == "wave" and s.game.life == 5 and s.game.gold == avant and s.city.income_per_wave == 9, "Une perte partielle conserve les achats, aucune rente sans élimination")
 	_verifier(s.collection.current("luciole") == "luciole_I" and niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
 	_verifier(s.game.build(1, "givre"), "Construction pendant la tentative")
 	niveau.actualiser(0.0)
@@ -91,6 +92,7 @@ func _jouer() -> void:
 	_perdre(s)
 	_verifier(s.wallet == solde and s.city == ville and s.collection == skins, "Objets partagés conservés")
 	_profil(s)
+	_verifier(not s.can_open_skin_shop, "La défaite restaure la boutique en ruine")
 	var relu := GameSession.new()
 	stockage.read(relu, "niveau_1")
 	_profil(relu)

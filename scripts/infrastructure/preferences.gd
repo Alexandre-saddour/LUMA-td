@@ -39,6 +39,8 @@ func reset_progress() -> Error:
 		config.erase_section("collection")
 	if config.has_section("partie"):
 		config.erase_section("partie")
+	if config.has_section("succes"):
+		config.erase_section("succes")
 	for section in config.get_sections():
 		if config.has_section_key(section, "etoiles"):
 			config.erase_section_key(section, "etoiles")
@@ -56,6 +58,9 @@ func _write(config: ConfigFile) -> Error:
 func read(session: GameSession, level_id: String) -> void:
 	var config := ConfigFile.new()
 	session.wallet = GoldWallet.new(0)
+	session.best = 0
+	session.records.clear()
+	session.achievements.reset()
 	session.target_defaults.clear()
 	session.strategic_models.clear()
 	session.visited_maps = PackedStringArray(["niveau_1"])
@@ -66,7 +71,6 @@ func read(session: GameSession, level_id: String) -> void:
 		return
 	var stage: Variant = config.get_value("collection", "prologue", "complete")
 	session.prologue = stage if stage in ["intro", "defend", "rebuild", "complete"] else "complete"
-	session.best = config.get_value(level_id, "etoiles", 0)
 	var visited: Variant = config.get_value("collection", "cartes_visitees", PackedStringArray())
 	if visited is PackedStringArray:
 		for id in visited:
@@ -74,7 +78,11 @@ func read(session: GameSession, level_id: String) -> void:
 	# Les anciens profils ne conservent que les records et la dernière carte jouée.
 	for section in config.get_sections():
 		if config.has_section_key(section, "etoiles"):
+			var stars: Variant = config.get_value(section, "etoiles", 0)
+			if stars is int and stars > 0:
+				session.records[section] = stars
 			session.record_visit(section)
+	session.best = session.records.get(level_id, 0)
 	var last_map: Variant = config.get_value("partie", "niveau", "")
 	if last_map is String:
 		session.record_visit(last_map)
@@ -109,6 +117,11 @@ func read(session: GameSession, level_id: String) -> void:
 		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
 		config.get_value("collection", "equipes", PackedStringArray()),
 		config.get_value("collection", "tenues_pilotes", {}), session.city.happiness.total)
+	session.achievements.restore_profile(
+		config.get_value("succes", "debloques", {}),
+		config.get_value("succes", "compteurs", {}))
+	session.achievements.sync_profile(session.city, session.collection, session.records,
+		session.wallet, session.target_defaults, true, not session.all_maps_unlocked and not session.one_wave_victory)
 
 func save(session: GameSession, level_id: String) -> Error:
 	var config := ConfigFile.new()
@@ -143,6 +156,10 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("collection", "genetique", session.city.research.studies)
 	config.set_value("collection", "modules", session.city.research.modules)
 	config.set_value("collection", "montage", session.city.research.equipment)
+	config.set_value("succes", "debloques", session.achievements.unlocked_at)
+	config.set_value("succes", "compteurs", session.achievements.counters)
+	if session.best > 0:
+		session.records[level_id] = maxi(session.records.get(level_id, 0), session.best)
 	if session.best > 0 or config.has_section_key(level_id, "etoiles"):
 		config.set_value(level_id, "etoiles", session.best)
 	if session.game and session.game.level.id == level_id:

@@ -153,6 +153,14 @@ func texture_apparence(id: String) -> Texture2D:
 func categorie() -> String:
 	return CityState.STRATEGIC.find_key(selection) if selection in CityState.STRATEGIC.values() else ""
 
+func _service() -> bool:
+	return selection == CityState.SKIN_SHOP or not categorie().is_empty()
+
+func reperer_boutique() -> void:
+	_choisir(CityState.SKIN_SHOP, false)
+	_retour_lieux = false
+	panneau = "fiche"
+
 func _raccourci(i: int) -> Rect2:
 	return Rect2(VOLET.position + Vector2(6, 10 + i * PAS_RACCOURCI), Vector2(108, 108))
 
@@ -194,7 +202,7 @@ func _pages_lieux() -> int:
 	return ceili(float(_ile_liste().sites.size()) / SITES_PAR_PAGE)
 
 func _action_possible() -> bool:
-	return selection != "" and not _ville.repair_locked(selection) and (selection not in _repares or categorie() != "")
+	return selection != "" and not _ville.repair_locked(selection) and (selection not in _repares or _service())
 
 func hit(point: Vector2) -> String:
 	var margin := _screen_margin()
@@ -291,7 +299,7 @@ func _choisir(id: String, ouvrir: bool) -> void:
 	selection = id
 	panneau = ""
 	_temps = 0
-	if ouvrir and id in _repares and categorie() != "":
+	if ouvrir and id in _repares and _service():
 		batiment_clique.emit(id)
 	elif not Rect2(160, 165, 1620, 713).has_point(carte.ecran(carte.foyer(id))):
 		carte.placer(carte.foyer(id), carte.zoom)
@@ -474,7 +482,7 @@ func _bandeau() -> void:
 	var margin := _screen_margin()
 	_move_draw(-margin)
 	_hud_nav(RETOUR, "back", "retour", "Retour")
-	_hud_nav(SKINS, "skins", "tee", "Skins")
+	_skins_button(SKINS, _session.can_open_skin_shop)
 	_move_draw(Vector2(0, -margin.y))
 	var b := _ville.happiness
 	_illustration(b.palier.cle, Vector2(700, 61), 84, 76)
@@ -562,7 +570,7 @@ func _objectif() -> void:
 
 func _bouton_action(r: Rect2) -> void:
 	if selection in _repares:
-		if categorie() != "":
+		if _service():
 			_bouton(r, "valider", "Ouvrir", true)
 		else:
 			_glyph("check", r.get_center() - Vector2(78, 0))
@@ -663,7 +671,7 @@ func _fiche() -> void:
 	if avant:
 		_bouton(_bouton_fiche(), "fiche", "Voir après", true)
 		return
-	if fini and categorie().is_empty():
+	if fini and not _service():
 		_bouton(_bouton_fiche(), "cadrer", "Voir sur la carte", true)
 	else:
 		_bouton_action(_bouton_fiche())

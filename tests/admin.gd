@@ -127,6 +127,7 @@ func _jouer() -> void:
 	_verifier(s.city.upgrade_level("givre", "range") == 1 and g.gold == 0, "Ville, recherches, modèle et amélioration sans or")
 	_bouton("back")
 	_verifier(s.build_in_city("atelier") and s.build_in_city("genetique"), "Réparer l’atelier et le laboratoire")
+	_verifier(s.build_in_city(CityState.SKIN_SHOP), "Réparation gratuite de la boutique")
 	s.menu("workshop")
 	_verifier(s.research("M004") and g.gold == 0, "Fabrication gratuite d’un module")
 	s.back()

@@ -114,7 +114,7 @@ func refresh() -> void:
 		_wave_icon() if g.state == "wave" else null,
 		_session.modal, layout.pilot_choice, g.current_wave.resolved if g.current_wave else 0, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
 		_session.speed, _session.sound, _session.music, _session.wallet.admin, _session.skip_story, _session.one_wave_victory,
-		in_full, _session.best, _session.city.built.size(), _session.prologue,
+		in_full, _session.best, _session.city.built.size(), _session.prologue, _session.can_open_skin_shop,
 		_session.city.research.learned.size(), layout.can_scroll_left, layout.can_scroll_right, _intro_time >= 0.0,
 		t, t.level if t else 0, t.specialization if t else "", t.priority if t else "", t.prioritize_strategic if t else false,
 		t.kills if t else 0, t.boosted_until > 0 if t else false,
@@ -293,7 +293,7 @@ func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: in
 	_move_draw(Vector2(margin.x, -margin.y + top))
 	if not _session or _session.services_unlocked:
 		_hud_nav(HudLayout.HEADER.city, "city", "ville", "Ma ville", state != "wave")
-		_hud_nav(HudLayout.HEADER.skins, "skins", "tee", "Skins")
+		_skins_button(HudLayout.HEADER.skins, not _session or _session.can_open_skin_shop)
 		draw_rect(Rect2(1660, 43, 1, 36), HUD_LINE)
 	_hud_nav(HudLayout.HEADER.sound, "sound", "son" if sound else "muet", "")
 	if hover == "speed":

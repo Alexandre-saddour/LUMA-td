@@ -65,7 +65,7 @@ func _init(definition: LevelDefinition, layout: BoardLayout, funds: GoldWallet =
 	wallet = funds if funds else GoldWallet.new(level.start_gold)
 	_city = city if city else CityState.new()
 	_shop = TowerShop.new(level, board, events, wallet, _city)
-	_combat = Combat.new(board.route, events, board.bounds)
+	_combat = Combat.new(board.route, events, board.bounds, board.routes)
 	for spec in level.waves:
 		waves.append(WaveRun.new(spec))
 	events.killed.connect(_on_killed)

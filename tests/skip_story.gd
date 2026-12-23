@@ -62,8 +62,13 @@ func _acces(ouverts: bool) -> void:
 		_verifier((hud.hit(point) == action) == ouverts and (action in hud.combat_actions()) == ouverts, "Accès " + action)
 		_clic(point)
 		if ouverts:
-			_verifier(current_scene.session.modal == action, "Ouverture de " + action)
-			_touche(KEY_ESCAPE)
+			var reconstruction: bool = action == "skins" and not current_scene.session.can_open_skin_shop
+			_verifier(current_scene.session.modal == ("city" if reconstruction else action), "Ouverture de " + action)
+			if reconstruction:
+				_verifier(hud.city.panneau == "fiche" and hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique")
+				_touche(KEY_C)
+			else:
+				_touche(KEY_ESCAPE)
 		_verifier(current_scene.session.modal.is_empty(), "Retour au combat")
 
 func _jouer() -> void:
@@ -91,6 +96,17 @@ func _jouer() -> void:
 	_basculer(false)
 	_acces(false)
 	_basculer(true, true)
+	_acces(true)
+	_touche(KEY_S)
+	_touche(KEY_ENTER)
+	_verifier(not s.can_open_skin_shop and s.game.gold == 0, "Reconstruction refusée sans or")
+	s.wallet.credit(s.city.sites[CityState.SKIN_SHOP].coutOr)
+	_touche(KEY_ENTER)
+	_verifier(s.can_open_skin_shop and s.game.gold == 0 and _profil().can_open_skin_shop, "Boutique débloquée et sauvegardée avec Skip story")
+	_touche(KEY_ENTER)
+	_verifier(s.modal == "skins", "Ouverture de la boutique réparée")
+	_touche(KEY_ESCAPE)
+	_touche(KEY_C)
 	_acces(true)
 	_verifier(not s.can_visit_map_number(2), "Skip story ne débloque pas les cartes non visitées")
 	# Simuler une carte déjà visitée pour vérifier le transfert du réglage.

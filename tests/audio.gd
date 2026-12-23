@@ -48,6 +48,7 @@ func _jouer() -> void:
 	_verifier(s.build_in_city("genetique") and audio._last.has("build"), "Construction audible en ville")
 	_verifier(s.build_in_city("technologie"), "Centre technologique")
 	_verifier(s.build_in_city("atelier"), "Atelier")
+	_verifier(s.build_in_city(CityState.SKIN_SHOP), "Boutique")
 	s.menu("tech")
 	_verifier(s.research("ARM_01") and audio._last.has("study_complete"), "Recherche technologique audible en pause")
 	s.back()

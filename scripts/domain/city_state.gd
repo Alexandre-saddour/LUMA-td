@@ -4,6 +4,7 @@ extends RefCounted
 
 const ARCHIPEL := preload("res://ville/archipel/archipel.tres")
 const LIGHTHOUSE := "port-1"
+const SKIN_SHOP := "port-6"
 # Les réparations utilisent les clés du plan, y compris pour les bâtiments sans skins.
 const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",

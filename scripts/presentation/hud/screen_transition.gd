@@ -102,10 +102,16 @@ func _source(screen: String) -> HudLayout.ButtonShape:
 		var panel: String = _detail[0] if _modal == "city" else ""
 		return _hud.city.building_shape(GameSession.CITY_MENUS[screen], _click, panel)
 	if _modal == "city" and screen == "skins":
-		return HudLayout.ButtonShape.new(CityView.SKINS, HudLayout.NAV_RADIUS, -Vector2.ONE)
+		var shortcut := HudLayout.ButtonShape.new(CityView.SKINS, HudLayout.NAV_RADIUS, -Vector2.ONE)
+		if not _click.is_finite() or shortcut.bounds(_hud.layout.margin).has_point(_click):
+			return shortcut
+		return _hud.city.building_shape(CityState.SKIN_SHOP, _click, _detail[0])
 	var layout := _hud.layout
 	var button := layout.menu_shape(_modal, screen)
 	if screen == "city" and _click.is_finite() and button and not button.bounds(layout.margin).grow(4).has_point(_click):
+		var shortcut := layout.menu_shape(_modal, "skins")
+		if shortcut and shortcut.bounds(layout.margin).has_point(_click):
+			return shortcut
 		# La croix des résultats et la serre ouvrent aussi la ville.
 		return layout.menu_shape(_modal, "close") if _modal in ["won", "lost"] else null
 	return button
@@ -119,7 +125,7 @@ func _button(screen: String, returning: bool) -> void:
 		source = HudLayout.ButtonShape.new(Rect2(point - Vector2.ONE * 28, Vector2.ONE * 56), 28)
 	if not returning:
 		_origins[key] = source
-	elif key == "building" and source.rect == HudLayout.PANEL_PRIMARY and _hud.city.panneau.is_empty():
+	elif key in ["building", "skins"] and source.rect == HudLayout.PANEL_PRIMARY and _hud.city.panneau.is_empty():
 		# La fiche s’est refermée, « Ouvrir » se trouve désormais en bas.
 		source = _hud.city.open_button_shape("")
 	_expand(source, returning, key in ["city", "building"])

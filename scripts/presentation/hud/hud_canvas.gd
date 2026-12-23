@@ -163,7 +163,7 @@ func _meter(box: Rect2, ratio: float, color := CYAN, track := Color("041938")) -
 	if box.size.x > 0:
 		_rounded(box, roundi(minf(box.size.x, height) * 0.5), color)
 
-func _paragraph(value: String, p: Vector2, width: float, px := 24) -> void:
+func _paragraph_lines(value: String, width: float, px := 24) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	var total := HUD_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -174,15 +174,19 @@ func _paragraph(value: String, p: Vector2, width: float, px := 24) -> void:
 		var after := HUD_FONT.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		# Équilibrer les deux lignes, même si le dernier mot tient seul.
 		var split := lines.is_empty() and total - before <= width and absf(after - target) > absf(before - target)
-		if after > width or split:
+		if not line.is_empty() and (after > width or split):
 			lines.append(line)
 			line = word
 		else:
 			line = next
 	lines.append(line)
+	return lines
+
+func _paragraph(value: String, p: Vector2, width: float, px := 24, ink := PALE) -> void:
+	var lines := _paragraph_lines(value, width, px)
 	for i in lines.size():
 		var y := p.y + (i - (lines.size() - 1) * 0.5) * (px + 5)
-		_label(lines[i], p.x, y, px, PALE, false, width)
+		_label(lines[i], p.x, y, px, ink, false, width)
 
 func _rounded(rect: Rect2, radius: int, color: Color, stroke := 0, cache := true) -> void:
 	var key := [radius, color, stroke]
@@ -265,11 +269,15 @@ func _gold_balance(origin: Vector2, amount: int) -> void:
 	_coin(origin + Vector2(49, 37), 49)
 	_label(_money(amount) + " or", origin.x + 169, origin.y + 39, 38, YELLOW, false, 174)
 
-func _skins_button(rect: Rect2) -> void:
-	_pill(rect, 16, "card", hover == "skins")
-	var x := rect.get_center().x
-	_symbol("tee", x - 58, rect.get_center().y - 20, 40)
-	_text_at("Skins", x - 10, rect.get_center().y + 10, 27, PAPER, 70)
+func _skins_button(rect: Rect2, available: bool) -> void:
+	if available:
+		_hud_nav(rect, "skins", "tee", "Skins")
+		return
+	if hover == "skins":
+		_rounded(rect, HudLayout.NAV_RADIUS, Color("2b5687a3"))
+	var center := rect.get_center()
+	_glyph("lock", Vector2(rect.position.x + 30, center.y), 0.8)
+	_label("À réparer", rect.position.x + 52, center.y, 23, HUD_GOLD, true, rect.size.x - 59)
 
 func _city_button(rect: Rect2, available: bool) -> void:
 	_pill(rect, 16, "card" if available else "dim", available and hover == "city")

@@ -248,7 +248,7 @@ La sauvegarde conserve le solde négatif. Si une relance, un changement de carte
 
 ## Acheter un skin
 
-Ouvre **Skins** depuis le bandeau, la ville ou le résultat de la partie. Le raccourci **S** fonctionne aussi en pause. Le temps s’arrête pendant les achats. Clique sur un onglet ou utilise **←**, **→** ou **Tab**.
+Une fois la boutique débloquée, ouvre **Skins** depuis le bandeau, la ville ou le résultat de la partie, ou clique directement sur son bâtiment. Le raccourci **S** fonctionne aussi en pause. Le temps s’arrête pendant les achats. Clique sur un onglet ou utilise **←**, **→** ou **Tab**.
 
 Sélectionne une apparence à droite. Clique à nouveau dessus ou utilise **Maj + son numéro** pour [agrandir un skin](atelier_luma/Guide/References/BleuNuit/apercu_tour.jpg). Utilise **Maj + ↑** ou **Maj + ↓** pour parcourir les skins du groupe. Clique sur [**Comparer**](atelier_luma/Guide/References/BleuNuit/comparaison_tours.jpg) ou appuie sur **C** pour voir côte à côte le skin équipé et ta sélection. Pour les tours, les flèches de comparaison changent de collection en gardant la même tour. Tu peux ouvrir les aperçus même si tu n’as pas assez d’or. **Échap** revient à l’écran précédent. Le **+** du compteur d’or rappelle comment gagner des pièces.
 

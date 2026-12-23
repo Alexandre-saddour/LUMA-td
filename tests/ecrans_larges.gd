@@ -123,7 +123,7 @@ func _jouer() -> void:
 	jeu.session.sound = false
 	jeu.session.music = false
 	jeu.session.wallet = GoldWallet.new(500)
-	jeu.session.city.restore(PackedStringArray(["port-13", "port-10"]))
+	jeu.session.city.restore(PackedStringArray(["port-13", "port-10", CityState.SKIN_SHOP]))
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)

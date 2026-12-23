@@ -56,13 +56,14 @@ func prevoir(commandes: Array, vue: Rect2, densite: float) -> void:
 	var sols := []
 	for d in commandes:
 		var r: Rect2 = d.cadre
-		if not vue.intersects(r):
+		# Une navette peut entrer dans le champ sans mouvement de caméra.
+		if not vue.intersects(r) and not d.has("largeur_mobile"):
 			continue
 		if d.sol:
 			sols.append(d)
 			continue
 		var cle: String = d.cle
-		var largeur := r.size.x * densite
+		var largeur := float(d.get("largeur_mobile", r.size.x)) * densite
 		if largeur > _pack.index[cle][3] * 1.05:
 			var hd := cle + "#hd"
 			var demi: bool = largeur <= _pack.index[hd][3] * 0.53 and not _cache.has(hd)

@@ -152,6 +152,7 @@ static func capture(session: GameSession) -> Dictionary:
 	data.barrage = game._combat._barrage.state
 	data.effects = _capture(game._combat.effects, EFFECT_FIELDS)
 	data.abilities = game.active_abilities.duplicate(true)
+	data.run_stats = session.achievements.capture_run()
 	return data
 
 static func resume(session: GameSession, level: LevelDefinition, board: BoardLayout, data: Variant) -> bool:
@@ -201,6 +202,7 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 		game.wallet.credit(layout.refund)
 		game._shop.spent -= layout.refund
 	_retire_hidden_towers(game)
+	session.achievements.restore_run(data.get("run_stats"), game)
 	session.start(level, board, game, checkpoint, clampi(data.get("speed", 1), 1, GameSession.MAX_SPEED))
 	return true
 

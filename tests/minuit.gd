@@ -75,7 +75,7 @@ func _rayon() -> void:
 func _rangs() -> void:
 	var s: GameSession = current_scene.session
 	var carte: MapView = current_scene.carte
-	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre", "explosif"]),
+	s.city.restore(PackedStringArray(["technologie", "usine", CityState.SKIN_SHOP]), PackedStringArray(["givre", "explosif"]),
 			{"luciole": {"cap": 2}, "givre": {"cap": 2}, "comete": {"cap": 2}})
 	s.wallet.credit(5000)
 	for i in TOURS.size():
@@ -109,6 +109,7 @@ func _jouer() -> void:
 	ancien.set_value("collection", "bois", PackedStringArray(["luciole"]))
 	ancien.set_value("collection", "equipes", PackedStringArray(["luciole"]))
 	ancien.set_value("collection", "or", 160)
+	ancien.set_value("collection", "ville", PackedStringArray([CityState.SKIN_SHOP]))
 	ancien.set_value("audio", "sons", false)
 	_verifier(ancien.save(fichier) == OK, "Profil du bois")
 	var jardin := JARDIN.instantiate()

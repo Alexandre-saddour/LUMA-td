@@ -3,6 +3,7 @@ extends RefCounted
 ## Ciblage commun et résolution des impacts. La définition choisit l’attaque.
 
 var _route: GroundPath
+var _routes: Array[GroundPath] = []
 var _bounds: Rect2
 var time := 0.0
 var projectiles: Array[Projectile] = []
@@ -13,8 +14,9 @@ var _towers: Array[TowerState]
 var effects := preload("res://scripts/domain/module_effects.gd").new()
 var abilities := preload("res://scripts/domain/abilities.gd").new()
 
-func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN) -> void:
+func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN, routes: Array[GroundPath] = []) -> void:
 	_route = path
+	_routes.assign(routes if not routes.is_empty() else [path])
 	_bounds = bounds
 	_events = events
 	# Une série indépendante des animations et des autres parties.
@@ -273,7 +275,9 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	tower.second_target = second
 	if nearby.is_empty():
 		tower.counters.erase("since")
+		effects.idle(tower, _routes)
 		return
+	tower.counters.erase("mine_since")
 	if not first:
 		# Aucun ennemi ne peut être gelé. L'onde part quand même.
 		first = nearby[0]

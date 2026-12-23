@@ -59,6 +59,7 @@ func _jouer() -> void:
 	config.set_value("collection", "skins", anciens)
 	config.set_value("collection", "equipes", anciens)
 	config.set_value("collection", "or", 0)
+	config.set_value("collection", "ville", PackedStringArray([CityState.SKIN_SHOP]))
 	config.set_value("audio", "sons", false)
 	_verifier(config.save(fichier) == OK, "Profil antérieur au kit")
 	var jardin := JARDIN.instantiate()

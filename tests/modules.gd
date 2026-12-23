@@ -224,8 +224,11 @@ func run() -> void:
 			if node.id in Research.MODULES:
 				seen[node.id] = true
 	check(seen.size() == Research.MODULES.size(), "Les dix familles présentent tous les modules")
+	var digit := RegEx.create_from_string("[0-9]")
+	var pixel := RegEx.create_from_string("(?i)(\\bpx\\b|pixel)")
 	for id in Research.MODULES:
-		var family: String = Research.MODULES[id].family
+		var info: Dictionary = Research.MODULES[id]
+		var family: String = info.family
 		if family != tree._family:
 			click("tech_family_%d" % tree._families.find(family))
 		for key in tree._diagram:
@@ -234,6 +237,14 @@ func run() -> void:
 				break
 		check(tree._current == id, "Sélection • " + id)
 		check(tree._description.size() <= 5, "Taille de la description • " + id)
+		check(not info.effect.is_empty() and digit.search(info.effect) == null and "%" not in info.effect, "Description sans chiffre • " + id)
+		check(not info.detail.is_empty() and digit.search(info.detail) != null, "Détails chiffrés dans la loupe • " + id)
+		for field in ["effect", "detail", "example", "limit"]:
+			check(pixel.search(info[field]) == null, "Aucune mention en px (%s) • %s" % [field, id])
+		var sections := tree._zoom_sections(info)
+		check(sections.size() == 3 and sections[0].top >= 260.0 and sections[-1].bottom <= 930.0, "Fenêtre de loupe cadrée • " + id)
+		for s_idx in range(1, sections.size()):
+			check(sections[s_idx].top >= sections[s_idx - 1].bottom + 16.0, "Espacement des blocs de loupe • " + id)
 		check(tree._hero == module_hero, "Illustration de taille constante • " + id)
 		if id == Research.HARMONY:
 			check(not research.owns(id) and not research.can_learn(id) and "tech_study" not in tree._areas and not s.research(id), "Harmonie réservée à la ville complète")

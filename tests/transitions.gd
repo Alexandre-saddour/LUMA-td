@@ -109,7 +109,7 @@ func _parcourir() -> void:
 	s.sound = false
 	s.wallet = GoldWallet.new(1000)
 	s.record_visit("niveau_2")
-	s.city.restore(PackedStringArray(["port-13", "port-10"]))
+	s.city.restore(PackedStringArray(["port-13", "port-10", CityState.SKIN_SHOP]))
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)

@@ -2,6 +2,12 @@ extends RefCounted
 ## Une instance par combat. Les impacts secondaires passent par Combat.hit
 ## (armures, charges et récompenses), jamais par un nouveau tir de module.
 
+const MINE_DELAY := 5.0
+const MINE_LIMIT := 3
+const MINE_TRIGGER := 45.0
+const MINE_RADIUS := 100.0
+const MINE_DAMAGE := 0.45
+
 var _path: GroundPath
 var _mobs: Array[MobState]
 var _towers: Array[TowerState]
@@ -51,6 +57,72 @@ func advance(combat: Combat, path: GroundPath, mobs: Array[MobState], towers: Ar
 			pool.left -= 1
 			if not pool.left:
 				_pools.remove_at(i)
+	_detonate_mines(combat)
+
+func idle(tower: TowerState, routes: Array[GroundPath]) -> void:
+	if "M055" not in tower.fitted:
+		return
+	var state := tower.counters
+	var mines: Array = state.get("mines", [])
+	if mines.size() >= MINE_LIMIT:
+		state.erase("mine_since")
+		return
+	if not state.has("mine_since"):
+		state.mine_since = _now
+		return
+	while mines.size() < MINE_LIMIT and _now - state.mine_since >= MINE_DELAY - .000001:
+		var spot := _mine_spot(tower, routes, mines)
+		if is_nan(spot.x):
+			break
+		mines.append({"position": spot, "damage": roundi(tower.damage * MINE_DAMAGE)})
+		state.mines = mines
+		state.mine_since += MINE_DELAY
+	if mines.size() >= MINE_LIMIT:
+		state.erase("mine_since")
+
+func _mine_spot(tower: TowerState, routes: Array[GroundPath], mines: Array) -> Vector2:
+	var candidates: Array[Vector2] = []
+	for route in routes:
+		if route.length <= 0.0:
+			continue
+		var steps := maxi(2, ceili(route.length / 40.0))
+		for i in steps + 1:
+			var point := route.sample(route.length * i / steps).origin
+			if _path.distance(tower.position, point) <= tower.radius:
+				candidates.append(point)
+	if candidates.is_empty():
+		return Vector2(NAN, NAN)
+	var chosen := candidates[0]
+	if mines.is_empty():
+		var best := INF
+		for point in candidates:
+			var d := _path.distance(tower.position, point)
+			if d < best:
+				best = d
+				chosen = point
+		return chosen
+	var farthest := -1.0
+	for point in candidates:
+		var nearest := INF
+		for mine in mines:
+			nearest = minf(nearest, _path.distance(point, mine.position))
+		if nearest > farthest:
+			farthest = nearest
+			chosen = point
+	return chosen
+
+func _detonate_mines(combat: Combat) -> void:
+	for tower in _towers:
+		if not tower or not tower.counters.has("mines"):
+			continue
+		var mines: Array = tower.counters.mines
+		for i in range(mines.size() - 1, -1, -1):
+			var mine: Dictionary = mines[i]
+			for mob in _mobs:
+				if mob.targetable and _path.distance(mob.position, mine.position) <= MINE_TRIGGER:
+					mines.remove_at(i)
+					_area(combat, mine.position, MINE_RADIUS, mine.damage)
+					break
 
 func _tick(combat: Combat, mob: MobState) -> void:
 	var m := mob.marks
@@ -93,6 +165,8 @@ func begin(tower: TowerState, first: MobState, count: int) -> void:
 		tower.cooldown /= 1.0 + .05 * TowerState.harmony_level(_towers)
 	if "M008" in mods and count > 1:
 		tower.cooldown *= 1.1
+	if "M011" in mods and _now < state.get("grace", 0.0):
+		tower.cooldown /= 1.2
 	if "M013" in mods and state.shots % 2:
 		tower.cooldown *= .72
 	if "M101" in mods and count > 1:
@@ -108,8 +182,6 @@ func follow_up(combat: Combat, tower: TowerState, first: MobState, nearby: Array
 	var mods := tower.fitted
 	if mods.is_empty():
 		return
-	if "M055" in mods and tower.counters.reserve:
-		_area(combat, first.position, 100, roundi(tower.damage * .45))
 	if "M005" in mods and tower.counters.reserve:
 		var other := _next(nearby, first)
 		combat.hit(other if other else first, roundi(tower.damage * .6), false, tower)
@@ -600,7 +672,10 @@ func _shatter(combat: Combat, tower: TowerState, mob: MobState, before: int, bas
 func _on_kill(combat: Combat, tower: TowerState, mob: MobState, primary: bool) -> void:
 	var m := mob.marks
 	if primary and "M011" in tower.fitted:
-		tower.cooldown = maxf(0.0, tower.cooldown - tower.period * .38)
+		var active: bool = _now < tower.counters.get("grace", 0.0)
+		tower.counters.grace = maxf(_now, tower.counters.get("grace", 0.0)) + 5.0
+		if not active:
+			tower.cooldown /= 1.2
 	if _now < m.get("burst", 0.0):
 		_area(combat, mob.position, 100, m.burst_damage, mob, _owner(m, "burst_owner"))
 	if _now < m.get("refund", 0.0):

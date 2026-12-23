@@ -35,7 +35,8 @@ func _clic(p: Vector2, bouton: MouseButton, pression: bool) -> void:
 	labo._input(e)
 
 
-func _controler(dossier: String, scene: PackedScene, nombre: int) -> void:
+func _controler(dossier: String, scene: PackedScene, nombre: int,
+		socle: Texture2D = preload("res://assets/atlas/citadelle/socle.svg")) -> void:
 	sortie = dossier
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(sortie))
 	if DisplayServer.get_name() == "headless":
@@ -51,7 +52,7 @@ func _controler(dossier: String, scene: PackedScene, nombre: int) -> void:
 	for s in plan.couches.Socles.get_children():
 		if s is BuildSlot:
 			total += 1
-			_verifier(s.texture == preload("res://assets/atlas/citadelle/socle.svg"), "Texture de socle")
+			_verifier(s.texture == socle, "Texture de socle")
 	_verifier(total == nombre, "Nombre de socles")
 	_verifier(plan.couches.Terrasses.get_child_count() == 3, "Relief incomplet")
 	_controler_plan(plan)

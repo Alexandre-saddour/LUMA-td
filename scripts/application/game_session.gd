@@ -34,11 +34,13 @@ var one_wave_victory := false:
 		if game:
 			game.one_wave_victory = value
 var best := 0
+var records: Dictionary[String, int] = {}
 var visited_maps := PackedStringArray(["niveau_1"])
 var all_maps_unlocked := false
 var wallet: GoldWallet
 var collection := SkinCollection.new()
 var city := CityState.new()
+var achievements := Achievements.new()
 var target_defaults: Dictionary[String, String] = {}
 var strategic_models := PackedStringArray()
 var pending_skin := ""
@@ -61,6 +63,10 @@ var can_visit_city: bool:
 var services_unlocked: bool:
 	get:
 		return skip_story or prologue == "complete"
+
+var can_open_skin_shop: bool:
+	get:
+		return services_unlocked and CityState.SKIN_SHOP in city.built
 
 var story_active: bool:
 	get:
@@ -102,11 +108,18 @@ func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = nu
 	_checkpoint = checkpoint if checkpoint else LevelCheckpoint.new(wallet, city, collection)
 	if not restored:
 		_apply_target_defaults()
-	game.events.built.connect(_apply_default)
-	game.events.upgraded.connect(_targeting_after_upgrade)
+		achievements.begin_run(game)
+	game.events.built.connect(_on_built)
+	game.events.upgraded.connect(_on_upgraded)
+	game.events.sold.connect(_on_sold)
 	game.events.launched.connect(_on_launch)
 	game.events.spawned.connect(_on_spawn)
 	game.events.killed.connect(_on_elimination)
+	game.events.leaked.connect(_on_leak)
+	game.events.imprisoned.connect(_on_imprisoned)
+	game.events.detonation.connect(_on_detonation)
+	game.events.inverted.connect(_on_inverted)
+	game.events.scored.connect(_on_scored)
 	game.events.charged.connect(_on_charge)
 	game.events.robbed.connect(_on_theft)
 	game.events.cleared.connect(_on_clear)
@@ -168,7 +181,12 @@ func advance(dt: float) -> void:
 		game.step(STEP)
 
 func menu(name: String) -> void:
-	if story_active or (name in ["skins", "purchase"] and not services_unlocked):
+	if story_active:
+		return
+	if name in ["skins", "purchase"] and not can_open_skin_shop:
+		if services_unlocked:
+			_notify("Répare la Maison du marché en ville entre deux vagues.", true)
+			feedback.emit("invalid")
 		return
 	if name in ["settings", "admin"] and modal != "pause":
 		return
@@ -211,6 +229,7 @@ func build_in_city(id: String) -> bool:
 		feedback.emit("invalid")
 		return false
 	collection.unlock_city_rewards(city.happiness.total)
+	achievements.on_city_changed(city)
 	preferences_changed.emit()
 	feedback.emit("build")
 	return true
@@ -236,6 +255,7 @@ func _complete_lighthouse() -> bool:
 		return false
 	collection.unlock_city_rewards(city.happiness.total)
 	prologue = "complete"
+	achievements.on_city_changed(city)
 	return true
 
 func finish_reconstruction() -> void:
@@ -249,13 +269,18 @@ func research(id: String) -> bool:
 	var learned := city.research.learn(id, wallet)
 	if learned and id == Research.TARGETING:
 		_apply_target_defaults()
+	if learned:
+		achievements.on_research_changed(city)
 	var cue := "study_start" if id in Research.GEN else ("unlock" if id in Research.MODULES else "study_complete")
 	return _city_purchase(learned, cue)
 
 func validate_study(id: String) -> bool:
 	if modal != "lab" or not can_visit_city or CITY_MENUS.lab not in city.built:
 		return false
-	return _city_purchase(city.research.validate_study(id), "study_complete")
+	var validated := city.research.validate_study(id)
+	if validated:
+		achievements.on_research_changed(city)
+	return _city_purchase(validated, "study_complete")
 
 ## Un clic sur le même emplacement retire le module. Un modèle et une tour
 ## personnalisée utilisent la même validation, sans dupliquer les achats.
@@ -272,6 +297,8 @@ func equip_module(model: String, slot: int, id: String, local := false) -> bool:
 	pair[slot] = "" if pair[slot] == id else id
 	if local:
 		selected.custom_modules = PackedStringArray() if pair == city.research.loadout(model) else pair
+		if not selected.custom_modules.is_empty():
+			achievements.on_custom_module_equipped(selected)
 	else:
 		city.research.equipment[model] = pair
 		# Une tour personnalisée suit de nouveau le modèle quand les paires coïncident.
@@ -287,17 +314,24 @@ func reset_research() -> void:
 		return
 	city.research.restore()
 	_apply_target_defaults()
+	achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
 	preferences_changed.emit()
 
 func buy_model(id: String) -> bool:
 	if modal != "factory" or not can_visit_city:
 		return false
-	return _city_purchase(city.buy_model(id, wallet), "purchase")
+	var bought := city.buy_model(id, wallet)
+	if bought:
+		achievements.on_factory_changed(city)
+	return _city_purchase(bought, "purchase")
 
 func upgrade_model(id: String, stat: String) -> bool:
 	if modal != "factory" or not can_visit_city or not game.level.tower(id):
 		return false
-	return _city_purchase(city.upgrade_model(id, stat, wallet))
+	var upgraded := city.upgrade_model(id, stat, wallet)
+	if upgraded:
+		achievements.on_factory_changed(city)
+	return _city_purchase(upgraded)
 
 func _city_purchase(success: bool, cue := "upgrade") -> bool:
 	if not success:
@@ -314,13 +348,14 @@ func select_pilot(id: String) -> void:
 	var outfit := collection.pilot_outfit(id)
 	if collection.current("pilote") != outfit:
 		collection.toggle(outfit)
+		achievements.on_pilot_selected(id)
 		skins_changed.emit()
 		preferences_changed.emit()
 		feedback.emit("select")
 	back()
 
 func select_skin(id: String) -> void:
-	if modal != "skins":
+	if modal != "skins" or not can_open_skin_shop:
 		return
 	var category := id.get_slice("_", 0)
 	if category in SkinCollection.VARIANTS:
@@ -329,6 +364,8 @@ func select_skin(id: String) -> void:
 	elif not game.level.tower(category):
 		return
 	if collection.toggle(id):
+		if category == "pilote":
+			achievements.on_pilot_selected(SkinCollection.pilot_id(collection.current("pilote")))
 		skins_changed.emit()
 		preferences_changed.emit()
 		feedback.emit("select")
@@ -340,8 +377,9 @@ func select_skin(id: String) -> void:
 		feedback.emit("invalid")
 
 func confirm_skin() -> void:
-	if modal != "purchase" or not collection.purchase(pending_skin, wallet):
+	if modal != "purchase" or not can_open_skin_shop or not collection.purchase(pending_skin, wallet):
 		return
+	achievements.on_skin_purchased(collection)
 	skins_changed.emit()
 	preferences_changed.emit()
 	feedback.emit("purchase")
@@ -375,6 +413,7 @@ func unlock_all_purchases() -> void:
 	_checkpoint.capture_unlocks(city, collection)
 	if not had_targeting:
 		_apply_target_defaults()
+	achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
 	skins_changed.emit()
 	preferences_changed.emit()
 	_notify("Toutes les cartes et tous les achats sont débloqués !")
@@ -497,6 +536,17 @@ func specialize(index: int) -> void:
 func default_priority(model: String) -> String:
 	return target_defaults.get(model, TowerState.FIRST)
 
+func _on_built(tower: TowerState) -> void:
+	_apply_default(tower)
+	achievements.on_tower_built(game, tower)
+
+func _on_upgraded(tower: TowerState) -> void:
+	_targeting_after_upgrade(tower)
+	achievements.on_tower_upgraded(tower)
+
+func _on_sold(_tower: TowerState, _amount: int) -> void:
+	achievements.on_tower_sold(wallet)
+
 func _targeting_after_upgrade(tower: TowerState) -> void:
 	# Givre n'avait pas de cible individuelle avant cet achat.
 	if tower.specialization == TowerRank.ICE_PRISON:
@@ -538,6 +588,7 @@ func apply_priority_to_model() -> void:
 		if selected.prioritize_strategic:
 			strategic_models.append(model.id)
 	_apply_target_defaults(model.id)
+	achievements.on_targeting_saved()
 	preferences_changed.emit()
 	_notify("Ciblage enregistré pour le modèle %s." % model.display_name, false, 1.8)
 	back()
@@ -568,6 +619,7 @@ func _notify(text: String, alert := false, duration := 2.1) -> void:
 	message = {"label": text, "bad": alert, "time": duration}
 
 func _on_launch(number: int) -> void:
+	achievements.on_wave_launched()
 	var wave := game.current_wave.definition
 	if not wave.hint.is_empty() and game.level.discovery:
 		_notify("%s     •     %s" % [wave.title, wave.hint.replace("\n", " ")], false, 4.5)
@@ -579,7 +631,10 @@ func _on_theft(mob: MobState) -> void:
 		_notify("Chapardeur   •   Intercepte le sac de %d pièces avant le portail." % mob.stolen, true)
 
 func _on_spawn(mob: MobState) -> void:
+	var newly_seen := not city.research.discovered(mob.species.id)
 	city.research.observe(mob.species.id)
+	if newly_seen:
+		achievements.on_mob_spawned(city)
 	if mob.species.boss:
 		_notify("%s est là !     •     %d cœurs en jeu." % [mob.species.display_name, mob.species.hurt], true, 3.0)
 
@@ -587,6 +642,7 @@ func _on_charge(mob: MobState) -> void:
 	_notify("%s accélère !" % mob.species.display_name, true, 2.4)
 
 func _on_clear(number: int, reward: int) -> void:
+	achievements.on_wave_cleared(game)
 	preferences_changed.emit()
 	if game.level.roster and game.current_wave.kills == 0:
 		_notify("Aucune élimination   •   Pas de bonus ni de revenu de la ville.", true, 3.5)
@@ -603,12 +659,16 @@ func _on_clear(number: int, reward: int) -> void:
 func _on_finish(won: bool) -> void:
 	if won:
 		best = maxi(best, game.level.stars(game.life))
+		records[game.level.id] = maxi(records.get(game.level.id, 0), best)
 		if prologue == "defend" and game.level.number == 1:
 			prologue = "rebuild"
+		achievements.on_match_finished(game, true, records)
 	else:
 		_checkpoint.restore(wallet, city, collection)
 		_apply_target_defaults()
 		skins_changed.emit()
+		achievements.on_match_finished(game, false, records)
+		achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
 		retry_in = RETRY_DELAY
 	cancel()
 	_menu_history.clear()
@@ -627,3 +687,19 @@ func _on_elimination(mob: MobState) -> void:
 	lab.observe(mob.species.id, true)
 	if not ready and lab.can_validate(study):
 		feedback.emit("study_ready")
+	achievements.on_mob_killed(game, mob)
+
+func _on_leak(_mob: MobState) -> void:
+	achievements.on_mob_leaked()
+
+func _on_imprisoned(_tower: TowerState, _target: MobState) -> void:
+	achievements.on_imprisoned()
+
+func _on_detonation(kind: String, _point: Vector2, _radius: float) -> void:
+	achievements.on_detonation(kind)
+
+func _on_inverted(mob: MobState, damage: int) -> void:
+	achievements.on_inverted(mob, damage)
+
+func _on_scored(sniper: TowerState) -> void:
+	achievements.on_sniper_scored(sniper)

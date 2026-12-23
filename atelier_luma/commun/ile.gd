@@ -8,12 +8,17 @@ var couches := {}
 var _cadres: Dictionary
 var _supports: Array[BuildSlot] = []
 var _ombres: Array[Sprite2D] = []
+var _cadre_ombre: Rect2
 
 
-func _installer_ile(dossier: String, cadre := TAILLE, horizon := 0.) -> void:
+func _preparer_calques(dossier: String) -> void:
 	_dossier = dossier
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_cadres = JSON.parse_string(FileAccess.get_file_as_string(_dossier + "cadres.json"))
+
+
+func _installer_ile(dossier: String, cadre := TAILLE, horizon := 0.) -> void:
+	_preparer_calques(dossier)
 	var ile := _groupe("Ile")
 	_poser(ile, preload("res://assets/atlas/citadelle/ile.png"), Rect2(Vector2.ZERO, cadre))
 	var ciel := ile.get_child(0) as Sprite2D
@@ -63,18 +68,20 @@ func _calque(groupe: Node2D, nom: String) -> Sprite2D:
 	return _poser(groupe, load(_dossier + nom + ".png"), Rect2(cadre[0], cadre[1], cadre[2], cadre[3]))
 
 
-func _installer_socles(positions: Array) -> void:
+func _installer_socles(positions: Array, dessin: Texture2D = SOCLE, echelle := .66,
+		cadre_ombre := Rect2(-54, -18, 114, 52)) -> void:
+	_cadre_ombre = cadre_ombre
 	var socles := _groupe("Socles")
 	var style := GameSkin.new()
 	style.images["ombre"] = preload("res://assets/ombre.webp")
 	style.images["socle_plus"] = preload("res://assets/socle_plus.webp")
 	var ombre := load(_dossier + "ombre.png")
 	for i in positions.size():
-		_ombres.append(_poser(socles, ombre, Rect2(0, 0, 114, 52)))
+		_ombres.append(_poser(socles, ombre, cadre_ombre))
 		var support := BuildSlot.new()
 		support.name = "Socle_%02d" % (i + 1)
-		support.scale = Vector2(.66, .66)
-		support.texture = SOCLE
+		support.scale = Vector2.ONE * echelle
+		support.texture = dessin
 		support.skin = style
 		socles.add_child(support)
 		_supports.append(support)
@@ -86,4 +93,4 @@ func _placer_socles(positions: Array) -> void:
 	for i in positions.size():
 		var p: Vector2 = positions[i]
 		_supports[i].position = p
-		_ombres[i].position = p - Vector2(54, 18)
+		_ombres[i].position = p + _cadre_ombre.position

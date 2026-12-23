@@ -92,6 +92,7 @@ func _jouer() -> void:
 	jardin._storage = stockage
 	jardin.session.sound = false
 	jardin.session.wallet = GoldWallet.new(2179 + SkinCollection.PRICES.comete_A)
+	jardin.session.city.restore(PackedStringArray([CityState.SKIN_SHOP]))
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)

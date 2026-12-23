@@ -5,6 +5,7 @@ signal zoom_modifie
 
 const DONNEES := preload("res://ville/archipel/archipel.tres")
 const DESSIN := preload("res://ville/archipel/illustrations.gd")
+const NAVETTES := preload("res://ville/archipel/navettes.gd")
 const NETTETE := preload("res://ville/archipel/nettete.gdshader")
 const DUREE_ROUE := 0.145
 const ECRAN := Rect2(0, 0, 1920, 1080)
@@ -23,6 +24,7 @@ var zone_visible := ZONE
 var _ville: CityState
 var _collection: SkinCollection
 var _commandes := []
+var _navettes: NAVETTES
 var _masques := {}
 var _depart_roue := Transform2D.IDENTITY
 var _arrivee_roue := Transform2D.IDENTITY
@@ -35,6 +37,9 @@ func _ready() -> void:
 	filtre.shader = NETTETE
 	material = filtre
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_navettes = NAVETTES.new()
+	_navettes.pinceau = pinceau
+	add_child(_navettes)
 	get_viewport().size_changed.connect(queue_redraw)
 	set_process(false)
 
@@ -206,12 +211,9 @@ func _composer() -> void:
 				elements.append(_element("decor/pilote-" + str(int(p.variant)), rect, p.z, p.id, ombre))
 		elements.sort_custom(func(a, b): return a.z < b.z)
 		_commandes.append_array(elements)
-	if "port-1" in faits and "port-4" in faits:
-		for t in plan.navettes:
-			var w := float(t[2])
-			var rect := Rect2(t[0] - w * 0.5, t[1] - w * 0.24, w, w * 11 / 24)
-			var ombre := Rect2(t[0], t[1] + w * 0.335, w * 0.41, w * 0.043)
-			_commandes.append(_element("decor/navette-" + str(int(t[3])), rect, 0, "port-4", ombre))
+	_navettes.configurer(plan.navettes, _ville.islands)
+	for navette in _navettes.flotte:
+		_commandes.append(navette.dessin)
 
 func _opaque(cle: String, uv: Vector2) -> bool:
 	if not _masques.has(cle):
@@ -267,14 +269,17 @@ func _draw() -> void:
 	pinceau.debut(vue, minf(10.0, densite))
 	pinceau.ciel(self, vue)
 	_routes()
+	_navettes.rafraichir()
 	for d in _commandes:
+		if d.has("largeur_mobile"):
+			continue
 		var r: Rect2 = d.cadre
 		if not vue.intersects(r.grow(5)):
 			continue
 		var ombre: Rect2 = d.ombre
 		if ombre.size.x > 0:
 			draw_set_transform(ombre.position, 0, ombre.size)
-			draw_circle(Vector2.ZERO, 1.0, Color("#0064bf") if d.cle.begins_with("decor/navette-") else OMBRE)
+			draw_circle(Vector2.ZERO, 1.0, OMBRE)
 			draw_set_transform(Vector2.ZERO)
 		if d.sol:
 			pinceau.terrain(self, d.cle, r, d.opacity)

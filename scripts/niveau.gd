@@ -63,7 +63,10 @@ func _ready() -> void:
 	if preferences:
 		if session.wallet:
 			# Le profil vient de la carte précédente. Seul le record change.
-			session.best = _storage.records().get(level.id, 0)
+			var saved_records := _storage.records()
+			for id in saved_records:
+				session.records[id] = maxi(session.records.get(id, 0), saved_records[id])
+			session.best = session.records.get(level.id, 0)
 		else:
 			run = _storage.active_run()
 			if _reprendre_carte(run):
@@ -89,6 +92,7 @@ func _ready() -> void:
 		controls.level_requested.connect(_changer_niveau)
 	controls.fullscreen_requested.connect(_toggle_fullscreen)
 	session.preferences_changed.connect(_save)
+	session.achievements.unlocked.connect(_on_achievement_unlocked)
 	session.feedback.connect(audio.play)
 	session.menu_changed.connect(_afficher_menu)
 	get_window().focus_exited.connect(controls.focus_lost)
@@ -176,6 +180,9 @@ func _save() -> void:
 	_apply_audio()
 	_write_profile()
 
+func _on_achievement_unlocked(_id: String) -> void:
+	_write_profile()
+
 func _write_profile() -> void:
 	if preferences and not _leaving and session and session.game:
 		_save_elapsed = 0.0
@@ -188,6 +195,8 @@ func _exit_tree() -> void:
 		ResourceLoader.load_threaded_get(chemin)
 	_apercus_en_charge.clear()
 	if not Engine.is_editor_hint():
+		if session and session.achievements.unlocked.is_connected(_on_achievement_unlocked):
+			session.achievements.unlocked.disconnect(_on_achievement_unlocked)
 		_write_profile()
 
 func _notification(what: int) -> void:
@@ -284,6 +293,8 @@ func _changer_niveau(numero: int) -> void:
 	suivant.session.wallet = session.wallet
 	suivant.session.collection = session.collection
 	suivant.session.city = session.city
+	suivant.session.records = session.records.duplicate()
+	suivant.session.achievements = session.achievements
 	suivant.session.target_defaults = session.target_defaults
 	suivant.session.strategic_models = session.strategic_models
 	suivant.session.visited_maps = session.visited_maps.duplicate()

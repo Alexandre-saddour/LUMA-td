@@ -26,6 +26,8 @@ func _initialize() -> void:
 	_lampion()
 	_frisson()
 	_prix()
+	_coup_de_grace()
+	_mines_de_passage()
 	_combinaisons()
 	quit(int(erreurs > 0))
 
@@ -174,6 +176,17 @@ func _specialistes() -> void:
 	jeu.effects.blast(jeu, Projectile.new(comete, centre, .2))
 	_verifier(voisin.hp == voisin.max_hp - 17, "Un éclat latéral atteint la cible hors du rayon principal")
 
+	var artillerie := _tour("artillerie", "M040", "")
+	var loin := _cible(5, "carapace", 1600)
+	var pres := _cible(6, "carapace", 220)
+	artillerie.aim = route.ground_delta(artillerie.position, loin.position)
+	jeu.effects.advance(jeu, route, [loin], [artillerie])
+	jeu.effects.blast(jeu, Projectile.new(artillerie, loin, .2))
+	artillerie.aim = route.ground_delta(artillerie.position, pres.position)
+	jeu.effects.advance(jeu, route, [pres], [artillerie])
+	jeu.effects.blast(jeu, Projectile.new(artillerie, pres, .2))
+	_verifier(loin.max_hp - loin.hp > pres.max_hp - pres.hp and loin.max_hp - loin.hp > artillerie.damage, "Longue course amplifie les tirs lointains d’Artillerie")
+
 func _roles() -> void:
 	var combat := Combat.new(route, MatchEvents.new())
 	var canon := _tour("canon", "M077", "")
@@ -306,6 +319,56 @@ func _harmonie() -> void:
 	tour.cooldown = 0
 	jeu.resolve(0, 8, [_cible(100, "carapace", 220)], tours)
 	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.20), "Harmonie recalculée après les ventes")
+
+func _coup_de_grace() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var tour := _tour("luciole", "M011", "")
+	var cible1 := _cible(1, "pom", 200)
+	cible1.hp = 1
+	jeu.resolve(0, 1.0, [cible1], [tour])
+	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.2) and is_equal_approx(tour.counters.get("grace", 0.0), 6.0), "Coup de grâce · +20 % de cadence pendant 5 s")
+	var cible2 := _cible(2, "pom", 200)
+	cible2.hp = 1
+	tour.cooldown = 0
+	jeu.resolve(0, 2.0, [cible2], [tour])
+	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.2) and is_equal_approx(tour.counters.get("grace", 0.0), 11.0), "Coup de grâce · cumule la durée (+5 s) sans cumuler le pourcentage")
+	var cible3 := _cible(3, "carapace", 200)
+	tour.cooldown = 0
+	jeu.resolve(0, 10.5, [cible3], [tour])
+	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.2), "Coup de grâce · toujours actif pendant la durée cumulée")
+	tour.cooldown = 0
+	jeu.resolve(0, 11.0, [cible3], [tour])
+	_verifier(is_equal_approx(tour.cooldown, tour.period), "Coup de grâce · retour à la cadence normale après expiration")
+
+func _mines_de_passage() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var tour := _tour("canon", "M055", "")
+	jeu.resolve(0, 0.0, [], [tour])
+	jeu.resolve(0, 4.9, [], [tour])
+	_verifier(tour.counters.get("mines", []).is_empty(), "Mine de passage · aucune mine avant 5 s sans cible")
+	jeu.resolve(0, 5.0, [], [tour])
+	_verifier(tour.counters.get("mines", []).size() == 1, "Mine de passage · première mine posée à 5 s")
+	jeu.resolve(0, 9.9, [], [tour])
+	_verifier(tour.counters.get("mines", []).size() == 1, "Mine de passage · attente de 5 s entre deux mines")
+	jeu.resolve(0, 10.0, [], [tour])
+	_verifier(tour.counters.get("mines", []).size() == 2, "Mine de passage · deuxième mine posée à 10 s")
+	jeu.resolve(0, 15.0, [], [tour])
+	jeu.resolve(0, 25.0, [], [tour])
+	var mines: Array = tour.counters.get("mines", [])
+	_verifier(mines.size() == 3, "Mine de passage · plafonnée à 3 mines actives")
+	var cible := _cible(1, "carapace", mines[0].position.x)
+	var voisin := _cible(2, "carapace", mines[0].position.x + 60)
+	tour.cooldown = 10.0
+	jeu.resolve(0, 26.0, [cible, voisin], [tour])
+	var attendu := roundi(tour.damage * 0.45)
+	_verifier(mines.size() == 2 and cible.max_hp - cible.hp == attendu and voisin.max_hp - voisin.hp == attendu, "Mine de passage · explosion en zone à 45 % au passage d’un ennemi")
+	jeu.resolve(0, 32.0, [cible], [tour])
+	_verifier(mines.size() == 2, "Mine de passage · aucune pose tant qu’un ennemi est à portée")
+	jeu.resolve(0, 33.0, [], [tour])
+	jeu.resolve(0, 37.9, [], [tour])
+	_verifier(mines.size() == 2, "Mine de passage · repart à 5 s après le départ des ennemis")
+	jeu.resolve(0, 38.0, [], [tour])
+	_verifier(mines.size() == 3, "Mine de passage · recharge une mine après 5 s d’accalmie")
 
 func _combinaisons() -> void:
 	var nombre := 0

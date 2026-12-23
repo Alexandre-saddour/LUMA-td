@@ -31,7 +31,7 @@ func _jouer() -> void:
 	var usine := {}
 	for id in TOURS:
 		usine[id] = {"cap": 2}
-	s.city.restore(PackedStringArray(["technologie", "usine"]), null, usine)
+	s.city.restore(PackedStringArray(["technologie", "usine", CityState.SKIN_SHOP]), null, usine)
 	var anciens := PackedStringArray(["luciole", "givre_minuit", "comete_recif", "comete_I", "inconnu"])
 	s.collection.restore(anciens, anciens)
 	root.add_child(niveau)

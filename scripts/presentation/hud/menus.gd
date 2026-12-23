@@ -387,7 +387,8 @@ func _result(g: Simulation) -> void:
 		_label("Or restauré %s · Reprise dans %d s" % [_money(g.gold), ceili(_session.retry_in)], 1342, 744, 24, HUD_GOLD, true, 542)
 	if _session.services_unlocked:
 		_side_button("city", "Ma ville", false, not _session.can_visit_city, "ville")
-		_side_button("skins", "Skins", false, false, "tee")
+		var boutique := _session.can_open_skin_shop
+		_side_button("skins", "Skins" if boutique else "À réparer", false, false, "tee" if boutique else "lock")
 	if won:
 		_side_button("atlas", "Cartes et bestiaire", false, false, "drapeau")
 		if _layout.next_level > 0:

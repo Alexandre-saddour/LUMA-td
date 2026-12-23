@@ -86,13 +86,13 @@ func _combinaisons(s: GameSession, vue: CityView) -> void:
 					trouve = true
 					break
 			_verifier(trouve, "Silhouette accessible • " + code)
-		_verifier(s.city.happiness.total == 5 and s.city.income_per_wave == 4, "Aucun cumul avec les skins")
+	_verifier(s.city.happiness.total == 7 and s.city.income_per_wave == 8, "Aucun cumul avec les skins")
 
 func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110)
+	jardin.session.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110 + 180)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -100,6 +100,13 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var vue: CityView = jardin.hud.city
 	_touche(KEY_C)
+	_clic(vue.SKINS.get_center())
+	_verifier(s.modal == "city" and vue.panneau == "fiche" and vue.selection == CityState.SKIN_SHOP, "Le raccourci indique la boutique à reconstruire")
+	var maison := s.city.sites[CityState.SKIN_SHOP]
+	_verifier(maison.name == "Maison du marché" and maison.fonction == "Reloge les commerçants à quelques pas de leurs étals.", "La fiche avant réparation conserve la surprise")
+	var avant_reparation := s.game.gold
+	_clic(vue._bouton_fiche().get_center(), true)
+	_verifier(s.can_open_skin_shop and s.game.gold == avant_reparation - 180 and _relire().can_open_skin_shop, "Boutique reconstruite et sauvegardée")
 	_clic(vue.SKINS.get_center())
 	_verifier(s.modal == "skins" and jardin.hud.layout.shows_buildings, "Boutique depuis la ville")
 	for theme in CityView.COLLECTIONS:
@@ -146,7 +153,7 @@ func _jouer() -> void:
 	await process_frame
 	s = current_scene.session
 	_verifier(s.collection.current("usine") == "usine_eclipse" and s.collection.current("atelier") == "atelier_eclipse"
-			and s.city.built.size() == 4 and s.game.gold == 0, "Ville sur le volcan")
+			and s.city.built.size() == 5 and s.can_open_skin_shop and s.game.gold == 0, "Ville sur le volcan")
 	_touche(KEY_C)
 	_clic(current_scene.hud.city._raccourci(1).get_center())
 	_verifier(s.modal == "factory", "Usine sur la dernière carte")
