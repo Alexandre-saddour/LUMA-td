@@ -4,7 +4,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/horizon.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/nuages.png" id="nuages"]
+[ext_resource type="Resource" path="res://content/terrains/crateres.tres" id="relief"]
+[ext_resource type="PackedScene" path="res://scenes/jardins_crateres.tscn" id="jardins"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/planete.svg" id="planete"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_03.svg" id="details"]
@@ -41,6 +44,21 @@ scale = Vector2(2.27272727, 2.27272727)
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
 
+[node name="CielOuest" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(-512, 0)
+texture = ExtResource("nuages")
+centered = false
+hframes = 2
+region_filter_clip_enabled = true
+
+[node name="CielEst" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(2560, 0)
+texture = ExtResource("nuages")
+centered = false
+hframes = 2
+frame = 1
+region_filter_clip_enabled = true
+
 [node name="Planete" parent="Decor" index="1"]
 position = Vector2(25, 89)
 scale = Vector2(0.283333333, 0.283333333)
@@ -70,9 +88,13 @@ rayon = 42.0
 hauteur = 13.0
 graine = 161
 
+[node name="Jardins" parent="Decor" instance=ExtResource("jardins")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.27272727, 2.27272727)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 1946932422
 profil = ExtResource("terrain")
@@ -211,3 +233,5 @@ scale = Vector2(-1.27272727, 1.27272727)
 
 [node name="Portee" parent="." index="4"]
 guider_avant_depart = true
+
+[connection signal="animate" from="." to="Decor/Jardins" method="actualiser"]

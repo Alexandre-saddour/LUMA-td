@@ -1,0 +1,47 @@
+extends SceneTree
+## Pont de fabrication pour les compositions dessinées hors du moteur.
+## Le repère, les Bézier et la signature proviennent de la scène, sans copie du tracé.
+const Precalcul := preload("res://scripts/presentation/map/terrain/relief_precalcule.gd")
+const Reliefs := preload("reliefs.gd")
+
+
+func _initialize() -> void:
+	_relever.call_deferred()
+
+
+func _relever() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 1 or not args[0].is_valid_identifier():
+		quit(1)
+		return
+	var carte: Node2D = load("res://scenes/%s.tscn" % args[0]).instantiate()
+	var releve := Reliefs.new()
+	releve.installer(carte)
+	if not releve.erreurs.is_empty():
+		push_error(", ".join(releve.erreurs))
+		carte.free()
+		releve.free()
+		quit(1)
+		return
+	var chemin := releve.chemin
+	var plan := {
+		"signature": Precalcul.mesurer(chemin),
+		"largeur": chemin.largeur / absf(chemin.scale.x),
+		"projection": chemin.projection_y,
+		"socles": {}, "voies": []
+	}
+	for id in releve.supports:
+		var p: Vector2 = releve.supports[id]
+		plan.socles[id] = [p.x, p.y]
+	for courbe: Curve2D in chemin.courbes():
+		var segments := []
+		for i in courbe.point_count:
+			var p := courbe.get_point_position(i)
+			var a := p + courbe.get_point_in(i)
+			var b := p + courbe.get_point_out(i)
+			segments.append([p.x, p.y, a.x, a.y, b.x, b.y])
+		plan.voies.append(segments)
+	print(JSON.stringify(plan, "", true, true))
+	carte.free()
+	releve.free()
+	quit()

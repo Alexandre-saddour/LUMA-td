@@ -102,7 +102,12 @@ func cadrer_ile(id: String) -> void:
 	for ile in _ville.islands:
 		if ile.id == id:
 			var dimensions := Vector2(ile.width, ile.height) * float(ile.scale)
-			_cadrer(Vector2(ile.x, ile.y) + dimensions * 0.5, dimensions)
+			var vue := Rect2(Vector2(ile.x, ile.y), dimensions)
+			# Au pied du Cap, garder le quai au-dessus des commandes du bas.
+			for quai in _navettes.escales:
+				if _navettes.escales[quai] == id:
+					vue = vue.merge(NAVETTES.PONTONS.cadre(quai).grow(24))
+			_cadrer(vue.get_center(), vue.size)
 			return
 
 func foyer(id: String) -> Vector2:
@@ -211,7 +216,7 @@ func _composer() -> void:
 				elements.append(_element("decor/pilote-" + str(int(p.variant)), rect, p.z, p.id, ombre))
 		elements.sort_custom(func(a, b): return a.z < b.z)
 		_commandes.append_array(elements)
-	_navettes.configurer(plan.navettes, _ville.islands)
+	_navettes.configurer(plan.navettes, _ville)
 	for navette in _navettes.flotte:
 		_commandes.append(navette.dessin)
 
@@ -279,6 +284,9 @@ func _draw() -> void:
 		if d.has("largeur_mobile"):
 			continue
 		var r: Rect2 = d.cadre
+		# La promenade passe derrière le phare et sa balustrade.
+		if d.cle == "port/01-phare-construit" and "phare" in _navettes.escales:
+			NAVETTES.PONTONS.dessiner(self, "phare")
 		if not vue.intersects(r.grow(5)):
 			continue
 		var ombre: Rect2 = d.ombre

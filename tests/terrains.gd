@@ -158,6 +158,40 @@ func _verifier_coupe(carte: MapView) -> void:
 	_verifier(not outil.erreurs.is_empty() and "Socle_25" in outil.erreurs[-1], "Chevauchement d'une paroi et d'un socle détecté")
 	outil.free()
 
+func _crateres() -> void:
+	var jeu := preload("res://scenes/niveau_03.tscn").instantiate()
+	jeu.preferences = false
+	jeu.session.sound = false
+	jeu.session.skip_story = true
+	root.add_child(jeu)
+	jeu.set_process(false)
+	var carte: MapView = jeu.carte
+	var fond := carte.get_node("Decor/Ile/Collines") as CanvasItem
+	var jardins := carte.get_node("Decor/Jardins") as CanvasItem
+	var lunette := jardins.get_node("Lunette") as Sprite2D
+	var details := carte.get_node("Decor/Details") as CanvasItem
+	_verifier(fond.visible and jardins.visible and not details.visible, "Les cratères et leurs accessoires sont actifs en campagne")
+	var angle := lunette.rotation
+	jeu.actualiser(0.75)
+	_verifier(not is_equal_approx(angle, lunette.rotation), "La lunette bouge dès la préparation")
+	angle = lunette.rotation
+	jeu.session.menu("pause")
+	jeu.actualiser(0.75)
+	_verifier(is_equal_approx(angle, lunette.rotation), "La pause arrête le décor")
+	var socle := carte.socle_par_id("Socle_19")
+	var origine := socle.position
+	socle.position.x += 20.0
+	await process_frame
+	_verifier(not fond.visible and not jardins.visible and details.visible, "Le socle déplacé invalide le bassin et ses accessoires ensemble")
+	_verifier(carte.get_node("Chemin").illustration_active, "La piste reste indépendante des cratères")
+	socle.position = origine
+	await process_frame
+	_verifier(fond.visible and jardins.visible and not details.visible, "Le retour du socle restaure les deux calques")
+	carte.get_node("Chemin").relief_precalcule = null
+	await process_frame
+	_verifier(fond.visible and not jardins.visible, "Le relief dynamique ne conserve pas les accessoires des anciens bassins")
+	jeu.free()
+
 func _reprise() -> void:
 	var carte: MapView = preload("res://scenes/petales.tscn").instantiate()
 	var avant := carte.layout()
@@ -226,6 +260,7 @@ func _executer() -> void:
 	_ponts()
 	await _scene()
 	await _precalcul()
+	await _crateres()
 	_reprise()
 	print("Terrains • tracés, traversées, terrasses, précalcul, reprise • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

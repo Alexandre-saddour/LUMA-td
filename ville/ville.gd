@@ -76,7 +76,7 @@ var _ville: CityState
 var _repares := PackedStringArray()
 var _temps := 0.0
 var _annonce := ""
-var _bonus_or := 0
+var _bonus := ""
 
 func _full_zone() -> Rect2:
 	var margin := _screen_margin()
@@ -305,6 +305,10 @@ func _choisir(id: String, ouvrir: bool) -> void:
 		carte.placer(carte.foyer(id), carte.zoom)
 	queue_redraw()
 
+func _navette_du_lieu() -> String:
+	var services := CARTE.NAVETTES.SERVICES
+	return services[selection].nom if selection in services else ""
+
 func _valider() -> void:
 	if not _action_possible():
 		return
@@ -321,7 +325,13 @@ func _valider() -> void:
 	panneau = ""
 	_synchroniser()
 	var gain: int = _ville.happiness.total - avant
-	_bonus_or = _ville.happiness_income - revenu_avant
+	var navette := _navette_du_lieu()
+	_bonus = navette + " débloquée" if navette else ""
+	var bonus_or := _ville.happiness_income - revenu_avant
+	if bonus_or > 0:
+		if _bonus.is_empty():
+			_bonus = "Bonus de bonheur"
+		_bonus += "   ·   +%d or par vague" % bonus_or
 	_annonce = "%s   ·   +%d bonheur" % [site.name, gain]
 	if _ville.islands.size() > nombre:
 		carte.ensemble()
@@ -660,6 +670,10 @@ func _fiche() -> void:
 	_label((statut + " · " + str(s.role)).to_upper(), 1342, 533, 20, HUD_MINT if fini else HUD_GOLD, true, 542)
 	_label(s.name, 1342, 580, 43, HUD_INK, true, 542)
 	var y := _hud_wrap(s.avant if avant else s.fonction, Vector2(1342, 612), 542, 24)
+	var navette := _navette_du_lieu()
+	if not avant and navette:
+		var texte := navette + " débloquée" if fini else "Débloque la " + navette.to_lower()
+		y = _hud_wrap(texte, Vector2(1342, y), 542, 23, HUD_MINT)
 	y = maxf(732, y + 20)
 	draw_line(Vector2(1342, y), Vector2(1884, y), HUD_LINE, 1, true)
 	_symbol("astro", 1346, y + 18, 30)
@@ -802,10 +816,10 @@ func _draw() -> void:
 		return
 	_repere()
 	if _temps > 0:
-		_frame(Rect2(614, 135, 692, 95 if _bonus_or > 0 else 55), 18, NAVY, Color("3185ad"))
+		_frame(Rect2(614, 135, 692, 55 if _bonus.is_empty() else 95), 18, NAVY, Color("3185ad"))
 		_label(_annonce, 960, 163, 26, PAPER, false, 648)
-		if _bonus_or > 0:
-			_label("Bonus de bonheur   ·   +%d or par vague" % _bonus_or, 960, 201, 26, YELLOW)
+		if _bonus:
+			_label(_bonus, 960, 201, 26, YELLOW, false, 648)
 		if selection in carte.lieux and _temps > 1.65:
 			var t := (2.4 - _temps) / 0.75
 			var centre := carte.ecran(carte.foyer(selection))

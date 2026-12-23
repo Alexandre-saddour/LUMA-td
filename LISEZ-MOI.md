@@ -128,6 +128,10 @@ Tu commences à [Port-Croissant](atelier_luma/Guide/References/ville.jpg). Cliqu
 | Cœur-Fleuri | 6 | Répare l’embarcadère du ballon des Alizés |
 | Cap Stellaire | 6 | Répare la serre aux papillons de Cœur-Fleuri |
 
+**Cinq navettes** reviennent au fil des travaux. À Port-Croissant, la gare débloque la bleue et le chantier naval la turquoise. Elles attendent à quai jusqu’à l’ouverture de la baie. L’atelier des planeurs des Alizés débloque la violette, la Maison Pivoine de Cœur-Fleuri la rose et la sphère céleste du Cap Stellaire la dorée. Cette visiteuse arrive du large et fait sa première escale au pied de l’escalier du Cap.
+
+Les huit escales apparaissent au fil des découvertes et des réparations. Cherche la manche à air des Alizés, la terrasse de cristal du Cap ou le petit jardin de Cœur-Fleuri. Clique sur une navette à quai pour sélectionner le bâtiment qui l’a débloquée, même quand elle est en visite sur une autre île.
+
 Les réparations rapportent de 1 à 3 points de bonheur par lieu, soit 75 points au total. Chaque île terminée en ajoute 5. La planète change d’expression tous les 20 points, jusqu’à **100**. Clique sur le bandeau du [bilan de bonheur](atelier_luma/Guide/References/ville_bonheur.jpg) puis sur une île pour la rejoindre.
 
 - Clique sur **Repérer** ou appuie sur **R** pour cadrer le prochain lieu à restaurer. Un second appui ouvre sa fiche sans dépenser d’or. Les quatre raccourcis à gauche donnent accès aux bâtiments stratégiques du port.

@@ -166,6 +166,7 @@ func _parcours() -> void:
 	var reste := 18795
 	var production := 0
 	var iles := 1
+	var navettes := 0
 	var ordre := s.city.sites.keys()
 	ordre.erase(CityState.STRATEGIC.usine)
 	ordre.append(CityState.STRATEGIC.usine)
@@ -192,6 +193,10 @@ func _parcours() -> void:
 		production += int(site.orParVague)
 		if id in ["port-4", "ecume-6", "alizes-6", "petales-6"]:
 			iles += 1
+		if id in ["port-4", "port-11", "alizes-4", "petales-5", "veille-6"]:
+			navettes += 1
+			_verifier(vue._bonus.begins_with("Navette "), "Annonce de la nouvelle navette • " + id)
+		_verifier(carte._navettes.flotte.size() == navettes, "Flotte après la réparation • " + id)
 		_verifier(id in s.city.built and s.city.islands.size() == iles and carte.lieux.size() == 20 + 6 * (iles - 1), "Découverte • " + id)
 		var revenu := production + 25 * floori(s.city.happiness.total / 25.0)
 		_verifier(s.city.income_per_wave == revenu and not s.build_in_city(id), "Revenu sans double débit • " + id)

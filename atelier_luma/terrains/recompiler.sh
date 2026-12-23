@@ -15,8 +15,12 @@ mkdir -p build
 if [ ! -f .godot/global_script_class_cache.cfg ]; then
   godot --headless --path . --import
 fi
-godot --path . --rendering-method gl_compatibility --audio-driver Dummy --minimized \
-  --resolution 320x180 --script res://atelier_luma/terrains/precalculer.gd -- "${1:-remparts}" ${essai:+essai}
+if [ "${1:-}" = crateres ]; then
+  node atelier_luma/terrains/crateres/calculer.cjs ${essai:+essai}
+else
+  godot --path . --rendering-method gl_compatibility --audio-driver Dummy --minimized \
+    --resolution 320x180 --script res://atelier_luma/terrains/precalculer.gd -- "${1:-remparts}" ${essai:+essai}
+fi
 if [ -z "$essai" ]; then
   godot --headless --path . --import
   godot --headless --path . --script res://tests/cartographie.gd

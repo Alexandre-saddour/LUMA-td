@@ -1,0 +1,323 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="3584" height="1152" viewBox="0 0 896 288">
+  <defs>
+    <linearGradient id="pin" x2=".22" y2="1">
+      <stop stop-color="#ffe29a"/><stop offset="1" stop-color="#ffc367"/>
+    </linearGradient>
+    <linearGradient id="miel" x2=".13" y2="1">
+      <stop stop-color="#ffe899"/><stop offset="1" stop-color="#ffcd69"/>
+    </linearGradient>
+    <linearGradient id="mer" x2=".28" y2="1">
+      <stop stop-color="#0576ef"/><stop offset="1" stop-color="#0031b7"/>
+    </linearGradient>
+    <linearGradient id="nuit" x2=".4" y2="1">
+      <stop stop-color="#013dbd"/><stop offset="1" stop-color="#031867"/>
+    </linearGradient>
+    <linearGradient id="bleu" x2=".25" y2="1">
+      <stop stop-color="#004aeb"/><stop offset="1" stop-color="#0032c7"/>
+    </linearGradient>
+    <linearGradient id="prairie" x2=".07" y2="1">
+      <stop stop-color="#30ca7b"/><stop offset="1" stop-color="#26d28e"/>
+    </linearGradient>
+    <linearGradient id="sable" x2=".25" y2="1">
+      <stop stop-color="#ffeeba"/><stop offset="1" stop-color="#ffda91"/>
+    </linearGradient>
+    <g id="feu">
+      <ellipse cx="3" rx="9" ry="3" fill="#40276a" opacity=".23"/>
+      <path d="M-6 0v-3l2-2v-11h8v11l2 2v3Q0 3-6 0" fill="#031e79"/>
+      <path d="M-3-4v-9h2v9z" fill="#0778ee"/>
+      <circle cy="-16" r="6.5" fill="#ff9c06"/>
+      <circle cy="-16.8" r="5.9" fill="#ffdb0a"/>
+      <circle cx="-2" cy="-19" r="2.8" fill="#fffde2"/>
+    </g>
+    <g id="bitte">
+      <ellipse cx="3" rx="8" ry="2.8" fill="#521c43" opacity=".23"/>
+      <path d="M-4.5-1v-12h9V0L0 2Z" fill="#a45731"/>
+      <path d="M-4.5 0v-13H0V2Z" fill="#e88a42"/>
+      <ellipse cy="-13" rx="4.6" ry="2.3" fill="#ffeca8"/>
+    </g>
+    <g id="borne">
+      <path d="M-3.8 0v-17h7.6V0Z" fill="#baa2d1"/>
+      <path d="M-3.8 0v-17H1V0Z" fill="#fff9ee"/>
+      <ellipse cy="-17" rx="3.8" ry="1.7" fill="#fff"/>
+    </g>
+    <g id="bouee" fill="none" stroke-width="4.6">
+      <circle cy="1.6" r="8" stroke="#861e47"/>
+      <circle r="8" stroke="#fff9e2"/>
+      <path d="M-3.2-7.33a8 8 0 0 1 6.4 0M7.33-3.2a8 8 0 0 1 0 6.4M3.2 7.33a8 8 0 0 1-6.4 0M-7.33 3.2a8 8 0 0 1 0-6.4" stroke="#f83257"/>
+    </g>
+    <g id="caisse">
+      <ellipse cx="3" cy="1" rx="15" ry="3" fill="#562037" opacity=".25"/>
+      <path d="M-10-15H6V1h-16Z" fill="#feac53"/>
+      <path d="M6-15l6-3v16L6 1Z" fill="#963e27"/>
+      <path d="M-10-15l6-3h16l-6 3Z" fill="#ffdf84"/>
+      <path d="M-8-13H4V-1H-8Z" fill="#c15d2c"/>
+      <path d="M-8-13L4-1M4-13L-8-1" stroke="#ffa94a" stroke-width="2"/>
+      <path d="M8-13l2-1v4l-2 1z" fill="#ffddb2"/>
+    </g>
+    <g id="haie">
+      <ellipse cy="1" rx="24" ry="5.5" fill="#03444a" opacity=".44"/>
+      <path d="M-22 0q1-11 10-10 5-15 17-6 9-2 12 7 6 0 7 8Z" fill="#12bf6c"/>
+      <path d="M-22 1q2-9 10-8 7-14 17-4 9-5 12 6 6 0 7 5Q3 7-22 1" fill="#008562"/>
+      <path d="M-17 2q2-8 9-5 5-11 13-2 9-7 12 6Q3 7-17 2" fill="#005454"/>
+    </g>
+    <g id="fleur">
+      <path d="M0-4C-6-10-11-3-5 0C-12 5-4 11 0 5C4 11 11 5 5 0C12-3 6-10 2-5C4-12-5-12-3-5Z" fill="#fff9e8"/>
+      <circle r="3.2" fill="#ffc302"/>
+    </g>
+  </defs>
+
+  <!-- Gare. La jetée existante arrive sur le côté long d’un quai en T. -->
+  <g id="gare" transform="translate(-992 -552)">
+    <path d="M1003 565l56 22-56-20Z" fill="#ffb448"/>
+    <path d="M1019 583l11 5v6l-11-4Z" fill="#001777"/>
+    <path d="M1085 599l61-15 56 21v13l-59 18-58-24Z" fill="#01217b"/>
+    <path d="M1085 598l58 22v9l-58-23Z" fill="#ffab42"/>
+    <path d="M1087 599l59-16 58 21-60 17Z" fill="#ffd473"/>
+    <path d="M1087 598l57-15m-42 21 55-15m-41 20 55-15m-40 20 54-15" fill="none" stroke="#ffeca8" stroke-width="2"/>
+    <g transform="translate(55 21)">
+      <path d="M1071 619v34l5 3 6-3v-33m43 5v42l6 3 7-3v-42m57-15v41l5 2 6-3v-38" fill="#001566"/>
+      <path d="M1071 619v34l5 3v-32m49 5v38l6 3v-41m64-21v43l5 2v-41" fill="#0043ba"/>
+      <path d="M1077 646l26-16 7 4-33 18m61 14 29-20-9 1-20 12m57-10-21-9 6-6 15 8" fill="#032889"/>
+      <path d="M1046 622l43-22 58-16 78 27v12q0 7-13 12l-73 23q-12 4-23 0l-62-23q-8-3-8-7Z" fill="#021e7f"/>
+      <path d="M1046 622l81 24v14q-7 0-12-2l-61-23q-8-3-8-7Z" fill="#0652cb"/>
+      <path d="M1046 618l43-18 58-16 78 24v8q0 7-13 12l-73 23q-12 4-23 0l-62-23q-8-3-8-7Z" fill="#c47132"/>
+      <path d="M1046 618l81 24v11q-7 0-12-2l-61-23q-8-3-8-7Z" fill="#ff9e38"/>
+      <path d="M1046 612q0 7 8 10l61 22q12 4 24 0l73-23q13-4 13-12v-6l-74-11-92 11Z" fill="#ffdc84"/>
+      <path d="M1088 599l58-16 12 5 16-4q6-2 12 1l31 13q20 9-7 18l-71 23q-13 4-24 0l-62-22q-15-6 5-12l28-8Z" fill="url(#miel)"/>
+      <path d="M1056 618l102-30m-87 35 113-34m-99 39 113-33m-99 38 114-34m-100 39 110-34m-96 37 93-30" fill="none" stroke="#f8b451" stroke-width="1.5"/>
+      <path d="M1056 616l102-29m-87 34 113-34m-99 39 113-33m-99 38 114-34m-100 39 110-34m-96 37 93-30" fill="none" stroke="#ffedac" stroke-width="1.8"/>
+      <path d="M1048 614l66 24q12 5 25 1l70-23q12-4 15-8" fill="none" stroke="#fff0b0" stroke-width="3"/>
+      <path d="M1060 611q18 17 42 15m74-6q20 3 36-12" fill="none" stroke="#ac652f" stroke-width="3.5"/>
+      <path d="M1060 609q18 17 42 15m74-6q20 3 36-12" fill="none" stroke="#fffbea" stroke-width="3.5"/>
+      <use xlink:href="#feu" transform="translate(1059 613)"/>
+      <use xlink:href="#feu" transform="translate(1213 608)"/>
+      <path d="M1097 627v-11l9 1v14Zm75-4v-11l9-2v10Z" fill="#042372"/>
+      <path d="M1097 615l9 3m66-5 9-3" stroke="#ffb309" stroke-width="4"/>
+      <path d="M1119 644h16l-3 15-5 3-5-3Z" fill="#001663"/>
+      <path d="M1127 642l2.4 5 5.2 1-4 4 1 5-4.6-2.5-4.6 2.5 1-5-4-4 5.2-1Z" fill="#ffcb08"/>
+      <path d="M1066 632l18 6m88 5 17-5" fill="none" stroke="#4feeff" stroke-width="2.7" stroke-linecap="round"/>
+      <ellipse cx="1101.5" cy="616.5" rx="5" ry="2" fill="#ffdf24"/>
+      <ellipse cx="1176.5" cy="611.5" rx="5" ry="2" fill="#ffdf24"/>
+    </g>
+  </g>
+
+  <!-- Chantier naval. Une console sous le quai de fret reprend le bleu de la grue. -->
+  <g id="chantier" transform="translate(304 0)">
+    <g transform="translate(-1516 -513)">
+      <path d="M1549 575l17 30 100 8 22-29Z" fill="#041964"/>
+      <path d="M1552 579l16 24 48 4-28-20Z" fill="#054acd"/>
+      <path d="M1573 589l21 8-24 2Zm40 12 24 1-13 6Zm38 1 17-7-7 12Z" fill="#001253"/>
+      <path d="M1530 564v11l80 29 60-8 22-14v-12l-112-16Z" fill="#01217b"/>
+      <path d="M1530 564v11l80 29v-14Z" fill="#034ac1"/>
+      <path d="M1530 563v6l80 29 60-8 22-14v-7l-40-8Z" fill="#be6230"/>
+      <path d="M1530 563v6l80 29v-7Z" fill="#f58939"/>
+      <path d="M1530 563l35-13 32 6 22-6 59 12 14 8-22 14-60 8Z" fill="url(#pin)"/>
+      <path d="M1544 568l38-14m-25 19 53-20m-40 24 66-23m-53 28 68-25m-55 30 68-27m-55 31 71-27m-46 24 55-19m-32 16 22-8" stroke="#f8a848" stroke-width="1.7" fill="none"/>
+      <path d="M1530 562l80 29 60-8 21-13" stroke="#ffedac" stroke-width="2.4" fill="none"/>
+      <path d="M1544 569v8l40 15v-8Zm93 20v8l32-4v-8Z" fill="#071b60"/>
+      <path d="M1545 577l6-5 5 2-6 5Zm12 5 6-5 5 1-6 6Zm12 4 6-5 5 2-6 5Zm69 11 5-9 5-.6-5 9Zm12-1.6 5-9 5-.6-5 9Zm12-1.6 5-9 2-.3v5l-2 4Z" fill="#ffd311"/>
+      <use xlink:href="#caisse" transform="translate(1549 563) scale(.87)"/>
+      <use xlink:href="#caisse" transform="translate(1566 569) scale(.73)"/>
+      <path d="M1593 582v-11h7v13Zm86-6v-11h7v7Z" fill="#042273"/>
+      <path d="M1592 571l9 3m77-6 9-5" stroke="#0045ac" stroke-width="4"/>
+      <ellipse cx="1596" cy="570" rx="6" ry="2.6" fill="#ffe022"/>
+      <ellipse cx="1682" cy="564" rx="6" ry="2.6" fill="#ffe022"/>
+    </g>
+  </g>
+
+  <!-- Phare. Le jardin et la promenade blanche tournent derrière la balustrade. -->
+  <g id="phare" transform="translate(492 0)">
+    <g transform="translate(-308 -630)">
+      <path d="M317 690c8 28 35 33 67 37 29 4 51 9 59 16l11-35-43-24Z" fill="url(#nuit)"/>
+      <path d="M317 690q7 29 66 37l27 4-25-24Z" fill="#0443da"/>
+      <path d="M350 719l21-2 17 11-23-4Z" fill="#002482"/>
+      <path d="M317 689q0-30 98-16l55 30-22 35c-26-22-78-11-104-27q-27-9-27-22Z" fill="url(#mer)"/>
+      <path d="M317 689c-3-18 25-26 60-25 43 1 77 17 92 37l10 38-32-3c-28-19-76-11-108-30q-20-8-22-17Z" fill="url(#prairie)"/>
+      <path d="M325 690q-1-18 52-18c49 0 74 23 102 29v42c-32-17-40-23-84-27-33-1-68-8-70-26Z" fill="#fff5d8"/>
+      <path d="M325 688q0-18 54-17c45 0 70 21 100 29v38c-37-22-40-25-83-28-45-2-70-8-71-22Z" fill="url(#sable)"/>
+      <use xlink:href="#haie" transform="translate(446 688) scale(1.05)"/>
+      <use xlink:href="#haie" transform="translate(424 683) scale(.63)"/>
+      <use xlink:href="#fleur" transform="translate(437 681) scale(.74)"/>
+      <use xlink:href="#fleur" transform="translate(425 682) scale(.52)"/>
+      <path d="M323 683q3 13 34 19m58 3q22 1 36 10" fill="none" stroke="#cfb7db" stroke-width="3.3"/>
+      <path d="M323 677q3 13 34 18m58 3q23 2 36 10" fill="none" stroke="#fff9ee" stroke-width="3.6"/>
+      <use xlink:href="#borne" transform="translate(323 690)"/>
+      <use xlink:href="#borne" transform="translate(337 702)"/>
+      <use xlink:href="#borne" transform="translate(357 708)"/>
+      <use xlink:href="#borne" transform="translate(415 711)"/>
+      <use xlink:href="#borne" transform="translate(435 715)"/>
+      <use xlink:href="#bouee" transform="translate(341 698) rotate(12) scale(.94)"/>
+    </g>
+  </g>
+
+  <!-- Baie d’Écume. Continuité des madriers du glacier et de leurs pilotis. -->
+  <g id="jetee" transform="translate(668 0)">
+    <g transform="translate(-1770 -970)">
+      <path d="M1782 1002l13.4 6v3.5H1782Z" fill="#bf5430"/>
+      <path d="M1782 1002l6.7 3v6.5h-6.7Z" fill="#f49b48"/>
+      <path d="M1782 1002l13.4 6v3l-13.4-6Z" fill="#833620" opacity=".53"/>
+      <path d="M1839 1015v45l7 3 7-3v-40Zm42 33v35l7 3 7-4v-31Zm61-18v35l7 3 7-4v-35Z" fill="#b35430"/>
+      <path d="M1839 1015v45l7 3v-46Zm42 33v35l7 3v-34Zm61-18v35l7 3v-36Z" fill="#f59b47"/>
+      <path d="M1846 1056l28-11-7-4-21 8Zm48 19 43-24-15 1-28 15Zm47-14-13-6 10-3 3 1Z" fill="#9e4028"/>
+      <!-- L'arête passe par les deux angles du tablier existant, entre les bornes. -->
+      <path d="M1808 1018.7L1897 984.7L1984 1021.15V1034.55L1895 1068.55L1808 1032.1Z" fill="#b35531"/>
+      <path d="M1808 1018.7L1895 1055.15V1068.55L1808 1032.1Z" fill="#ec8446"/>
+      <path d="M1808 1018.7L1897 984.7L1984 1021.15L1895 1055.15Z" fill="#ffd078"/>
+      <path d="M1829.85 1010.35L1882.46 990.26M1822.5 1024.78l89-34M1837 1030.85l89-34M1851.5 1036.93l89-34M1866 1043l89-34M1880.5 1049.08l89-34" fill="none" stroke="#ffb755" stroke-width="1.8"/>
+      <path d="M1809 1019.1L1895 1055.15L1983 1021.55" fill="none" stroke="#ffe59a" stroke-width="2.2"/>
+      <path d="M1817 1013q15 14 35 15m43 18q44-2 79-30" fill="none" stroke="#b46030" stroke-width="3.8"/>
+      <path d="M1817 1011q15 14 35 15m43 18q44-2 79-30" fill="none" stroke="#fff6d8" stroke-width="3.2"/>
+      <use xlink:href="#bitte" transform="translate(1817 1019)"/>
+      <use xlink:href="#bitte" transform="translate(1852 1034)"/>
+      <use xlink:href="#bitte" transform="translate(1895 1052)"/>
+      <use xlink:href="#bitte" transform="translate(1974 1023)"/>
+      <use xlink:href="#bouee" transform="translate(1835 1036) rotate(24) scale(1.13)"/>
+      <path d="M1950 1036v21m13-27v21m-13-8 13-6m-13 13 13-6" fill="none" stroke="#862f26" stroke-width="4" stroke-linecap="round"/>
+      <path d="M1949 1035v21m13-27v21m-13-8 13-6m-13 13 13-6" fill="none" stroke="#ffcd69" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Cœur-Fleuri. Un palier de verdure s’enroule autour du sentier de la serre. -->
+  <g id="petales" transform="translate(0 144)">
+    <g transform="translate(-202 -350)">
+      <path d="M216 403q17 46 76 63 56 1 92-58l-10-25-74 20-67-18Z" fill="url(#nuit)"/>
+      <path d="M217 405q16 34 64 54l-14-31Z" fill="url(#mer)"/>
+      <path d="M263 426q14 30 29 40 14 2 28-4l34-39Z" fill="url(#bleu)"/>
+      <path d="M312 465q24-9 43-43l18-6q-18 37-61 49" fill="#002b9c"/>
+      <path d="M217 402q12 33 82 39 64-4 84-32l-4-17-147-3Z" fill="#008b7b"/>
+      <path d="M226 373q40 1 48 1l14-4q17 12 81 1l-10 13c34 9 29 32-1 42-11 4-36 4-57 12-22-7-40-5-61-14-31-13-34-31 1-41Z" fill="url(#prairie)"/>
+      <path d="M247 379q-5 9-14 12 16-2 29-8l-1-8Zm51-7q13 13 47 11l-20 11-27-4Z" fill="#28b977"/>
+      <path d="M246 413c0-9 24-14 40-15l31 1c35 0 53 16 31 25-12 5-30 5-47 10-19-6-52-5-55-21Z" fill="#e58c6e"/>
+      <path d="M251 370c13 10 25 17 27 24s-36 6-32 19c3 11 37 10 55 17 17-6 34-4 47-10 25-12-9-21-26-23-14-1-18-9-35-27Z" fill="#ffe9b0"/>
+      <path d="M264 380l33-3 3 4-31 4Zm10 8 29-3 4 4-30 4Zm5 8 29-4 5 4-38 4Z" fill="#eda478"/>
+      <path d="M259 376l32-3 6 5-33 3Zm10 8 30-3 4 5-29 3Zm8 8 29-4 3 5-30 4Z" fill="#fff1d2"/>
+      <path d="M256 416q14 4 23 4m45 0 14-3" stroke="#fff9dc" stroke-width="2.8" stroke-linecap="round"/>
+      <use xlink:href="#haie" transform="translate(241 398) scale(1.05)"/>
+      <use xlink:href="#haie" transform="translate(364 399) scale(1.15)"/>
+      <use xlink:href="#haie" transform="translate(346 395) scale(.8)"/>
+      <path d="M222 393q-4-10 6-12 5-15 17-7 12-2 12 10 7 11-11 10-6 6-13 0-7 4-11-1Zm126-2q-4-9 6-14 5-12 17-5 9 0 10 9 10 14-7 11-4 7-13 1-10 5-13-2Z" fill="#f53178"/>
+      <path d="M222 391q-4-8 6-10 6-16 17-7 13-2 12 10-2 5-11 2-6 5-13 0-7-1-11 5Zm126-2q-4-7 6-12 6-13 17-5 9 0 10 9-2 4-11 1-6 5-12 1-6 0-10 6Z" fill="#ff75a1"/>
+      <path d="M228 381q6-16 17-7 10-2 11 6-7-4-12 1-6-6-16 0Zm126-4q6-13 17-5 7 0 9 5-7-3-13 1-5-5-13-1Z" fill="#ffacc8"/>
+      <use xlink:href="#haie" transform="translate(236 412) scale(.87)"/>
+      <use xlink:href="#haie" transform="translate(362 411) scale(.72)"/>
+      <use xlink:href="#fleur" transform="translate(233 404) scale(.8)"/>
+      <use xlink:href="#fleur" transform="translate(246 410) scale(.48)"/>
+      <use xlink:href="#fleur" transform="translate(368 403) scale(.67)"/>
+      <use xlink:href="#fleur" transform="translate(356 409) scale(.49)"/>
+      <path d="M260 398q-2-5 6-2-3 4-6 2Zm14 14q-1-6 6-2-3 4-6 2Zm50-11q2-6 6-3-1 5-6 3Zm8 6q0-5 6-2-3 3-6 2Zm-66 16q-1-6 6-3-1 4-6 3Z" fill="#ff81a7"/>
+    </g>
+  </g>
+
+  <!-- Alizés. Une piste de bois clair contre le champ, sous la manche à air. -->
+  <g id="alizes" transform="translate(200 144)">
+    <g transform="translate(-1534 -282)">
+      <path d="M1580 357l36 40 49 16 32-6 26-35-71-21Z" fill="#01196d"/>
+      <path d="M1589 361l30 32 48 16-10-19Z" fill="#034ac1"/>
+      <path d="M1601 370l17 10 4 9Zm49 22 9 12-28-13Zm31 0 24-4-12 14-15 2Z" fill="#00237c"/>
+      <path d="M1568 351v11l103 34 60-10v-12l-36-32Z" fill="#713634"/>
+      <path d="M1568 353v9l103 34v-12Z" fill="#bb5e32"/>
+      <path d="M1568 351v5l103 33 60-10v-5l-64-31Z" fill="#f29240"/>
+      <!-- Prolonger la courbe du chemin jusqu'à la première traverse. -->
+      <path d="M1664.3 335.92Q1667.2 331.8 1670.3 327.95L1702.3 333.73Q1698.8 337 1694.7 341.7Z" fill="#ffe9b0"/>
+      <path d="M1568 351L1651 333L1695 341.2L1731 374L1671 385Z" fill="url(#miel)"/>
+      <path d="M1583 355L1664 337.2M1599 360L1680 340.1M1615 366L1698 345M1631 371L1706 352M1647 376L1713 359M1662 381L1721 366M1680 383L1728 372" fill="none" stroke="#f4a64b" stroke-width="1.7"/>
+      <path d="M1584 353L1658 336M1601 358L1675 339M1616 364L1696 344M1632 369L1705 351M1648 374L1712 358M1663 379L1720 365M1681 381L1726 371" fill="none" stroke="#fff0ad" stroke-width="1.5"/>
+      <path d="M1568 351l103 33 60-10" fill="none" stroke="#ffe699" stroke-width="2"/>
+      <path d="M1573 346l40 12m90 15 24-5" fill="none" stroke="#ebd5eb" stroke-width="3"/>
+      <path d="M1573 339l40 12m90 15 24-5" fill="none" stroke="#fffcee" stroke-width="3"/>
+      <use xlink:href="#borne" transform="translate(1574 351) scale(.9)"/>
+      <use xlink:href="#borne" transform="translate(1593 357) scale(.9)"/>
+      <use xlink:href="#borne" transform="translate(1613 364) scale(.9)"/>
+      <use xlink:href="#borne" transform="translate(1703 377) scale(.9)"/>
+      <use xlink:href="#borne" transform="translate(1726 373) scale(.9)"/>
+      <g transform="translate(3199 0) scale(-1 1)">
+        <path d="M1602 347h-5v-45h5Z" fill="#073286"/>
+        <path d="M1598 344v-42" stroke="#fff6e2" stroke-width="2.5"/>
+        <ellipse cx="1600" cy="346" rx="6" ry="2.8" fill="#143d82"/>
+        <circle cx="1600" cy="301" r="4" fill="#ffcd00"/>
+        <path d="M1600 307l-12-4v14Z" fill="none" stroke="#fff8d5" stroke-width="1.8"/>
+        <path d="M1588 301q-24-3-44 12l1 7q24-7 43-2Z" fill="#ff4f51"/>
+        <path d="M1587 312q-18-2-42 5v3q23-7 43-2Z" fill="#df3152"/>
+        <path d="M1570 302l8-1v15l-8-1Zm-16 5 8-3 1 11-7 2Z" fill="#fff8de"/>
+        <ellipse cx="1588" cy="309.5" rx="3.7" ry="8.5" fill="#b62343"/>
+        <path d="M1588 302q-6 5-1 15" fill="none" stroke="#ff9a61" stroke-width="2.2"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Cap Stellaire. Découper le palier autour de la septième marche du sol. -->
+  <g id="veille" transform="translate(408 144)">
+    <g transform="translate(-147 -998)">
+      <!-- Le plateau rejoint le nez de la première marche sur toute sa largeur. -->
+      <path d="M267.3 1024.9L269 1022L319.5 1013.4Q316 1017 315.85 1028.25L269.82 1022.39Z" fill="#699dff"/>
+      <path d="M315.85 1028.25Q316 1017 319.5 1013.4L319.5 1019Z" fill="#103591"/>
+      <path d="M269.82 1022.39L315.85 1028.25L309.16 1030.76L264.8 1027.41Z" fill="#c2d3ff"/>
+      <path d="M153 1082q8 20 34 29l29 10 41-4 30-15 17-22-33-2-100-8Z" fill="#00135d"/>
+      <path d="M153 1084l31 19 29 17-27-9q-24-9-33-27Z" fill="#084fe1"/>
+      <path d="M184 1092l38 8 18 19-24 2-26-18Z" fill="url(#bleu)"/>
+      <path d="M271 1095l31-13-15 20-30 15Z" fill="url(#nuit)"/>
+      <path d="M154 1076L188 1065L247 1076L304 1076V1083L285 1093L243 1107L193 1104L163 1094L153 1084Z" fill="#2f52bc"/>
+      <path d="M153 1076l44 16 28 5-2 9-30-2-30-10-10-10Z" fill="#4579ef"/>
+      <path d="M153 1075L171 1064L206 1065L228 1061L241.2 1063.06L237.38 1066.88V1069.43L271.73 1072.61L276.18 1067.52L291 1066L304 1076L283 1087L244 1100L193 1097L162 1085Z" fill="#8eb6ff"/>
+      <path d="M163 1072L171 1064L206 1065L228 1061L241.2 1063.06L237.38 1066.88L211 1069L190 1076Z" fill="#6898f3"/>
+      <path d="M195 1096l18-6 34-1 35-5-38 16Z" fill="#76a5fa"/>
+      <path d="M154 1076l9 9 30 12 51 3 39-13 18-9" fill="none" stroke="#bfd9ff" stroke-width="2.4"/>
+      <path d="M237.38 1069.43L271.73 1072.61L274 1075.2L234 1071.5Z" fill="#4678d9" opacity=".58"/>
+      <ellipse cx="176" cy="1083" rx="17" ry="5.7" fill="#285cc4"/>
+      <ellipse cx="178" cy="1084" rx="13" ry="4.3" fill="#4281ef"/>
+      <path d="M164 1084l-10-10 2-9 7 4 6 14Zm13 0 6-15 9-6 2 10-10 11Z" fill="#15cfeb"/>
+      <path d="M154 1074l2-9 7 4Zm29-5 9-6 2 10Z" fill="#b8faff"/>
+      <path d="M188 1071l6 2-10 11h-4Z" fill="#0088db"/>
+      <path d="M170 1084l-8-22 10-14 9 13-4 23Z" fill="#12e0ed"/>
+      <path d="M162 1062l10-14 9 13-9 5Z" fill="#efffff"/>
+      <path d="M172 1048l9 13-9 5Z" fill="#a8f5fc"/>
+      <path d="M172 1066l9-5-4 23h-5Z" fill="#0170ba"/>
+      <path d="M172 1066l9-5-9 15Z" fill="#039cdd"/>
+      <path d="M162 1062l10 4v9Z" fill="#58f8ff"/>
+      <ellipse cx="287" cy="1079" rx="13" ry="4.2" fill="#285cc4"/>
+      <path d="M283 1079l-5-13 7-9 6 9 11-7-1 11-8 9Z" fill="#1df2fa"/>
+      <path d="M278 1066l7-9 6 9-6 3Zm13 0 11-7-1 11Z" fill="#d2ffff"/>
+      <path d="M285 1069l6-3-2 13h-4Zm13 0 3 1-8 9h-3Z" fill="#0088db"/>
+      <ellipse cx="198" cy="1089" rx="5.8" ry="2.1" fill="#427ae6"/>
+      <ellipse cx="264" cy="1083" rx="4" ry="1.5" fill="#427ae6"/>
+      <path d="M217 1088q11 6 22 0-5 10-17 6Z" fill="#f3f5ff"/>
+      <path d="M182 1046l1.5 4 3.5 1-3.5 1.5-1.5 4-1.4-4-3.5-1.5 3.5-1Z" fill="#fff496"/>
+    </g>
+  </g>
+
+  <!-- La promenade de la cascade longe la rive, côté maison de la Vague. -->
+  <g id="cascade" transform="translate(584 144)">
+    <g transform="translate(-1256 -834)">
+      <path d="M1268 908q8 33 59 39 27 5 65-10l-2-43Z" fill="url(#nuit)"/>
+      <path d="M1268 909q12 32 59 38l23 1-28-28Z" fill="url(#bleu)"/>
+      <path d="M1353 948l18-29 17-11 3 21-19 15Z" fill="#0346d1"/>
+      <path d="M1267 907q9-18 85-14l47-13q-4 9-5 20-5 27-51 33c-50 6-76-11-76-26Z" fill="#0053b0"/>
+      <path d="M1267 906q7-11 80-19l59-12-10 26q-1 11-28 22c-53 20-100 0-101-17Z" fill="#009997"/>
+      <path d="M1267 905c-2-14 33-21 61-21 41-3 49-9 70-18 3-2 13-6 19-6-4 7-10 15-6 23-22 7-9 23-42 35-48 18-98 8-102-13Z" fill="url(#prairie)"/>
+      <path d="M1497 851c-31 6-48 8-61 12-29 5-44 17-65 20-26 8-80 2-94 22 4 16 34 20 65 15 33-5 37-18 54-28 33-20 61-19 104-34q3-5-3-7Z" fill="#ffe9b0"/>
+      <path d="M1374 886q9 3 13 8m-23-4q9 3 13 8m-23-4q9 3 13 8" stroke="#f3ae63" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M1280 908q17 19 61 12 29-4 47-23" fill="none" stroke="#fff9dd" stroke-width="4"/>
+      <path d="M1269 900q4 8 28 13m65-3q17-2 31-15" fill="none" stroke="#0655ba" stroke-width="3.4"/>
+      <path d="M1269 898q4 8 28 13m65-3q17-2 31-15" fill="none" stroke="#57ebff" stroke-width="2.6"/>
+      <use xlink:href="#borne" transform="translate(1270 909) scale(.8)"/>
+      <use xlink:href="#borne" transform="translate(1296 921) scale(.8)"/>
+      <use xlink:href="#borne" transform="translate(1363 918) scale(.8)"/>
+      <use xlink:href="#borne" transform="translate(1393 905) scale(.8)"/>
+      <use xlink:href="#haie" transform="translate(1380 880) scale(.72)"/>
+      <use xlink:href="#fleur" transform="translate(1388 876) scale(.58)"/>
+      <use xlink:href="#fleur" transform="translate(1378 881) scale(.45)"/>
+      <use xlink:href="#haie" transform="translate(1455 868) scale(.63)"/>
+      <use xlink:href="#fleur" transform="translate(1458 865) scale(.5)"/>
+      <use xlink:href="#fleur" transform="translate(1449 866) scale(.34)"/>
+      <ellipse cx="1285" cy="898" rx="14" ry="4" fill="#243168" opacity=".23"/>
+      <path d="M1280 898l6-29" stroke="#994733" stroke-width="3.6"/>
+      <path d="M1279 898l6-29" stroke="#fff7cd" stroke-width="2"/>
+      <path d="M1261 870q12-20 31-11 11 5 13 22-7 4-14-2-8 2-16-5-10 1-14-4Z" fill="#0268c4"/>
+      <path d="M1261 870q12-20 31-11 10 5 13 21l-14-7-15-3Z" fill="#27e5f4"/>
+      <path d="M1261 870q10-16 28-12-13 1-19 12Zm15 3q5-13 13-15 5 6 2 19Z" fill="#fffdee"/>
+      <path d="M1276 870l15 3v6q-9 3-16-5Z" fill="#c4e7ff"/>
+      <circle cx="1289" cy="858" r="2.7" fill="#ffce1d"/>
+    </g>
+  </g>
+</svg>
