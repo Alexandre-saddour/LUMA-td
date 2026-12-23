@@ -37,10 +37,11 @@ var _apercus_en_charge: Dictionary[int, String] = {}
 var _windowed_mode := Window.MODE_MAXIMIZED
 var _leaving := false
 var _save_elapsed := 0.0
+var _save_pending := false
 
 func _init() -> void:
 	if not Engine.is_editor_hint():
-		session = GameSession.new()
+		session = Luma.new_session()
 		_storage = Preferences.new()
 
 func _preview() -> void:
@@ -62,11 +63,9 @@ func _ready() -> void:
 	var run := {}
 	if preferences:
 		if session.wallet:
-			# Le profil vient de la carte précédente. Seul le record change.
 			var saved_records := _storage.records()
 			for id in saved_records:
-				session.records[id] = maxi(session.records.get(id, 0), saved_records[id])
-			session.best = session.records.get(level.id, 0)
+				session.profile.record_stars(id, saved_records[id])
 		else:
 			run = _storage.active_run()
 			if _reprendre_carte(run):
@@ -78,22 +77,15 @@ func _ready() -> void:
 	controls = LevelControls.new(session, carte, hud)
 	controls.restart_requested.connect(recommencer)
 	controls.new_game_requested.connect(_nouvelle_partie)
-	var autres := destinations.keys()
-	autres.erase(level.number)
-	autres.sort()
-	if not autres.is_empty():
-		var index := autres.bsearch(level.number)
-		var prochain: int = autres[index] if index < autres.size() else 0
-		# Seule la défaite propose deux raccourcis vers les cartes voisines.
-		if autres.size() > 2:
-			var debut := clampi(index - 1, 0, autres.size() - 2)
-			autres = autres.slice(debut, debut + 2)
-		hud.layout.set_destinations(autres, prochain)
-		controls.level_requested.connect(_changer_niveau)
+	session.configure_destinations(level.number, destinations.keys())
+	session.level_requested.connect(_changer_niveau)
 	controls.fullscreen_requested.connect(_toggle_fullscreen)
 	session.preferences_changed.connect(_save)
 	session.achievements.unlocked.connect(_on_achievement_unlocked)
 	session.feedback.connect(audio.play)
+	controls.feedback.connect(audio.play)
+	hud.shop.feedback.connect(audio.play)
+	hud.research_tree.feedback.connect(audio.play)
 	session.menu_changed.connect(_afficher_menu)
 	get_window().focus_exited.connect(controls.focus_lost)
 	get_window().mouse_exited.connect(controls.leave)
@@ -181,9 +173,12 @@ func _save() -> void:
 	_write_profile()
 
 func _on_achievement_unlocked(_id: String) -> void:
-	_write_profile()
+	# Un tir peut débloquer un succès avant le décompte de sa victime.
+	# Attendre la fin de la simulation de cette image avant de la capturer.
+	_save_pending = true
 
 func _write_profile() -> void:
+	_save_pending = false
 	if preferences and not _leaving and session and session.game:
 		_save_elapsed = 0.0
 		var result := _storage.save(session, level.id)
@@ -226,7 +221,7 @@ func _afficher_menu(menu: String) -> void:
 			numeros.append(level.number)
 		numeros.sort()
 		atlas.request_preview.connect(_apercu)
-		atlas.setup(session, hud.layout, carte.skin, _storage.records() if preferences else {}, numeros)
+		atlas.setup(session, hud.layout, carte.skin, numeros)
 	atlas.refresh_record()
 
 func _preparer_voisines() -> void:
@@ -286,20 +281,10 @@ func _changer_niveau(numero: int) -> void:
 	var suivant := _instancier_niveau(numero)
 	if not suivant:
 		return
-	var continuer := session.modal == "won" and session.services_unlocked and numero == hud.layout.next_level
-	if not continuer and not session.can_visit_map(suivant.level.id):
+	if not session.can_enter(suivant.level):
 		suivant.free()
 		return
-	suivant.session.wallet = session.wallet
-	suivant.session.collection = session.collection
-	suivant.session.city = session.city
-	suivant.session.records = session.records.duplicate()
-	suivant.session.achievements = session.achievements
-	suivant.session.target_defaults = session.target_defaults
-	suivant.session.strategic_models = session.strategic_models
-	suivant.session.visited_maps = session.visited_maps.duplicate()
-	suivant.session.all_maps_unlocked = session.all_maps_unlocked
-	suivant.session.prologue = session.prologue
+	suivant.session.inherit_from(session)
 	_ouvrir_niveau(suivant)
 
 func _nouvelle_partie() -> void:
@@ -307,20 +292,18 @@ func _nouvelle_partie() -> void:
 		return
 	var jardin := _instancier_niveau(1, ProjectSettings.get_setting("application/run/main_scene"))
 	if not jardin:
-		session.reset_failed()
+		session.menu("reset_error")
 		return
 	if preferences and _storage.reset_progress() != OK:
 		jardin.free()
-		session.reset_failed()
+		session.menu("reset_error")
 		return
-	jardin.session.wallet = GoldWallet.new(0)
-	jardin.session.wallet.admin = session.wallet.admin
-	jardin.session.prologue = "intro"
+	jardin.session.inherit_from(session, true)
 	_ouvrir_niveau(jardin)
 
 func _ouvrir_niveau(suivant: Node) -> void:
 	suivant._arrivee = true
-	if session.backdrop == "atlas":
+	if MenuNavigation.backdrop(session.flow) == "atlas":
 		suivant._vignette = hud.atlas.picture_rect(suivant.level.number)
 	if _transition and not suivant._vignette.has_area():
 		var action: String = {"new_game": "erase_progress", "switch": "change", "atlas": "visit", "won": "continue"}.get(
@@ -329,10 +312,6 @@ func _ouvrir_niveau(suivant: Node) -> void:
 	suivant.preferences = preferences
 	suivant._storage = _storage
 	suivant._windowed_mode = _windowed_mode
-	suivant.session.sound = session.sound
-	suivant.session.music = session.music
-	suivant.session.skip_story = session.skip_story
-	suivant.session.one_wave_victory = session.one_wave_victory
 	_leaving = true
 	var result := get_tree().change_scene_to_node(suivant)
 	if result != OK:
@@ -378,11 +357,14 @@ func actualiser(dt: float) -> void:
 		_prologue.arriving and session.story_active, _prologue.arrival_settle)
 
 func _process(delta: float) -> void:
-	session.advance(minf(delta, 0.1))
+	var dt := minf(delta, 0.1)
+	if session.modal.is_empty():
+		hud.notices.advance(dt)
+	session.advance(dt)
 	if session.game.state == "wave" and session.modal.is_empty() and preferences:
 		_save_elapsed += delta
-		if _save_elapsed >= 5.0:
-			_write_profile()
+	if _save_pending or _save_elapsed >= 5.0:
+		_write_profile()
 	actualiser(delta)
 	if session.modal == "atlas":
 		_preparer_voisines()

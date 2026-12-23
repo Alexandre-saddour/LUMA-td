@@ -223,8 +223,8 @@ Le [tableau de puissance](EQUILIBRAGE.html#puissance) repose sur des essais isol
 | Question | Où vérifier |
 | --- | --- |
 | Quand l’or et les achats sont-ils conservés ? | [Session](scripts/application/game_session.gd), [restauration après défaite](scripts/application/level_checkpoint.gd), [transactions](scripts/domain/tower_shop.gd), [fin de vague](scripts/domain/simulation.gd) |
-| Quels achats sont disponibles et rentables ? | [Ville et Usine](scripts/domain/city_state.gd), [archipel](ville/archipel/archipel.tres), [prérequis et prix](scripts/domain/research.gd) |
-| Comment sont calculés les tirs et effets ? | [Statistiques des tours](content/towers), [attaques](scripts/domain/attacks), [combat](scripts/domain/combat.gd), [effets des modules](scripts/domain/module_effects.gd) |
+| Quels achats sont disponibles et rentables ? | [Ville et Usine](scripts/domain/city_state.gd), [archipel](ville/archipel/archipel.tres), [prérequis et prix](scripts/domain/definitions/research_catalog.gd) |
+| Comment sont calculés les tirs et effets ? | [Statistiques des tours](content/towers), [attaques](scripts/domain/attacks), [combat](scripts/domain/combat.gd), [impacts](scripts/domain/module_impact.gd), [effets différés](scripts/domain/module_effects.gd) |
 | Où régler une vague de campagne ? | [Niveaux et invités](content/levels), [espèces](content/species), [biomes](content/biomes), [génération par BiomeRoster.make_waves](scripts/domain/definitions/biome_roster.gd), [capacités spéciales](scripts/domain/encounters.gd) |
 | Que décide le joueur automatisé ? | [Achats, budgets, socles et modèles](tests/support/parcours.gd), [relevé par vague](tests/support/releve.gd) |
 

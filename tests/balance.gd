@@ -20,7 +20,7 @@ var failures := 0
 
 # Profil de référence pour tester les tours à budget constant après déblocage.
 static func ville_equipee() -> CityState:
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	ville.restore(PackedStringArray(["technologie", "usine"]),
 			PackedStringArray(["explosif", "givre"]), {"givre": {}, "comete": {}})
 	return ville
@@ -55,7 +55,7 @@ func _check_all() -> bool:
 	_check(board.starters.is_empty(), "Aucune tour dans la scène du jardin.")
 	if failures > 0:
 		return false
-	var game := Simulation.new(LEVEL, board, null, ville_equipee())
+	var game := Simulation.new(LEVEL, board, Luma.campaign(), null, ville_equipee())
 	_check(game.towers.count(null) == 15, "Les quinze socles doivent être libres.")
 	_check(game.waves.size() == 8, "Huit vagues attendues.")
 	_check(game.gold == 150 and game.life == 12, "Budget ou vie de départ incorrects.")
@@ -79,7 +79,7 @@ func _check_all() -> bool:
 	_check(game.build(1, "luciole") and game.gold == 75, "Rachat de la Luciole impossible.")
 	_check(game.launch() and game.refund(1) == 56, "Revente en cours de vague incorrecte.")
 
-	var empty := Simulation.new(LEVEL, board, GoldWallet.new(0))
+	var empty := Simulation.new(LEVEL, board, Luma.campaign(), GoldWallet.new(0))
 	_check(empty.towers.count(null) == 15 and not empty.build(2, "givre"), "Jardin sans or ni tour.")
 	_check(empty.build(1, "luciole") and not empty.build(2, "luciole"), "Une seule Luciole offerte à la fois.")
 	_check(empty.sell(1) and empty.gold == 0, "Retirer la Luciole offerte ne crée pas d’or.")
@@ -90,7 +90,7 @@ func _check_all() -> bool:
 	_check(empty.sell(4) and empty.build(1, "luciole") and empty.gold == 20, "Retour au prix normal.")
 
 	for slot in board.slots.size():
-		var opening := Simulation.new(LEVEL, board, GoldWallet.new(0))
+		var opening := Simulation.new(LEVEL, board, Luma.campaign(), GoldWallet.new(0))
 		_check(opening.build(slot, "luciole") and opening.launch(), "Première Luciole offerte")
 		for tick in MAX_STEPS:
 			opening.step(STEP)
@@ -120,7 +120,7 @@ func _check_all() -> bool:
 
 
 func _run(plan: Array, city := ville_equipee()) -> Simulation:
-	var game := Simulation.new(LEVEL, board, null, city)
+	var game := Simulation.new(LEVEL, board, Luma.campaign(), null, city)
 	var events := {"win": 0, "lose": 0, "boss": 0, "clear": 0}
 	game.events.finished.connect(func(won: bool): events["win" if won else "lose"] += 1)
 	game.events.spawned.connect(func(mob: MobState): events.boss += int(mob.species.boss))

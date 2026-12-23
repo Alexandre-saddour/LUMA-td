@@ -116,10 +116,10 @@ func _vagues(session: GameSession) -> void:
 func _jouer() -> void:
 	var clairiere := CLAIRIERE.instantiate()
 	clairiere.preferences = false
-	clairiere.session.wallet = GoldWallet.new(1800)
+	clairiere.session.profile.wallet = GoldWallet.new(1800)
 	clairiere.session.sound = false
-	clairiere.session.record_visit("niveau_5")
-	clairiere.session.city = preload("res://tests/balance.gd").ville_equipee()
+	clairiere.session.profile.record_visit("niveau_5")
+	clairiere.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(clairiere)
 	current_scene = clairiere
 	await process_frame
@@ -144,7 +144,7 @@ func _jouer() -> void:
 	_carte(niveau.carte, jeu.board, trajet)
 	_images(niveau.carte)
 	_charge(jeu)
-	var vide := Simulation.new(jeu.level, jeu.board)
+	var vide := Simulation.new(jeu.level, jeu.board, Luma.campaign())
 	_verifier(vide.launch(), "Vague sans renforts")
 	for tick in 18000:
 		vide.step(GameSession.STEP)

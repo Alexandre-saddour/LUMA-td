@@ -3,15 +3,6 @@ extends RefCounted
 ## Interactions entre créatures d’une vague. Les renforts sont créés au
 ## point où se produit l’action et ne rapportent jamais d’or supplémentaire.
 
-const POM := preload("res://content/species/pom.tres")
-const FILOU := preload("res://content/species/filou.tres")
-const THIEF := preload("res://content/species/chapardeur.tres")
-const SKATER := preload("res://content/species/glissou.tres")
-const SEED := preload("res://content/species/renforts/pepin.tres")
-const WORKER := preload("res://content/species/renforts/ouvrier.tres")
-const WAGON := preload("res://content/species/renforts/wagon.tres")
-const BUD := preload("res://content/species/renforts/bourgeon.tres")
-
 const JUMP_VARIATION_SECONDS := 1.0
 const MAX_LANDING_FRACTION := 0.85
 
@@ -46,10 +37,10 @@ static func enter(game: Simulation, mob: MobState) -> void:
 			game.reinforce(mob.species, 0, mob, 82.0)
 		"sirocco":
 			for i in 2:
-				game.reinforce(WAGON, 0, mob, 145.0 + 123.0 * i)
+				game.reinforce(game.species_by_id.wagon, 0, mob, 145.0 + 123.0 * i)
 		"umbro":
 			for i in 3:
-				game.reinforce(POM, i * 58.0, mob)
+				game.reinforce(game.species_by_id.pom, i * 58.0, mob)
 
 static func _near(game: Simulation, a: MobState, b: MobState) -> bool:
 	return a != b and b.hp > 0 and not b.species.boss and game.board.route.distance(a.position, b.position) <= MobState.FIELD_RADIUS
@@ -101,7 +92,7 @@ static func _floe(game: Simulation, mob: MobState, progress: float) -> void:
 			mob.phase = ""
 		elif mob.ready_at <= game.time:
 			for i in 3:
-				game.reinforce(SKATER, mob.distance + i * 48.0, mob)
+				game.reinforce(game.species_by_id.glissou, mob.distance + i * 48.0, mob)
 			mob.ready_at = INF
 	elif mob.charges > 0 and progress >= (4 - mob.charges) * 0.23:
 		mob.charges -= 1
@@ -117,7 +108,7 @@ static func _bud(game: Simulation, mob: MobState) -> void:
 			mob.phase = "bloom"
 			mob.ready_at = game.time + 0.35
 			for i in 3:
-				game.reinforce(POM, mob.distance + i * 39.0, mob)
+				game.reinforce(game.species_by_id.pom, mob.distance + i * 39.0, mob)
 	elif mob.phase == "" and game.time + 0.75 >= mob.ready_at:
 		mob.phase = "opening"
 
@@ -141,12 +132,12 @@ static func update(game: Simulation, mob: MobState) -> void:
 			if progress >= 0.5:
 				game.retire(mob)
 				for i in 3:
-					game.receive_passenger(mob, game.reinforce(SEED, mob.distance + (i - 1) * 38.0, mob))
+					game.receive_passenger(mob, game.reinforce(game.species_by_id.pepin, mob.distance + (i - 1) * 38.0, mob))
 			elif progress >= 0.47:
 				mob.phase = "opening"
 		"ruchou":
 			if now >= mob.ready_at:
-				game.reinforce(WORKER, mob.distance, mob)
+				game.reinforce(game.species_by_id.ouvrier, mob.distance, mob)
 				mob.ready_at = now + 4.0
 		"carillon":
 			_carillon(game, mob)
@@ -155,7 +146,7 @@ static func update(game: Simulation, mob: MobState) -> void:
 		"azalee":
 			if mob.charges > 0 and progress >= (4 - mob.charges) * 0.22:
 				mob.charges -= 1
-				game.reinforce(BUD, mob.distance, mob)
+				game.reinforce(game.species_by_id.bourgeon, mob.distance, mob)
 		"bourgeon":
 			_bud(game, mob)
 		"umbro":
@@ -175,7 +166,7 @@ static func steal(game: Simulation, mob: MobState) -> void:
 static func passengers(game: Simulation, mob: MobState, arrived: bool) -> void:
 	var thief := mob.species.id == "fourgon"
 	for i in 2:
-		var passenger := game.reinforce(THIEF if thief else FILOU, mob.distance, mob)
+		var passenger := game.reinforce(game.species_by_id["chapardeur" if thief else "filou"], mob.distance, mob)
 		# Même point de départ, léger décalage entre les deux sorties.
 		passenger.ready_at = game.time + 0.32 * i
 		if arrived:

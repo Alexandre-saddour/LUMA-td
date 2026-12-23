@@ -169,7 +169,7 @@ func _jouer() -> void:
 	_touche(KEY_3)
 	_touche(KEY_PAGEUP)
 	_clic(490, 936)
-	_verifier(s.modal == "switch" and jardin.hud.layout.pending_level == 3, "Changement soumis à confirmation")
+	_verifier(s.modal == "switch" and jardin.session.pending_level == 3, "Changement soumis à confirmation")
 	_clic(775, 620)
 	_verifier(s.modal == "atlas" and atlas.map_index == 2 and atlas.wave_index == 11, "Annulation sans perdre la fiche")
 	s.advance(2.0)
@@ -192,7 +192,7 @@ func _jouer() -> void:
 		_verifier(current_scene.hud.hit(Vector2(960, 257)) == "map_%d" % (numero - 2), "Carte en cours au centre de la rangée")
 		_clic(1546, 257, true)
 		_clic(490, 936, true)
-		_verifier(current_scene.session.modal == "switch" and current_scene.hud.layout.pending_level == numero, "Choix du niveau %d depuis l’atlas" % numero)
+		_verifier(current_scene.session.modal == "switch" and current_scene.session.pending_level == numero, "Choix du niveau %d depuis l’atlas" % numero)
 		_touche(KEY_ENTER)
 		await process_frame
 		await process_frame

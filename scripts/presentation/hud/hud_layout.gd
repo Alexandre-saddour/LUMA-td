@@ -133,9 +133,6 @@ var visible_area: Rect2:
 static func margins(viewport_size: Vector2) -> Vector2:
 	return ((viewport_size - REFERENCE_SIZE) * 0.5).max(Vector2.ZERO)
 
-var next_level := 0
-var defeat_levels: Array[int] = []
-var pending_level := 0
 var services_unlocked := true
 var _menus := MENUS.duplicate(true)
 var skin_tab := 0
@@ -179,12 +176,10 @@ func _init() -> void:
 		_menus.pilots[pilots[i]] = Rect2(1342 + col * 278, 118 + row * 277, 264, 260)
 
 func set_destinations(numbers: Array[int], following: int) -> void:
-	next_level = following
 	_menus.won = MENUS.won.duplicate()
-	if next_level > 0:
+	if following > 0:
 		_menus.won.restart = Rect2(1342, 966, 264, 78)
 		_menus.won["continue"] = Rect2(1620, 966, 264, 78)
-	defeat_levels = numbers
 	_menus.lost = MENUS.lost.duplicate()
 	if numbers.is_empty():
 		return

@@ -48,22 +48,22 @@ func _card(index: int, rect: Rect2) -> void:
 	_hud_card(rect, "buy%d" % index, chosen, false, off and not chosen)
 	var tex := style.icon
 	var width := 92.0 * minf(1, float(tex.get_width()) / tex.get_height())
-	_image(tex, x + 57, y + 60, width, 0.72 if off else 1.0)
-	_text_at(info.display_name, x + 114, y + 34, 25, HUD_INK, rect.size.x - 124)
-	_text_at(info.tag, x + 114, y + 64, 21, HUD_MUTED, rect.size.x - 124)
+	draw_image(tex, x + 57, y + 60, width, 0.72 if off else 1.0)
+	draw_text_at(info.display_name, x + 114, y + 34, 25, HUD_INK, rect.size.x - 124)
+	draw_text_at(info.tag, x + 114, y + 64, 21, HUD_MUTED, rect.size.x - 124)
 	if locked:
-		_glyph("lock", Vector2(x + 124, y + 92), 0.65)
+		draw_glyph("lock", Vector2(x + 124, y + 92), 0.65)
 		var status := "À étudier" if _session.city.needs_research(info.id) else "À l’usine"
-		_text_at(status, x + 145, y + 100, 21, HUD_MUTED, rect.size.x - 184)
+		draw_text_at(status, x + 145, y + 100, 21, HUD_MUTED, rect.size.x - 184)
 	elif price == 0:
-		_text_at("Offerte", x + 114, y + 101, 24, HUD_SKY, rect.size.x - 153)
+		draw_text_at("Offerte", x + 114, y + 101, 24, HUD_SKY, rect.size.x - 153)
 	else:
-		_coin(Vector2(x + 126, y + 91), 28)
+		draw_coin(Vector2(x + 126, y + 91), 28)
 		if _game and not off and price > _game.gold:
-			_text_at("%d · Prêt" % price, x + 149, y + 101, 24, HUD_SKY, rect.size.x - 190)
+			draw_text_at("%d · Prêt" % price, x + 149, y + 101, 24, HUD_SKY, rect.size.x - 190)
 		else:
-			_text_at(price, x + 149, y + 101, 25, Color("ffacaf") if off else HUD_GOLD, rect.size.x - 190)
+			draw_text_at(price, x + 149, y + 101, 25, Color("ffacaf") if off else HUD_GOLD, rect.size.x - 190)
 	if index < 9:
 		var key := Rect2(rect.end.x - 39, rect.end.y - 37, 27, 27)
-		_rounded(key, 7, HUD_SKY if chosen else Color("0a2043b0"))
-		_label(index + 1, key.get_center().x, key.get_center().y, 18, NAVY if chosen else HUD_MUTED)
+		draw_rounded(key, 7, HUD_SKY if chosen else Color("0a2043b0"))
+		draw_label(index + 1, key.get_center().x, key.get_center().y, 18, NAVY if chosen else HUD_MUTED)

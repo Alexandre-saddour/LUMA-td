@@ -37,7 +37,7 @@ func _reouvrir() -> Node:
 func _ancienne_campagne() -> void:
 	for numero in [2, 5]:
 		var niveau = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
-		var s := GameSession.new()
+		var s := Luma.new_session()
 		s.start(niveau.level, niveau.carte.layout())
 		niveau.free()
 		var jeu := s.game
@@ -57,8 +57,8 @@ func _ancienne_campagne() -> void:
 		donnees.waves[donnees.wave - 1] = en_cours
 		for mob in donnees.mobs.values():
 			mob.erase("portal")
-		var copie := GameSession.new()
-		copie.wallet = GoldWallet.new(jeu.gold)
+		var copie := Luma.new_session()
+		copie.profile.wallet = GoldWallet.new(jeu.gold)
 		if not Snapshot.resume(copie, jeu.level, jeu.board, donnees):
 			_verifier(false, "Ancienne campagne à douze vagues")
 			continue
@@ -76,8 +76,8 @@ func _ancienne_campagne() -> void:
 			# Dans la dernière vague d’origine du Croissant, le Roi sortait en neuvième.
 			en_cours._next = 9
 			en_cours.resolved = 8
-			var apres := GameSession.new()
-			apres.wallet = GoldWallet.new(jeu.gold)
+			var apres := Luma.new_session()
+			apres.profile.wallet = GoldWallet.new(jeu.gold)
 			if not Snapshot.resume(apres, jeu.level, jeu.board, donnees):
 				_verifier(false, "Reprise après la défaite du Roi")
 				continue
@@ -87,7 +87,7 @@ func _ancienne_campagne() -> void:
 
 func _anciennes_voies() -> void:
 	var niveau := preload("res://scenes/niveau_07.tscn").instantiate()
-	var session := GameSession.new()
+	var session := Luma.new_session()
 	session.start(niveau.level, niveau.carte.layout())
 	niveau.free()
 	var jeu := session.game
@@ -106,8 +106,8 @@ func _anciennes_voies() -> void:
 	var second: Dictionary = donnees.mobs[jeu.mobs[1].id]
 	second.distance = 6957.91 * 0.6
 	donnees.waves[3]._elapsed = 60.0
-	var copie := GameSession.new()
-	copie.wallet = GoldWallet.new(jeu.gold)
+	var copie := Luma.new_session()
+	copie.profile.wallet = GoldWallet.new(jeu.gold)
 	if not Snapshot.resume(copie, jeu.level, jeu.board, donnees):
 		_verifier(false, "Reprise des anciennes pistes du bois")
 		return
@@ -120,7 +120,7 @@ func _anciennes_voies() -> void:
 
 func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	var niveau = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
-	var session := GameSession.new()
+	var session := Luma.new_session()
 	session.start(niveau.level, niveau.carte.layout())
 	niveau.free()
 	var jeu := session.game
@@ -136,8 +136,8 @@ func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	var ennemi: Dictionary = donnees.mobs[jeu.mobs[0].id]
 	ennemi.portal = portail
 	ennemi.distance = longueur * 0.4
-	var copie := GameSession.new()
-	copie.wallet = GoldWallet.new(jeu.gold)
+	var copie := Luma.new_session()
+	copie.profile.wallet = GoldWallet.new(jeu.gold)
 	if not Snapshot.resume(copie, jeu.level, jeu.board, donnees):
 		_verifier(false, "Reprise de la carte %d à %d socles" % [numero, nombre])
 		return
@@ -152,7 +152,108 @@ func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	donnees.slots.resize(nombre + 1)
 	_verifier(not Snapshot.resume(copie, jeu.level, jeu.board, donnees), "Nombre de socles inconnu refusé")
 
+func _succes_sniper() -> void:
+	var profil := Preferences.new(fichier + ".sniper")
+	var scene := JARDIN.instantiate()
+	scene._storage = profil
+	var s: GameSession = scene.session
+	s.profile.wallet = GoldWallet.new(5000)
+	s.city.unlock_all()
+	s.skip_story = true
+	s.sound = false
+	root.add_child(scene)
+	scene.set_process(false)
+	var jeu := s.game
+	_verifier(jeu.build(1, "sniper"), "Construction du Sniper")
+	for i in 3:
+		_verifier(jeu.improve(1), "Amélioration du Sniper")
+	_verifier(jeu.improve(1, TowerRank.HEADHUNTER), "Spécialisation Tableau de chasse")
+	# Reconstituer l'ancien fichier écrit entre les signaux scored et killed.
+	var ancien := {}
+	var capturer := func(id: String):
+		if id == "chasseur_tetes":
+			ancien.merge(Snapshot.capture(s))
+	s.achievements.unlocked.connect(capturer)
+	for i in 2:
+		s.launch()
+		for j in 1600:
+			scene._process(0.1)
+			if jeu.state != "wave" or not ancien.is_empty():
+				break
+		if not ancien.is_empty():
+			break
+	s.achievements.unlocked.disconnect(capturer)
+	if ancien.is_empty() or jeu.state != "wave":
+		_verifier(false, "Cinquantième élimination pendant une vague")
+	else:
+		var sauvegarde := profil.active_run()
+		var copie := Luma.new_session()
+		profil.read(copie, jeu.level.id)
+		_verifier(copie.achievements.is_unlocked("chasseur_tetes") and copie.wallet.balance == jeu.gold
+			and copie.achievements.counters.kills == jeu.defeated, "Le succès, le butin et l’élimination sont sauvegardés ensemble")
+		_verifier(sauvegarde.data.waves[jeu.wave - 1].resolved == jeu.current_wave.resolved,
+			"La sauvegarde du succès compte la dernière élimination")
+		# L'ancienne version pouvait sauvegarder à nouveau après avoir retiré
+		# le dernier ennemi, avec le compteur resté à 29 sur 30.
+		var bloquee := ancien.duplicate(true)
+		var vague: Dictionary = bloquee.waves[jeu.wave - 1]
+		vague._next = jeu.current_wave._species.size()
+		vague.resolved = jeu.current_wave.size - 1
+		bloquee.active_mobs.clear()
+		for donnees in [sauvegarde.data, ancien, bloquee]:
+			var relu := Luma.new_session()
+			profil.read(relu, jeu.level.id)
+			if not Snapshot.resume(relu, jeu.level, jeu.board, donnees):
+				_verifier(false, "Reprise du succès du Sniper")
+				continue
+			_verifier(relu.game.gold == jeu.gold, "La reprise ne verse pas de butin supplémentaire")
+			relu.back()
+			_fin_vague(relu)
+			_verifier(relu.game.state == "ready" and relu.game.current_wave.resolved == relu.game.current_wave.size,
+				"La vague du Sniper se termine après reprise, y compris avec l’ancien fichier")
+	scene.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profil._path))
+
+## Fichier produit avant l’encapsulation des états, avec les identifiants Godot.
+## La lecture seule évite que le code testé régénère sa propre référence.
+func _opale_v4() -> void:
+	var archive := Preferences.new("res://tests/fixtures/opale_v4.cfg")
+	var s := Luma.new_session()
+	var scene := OPALE.instantiate()
+	var niveau: LevelDefinition = scene.level
+	var plateau: BoardLayout = scene.carte.layout()
+	scene.free()
+	archive.read(s, niveau.id)
+	if not archive.resume(s, niveau, plateau, archive.active_run()):
+		_verifier(false, "Lecture du fichier de référence d’Opale")
+		return
+	var jeu := s.game
+	_verifier(jeu.gold == 1792 and jeu.towers[8] == null and jeu.projectiles.size() == 1
+		and jeu.projectiles[0].target.id == 1, "Tour vendue pendant le vol de son projectile")
+	var etat := Snapshot.capture(s)
+	var relu := Luma.new_session()
+	archive.read(relu, niveau.id)
+	_verifier(Snapshot.resume(relu, niveau, plateau, etat), "Seconde lecture au format courant")
+	if not relu.game:
+		return
+	var source := relu.game.projectiles[0].source
+	_verifier(relu.game.build(8, "luciole") and source.build_id != relu.game.towers[8].build_id,
+		"La reconstruction sur le même socle reçoit un identifiant distinct")
+	s.back()
+	_fin_vague(s)
+	_verifier(jeu.state == "ready" and jeu.gold == 1883 and jeu.life == 12 and jeu.defeated == 21,
+		"Opale conserve le résultat obtenu avant la refonte")
+	var invalide := etat.duplicate(true)
+	invalide.shop.last_build_id = 0
+	_verifier(not Snapshot.resume(s, niveau, plateau, invalide) and s.game == jeu, "Identifiants de construction incohérents")
+	invalide = etat.duplicate(true)
+	invalide.waves[0]._next = "illisible"
+	_verifier(not Snapshot.resume(s, niveau, plateau, invalide) and s.game == jeu and jeu.gold == 1883,
+		"Un état invalide ne modifie pas la partie")
+
 func _jouer() -> void:
+	_opale_v4()
+	_succes_sniper()
 	_ancienne_campagne()
 	_anciennes_voies()
 	_ancien_trace(1, 9, 3188.7947)
@@ -163,9 +264,9 @@ func _jouer() -> void:
 	var jeu := OPALE.instantiate()
 	jeu._storage = stockage
 	var s: GameSession = jeu.session
-	s.wallet = GoldWallet.new(2000)
+	s.profile.wallet = GoldWallet.new(2000)
 	s.sound = false
-	s.city = preload("res://tests/balance.gd").ville_equipee()
+	s.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)

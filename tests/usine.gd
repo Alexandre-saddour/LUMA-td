@@ -14,7 +14,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _achats() -> void:
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var solde := GoldWallet.new(1584)
 	_verifier(ville.can_build_tower("luciole") and not ville.upgrade_model("luciole", "range", solde), "Luciole seule au départ")
 	_verifier(ville.build("technologie", solde) and ville.research.learn("CHI_04", solde), "Cryogénie au Centre")
@@ -40,7 +40,7 @@ func _combat(carte: BoardLayout) -> void:
 	for id in CityState.PLAYABLE_TOWERS:
 		var ville := EQUILIBRE.ville_equipee()
 		ville.factory[id] = {}
-		var jeu := Simulation.new(EQUILIBRE.LEVEL, carte, GoldWallet.new(10000), ville)
+		var jeu := Simulation.new(EQUILIBRE.LEVEL, carte, Luma.campaign(), GoldWallet.new(10000), ville)
 		_verifier(jeu.build(1, id), "Pose de " + id)
 		var tour := jeu.towers[1]
 		var base := tour.rank
@@ -71,7 +71,7 @@ func _combat(carte: BoardLayout) -> void:
 		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075, "Les paliers d’usine sont exclus du prix de revente")
 		var autre_ville := EQUILIBRE.ville_equipee()
 		autre_ville.factory[id] = {}
-		var autre := Simulation.new(EQUILIBRE.LEVEL, carte, GoldWallet.new(200), autre_ville)
+		var autre := Simulation.new(EQUILIBRE.LEVEL, carte, Luma.campaign(), GoldWallet.new(200), autre_ville)
 		_verifier(autre.build(1, id) and autre.towers[1].radius == base.radius and autre.towers[1].max_level == 3, "Autre profil intact")
 
 func _touche(code: int) -> void:
@@ -100,7 +100,7 @@ func _catalogue(stockage: Preferences) -> void:
 	var budget := 3355 - 95 - 1
 	for id in nouveaux:
 		budget += CityState.MODEL_COST[id]
-	s.wallet = GoldWallet.new(budget + 565)
+	s.profile.wallet = GoldWallet.new(budget + 565)
 	s.sound = false
 	root.add_child(niveau)
 	current_scene = niveau
@@ -115,49 +115,49 @@ func _catalogue(stockage: Preferences) -> void:
 	s.menu("factory")
 	niveau.actualiser(0)
 	var arbre: ResearchTree = niveau.hud.research_tree
-	_verifier(not arbre._factory_assembly_active() and arbre._assembly_style.code == "D01"
-			and arbre._assembly_parts.is_empty() and not arbre.is_processing(), "Luciole affichée immédiatement à l’ouverture")
+	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01"
+			and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Luciole affichée immédiatement à l’ouverture")
 	_clic("tech_model_givre")
-	_verifier(arbre._factory_assembly_active() and arbre._assembly_style.code == "D08", "Assemblage au changement de modèle")
-	_verifier(arbre._assembly_ease(0.0) == 0.0 and arbre._assembly_ease(0.70) > 1.0
-			and arbre._assembly_ease(1.0) == 1.0, "Rebond puis emboîtement exact")
-	_verifier(arbre._factory_arm_motion() == 0.0, "Bras au repos au départ")
-	var demi_cycle := arbre._assembly_duration / 6.0
+	_verifier(arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D08", "Assemblage au changement de modèle")
+	_verifier(arbre.factory._assembly_ease(0.0) == 0.0 and arbre.factory._assembly_ease(0.70) > 1.0
+			and arbre.factory._assembly_ease(1.0) == 1.0, "Rebond puis emboîtement exact")
+	_verifier(arbre.factory._factory_arm_motion() == 0.0, "Bras au repos au départ")
+	var demi_cycle := arbre.factory._assembly_duration / 6.0
 	for i in range(1, 6):
 		arbre._process(demi_cycle)
 		var attendu := 1.0 if i % 2 else 0.0
-		_verifier(is_equal_approx(arbre._factory_arm_motion(), attendu), "Aller-retour régulier des bras")
-	var mouvement := arbre._factory_arm_motion()
-	arbre._assembly_order.reverse()
-	_verifier(is_equal_approx(mouvement, 1.0) and arbre._factory_arm_motion() == mouvement,
+		_verifier(is_equal_approx(arbre.factory._factory_arm_motion(), attendu), "Aller-retour régulier des bras")
+	var mouvement := arbre.factory._factory_arm_motion()
+	arbre.factory._assembly_order.reverse()
+	_verifier(is_equal_approx(mouvement, 1.0) and arbre.factory._factory_arm_motion() == mouvement,
 		"Mouvement indépendant de l’ordre des pièces")
-	arbre._assembly_order.reverse()
-	var temps := arbre._assembly_elapsed
-	var ordre := arbre._assembly_order.duplicate()
+	arbre.factory._assembly_order.reverse()
+	var temps := arbre.factory._assembly_elapsed
+	var ordre := arbre.factory._assembly_order.duplicate()
 	for i in range(1, ordre.size()):
-		var arrivee := arbre._assembly_piece_start(i - 1) + FactoryList.ASSEMBLY_PIECE_TIME
-		_verifier(arrivee < arbre._assembly_piece_start(i), "Une pièce à la fois")
+		var arrivee := arbre.factory._assembly_piece_start(i - 1) + FactoryList.ASSEMBLY_PIECE_TIME
+		_verifier(arrivee < arbre.factory._assembly_piece_start(i), "Une pièce à la fois")
 	niveau.actualiser(0)
-	_verifier(arbre._assembly_elapsed == temps and arbre._assembly_order == ordre and arbre.is_processing(), "Actualisation sans relancer l’assemblage")
+	_verifier(arbre.factory._assembly_elapsed == temps and arbre.factory._assembly_order == ordre and arbre.is_processing(), "Actualisation sans relancer l’assemblage")
 	for id in nouveaux:
 		_verifier(s.city.needs_research(id) and not s.buy_model(id), "Étude requise • " + id)
 	_verifier(s.game.gold == budget and s.city.factory.is_empty(), "Aucun débit avant les recherches")
 	_clic("tech_model_luciole")
 	_clic("tech_model_givre")
-	_verifier(arbre._factory_assembly_active() and arbre._assembly_elapsed == 0.0 and arbre._assembly_style.code == "D08", "Changement de modèle pendant l’assemblage")
+	_verifier(arbre.factory.assembly_active() and arbre.factory._assembly_elapsed == 0.0 and arbre.factory._assembly_style.code == "D08", "Changement de modèle pendant l’assemblage")
 	arbre._process(0.3)
 	_clic("tech_model_givre")
-	_verifier(is_equal_approx(arbre._assembly_elapsed, 0.3) and arbre.is_processing(), "Sélection répétée sans interruption")
+	_verifier(is_equal_approx(arbre.factory._assembly_elapsed, 0.3) and arbre.is_processing(), "Sélection répétée sans interruption")
 	arbre._process(1.0)
-	_verifier(not arbre._factory_assembly_active() and arbre._assembly_parts.is_empty() and not arbre.is_processing(), "Retour au portrait après assemblage")
-	_verifier(arbre._factory_arm_motion() == 0.0, "Bras revenus au repos")
+	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Retour au portrait après assemblage")
+	_verifier(arbre.factory._factory_arm_motion() == 0.0, "Bras revenus au repos")
 	_verifier("tech_required" in niveau.hud.layout.menu_buttons("factory"), "Prérequis de Givre accessible")
 	_clic("tech_required")
-	_verifier(s.modal == "tech" and niveau.hud.research_tree._current == "CHI_02", "Lien direct vers la recherche manquante")
-	_verifier(arbre._assembly_style == null and not arbre._factory_assembly_active(), "Assemblage libéré en quittant l’usine")
+	_verifier(s.modal == "tech" and niveau.hud.research_tree.ui.selected_id == "CHI_02", "Lien direct vers la recherche manquante")
+	_verifier(arbre.factory._assembly_style == null and not arbre.factory.assembly_active(), "Assemblage libéré en quittant l’usine")
 	_clic("tech_page_factory")
-	_verifier(s.modal == "factory" and niveau.hud.research_tree._factory_model == "givre", "Retour à l’usine par l’onglet")
-	_verifier(not arbre._factory_assembly_active() and arbre._assembly_style.code == "D08", "Modèle affiché immédiatement au retour dans l’usine")
+	_verifier(s.modal == "factory" and niveau.hud.research_tree.factory.model == "givre", "Retour à l’usine par l’onglet")
+	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D08", "Modèle affiché immédiatement au retour dans l’usine")
 	s.back()
 	s.menu("tech")
 	niveau.actualiser(0)
@@ -173,8 +173,8 @@ func _catalogue(stockage: Preferences) -> void:
 	_verifier("tech_model_acide" not in layout.menu_buttons("factory") and not s.buy_model("acide"), "Aucun accès au Lance-acide après les recherches")
 	_clic("tech_model_artillerie")
 	_clic("tech_next_item")
-	_verifier(niveau.hud.research_tree._factory_model == "iem", "Navigation directe de l’Artillerie à la Tour IEM")
-	_verifier(niveau.hud.research_tree._tower_skin("acide") == niveau.hud.skin.towers.get("acide"), "Apparence actuelle du Lance-acide")
+	_verifier(niveau.hud.research_tree.factory.model == "iem", "Navigation directe de l’Artillerie à la Tour IEM")
+	_verifier(niveau.hud.research_tree.tower_skin("acide") == niveau.hud.skin.towers.get("acide"), "Apparence actuelle du Lance-acide")
 	for id in nouveaux:
 		_clic("tech_model_" + id)
 		var commande: String = "model_" + id
@@ -191,7 +191,7 @@ func _catalogue(stockage: Preferences) -> void:
 		var actions := layout.menu_buttons("factory")
 		_verifier(commande not in actions and "tech_stat_range" in actions and ("improve_%s_range" % id in actions) == (s.game.gold >= s.city.upgrade_price(id, "range")), "Modèle améliorable • " + id)
 		_verifier(s.city.can_build_tower(id) and s.game.level.tower(id) != null, "Modèle disponible • " + id)
-		var lu := GameSession.new()
+		var lu := Luma.new_session()
 		stockage.read(lu, "niveau_2")
 		_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == avant - CityState.MODEL_COST[id] and s.game.gold == avant - CityState.MODEL_COST[id], "Achat enregistré • " + id)
 	_clic("back")
@@ -200,7 +200,7 @@ func _catalogue(stockage: Preferences) -> void:
 	niveau.queue_free()
 	await process_frame
 	_verifier(stockage.reset_progress() == OK, "Réinitialisation des modèles")
-	var vide := GameSession.new()
+	var vide := Luma.new_session()
 	stockage.read(vide, "niveau_1")
 	_verifier(vide.city.factory.is_empty(), "Nouvelle partie sans modèle acheté")
 
@@ -211,9 +211,9 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	var s: GameSession = jardin.session
-	s.wallet = GoldWallet.new(6000)
+	s.profile.wallet = GoldWallet.new(6000)
 	s.sound = false
-	s.city = EQUILIBRE.ville_equipee()
+	s.profile.city = EQUILIBRE.ville_equipee()
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -242,7 +242,7 @@ func _jouer() -> void:
 	_clic("improve_luciole_cap")
 	_verifier(not jardin.hud.layout.menu_buttons("factory").has("improve_luciole_cap"), "Bouton retiré au maximum")
 	_verifier(s.game.towers[2].max_level == 3 and s.game.towers[2].period == s.game.towers[2].rank.period, "Givre reste indépendant")
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == 4200, "Sauvegarde après chaque achat")
 	_clic("back")
@@ -267,7 +267,7 @@ func _jouer() -> void:
 		_touche(KEY_A)
 	_clic("specialize_a", true)
 	_verifier(s.modal.is_empty() and s.selected.specialization == TowerRank.DOUBLE_SHOT, "Tir double au toucher")
-	var reprise := GameSession.new()
+	var reprise := Luma.new_session()
 	stockage.read(reprise, "niveau_1")
 	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run())
 			and reprise.game.towers[1].specialization == TowerRank.TEAMWORK

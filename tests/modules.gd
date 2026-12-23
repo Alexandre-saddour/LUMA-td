@@ -37,7 +37,7 @@ func migration() -> void:
 	old.set_value("collection", "genetique", PackedStringArray(["GEN_02"]))
 	old.set_value("collection", "modules", PackedStringArray(["M067"]))
 	check(old.save(profile) == OK, "Profil antérieur")
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	storage.read(s, "jardin")
 	var r := s.city.research
 	check(r.kills == {"pom": 0, "filou": 10, "carapace": 0} and not r.active_study, "Anciennes rencontres sans progression gratuite")
@@ -69,7 +69,7 @@ func run() -> void:
 	var level := preload("res://scenes/niveau_01.tscn").instantiate()
 	level._storage = storage
 	var s: GameSession = level.session
-	s.wallet = GoldWallet.new(40000)
+	s.profile.wallet = GoldWallet.new(40000)
 	s.sound = false
 	root.add_child(level)
 	current_scene = level
@@ -83,8 +83,8 @@ func run() -> void:
 	s.launch()
 	var game := s.game
 	game.reinforce(preload("res://content/species/sautille.tres"), 0)
-	game.reinforce(Encounters.FILOU, 0)
-	eliminate(game, Encounters.POM, 22)
+	game.reinforce(Luma.campaign().species.filou, 0)
+	eliminate(game, Luma.campaign().species.pom, 22)
 	check(research.kills.pom == 0 and research.can_learn("GEN_01") and not s.research("GEN_01"), "Les éliminations avant le lancement ne comptent pas")
 	level.recommencer()
 	s.menu("city")
@@ -103,11 +103,11 @@ func run() -> void:
 	click("tech_bestiary")
 	check("tech_select_GEN_02" in tree._areas and "tech_select_GEN_03" not in tree._areas, "Le bestiaire ne révèle que les espèces rencontrées")
 	click("tech_select_sautille")
-	check(tree._species.id == "sautille" and "tech_study" not in tree._areas and tree._description.size() > 0, "Capacité sans étude ni élimination")
+	check(tree.ui.specimen.id == "sautille" and "tech_study" not in tree._areas and tree.sheet.description.size() > 0, "Capacité sans étude ni élimination")
 	check("tech_zoom" not in tree._areas and "tech_specimen" not in tree._areas, "Pas d’agrandissement des espèces")
-	touch(tree._hero.get_center())
-	touch(tree._pod_center())
-	check(tree._dialog.is_empty() and tree._species.id == "sautille", "Illustrations du laboratoire non interactives")
+	touch(tree.sheet.hero.get_center())
+	touch(tree.lab.pod_center())
+	check(tree._dialog.is_empty() and tree.ui.specimen.id == "sautille", "Illustrations du laboratoire non interactives")
 	click("tech_studies")
 	click("tech_select_GEN_01")
 	var before := s.wallet.balance
@@ -116,16 +116,16 @@ func run() -> void:
 	check(not s.research("GEN_01") and not s.research("GEN_02") and not s.validate_study("GEN_01"), "Ni double paiement, ni cumul, ni validation anticipée")
 	check(s.wallet.balance == before - Research.GEN.GEN_01.gold and not research.can_learn("M070"), "Un seul débit, module bloqué")
 	click("tech_next_item")
-	check(tree._current == "GEN_02" and "tech_study" not in tree._areas, "Autre étude bloquée")
+	check(tree.ui.selected_id == "GEN_02" and "tech_study" not in tree._areas, "Autre étude bloquée")
 	click("tech_active")
-	check(tree._current == "GEN_01", "Retour à l’étude active")
+	check(tree.ui.selected_id == "GEN_01", "Retour à l’étude active")
 	s.back()
 	s.back()
 	s.launch()
-	eliminate(s.game, Encounters.FILOU, 10)
-	eliminate(s.game, Encounters.POM, 7)
+	eliminate(s.game, Luma.campaign().species.filou, 10)
+	eliminate(s.game, Luma.campaign().species.pom, 7)
 	level.recommencer()
-	var partial := GameSession.new()
+	var partial := Luma.new_session()
 	storage.read(partial, "jardin")
 	var progress := partial.city.research
 	check(progress.active_study == "GEN_01" and progress.kills.pom == 7 and progress.kills.filou == 0 and "sautille" in progress.kills, "Profil et compteur partiel de la bonne espèce")
@@ -134,7 +134,7 @@ func run() -> void:
 	check(s.chosen == 1, "Le compteur inactif conserve la sélection")
 	check(s.modal.is_empty() and level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Compteur inactif avant le seuil")
 	s.launch()
-	eliminate(s.game, Encounters.POM, 16)
+	eliminate(s.game, Luma.campaign().species.pom, 16)
 	check(research.kills.pom == 20 and not s.validate_study("GEN_01") and not research.owns("GEN_01"), "Seuil plafonné, retour au laboratoire obligatoire")
 	s.select_slot(2)
 	touch(badge)
@@ -151,15 +151,15 @@ func run() -> void:
 	level.actualiser(0)
 	check("lab" in level.hud.combat_actions() and level.hud.hit(Vector2(500, 60)) == "lab" and level.hud.hit(Vector2(683, 74)) == "lab", "Portrait et compteur cliquables")
 	touch(badge)
-	check(s.modal == "lab" and tree._current == "GEN_01" and "tech_validate" in tree._areas and not research.owns("GEN_01"), "Raccourci vers la fiche sans validation automatique")
+	check(s.modal == "lab" and tree.ui.selected_id == "GEN_01" and "tech_validate" in tree._areas and not research.owns("GEN_01"), "Raccourci vers la fiche sans validation automatique")
 	click("back")
 	check(s.modal.is_empty() and s.chosen == 0, "Fermeture sur la même carte et le même socle")
 	touch(Vector2(683, 74))
-	check(tree._current == "GEN_01" and not s.validate_study("GEN_02") and not s.research("GEN_02"), "Seule l’étude terminée peut être validée")
+	check(tree.ui.selected_id == "GEN_01" and not s.validate_study("GEN_02") and not s.research("GEN_02"), "Seule l’étude terminée peut être validée")
 	click("tech_validate")
 	check(research.owns("GEN_01") and not s.validate_study("GEN_01") and not s.research("GEN_01"), "Étude unique")
 	click("tech_link_M070")
-	check(s.modal == "workshop" and tree._current == "M070", "Lien vers le module")
+	check(s.modal == "workshop" and tree.ui.selected_id == "M070", "Lien vers le module")
 	click("tech_study")
 	check(not s.research("M070") and s.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Un débit par achat")
 	click("tech_fit_luciole_0")
@@ -169,19 +169,19 @@ func run() -> void:
 	click("tech_fit_local_1")
 	check(s.selected.modules[1] == "M070", "Équipement individuel dans la deuxième case")
 	click("tech_filter_2")
-	check(tree._current == "M070" and tree._diagram.size() == 2, "Filtre des modules fabriqués")
+	check(tree.ui.selected_id == "M070" and tree.workshop.diagram.size() == 2, "Filtre des modules fabriqués")
 	click("tech_detail")
 	click("tech_zoom")
 	click("tech_close")
 	click("tech_filter_0")
 	click("tech_family_0")
-	for pin in tree._diagram:
-		if tree._diagram[pin].id == "M001":
+	for pin in tree.workshop.diagram:
+		if tree.workshop.diagram[pin].id == "M001":
 			click(pin)
 			break
 	click("tech_required")
-	check(tree._current == "CHI_06" and s.modal == "tech", "Prérequis de Braises persistantes")
-	var loaded := GameSession.new()
+	check(tree.ui.selected_id == "CHI_06" and s.modal == "tech", "Prérequis de Braises persistantes")
+	var loaded := Luma.new_session()
 	storage.read(loaded, "jardin")
 	var saved := loaded.city.research
 	check(saved.owns("GEN_01") and saved.owns("M070") and saved.kills.pom == 20 and loaded.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Profil relu")
@@ -194,9 +194,9 @@ func run() -> void:
 	click("tech_page_lab")
 	for id in Research.GEN:
 		click("tech_studies")
-		check(tree._studies_open, "Sélecteur des espèces ouvert")
+		check(tree.lab.studies_open, "Sélecteur des espèces ouvert")
 		click("tech_select_" + id)
-		check(tree._current == id and not tree._studies_open, "Espèce observée • " + id)
+		check(tree.ui.selected_id == id and not tree.lab.studies_open, "Espèce observée • " + id)
 		check("tech_zoom" not in tree._areas and "tech_specimen" not in tree._areas, "Pas d’agrandissement de l’étude • " + id)
 		if id != "GEN_01":
 			click("tech_study")
@@ -211,16 +211,16 @@ func run() -> void:
 	click("tech_select_ARM_02")
 	click("tech_more")
 	check(tree._dialog == "related", "Liste des modules associés")
-	for id in tree._related_ids:
+	for id in tree.sheet.related_ids:
 		check("tech_link_" + id in tree._areas, "Lien vers le module associé • " + id)
 	click("tech_link_M005")
-	check(s.modal == "workshop" and tree._current == "M005", "Accès à un module depuis la liste complète")
-	var module_hero: Rect2 = tree._hero
+	check(s.modal == "workshop" and tree.ui.selected_id == "M005", "Accès à un module depuis la liste complète")
+	var module_hero: Rect2 = tree.sheet.hero
 	click("tech_filter_0")
 	var seen := {}
 	for i in 10:
 		click("tech_family_%d" % i)
-		for node in tree._diagram.values():
+		for node in tree.workshop.diagram.values():
 			if node.id in Research.MODULES:
 				seen[node.id] = true
 	check(seen.size() == Research.MODULES.size(), "Les dix familles présentent tous les modules")
@@ -229,14 +229,14 @@ func run() -> void:
 	for id in Research.MODULES:
 		var info: Dictionary = Research.MODULES[id]
 		var family: String = info.family
-		if family != tree._family:
-			click("tech_family_%d" % tree._families.find(family))
-		for key in tree._diagram:
-			if tree._diagram[key].id == id:
+		if family != tree.workshop.family:
+			click("tech_family_%d" % tree.workshop.families.find(family))
+		for key in tree.workshop.diagram:
+			if tree.workshop.diagram[key].id == id:
 				click(key)
 				break
-		check(tree._current == id, "Sélection • " + id)
-		check(tree._description.size() <= 5, "Taille de la description • " + id)
+		check(tree.ui.selected_id == id, "Sélection • " + id)
+		check(tree.sheet.description.size() <= 5, "Taille de la description • " + id)
 		check(not info.effect.is_empty() and digit.search(info.effect) == null and "%" not in info.effect, "Description sans chiffre • " + id)
 		check(not info.detail.is_empty() and digit.search(info.detail) != null, "Détails chiffrés dans la loupe • " + id)
 		for field in ["effect", "detail", "example", "limit"]:
@@ -245,19 +245,19 @@ func run() -> void:
 		check(sections.size() == 3 and sections[0].top >= 260.0 and sections[-1].bottom <= 930.0, "Fenêtre de loupe cadrée • " + id)
 		for s_idx in range(1, sections.size()):
 			check(sections[s_idx].top >= sections[s_idx - 1].bottom + 16.0, "Espacement des blocs de loupe • " + id)
-		check(tree._hero == module_hero, "Illustration de taille constante • " + id)
+		check(tree.sheet.hero == module_hero, "Illustration de taille constante • " + id)
 		if id == Research.HARMONY:
 			check(not research.owns(id) and not research.can_learn(id) and "tech_study" not in tree._areas and not s.research(id), "Harmonie réservée à la ville complète")
 			continue
 		if id != "M070":
 			click("tech_study")
-		check(tree._hero == module_hero, "Illustration stable après fabrication • " + id)
+		check(tree.sheet.hero == module_hero, "Illustration stable après fabrication • " + id)
 		for model in Research.MODULES[id].towers:
 			if model in CityState.HIDDEN_TOWERS:
-				check("tech_tower_" + model not in tree._tree and model not in tree._mounts, "Modèle masqué dans l’atelier • " + id)
+				check("tech_tower_" + model not in tree.ui.buttons and model not in tree.sheet.mounts, "Modèle masqué dans l’atelier • " + id)
 				continue
-			var tower_card: Rect2 = tree._tree["tech_tower_" + model]
-			check(tower_card.end.y <= (908 if tree._mounts else tree._button_rect.position.y), "Espace pour l’équipement • " + id)
+			var tower_card: Rect2 = tree.ui.buttons["tech_tower_" + model]
+			check(tower_card.end.y <= (908 if tree.sheet.mounts else tree.sheet.button_rect.position.y), "Espace pour l’équipement • " + id)
 		if id == "M004":
 			click("tech_fit_luciole_1")
 		check(research.owns(id) and not s.research(id), "Achat unique • " + id)
@@ -267,16 +267,16 @@ func run() -> void:
 	check(research.loadout("luciole") == saved.loadout("luciole"), "Montage restauré")
 	check(research.modules == saved.modules and research.studies == saved.studies and research.kills.size() == 11, "Retour au point de départ")
 	check(not research.active_study and research.kills.filou == 0 and research.kills.pom == 20, "Aucun compteur conservé pour un achat annulé")
-	for species in Bestiary.species_by_id.values():
+	for species in Luma.campaign().species.values():
 		research.observe(species.id)
 		check(species.role != "" and species.rule != "" and species.strategy != "", "Fiche complète • " + species.id)
 	click("tech_page_lab")
 	click("tech_bestiary")
-	check(tree._bestiary.size() == 34, "Toutes les espèces, boss et renforts compris")
+	check(tree.lab.bestiary.size() == 34, "Toutes les espèces, boss et renforts compris")
 	for key in tree._areas:
 		check(level.hud.hit(tree._areas[key].get_center()) == key, "Accès au bestiaire • " + key)
 	click("tech_select_bourgeon")
-	check(tree._species == Encounters.BUD and "tech_study" not in tree._areas, "Fiche d’un renfort")
+	check(tree.ui.specimen == Luma.campaign().species.bourgeon and "tech_study" not in tree._areas, "Fiche d’un renfort")
 	level.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile))

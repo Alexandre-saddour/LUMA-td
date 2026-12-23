@@ -20,7 +20,7 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau.preferences = false
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(20000)
+	s.profile.wallet = GoldWallet.new(20000)
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre"]),
 			{"givre": {"cap": 2, "range": 3, "speed": 3}})

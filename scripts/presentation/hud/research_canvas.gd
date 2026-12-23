@@ -1,4 +1,5 @@
-extends HudCanvas
+class_name ResearchCanvas
+extends RefCounted
 ## Les illustrations du Centre sont indépendantes des modèles de tours du thème.
 
 const MINT := Color("59f4bf")
@@ -206,27 +207,41 @@ const SHORT_NAMES := {
 	"ENE_05": "Récupération\nd’énergie",
 }
 
-var _wide := false
-var _research: Research
+var canvas: HudCanvas
+var session: GameSession
+var research: Research:
+	get:
+		return session.city.research if session else null
+var expanded := false
+var active_page := ""
+var selected_id := ""
+var tech := "ARM_01"
+var tower := ""
+var from_catalog := false
+var specimen: Species
+var buttons := {}
 var _hover_scale := 0.0
 var _hover_tween: Tween
 
-func _focus(target: String) -> void:
-	if hover != target and target.begins_with("tech_select_"):
+func _init(surface: HudCanvas) -> void:
+	canvas = surface
+
+func focus(target: String) -> void:
+	if canvas.hover != target and target.begins_with("tech_select_"):
 		if _hover_tween:
 			_hover_tween.kill()
-		_hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_hover_tween = canvas.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_hover_tween.tween_method(_zoom_medal, 0.0, 1.0, .13)
-	hover = target
+	canvas.hover = target
 
 func _zoom_medal(amount: float) -> void:
 	_hover_scale = amount
-	queue_redraw()
+	canvas.queue_redraw()
 
-func _width(value: String, px: int) -> float:
-	return HUD_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+func width(value: String, px: int) -> float:
+	return HudCanvas.HUD_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
-func _lines(value: String, px: int, width: float, font: Font = HUD_FONT) -> PackedStringArray:
+func lines(value: String, px: int, width: float, font: Font = HudCanvas.HUD_FONT) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	for word in value.split(" "):
@@ -239,21 +254,21 @@ func _lines(value: String, px: int, width: float, font: Font = HUD_FONT) -> Pack
 	lines.append(line)
 	return lines
 
-func _art(id: String, p: Vector2, width: float, opacity := 1.0) -> void:
-	_image(ART[id] if id in ART else SYMBOLS[id], p.x, p.y, width, opacity)
+func art(id: String, p: Vector2, width: float, opacity := 1.0) -> void:
+	canvas.draw_image(ART[id] if id in ART else HudCanvas.SYMBOLS[id], p.x, p.y, width, opacity)
 
-func _status(id: String) -> String:
-	if _research.owns(id):
+func status(id: String) -> String:
+	if research.owns(id):
 		return "acquis"
-	return "disponible" if _research.can_learn(id) else "attente"
+	return "disponible" if research.can_learn(id) else "attente"
 
-func _box(rect: Rect2, key: String, fill := Color("103563"), edge := Color("28568b"), radius := 16) -> void:
-	var lit := key != "" and hover == key
-	_frame(rect.grow(-1), radius, fill.lightened(0.085) if lit else fill, CYAN if lit else edge)
+func box(rect: Rect2, key: String, fill := Color("103563"), edge := Color("28568b"), radius := 16) -> void:
+	var lit := key != "" and canvas.hover == key
+	canvas.draw_frame(rect.grow(-1), radius, fill.lightened(0.085) if lit else fill, HudCanvas.CYAN if lit else edge)
 
-func _pill_count(value: String, rect: Rect2, fill: Color, ink := LIGHT, px := 23) -> void:
-	_rounded(rect, 12, fill)
-	_label(value, rect.get_center().x, rect.get_center().y, px, ink, false, rect.size.x - 12)
+func pill_count(value: String, rect: Rect2, fill: Color, ink := LIGHT, px := 23) -> void:
+	canvas.draw_rounded(rect, 12, fill)
+	canvas.draw_label(value, rect.get_center().x, rect.get_center().y, px, ink, false, rect.size.x - 12)
 
 const PAGES := {
 	"tech": ["Technique", "ARM_01", "Centre technique"],
@@ -262,90 +277,91 @@ const PAGES := {
 	"factory": ["Usine", "factory", "Usine"]
 }
 
-func _page_tab_rect(index: int) -> Rect2:
+func page_tab_rect(index: int) -> Rect2:
 	var width := (PANEL.size.x - STAGE_MARGIN * 2) / PAGES.size()
 	return Rect2(PANEL.position.x + STAGE_MARGIN + index * width, 123, width, 110)
 
 func _building_icon(page: String, p: Vector2, width: float, opacity := 1.0) -> void:
-	_art(PAGES[page][1], p, width, opacity)
+	art(PAGES[page][1], p, width, opacity)
 
-func _header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
-	var margin := _screen_margin()
-	_move_draw(Vector2(-margin.x, 0))
+func header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
+	var margin := canvas.screen_margin()
+	canvas.move_draw(Vector2(-margin.x, 0))
 	var back: Rect2 = areas.back
-	_box(back, "back", Color("09245266"), Color("a8d7fc66"), 33)
-	_art("retour", back.get_center(), 34)
+	box(back, "back", Color("09245266"), Color("a8d7fc66"), 33)
+	art("retour", back.get_center(), 34)
 	_building_icon(page, Vector2(144, 69), 49)
-	_label(PAGES[page][2], 184, 69, 42, PAPER, true, 870)
-	_move_draw(Vector2(margin.x, 0))
+	canvas.draw_label(PAGES[page][2], 184, 69, 42, HudCanvas.PAPER, true, 870)
+	canvas.move_draw(Vector2(margin.x, 0))
 	var expand: Rect2 = areas.tech_expand
-	_box(expand, "tech_expand", Color("09245266"), Color("a8d7fc66"), 33)
-	_art("cadrer" if not wide else "moins", expand.get_center(), 32)
+	box(expand, "tech_expand", Color("09245266"), Color("a8d7fc66"), 33)
+	art("cadrer" if not wide else "moins", expand.get_center(), 32)
 	if wide:
 		return
 	# Navigation et ressources communes aux quatre bâtiments.
 	var catalog: Rect2 = areas.tech_catalog
-	_box(catalog, "tech_catalog", Color("17335d"), Color("17335d"), 18)
-	_art("livre", catalog.position + Vector2(30, 33), 37)
-	_label("Tours", catalog.position.x + 57, 69, 25, PAPER, true)
-	_label("%d / %d" % [_research.completed().size(), Research.CATALOG.size()], catalog.end.x - 45, 69, 23, LIGHT)
+	box(catalog, "tech_catalog", Color("17335d"), Color("17335d"), 18)
+	art("livre", catalog.position + Vector2(30, 33), 37)
+	canvas.draw_label("Tours", catalog.position.x + 57, 69, 25, HudCanvas.PAPER, true)
+	canvas.draw_label("%d / %d" % [research.completed().size(), Research.CATALOG.size()], catalog.end.x - 45, 69, 23, LIGHT)
 	var balance := Rect2(1738, 36, 146, 66)
-	_rounded(balance, 33, Color("071b40"))
-	_coin(balance.position + Vector2(28, 33), 34)
-	_label(_money(gold), balance.position.x + 53, 69, 27, Color("ffe184"), true, 84)
-	draw_line(Vector2(1336, 232), Vector2(1884, 232), Color("385781"), 1.5, true)
+	canvas.draw_rounded(balance, 33, Color("071b40"))
+	canvas.draw_coin(balance.position + Vector2(28, 33), 34)
+	canvas.draw_label(canvas.format_money(gold), balance.position.x + 53, 69, 27, Color("ffe184"), true, 84)
+	canvas.draw_line(Vector2(1336, 232), Vector2(1884, 232), Color("385781"), 1.5, true)
 	var i := 0
 	for name in PAGES:
 		var action: String = "tech_page_" + name
-		var rect := _page_tab_rect(i)
+		var rect := page_tab_rect(i)
 		var selected: bool = name == page
 		var available: bool = action in areas
-		if hover == action and available:
-			_rounded(rect.grow(-6), 15, Color("5cadff17"))
+		if canvas.hover == action and available:
+			canvas.draw_rounded(rect.grow(-6), 15, Color("5cadff17"))
 		_building_icon(name, rect.get_center() - Vector2(0, 16), 48, 1.0 if selected or available else 0.45)
-		_label(PAGES[name][0], rect.get_center().x, 208, 23, CYAN if selected else (LIGHT if available else Color("778caa")))
+		canvas.draw_label(PAGES[name][0], rect.get_center().x, 208, 23, HudCanvas.CYAN if selected else (LIGHT if available else Color("778caa")))
 		if selected:
-			_rounded(Rect2(rect.position.x + 18, 232, rect.size.x - 36, 4), 2, ACTION_COLOR)
+			canvas.draw_rounded(Rect2(rect.position.x + 18, 232, rect.size.x - 36, 4), 2, ACTION_COLOR)
 		i += 1
 
-func _tab(id: String, rect: Rect2, selected: bool) -> void:
+func tab(id: String, rect: Rect2, selected: bool) -> void:
 	var name: String = Research.DOMAINS[id]
 	var px := 25
-	var w := _width(name, px)
-	var progress := _research.progress(id)
-	var counter := _width(progress, 21)
+	var w := width(name, px)
+	var stats := research.progress(id)
+	var progress := "%d / %d" % [stats.count, stats.total]
+	var counter := width(progress, 21)
 	var p := rect.get_center()
 	var x := p.x - (36 + 12 + w + 12 + counter) * .5
-	if hover == "tech_tab_" + id:
-		_rounded(rect, 16, Color("5cadff17"))
-	_art(BRANCH_ICONS[id], Vector2(x + 18, p.y), 36)
-	_label(name, x + 48, p.y, px, CYAN if selected else PAPER, true)
-	_label(progress, x + 60 + w, p.y, 21, LIGHT, true)
-	draw_line(Vector2(rect.position.x + 16, rect.end.y), Vector2(rect.end.x - 16, rect.end.y), Color("53dffd" if selected else "87b6e955"), 1.5, true)
+	if canvas.hover == "tech_tab_" + id:
+		canvas.draw_rounded(rect, 16, Color("5cadff17"))
+	art(BRANCH_ICONS[id], Vector2(x + 18, p.y), 36)
+	canvas.draw_label(name, x + 48, p.y, px, HudCanvas.CYAN if selected else HudCanvas.PAPER, true)
+	canvas.draw_label(progress, x + 60 + w, p.y, 21, LIGHT, true)
+	canvas.draw_line(Vector2(rect.position.x + 16, rect.end.y), Vector2(rect.end.x - 16, rect.end.y), Color("53dffd" if selected else "87b6e955"), 1.5, true)
 
-func _stage_width() -> float:
-	return 1920.0 if _wide else STAGE_WIDTH
+func stage_width() -> float:
+	return 1920.0 if expanded else STAGE_WIDTH
 
-func _tech_position(id: String) -> Vector2:
+func tech_position(id: String) -> Vector2:
 	var p: Vector2 = NODES[id]
-	p.x *= _stage_width() / STAGE_WIDTH
+	p.x *= stage_width() / STAGE_WIDTH
 	return p
 
-func _branch_rect(id: String) -> Rect2:
+func branch_rect(id: String) -> Rect2:
 	var rect: Rect2 = TABS[id]
-	var factor := _stage_width() / STAGE_WIDTH
+	var factor := stage_width() / STAGE_WIDTH
 	rect.position.x *= factor
 	rect.size.x *= factor
 	return rect
 
-func _links(selected: String) -> void:
-	var factor := _stage_width() / STAGE_WIDTH
+func links(selected: String) -> void:
+	var factor := stage_width() / STAGE_WIDTH
 	for x in [494, 946]:
-		draw_line(Vector2(x * factor, 151), Vector2(x * factor, 930), Color("98d6ff40"), 1.5, true)
+		canvas.draw_line(Vector2(x * factor, 151), Vector2(x * factor, 930), Color("98d6ff40"), 1.5, true)
 	for id in NODES:
 		for req in Research.TECH[id].req:
-			var a := Vector2(_tech_position(req).x, _ribbon(req).end.y)
-			var b: Vector2 = _tech_position(id) - Vector2(0, 40)
+			var a := Vector2(tech_position(req).x, ribbon(req).end.y)
+			var b: Vector2 = tech_position(id) - Vector2(0, 40)
 			var mid := (a.y + b.y) * .5
 			var path := PackedVector2Array()
 			if req.begins_with("CHI"):
@@ -363,9 +379,9 @@ func _links(selected: String) -> void:
 					path = PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b])
 			if not req.begins_with("CHI"):
 				path = _round_corners(path)
-			draw_polyline(path, Color("092952"), 7, true)
-			var color := MINT if _research.owns(req) else (Color("ffe184") if selected == id else Color("81aeda"))
-			draw_polyline(path, color, 3.6 if selected == id else 2.8, true)
+			canvas.draw_polyline(path, Color("092952"), 7, true)
+			var color := MINT if research.owns(req) else (Color("ffe184") if selected == id else Color("81aeda"))
+			canvas.draw_polyline(path, color, 3.6 if selected == id else 2.8, true)
 
 func _round_corners(points: PackedVector2Array) -> PackedVector2Array:
 	var curve := PackedVector2Array([points[0]])
@@ -380,53 +396,64 @@ func _round_corners(points: PackedVector2Array) -> PackedVector2Array:
 	curve.append(points[-1])
 	return curve
 
-func _ribbon(id: String) -> Rect2:
+func ribbon(id: String) -> Rect2:
 	var width: int = {"ARM_01": 280, "ENE_01": 305, "CHI_04": 170, "CHI_05": 170, "ENE_02": 164, "ENE_03": 122, "ENE_04": 145, "ENE_05": 145}.get(id, 130)
-	var p := _tech_position(id)
+	var p := tech_position(id)
 	var title: String = SHORT_NAMES.get(id, Research.TECH[id].name)
 	return Rect2(p.x - width * .5, p.y + 48, width, 54 if "\n" in title else 33)
 
-func _medal(id: String, p: Vector2, span: float, selected: bool, route := false, alpha := 1.0) -> void:
-	var state := _status(id)
-	var color := MINT if state == "acquis" else (CYAN if state == "disponible" else Color("8faed9"))
+func medal(id: String, p: Vector2, span: float, selected: bool, route := false, alpha := 1.0) -> void:
+	var state := status(id)
+	var color := MINT if state == "acquis" else (HudCanvas.CYAN if state == "disponible" else Color("8faed9"))
 	if route:
 		color = Color("ffe184")
 	var radius := span * .5
 	if selected:
 		for i in range(4, 0, -1):
-			draw_circle(p, radius + i * 5, Color(0.24, 0.87, 0.97, .035 * alpha), true, -1, true)
-		draw_arc(p, radius + 7, 0, TAU, 96, Color(CYAN, alpha), 3, true)
-		color = CYAN
-	draw_circle(p, radius, Color("0c2752") if state != "acquis" else Color("0b3e60"), true, -1, true)
-	draw_circle(p - Vector2(0, 3), radius - 4, Color("124d80") if selected else Color("163865"), true, -1, true)
-	draw_arc(p, radius, 0, TAU, 96, Color(color, alpha), 2.6, true)
-	_art(id, p, span * .75, alpha)
-	_art(state, p + Vector2.ONE * span * .33, span * .32, alpha)
+			canvas.draw_circle(p, radius + i * 5, Color(0.24, 0.87, 0.97, .035 * alpha), true, -1, true)
+		canvas.draw_arc(p, radius + 7, 0, TAU, 96, Color(HudCanvas.CYAN, alpha), 3, true)
+		color = HudCanvas.CYAN
+	canvas.draw_circle(p, radius, Color("0c2752") if state != "acquis" else Color("0b3e60"), true, -1, true)
+	canvas.draw_circle(p - Vector2(0, 3), radius - 4, Color("124d80") if selected else Color("163865"), true, -1, true)
+	canvas.draw_arc(p, radius, 0, TAU, 96, Color(color, alpha), 2.6, true)
+	art(id, p, span * .75, alpha)
+	art(state, p + Vector2.ONE * span * .33, span * .32, alpha)
 
-func _node(id: String, selected: bool, direct: Array, path: Array) -> void:
-	var lit := hover == "tech_select_" + id
+func node(id: String, selected: bool, direct: Array, path: Array) -> void:
+	var lit := canvas.hover == "tech_select_" + id
 	var route := id in direct
 	var target := route and not path.is_empty()
 	var relay := id in path
-	var p := _tech_position(id)
+	var p := tech_position(id)
 	var alpha := .62 if not path.is_empty() and not (lit or target or relay) else 1.0
 	var span := 82.0 + (3.0 * _hover_scale if lit else 0.0)
-	_medal(id, p, span, selected or lit, route or relay, alpha)
-	var rect := _ribbon(id)
+	medal(id, p, span, selected or lit, route or relay, alpha)
+	var rect := ribbon(id)
 	var fill := Color("071e47ac")
-	var ink := PAPER
+	var ink := HudCanvas.PAPER
 	if selected:
 		fill = ACTION_COLOR
-		ink = NAVY
+		ink = HudCanvas.NAVY
 	elif target or relay:
 		fill = Color("ffe184") if target else Color("193c6c")
-		ink = NAVY if target else Color("ffe184")
+		ink = HudCanvas.NAVY if target else Color("ffe184")
 	if selected or target or relay or id in ["ARM_08", "CHI_04", "CHI_05", "ENE_04", "ENE_05"]:
-		_rounded(rect.grow(-2), 11, fill)
+		canvas.draw_rounded(rect.grow(-2), 11, fill)
 	var title: String = SHORT_NAMES.get(id, Research.TECH[id].name)
 	var lines := title.split("\n")
 	for i in lines.size():
 		var y := rect.get_center().y + (i - (lines.size() - 1) * .5) * 23
 		if not selected and not target:
-			_label(lines[i], rect.get_center().x + 1, y + 2, 21, Color("051637"), false, rect.size.x - 10)
-		_label(lines[i], rect.get_center().x, y, 21, ink, false, rect.size.x - 10)
+			canvas.draw_label(lines[i], rect.get_center().x + 1, y + 2, 21, Color("051637"), false, rect.size.x - 10)
+		canvas.draw_label(lines[i], rect.get_center().x, y, 21, ink, false, rect.size.x - 10)
+
+func creature(species: Species, center: Vector2, width: float) -> void:
+	if species.id in ART:
+		art(species.id, center, width)
+		return
+	var style := canvas.skin.creatures[species.id]
+	if species.id == "duolys":
+		canvas.draw_image(style.right, center.x - width * .21, center.y, width * .58)
+		canvas.draw_image(style.variants.duolys_lilas, center.x + width * .21, center.y, width * .58)
+	else:
+		canvas.draw_image(style.right, center.x, center.y, minf(width, width * style.right.get_width() / style.right.get_height()))

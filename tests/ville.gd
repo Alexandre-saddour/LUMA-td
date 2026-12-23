@@ -40,12 +40,12 @@ func _clic(point: Vector2, tactile := false) -> void:
 	_pointer(point, false, tactile)
 
 func _relire() -> GameSession:
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, "niveau_1")
 	return profil
 
 func _regles() -> void:
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var or_dispo := GoldWallet.new(105)
 	_verifier(not ville.build("inconnu", or_dispo) and not ville.build("ecume-1", or_dispo), "Pas d’achat hors carte")
 	_verifier(ville.build("port-4", or_dispo) and not ville.build("port-1", or_dispo), "Débit exact et refus sans or")
@@ -73,7 +73,7 @@ func _regles() -> void:
 		[ids.slice(0, 43), 94, "rayonnante"], [ids + ids, 100, "emerveillee"],
 	]:
 		ville.restore(PackedStringArray(cas[0]))
-		_verifier(ville.happiness.total == cas[1] and ville.happiness.palier.slug == cas[2], "Palier %d" % cas[1])
+		_verifier(ville.happiness.total == cas[1] and CityView.CARTE.expression_bonheur(ville.happiness.total).slug == cas[2], "Palier %d" % cas[1])
 	_verifier(ville.happiness.points == 75 and ville.happiness.bonus == 25 and ville.site_income == 369 and ville.income_per_wave == 469, "Plafond unique")
 	# Une ancienne sauvegarde à 100 ne contient pas encore le nouveau module.
 	ville.research.restore_collection({}, null, PackedStringArray())
@@ -171,7 +171,7 @@ func _parcours() -> void:
 	ordre.erase(CityState.STRATEGIC.usine)
 	ordre.append(CityState.STRATEGIC.usine)
 	for id in ordre:
-		var site := s.city.sites[id]
+		var site := carte.sites[id]
 		_verifier(vue.carte.cle_batiment(id) == site.ruine, "Ruine • " + id)
 		_clic(_point(id), nombre % 2 == 0)
 		_verifier(vue.selection == id and s.game.gold == reste, "Sélection sans achat • " + id)
@@ -206,7 +206,7 @@ func _parcours() -> void:
 		_verifier(s.city.research.owns(Research.HARMONY) == (s.city.happiness.total == 100) and lu.city.research.owns(Research.HARMONY) == s.city.research.owns(Research.HARMONY), "Récompense et sauvegarde • " + id)
 		for tenue in SkinCollection.CITY_REWARDS:
 			_verifier((tenue in s.collection.owned) == (s.city.happiness.total == 100) and (tenue in lu.collection.owned) == (tenue in s.collection.owned), "Émerveillement et sauvegarde • " + tenue)
-		_verifier(carte._commandes[0].cle == s.city.happiness.palier.cle and carte.cle_batiment(id) == site.construit, "Apparence • " + id)
+		_verifier(carte._commandes[0].cle == CityView.CARTE.expression_bonheur(s.city.happiness.total).cle and carte.cle_batiment(id) == site.construit, "Apparence • " + id)
 		_verifier(carte._commandes.filter(func(d): return d.id == id and d.cle.begins_with("details/")).size() == 1, "Accessoire unique • " + id)
 		_verifier(carte._commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Habitants • " + id)
 		_clic(_point(id), nombre % 2 == 1)
@@ -236,11 +236,11 @@ func _atelier() -> void:
 	_verifier(vue.selection == id and s.modal == "workshop" and "tech_filter_0" in boutons and "tech_find" not in boutons and "tech_family_0" in boutons and "back" in boutons, "Atelier avec familles et retour en ville")
 	var arbre: ResearchTree = current_scene.hud.research_tree
 	_clic(boutons["tech_family_9"].get_center())
-	for touche in arbre._diagram:
-		if arbre._diagram[touche].id == Research.HARMONY:
+	for touche in arbre.workshop.diagram:
+		if arbre.workshop.diagram[touche].id == Research.HARMONY:
 			_clic(boutons[touche].get_center())
 			break
-	_verifier(arbre._current == Research.HARMONY and "tech_fit_luciole_0" in boutons, "Harmonie accessible dans la famille Construction après la restauration")
+	_verifier(arbre.ui.selected_id == Research.HARMONY and "tech_fit_luciole_0" in boutons, "Harmonie accessible dans la famille Construction après la restauration")
 	_clic(boutons["tech_fit_luciole_0"].get_center())
 	_verifier(_relire().city.research.loadout("luciole")[0] == Research.HARMONY, "Montage de la récompense sauvegardé")
 	_clic(boutons["tech_fit_luciole_0"].get_center())
@@ -261,7 +261,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(18795)
+	jardin.session.profile.wallet = GoldWallet.new(18795)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)

@@ -44,7 +44,7 @@ func _activer(action: String) -> void:
 		_toucher(boutons[action].get_center())
 
 func _profil(solde: int, recherches: Array) -> void:
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	for s: GameSession in [lu, current_scene.session]:
 		var acquis := s.city.research.learned
@@ -58,7 +58,7 @@ func _migration() -> void:
 	config.set_value("collection", "recherches", PackedStringArray(["CHI_02", "CHI_04", "CHI_03"]))
 	config.set_value("collection", "or", 545)
 	_verifier(config.save(fichier) == OK, "Création du profil précédent")
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	stockage.read(s, "niveau_1")
 	_verifier(s.city.research.owns("CHI_03") and s.city.research.completed() == ["luciole", "givre"] and not s.city.buy_model("givre", s.wallet), "Anciennes études conservées en attendant la construction du Centre")
 	_verifier(s.city.build("technologie", s.wallet) and s.city.buy_model("givre", s.wallet), "Études disponibles dès la construction du Centre")
@@ -91,7 +91,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(2179 + SkinCollection.PRICES.comete_A)
+	jardin.session.profile.wallet = GoldWallet.new(2179 + SkinCollection.PRICES.comete_A)
 	jardin.session.city.restore(PackedStringArray([CityState.SKIN_SHOP]))
 	root.add_child(jardin)
 	current_scene = jardin
@@ -109,11 +109,11 @@ func _jouer() -> void:
 	_verifier("comete_A" in s.collection.equipped and not s.game.build(1, "comete"), "Le skin ne débloque pas la tour")
 	_touche(KEY_1)
 	_touche(KEY_3)
-	_verifier(s.buy.is_empty() and "Comète" in s.message.label and "Centre technologique" in s.message.label, "Raccourci verrouillé et conseil pour Comète")
+	_verifier(s.buy.is_empty() and "Comète" in jardin.hud.notices.label and "Centre technologique" in jardin.hud.notices.label, "Raccourci verrouillé et conseil pour Comète")
 	_toucher(comete, socle)
 	_toucher(socle)
 	_toucher(givre)
-	_verifier(s.chosen == 1 and "Givre" in s.message.label and not s.game.build(1, "givre"), "Socle choisi avant la tour verrouillée")
+	_verifier(s.chosen == 1 and "Givre" in jardin.hud.notices.label and not s.game.build(1, "givre"), "Socle choisi avant la tour verrouillée")
 	_verifier(s.game.gold == 2179 and s.game.towers.count(null) == 15, "Aucun débit ni placement")
 	_touche(KEY_C)
 	s.menu("tech")

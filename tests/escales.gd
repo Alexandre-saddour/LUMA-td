@@ -98,7 +98,7 @@ func _verifier_cartes() -> void:
 	for numero in range(1, 31):
 		var jeu = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
 		jeu.preferences = false
-		jeu.session.wallet = GoldWallet.new(3 * SkinCollection.BUILDING_PRICE)
+		jeu.session.profile.wallet = GoldWallet.new(3 * SkinCollection.BUILDING_PRICE)
 		jeu.session.sound = false
 		root.add_child(jeu)
 		var carte: MapView = jeu.carte

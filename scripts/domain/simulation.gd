@@ -4,6 +4,7 @@ extends RefCounted
 
 var level: LevelDefinition
 var catalog: Array[TowerDefinition]
+var species_by_id: Dictionary[String, Species]
 var board: BoardLayout
 var wallet: GoldWallet
 var events := MatchEvents.new()
@@ -32,6 +33,11 @@ var current_wave: WaveRun:
 var open_portals: int:
 	get:
 		return board.open_portals(wave + int(state == "ready"))
+## Une vague de campagne sans élimination ne verse ni prime ni rente.
+var wave_defended: bool:
+	get:
+		return current_wave != null and (not level.roster or current_wave.kills > 0)
+
 var gold: int:
 	get:
 		return wallet.balance
@@ -52,18 +58,20 @@ var projectiles: Array[Projectile]:
 		return _combat.projectiles
 var ground_zones: Array[Dictionary]:
 	get:
-		return _combat.effects._pools
+		return _combat.effects.ground_zones
 var active_abilities: Array[Dictionary]:
 	get:
 		return _combat.abilities.casts
 
-func _init(definition: LevelDefinition, layout: BoardLayout, funds: GoldWallet = null, city: CityState = null) -> void:
+func _init(definition: LevelDefinition, layout: BoardLayout, campaign: CampaignData,
+		funds: GoldWallet = null, city: CityState = null) -> void:
 	level = definition
 	catalog = level.playable_towers()
+	species_by_id = campaign.species
 	board = layout
 	life = level.start_life
 	wallet = funds if funds else GoldWallet.new(level.start_gold)
-	_city = city if city else CityState.new()
+	_city = city if city else CityState.new(campaign)
 	_shop = TowerShop.new(level, board, events, wallet, _city)
 	_combat = Combat.new(board.route, events, board.bounds, board.routes)
 	for spec in level.waves:
@@ -90,6 +98,29 @@ func refund(index: int) -> int:
 
 func sell(index: int) -> bool:
 	return ongoing and _shop.sell(index, wave > 0)
+
+## Les modules sont figés pour une vague. Une paire identique au modèle
+## retire la personnalisation du socle, quel que soit le montage modifié.
+func equip_module(model: String, slot: int, id: String, local: TowerState = null) -> bool:
+	if state == "wave" or slot < 0 or slot >= Research.SLOTS:
+		return false
+	var research := _city.research
+	if not _city.can_build_tower(model) or not research.can_fit(model, id):
+		return false
+	if local and (not ongoing or local.definition.id != model or local not in towers):
+		return false
+	var pair := (local.modules if local else research.loadout(model)).duplicate()
+	if pair[slot] != id and id in pair:
+		return false
+	pair[slot] = "" if pair[slot] == id else id
+	if local:
+		local.custom_modules = PackedStringArray() if pair == research.loadout(model) else pair
+	else:
+		research.equipment[model] = pair
+		for tower in towers:
+			if tower and tower.definition.id == model and tower.custom_modules == pair:
+				tower.custom_modules.clear()
+	return true
 
 func launch() -> bool:
 	if state != "ready" or wave >= waves.size() or board.route.length <= 0.0:
@@ -183,7 +214,7 @@ func _end_wave() -> void:
 	active_abilities.clear()
 	# Sans défense, laisser passer la première vague puis relancer ne doit
 	# pas produire l’intégralité de la rente de l’archipel.
-	var defended := not level.roster or current_wave.kills > 0
+	var defended := wave_defended
 	var reward := current_wave.definition.reward if defended else 0
 	current_wave.city_income = _city.income_per_wave if defended else 0
 	var payout := reward + current_wave.city_income
@@ -243,3 +274,61 @@ func step(dt: float) -> void:
 			mobs.remove_at(i)
 	if current_wave.resolved == current_wave.size and mobs.is_empty():
 		_end_wave()
+
+func capture_state() -> Dictionary:
+	var data := _progress()
+	data.shop = _shop.capture_state()
+	data.merge(_combat.capture_state())
+	return data
+
+func _progress() -> Dictionary:
+	return {
+		"state": state, "life": life, "time": time, "wave": wave, "defeated": defeated,
+		"_serial": _serial,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not StateFields.accepts(data, _progress()):
+		return false
+	if data.state not in ["ready", "wave", "won"] or data.life <= 0 or data.life > level.start_life:
+		return false
+	if not _shop.restore_state(data.get("shop")):
+		return false
+	state = data.state
+	life = data.life
+	time = data.time
+	wave = data.wave
+	defeated = data.defeated
+	_serial = data._serial
+	return true
+
+## Le numéro ne prend son sens qu’après conversion des anciens calendriers.
+func valid_wave() -> bool:
+	match state:
+		"ready": return wave >= 0 and wave < waves.size()
+		"wave": return wave > 0 and wave <= waves.size()
+		"won": return wave in [1, waves.size()]
+	return false
+
+func restore_tower(slot: int, definition: TowerDefinition, build_id: int) -> TowerState:
+	return _shop.create_tower(slot, definition, build_id)
+
+## Réinstaller les liens du combat après avoir reconstruit les acteurs.
+func restore_combat(data: Dictionary, casts: Variant) -> bool:
+	if not _combat.restore_state(data, casts, board):
+		return false
+	_combat.time = time
+	for mob in mobs:
+		if mob.inhibited_until > time:
+			_combat.watch_inhibition(mob, towers)
+	_combat.apply_wind(mobs, towers)
+	return true
+
+## Appliquer les remboursements seulement après validation de toute la partie.
+func refund_removed_slots(amount: int) -> void:
+	if amount > 0:
+		wallet.credit(amount)
+		_shop.spent -= amount
+	for tower in towers:
+		if tower and tower.definition.id in CityState.HIDDEN_TOWERS:
+			_shop.sell(tower.slot, false)

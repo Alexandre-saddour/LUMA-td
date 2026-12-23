@@ -11,13 +11,33 @@ func _init(path := PROFILE) -> void:
 	_path = path
 
 func records() -> Dictionary[String, int]:
-	var scores: Dictionary[String, int] = {}
 	var config := ConfigFile.new()
-	if config.load(_path) == OK:
-		for section in config.get_sections():
-			if config.has_section_key(section, "etoiles"):
-				scores[section] = config.get_value(section, "etoiles")
+	config.load(_path)
+	return _records(config)
+
+func _records(config: ConfigFile) -> Dictionary[String, int]:
+	var scores: Dictionary[String, int] = {}
+	for section in config.get_sections():
+		if config.has_section_key(section, "etoiles"):
+			var stars: Variant = config.get_value(section, "etoiles")
+			if stars is int:
+				scores[section] = stars
 	return scores
+
+func _full_records(config: ConfigFile, session: GameSession, scores: Dictionary[String, int]) -> Dictionary:
+	if config.has_section_key("succes", "etoiles_completes"):
+		var saved: Variant = config.get_value("succes", "etoiles_completes")
+		return saved if saved is Dictionary else {}
+	# Avant les succès, seuls les records existaient. Avec les succès, une
+	# victoire complète donne toujours Premier rempart, et à 3 étoiles Serre intacte.
+	if not config.has_section("succes"):
+		return {} if session.one_wave_victory else scores
+	var completed := {}
+	if session.achievements.is_unlocked("premiere_victoire"):
+		for id in scores:
+			if scores[id] < 3 or session.achievements.is_unlocked("sans_faute"):
+				completed[id] = scores[id]
+	return completed
 
 func active_run() -> Dictionary:
 	var config := ConfigFile.new()
@@ -57,73 +77,45 @@ func _write(config: ConfigFile) -> Error:
 
 func read(session: GameSession, level_id: String) -> void:
 	var config := ConfigFile.new()
-	session.wallet = GoldWallet.new(0)
-	session.best = 0
-	session.records.clear()
-	session.achievements.reset()
-	session.target_defaults.clear()
-	session.strategic_models.clear()
-	session.visited_maps = PackedStringArray(["niveau_1"])
-	session.all_maps_unlocked = false
-	if config.load(_path) != OK:
-		if level_id == "niveau_1":
-			session.prologue = "intro"
-		return
-	var stage: Variant = config.get_value("collection", "prologue", "complete")
-	session.prologue = stage if stage in ["intro", "defend", "rebuild", "complete"] else "complete"
-	var visited: Variant = config.get_value("collection", "cartes_visitees", PackedStringArray())
-	if visited is PackedStringArray:
-		for id in visited:
-			session.record_visit(id)
-	# Les anciens profils ne conservent que les records et la dernière carte jouée.
-	for section in config.get_sections():
-		if config.has_section_key(section, "etoiles"):
-			var stars: Variant = config.get_value(section, "etoiles", 0)
-			if stars is int and stars > 0:
-				session.records[section] = stars
-			session.record_visit(section)
-	session.best = session.records.get(level_id, 0)
-	var last_map: Variant = config.get_value("partie", "niveau", "")
-	if last_map is String:
-		session.record_visit(last_map)
-	session.all_maps_unlocked = config.get_value("collection", "cartes_debloquees", false) == true
-	session.sound = config.get_value("audio", "sons", true)
-	session.music = config.get_value("audio", "musique", false)
-	session.skip_story = config.get_value("parametres", "skip_story", false)
-	session.one_wave_victory = config.get_value("parametres", "one_wave_victory", false)
-	session.wallet.admin = config.get_value("parametres", "admin", false)
-	var priorities: Variant = config.get_value("collection", "ciblage", {})
-	var strategic: Variant = config.get_value("collection", "ciblage_strategique", PackedStringArray())
-	if priorities is Dictionary:
-		for model in priorities:
-			var priority: Variant = priorities[model]
-			if model is String and not model.is_empty() and priority is String and priority in TowerState.PRIORITIES:
-				session.target_defaults[model] = priority
-				if strategic is PackedStringArray and model in strategic:
-					session.strategic_models.append(model)
+	session.prepare_profile(level_id)
+	var profile := session.profile
+	var loaded := config.load(_path) == OK
+	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
+	if loaded:
+		session.sound = config.get_value("audio", "sons", true)
+		session.music = config.get_value("audio", "musique", false)
+		session.skip_story = config.get_value("parametres", "skip_story", false)
+		session.one_wave_victory = config.get_value("parametres", "one_wave_victory", false)
+	profile.achievements.restore_profile(
+		config.get_value("succes", "debloques", {}),
+		config.get_value("succes", "compteurs", {}))
+	var scores := _records(config)
+	profile.restore_progress(config.get_value("collection", "prologue", default_stage),
+		config.get_value("collection", "cartes_visitees", PackedStringArray()), scores,
+		config.get_value("partie", "niveau", ""), config.get_value("collection", "cartes_debloquees", false) == true,
+		_full_records(config, session, scores))
+	profile.wallet.admin = config.get_value("parametres", "admin", false)
+	profile.restore_targeting(config.get_value("collection", "ciblage", {}),
+		config.get_value("collection", "ciblage_strategique", PackedStringArray()))
 	var saved: Variant = config.get_value("collection", "or", 0)
-	if saved is int:
-		session.wallet.balance = saved
-	session.city.restore(config.get_value("collection", "ville", PackedStringArray()),
+	profile.wallet.balance = saved if saved is int else 0
+	profile.city.restore(config.get_value("collection", "ville", PackedStringArray()),
 			config.get_value("collection", "technologies", false),
 			config.get_value("collection", "usine", {}),
 			config.get_value("collection", "recherches", PackedStringArray()))
-	session.city.research.restore_collection(config.get_value("collection", "eliminations", {}),
+	profile.city.research.restore_collection(config.get_value("collection", "eliminations", {}),
 		config.get_value("collection", "genetique", PackedStringArray()),
 		config.get_value("collection", "modules", PackedStringArray()),
 		config.get_value("collection", "etude_active", ""))
-	session.city.research.restore_equipment(config.get_value("collection", "montage", {}))
-	session.collection.restore(
+	profile.city.research.restore_equipment(config.get_value("collection", "montage", {}))
+	profile.collection.restore(
 		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
 		config.get_value("collection", "equipes", PackedStringArray()),
-		config.get_value("collection", "tenues_pilotes", {}), session.city.happiness.total)
-	session.achievements.restore_profile(
-		config.get_value("succes", "debloques", {}),
-		config.get_value("succes", "compteurs", {}))
-	session.achievements.sync_profile(session.city, session.collection, session.records,
-		session.wallet, session.target_defaults, true, not session.all_maps_unlocked and not session.one_wave_victory)
+		config.get_value("collection", "tenues_pilotes", {}), profile.city.happiness.total)
+	profile.sync_achievements(not profile.all_maps_unlocked and not session.one_wave_victory)
 
 func save(session: GameSession, level_id: String) -> Error:
+	var profile := session.profile
 	var config := ConfigFile.new()
 	var result := config.load(_path)
 	if result != OK and result != ERR_FILE_NOT_FOUND:
@@ -132,36 +124,36 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("audio", "musique", session.music)
 	config.set_value("parametres", "skip_story", session.skip_story)
 	config.set_value("parametres", "one_wave_victory", session.one_wave_victory)
-	if session.wallet:
-		config.set_value("parametres", "admin", session.wallet.admin)
-		config.set_value("collection", "or", session.wallet.balance)
-	config.set_value("collection", "skins", session.collection.owned)
-	config.set_value("collection", "equipes", session.collection.equipped)
-	config.set_value("collection", "tenues_pilotes", session.collection.pilot_outfits)
-	config.set_value("collection", "ciblage", session.target_defaults)
-	config.set_value("collection", "ciblage_strategique", session.strategic_models)
-	config.set_value("collection", "ville", session.city.built)
-	config.set_value("collection", "prologue", session.prologue)
-	config.set_value("collection", "cartes_visitees", session.visited_maps)
-	config.set_value("collection", "cartes_debloquees", session.all_maps_unlocked)
+	if profile.wallet:
+		config.set_value("parametres", "admin", profile.wallet.admin)
+		config.set_value("collection", "or", profile.wallet.balance)
+	config.set_value("collection", "skins", profile.collection.owned)
+	config.set_value("collection", "equipes", profile.collection.equipped)
+	config.set_value("collection", "tenues_pilotes", profile.collection.pilot_outfits)
+	config.set_value("collection", "ciblage", profile.target_defaults)
+	config.set_value("collection", "ciblage_strategique", profile.strategic_models)
+	config.set_value("collection", "ville", profile.city.built)
+	config.set_value("collection", "prologue", profile.prologue)
+	config.set_value("collection", "cartes_visitees", profile.visited_maps)
+	config.set_value("collection", "cartes_debloquees", profile.all_maps_unlocked)
 	if config.has_section_key("collection", "commerces"):
 		config.erase_section_key("collection", "commerces")
 	# Les achats de l’ancien Centre ont été intégrés à l’arbre à la lecture.
 	if config.has_section_key("collection", "technologies"):
 		config.erase_section_key("collection", "technologies")
-	config.set_value("collection", "usine", session.city.factory)
-	config.set_value("collection", "recherches", session.city.research.learned)
-	config.set_value("collection", "eliminations", session.city.research.kills)
-	config.set_value("collection", "etude_active", session.city.research.active_study)
-	config.set_value("collection", "genetique", session.city.research.studies)
-	config.set_value("collection", "modules", session.city.research.modules)
-	config.set_value("collection", "montage", session.city.research.equipment)
-	config.set_value("succes", "debloques", session.achievements.unlocked_at)
-	config.set_value("succes", "compteurs", session.achievements.counters)
-	if session.best > 0:
-		session.records[level_id] = maxi(session.records.get(level_id, 0), session.best)
-	if session.best > 0 or config.has_section_key(level_id, "etoiles"):
-		config.set_value(level_id, "etoiles", session.best)
+	config.set_value("collection", "usine", profile.city.factory)
+	config.set_value("collection", "recherches", profile.city.research.learned)
+	config.set_value("collection", "eliminations", profile.city.research.kills)
+	config.set_value("collection", "etude_active", profile.city.research.active_study)
+	config.set_value("collection", "genetique", profile.city.research.studies)
+	config.set_value("collection", "modules", profile.city.research.modules)
+	config.set_value("collection", "montage", profile.city.research.equipment)
+	config.set_value("succes", "debloques", profile.achievements.unlocked_at)
+	config.set_value("succes", "compteurs", profile.achievements.counters)
+	config.set_value("succes", "etoiles_completes", profile.full_records)
+	var stars: int = profile.records.get(level_id, 0)
+	if stars > 0:
+		config.set_value(level_id, "etoiles", stars)
 	if session.game and session.game.level.id == level_id:
 		config.set_value("partie", "niveau", level_id)
 		config.set_value("partie", "numero", session.game.level.number)

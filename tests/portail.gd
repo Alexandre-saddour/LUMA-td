@@ -136,7 +136,7 @@ func _parcours(niveau: Node) -> void:
 			_verifier(actifs == 4, "Quatre portails dès le départ sur le Sceau")
 		if numero == 30:
 			_verifier(actifs == 2 + int(v >= 6) + int(v >= 11), "Renforts à la Dernière porte")
-		var essai := Simulation.new(jeu.level, plateau)
+		var essai := Simulation.new(jeu.level, plateau, Luma.campaign())
 		essai.wave = v - 1
 		var departs: Array[int] = []
 		essai.events.spawned.connect(func(mob: MobState):
@@ -159,10 +159,10 @@ func _reprendre(session: GameSession) -> void:
 		if jeu.mobs.size() >= 4:
 			break
 	var parent := jeu.mobs[1]
-	var enfant := jeu.reinforce(Encounters.SEED, parent.distance, parent)
+	var enfant := jeu.reinforce(Luma.campaign().species.pepin, parent.distance, parent)
 	_verifier(parent.route.portal == 1 and enfant.route == parent.route, "Renfort issu de la deuxième entrée")
-	var suite := GameSession.new()
-	suite.wallet = GoldWallet.new(jeu.gold)
+	var suite := Luma.new_session()
+	suite.profile.wallet = GoldWallet.new(jeu.gold)
 	var donnees := Snapshot.capture(session)
 	if not Snapshot.resume(suite, jeu.level, jeu.board, donnees):
 		_verifier(false, "Reprise du combat à quatre portails")

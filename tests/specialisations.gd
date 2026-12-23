@@ -11,9 +11,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _initialize() -> void:
-	var ligne := Curve2D.new()
-	ligne.add_point(Vector2.ZERO)
-	ligne.add_point(Vector2(1000, 0))
+	var ligne := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	plateau = BoardLayout.new(GroundPath.new(ligne, 0.8))
 	plateau.add_slot(Vector2.ZERO)
 	plateau.add_slot(Vector2(0, 100))
@@ -27,8 +25,8 @@ func _initialize() -> void:
 	quit(int(erreurs > 0))
 
 func _session(or_initial: int) -> GameSession:
-	var s := GameSession.new()
-	s.wallet = GoldWallet.new(or_initial)
+	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(or_initial)
 	s.city.factory.luciole = {"cap": 2}
 	s.start(JARDIN, plateau)
 	return s
@@ -91,12 +89,12 @@ func _achats() -> void:
 	_verifier(jeu.improve(0, TowerRank.DOUBLE_SHOT) and jeu.towers[0].paid == 75, "Achats gratuits sans revente fictive")
 
 func _cible(id: int, distance: float) -> MobState:
-	var mob := MobState.new(id, Encounters.POM, 100, 0.0, Vector2.ZERO)
+	var mob := MobState.new(id, Luma.campaign().species.pom, 100, 0.0, Vector2.ZERO)
 	mob.place(plateau.route, distance)
 	return mob
 
 func _luciole(choix: String) -> TowerState:
-	var tour := TowerState.new(0, Vector2.ZERO, JARDIN.tower("luciole"), CityState.new())
+	var tour := TowerState.new(0, Vector2.ZERO, JARDIN.tower("luciole"), CityState.new(Luma.campaign()))
 	tour.level = 4
 	tour.specialization = choix
 	return tour
@@ -166,13 +164,13 @@ func _equipe() -> void:
 		combat.resolve(0, maintenant, [mob, autre], [tour])
 		var attendu := 75 if effet in ["aucun", "blessé sans malus", "expiré"] else 113
 		_verifier(avant - mob.hp == attendu and autre.hp == autre.max_hp, "Travail d’équipe • " + effet)
-	var givre := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new())
+	var givre := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new(Luma.campaign()))
 	tour.cooldown = 0
 	combat.resolve(0, 3.0, [autre], [givre, tour])
 	_verifier(autre.max_hp - autre.hp == givre.damage + 113, "Givre déclenche le bonus dès le même pas de simulation")
 
 func _givre(choix: String) -> TowerState:
-	var tour := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new())
+	var tour := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new(Luma.campaign()))
 	tour.level = 4
 	tour.specialization = choix
 	return tour
@@ -224,7 +222,7 @@ func _glace() -> void:
 	var combat := Combat.new(plateau.route, MatchEvents.new())
 	var prioritaire := _givre(TowerRank.ICE_PRISON)
 	var pom := _cible(10, 248)
-	var lampion := MobState.new(11, Bestiary.species_by_id.lampion, 100, 0, Vector2.ZERO)
+	var lampion := MobState.new(11, Luma.campaign().species.lampion, 100, 0, Vector2.ZERO)
 	lampion.place(plateau.route, 85)
 	combat.resolve(0, .1, [pom, lampion], [prioritaire])
 	_verifier(not prioritaire.can_configure_targeting and prioritaire.target == lampion and lampion.is_frozen(.1)
@@ -277,7 +275,7 @@ func _glace() -> void:
 			and gel.last_shot == 2 and temoin.hp == temoin.max_hp - 84,
 			"La prison suit la nouvelle priorité dès sa recharge, entre deux ondes")
 	for modele in ["frisson", "sablot", "lampion"]:
-		var mob := MobState.new(3, Bestiary.species_by_id[modele], 100, 0, Vector2.ZERO)
+		var mob := MobState.new(3, Luma.campaign().species[modele], 100, 0, Vector2.ZERO)
 		mob.place(plateau.route, 128)
 		mob.hp = 300
 		gel = _givre(TowerRank.ICE_PRISON)
@@ -285,7 +283,7 @@ func _glace() -> void:
 		combat.resolve(0, 3.0, [mob], [gel, luciole])
 		_verifier(mob.targetable and mob.is_frozen(3.0) and not mob.field_active(3.0)
 				and mob.hp == 159, "Pas de fuite ni de pouvoir pendant le gel • " + modele)
-	var roi := MobState.new(4, Bestiary.species_by_id["roi"], 1.0, 0, Vector2.ZERO)
+	var roi := MobState.new(4, Luma.campaign().species["roi"], 1.0, 0, Vector2.ZERO)
 	roi.freeze(1)
 	_verifier(roi.is_frozen(1.1) and not roi.is_frozen(1.0 + TowerRank.FREEZE_DURATION * roi.species.slow_factor),
 			"La résistance du boss réduit la durée, sans mouvement pendant le bloc")
@@ -294,7 +292,7 @@ func _reprise_givre() -> void:
 	var s := _session(1520)
 	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre"]),
 			{"givre": {"cap": 2}}, PackedStringArray([Research.TARGETING]))
-	s.target_defaults.givre = TowerState.NEAREST
+	s.profile.target_defaults.givre = TowerState.NEAREST
 	var jeu := s.game
 	for i in 2:
 		_verifier(jeu.build(i, "givre"), "Construction de Givre")
@@ -312,7 +310,7 @@ func _reprise_givre() -> void:
 			and jeu.towers[1].can_configure_targeting and jeu.towers[1].prioritize_strategic
 			and jeu.towers[1].priority == TowerState.NEAREST, "Seule la prison privilégie les stratégiques et reprend le mode du modèle")
 	s.launch()
-	var mob := jeu.reinforce(Encounters.POM, 100)
+	var mob := jeu.reinforce(Luma.campaign().species.pom, 100)
 	mob.hp = 1000
 	mob.max_hp = 1000
 	jeu.step(.05)
@@ -323,7 +321,7 @@ func _reprise_givre() -> void:
 	var chemin := "user://givre_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var stockage := Preferences.new(chemin)
 	_verifier(stockage.save(s, JARDIN.id) == OK, "Écriture du profil en cours de gel")
-	var relu := GameSession.new()
+	var relu := Luma.new_session()
 	stockage.read(relu, JARDIN.id)
 	_verifier(stockage.resume(relu, JARDIN, plateau, stockage.active_run()), "Reprise de Givre en cours de vague")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chemin))

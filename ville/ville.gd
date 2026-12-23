@@ -79,22 +79,22 @@ var _annonce := ""
 var _bonus := ""
 
 func _full_zone() -> Rect2:
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	return Rect2(carte.ZONE.position - margin, carte.ZONE.size + margin * 2.0)
 
 func _panel_zone() -> Rect2:
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	return Rect2(Vector2(24, 120) - margin, Vector2(HUD_PANEL.position.x - 48, 830) + margin * 2.0)
 
 func panel_area() -> Rect2:
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	return Rect2(HUD_PANEL.position + Vector2(margin.x, -margin.y), HUD_PANEL.size + Vector2(0, margin.y * 2.0))
 
 func navigation() -> Array:
 	return [panneau, selection, _liste_ile, _liste_page, _marque, _recadrage]
 
 func mini_area() -> Rect2:
-	return Rect2(MINI.position + Vector2(_screen_margin().x, -_screen_margin().y), MINI.size)
+	return Rect2(MINI.position + Vector2(screen_margin().x, -screen_margin().y), MINI.size)
 
 func resize_display() -> void:
 	carte.zone_interface(_full_zone() if panneau.is_empty() else _panel_zone())
@@ -143,11 +143,11 @@ func actualiser() -> void:
 	queue_redraw()
 
 func visage() -> Texture2D:
-	return carte.portrait(_ville.happiness.palier.cle)
+	return carte.portrait(carte.palier.cle)
 
 func texture_apparence(id: String) -> Texture2D:
 	var lieu := CityState.STRATEGIC[id.get_slice("_", 0)]
-	var site := _ville.sites[lieu]
+	var site := carte.sites[lieu]
 	return carte.portrait(site.get("skins", {}).get(id.get_slice("_", 1), site.construit))
 
 func categorie() -> String:
@@ -174,7 +174,7 @@ func open_button_shape(panel: String) -> HudLayout.ButtonShape:
 func building_shape(id: String, point: Vector2, from_panel: String) -> HudLayout.ButtonShape:
 	if from_panel == "fiche" or not point.is_finite():
 		return open_button_shape(from_panel)
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	var index := RACCOURCIS.keys().find(CityState.STRATEGIC.find_key(id))
 	if index >= 0 and _raccourci(index).has_point(point + Vector2(margin.x, 0)):
 		return HudLayout.ButtonShape.new(_raccourci(index), HudLayout.NAV_RADIUS, Vector2.LEFT)
@@ -193,10 +193,10 @@ func _ligne_lieu(i: int) -> Rect2:
 	return Rect2(1342, 210 + 91 * i, 542, 80)
 
 func _ile_liste() -> Dictionary:
-	for ile in _ville.islands:
+	for ile in carte.iles:
 		if ile.id == _liste_ile:
 			return ile
-	return _ville.islands[0]
+	return carte.iles[0]
 
 func _pages_lieux() -> int:
 	return ceili(float(_ile_liste().sites.size()) / SITES_PAR_PAGE)
@@ -205,7 +205,7 @@ func _action_possible() -> bool:
 	return selection != "" and not _ville.repair_locked(selection) and (selection not in _repares or _service())
 
 func hit(point: Vector2) -> String:
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	var right := point - Vector2(margin.x, 0)
 	var top_left := point + margin
 	var top_center := point + Vector2(0, margin.y)
@@ -284,7 +284,7 @@ func hit(point: Vector2) -> String:
 	return carte.cible(point)
 
 func navigable(p: Vector2) -> bool:
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	if panneau != "":
 		return p.x < HUD_PANEL.position.x + margin.x and p.y > 119 - margin.y and hit(p).is_empty()
 	if selection != "" and BARRE.has_point(p - Vector2(0, margin.y)):
@@ -473,15 +473,15 @@ func _process(delta: float) -> void:
 
 func _illustration(cle: String, p: Vector2, largeur: float, hauteur: float) -> void:
 	var tex := carte.portrait(cle)
-	_image(tex, p.x, p.y, minf(largeur, hauteur * tex.get_width() / tex.get_height()))
+	draw_image(tex, p.x, p.y, minf(largeur, hauteur * tex.get_width() / tex.get_height()))
 
 func _bouton(rect: Rect2, id: String, nom: String, actif := false) -> void:
 	_hud_card(rect, id, false, actif)
 	var c := rect.get_center()
-	_label(nom, c.x, c.y, 29, NAVY if actif else PAPER, false, rect.size.x - 26)
+	draw_label(nom, c.x, c.y, 29, NAVY if actif else PAPER, false, rect.size.x - 26)
 
 func _jauge_bonheur(rect: Rect2) -> void:
-	_meter(rect, _ville.happiness.total / 100.0)
+	draw_meter(rect, _ville.happiness.total / 100.0)
 	for seuil in CityState.HAPPINESS_THRESHOLDS:
 		if seuil < 100:
 			var x := roundf(rect.position.x + rect.size.x * seuil / 100.0)
@@ -489,34 +489,34 @@ func _jauge_bonheur(rect: Rect2) -> void:
 
 func _bandeau() -> void:
 	_hud_fades(false)
-	var margin := _screen_margin()
-	_move_draw(-margin)
+	var margin := screen_margin()
+	move_draw(-margin)
 	_hud_nav(RETOUR, "back", "retour", "Retour")
 	_skins_button(SKINS, _session.can_open_skin_shop)
-	_move_draw(Vector2(0, -margin.y))
+	move_draw(Vector2(0, -margin.y))
 	var b := _ville.happiness
-	_illustration(b.palier.cle, Vector2(700, 61), 84, 76)
-	_text_at("Bonheur", 756, 55, 25, HUD_INK, 139)
-	_text_at("%d / 100" % b.total, 1040, 55, 25, HUD_SKY, 121, HORIZONTAL_ALIGNMENT_RIGHT)
+	_illustration(carte.palier.cle, Vector2(700, 61), 84, 76)
+	draw_text_at("Bonheur", 756, 55, 25, HUD_INK, 139)
+	draw_text_at("%d / 100" % b.total, 1040, 55, 25, HUD_SKY, 121, HORIZONTAL_ALIGNMENT_RIGHT)
 	_jauge_bonheur(Rect2(756, 70, 284, 9))
 	draw_rect(Rect2(1082, 36, 1, 42), HUD_LINE)
 	_symbol("flot", 1105, 40, 35)
-	_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 1152, 59, 25, HUD_INK, true, 144)
+	draw_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 1152, 59, 25, HUD_INK, true, 144)
 	_symbol("chevron", 1305, 43, 26)
 	_highlight(BILAN, "bilan", 20)
 	_highlight(LIEUX, "lieux", 20)
-	_move_draw(Vector2(margin.x, -margin.y))
+	move_draw(Vector2(margin.x, -margin.y))
 	_symbol("fleche", 1380, 40, 34)
-	_text_at("+%d" % _ville.income_per_wave, 1422, 68, 31, YELLOW, 69)
-	_text_at("or / vague", 1499, 65, 23, PALE, 116)
+	draw_text_at("+%d" % _ville.income_per_wave, 1422, 68, 31, YELLOW, 69)
+	draw_text_at("or / vague", 1499, 65, 23, PALE, 116)
 	draw_rect(Rect2(1625, 43, 1, 36), HUD_LINE)
-	_move_draw(Vector2(1615 + margin.x, -margin.y))
+	move_draw(Vector2(1615 + margin.x, -margin.y))
 	_hud_balance(_session.wallet.balance, false)
-	_move_draw(Vector2.ZERO)
+	move_draw(Vector2.ZERO)
 
 func _navigation() -> void:
-	var margin := _screen_margin()
-	_move_draw(Vector2(-margin.x, 0))
+	var margin := screen_margin()
+	move_draw(Vector2(-margin.x, 0))
 	_hud_glass(VOLET, 32)
 	for i in RACCOURCIS.size():
 		var categorie_id: String = RACCOURCIS.keys()[i]
@@ -524,33 +524,33 @@ func _navigation() -> void:
 		var bouton := _raccourci(i)
 		var c := bouton.get_center()
 		if selection == id or hover == "lieu_" + id:
-			_rounded(bouton, HudLayout.NAV_RADIUS, Color("265586"))
+			draw_rounded(bouton, HudLayout.NAV_RADIUS, Color("265586"))
 		_illustration(carte.cle_batiment(id), c - Vector2(0, 17), 68, 64)
-		_label(RACCOURCIS[categorie_id], c.x, c.y + 35, 22, HUD_INK, false, 100)
-	_move_draw(Vector2(margin.x, 0))
+		draw_label(RACCOURCIS[categorie_id], c.x, c.y + 35, 22, HUD_INK, false, 100)
+	move_draw(Vector2(margin.x, 0))
 	_hud_zooms(Rect2(1806, 426, 78, 222), ZOOM, carte.zoom, carte.plan.zoomMax)
-	_move_draw(Vector2(margin.x, -margin.y))
+	move_draw(Vector2(margin.x, -margin.y))
 	if carte.zoom > 1:
 		_hud_glass(MINI, 22)
 		carte.apercu(self, MINI.grow(-12))
 		_highlight(MINI, "mini", 18)
-	_move_draw(Vector2(-margin.x, margin.y))
+	move_draw(Vector2(-margin.x, margin.y))
 	if _ville.islands.size() > 1 and selection.is_empty():
 		_hud_glass(ILES, 24)
 		_symbol("flot", 54, 991, 34)
-		_label("Archipel", 102, 1008, 26, HUD_INK, true, 213)
+		draw_label("Archipel", 102, 1008, 26, HUD_INK, true, 213)
 		_symbol("chevron", 332, 992, 32)
 		_highlight(ILES, "iles", 24)
-	_move_draw(Vector2.ZERO)
+	move_draw(Vector2.ZERO)
 
 func _objectif() -> void:
 	var prochain := _ville.next_repair()
 	var texte := "Tous les lieux ont retrouvé la vie !"
 	var titre := "Archipel de Luma"
 	var action := "Bilan"
-	var cle: String = _ville.happiness.palier.cle
+	var cle: String = carte.palier.cle
 	if prochain:
-		var site := _ville.sites[prochain]
+		var site := carte.sites[prochain]
 		titre = _ville.happiness.islands[carte.lieux[prochain].ile].name
 		texte = "Prochaine réparation • " + site.name
 		if _ville.islands.size() == 1:
@@ -572,44 +572,44 @@ func _objectif() -> void:
 		cle = carte.cle_batiment(prochain, true)
 	_hud_glass(OBJECTIF, 30)
 	_illustration(cle, Vector2(504, 987), 84, 84)
-	_text_at(titre, 565, 976, 28, HUD_INK, 660)
-	_text_at(texte, 565, 1017, 24, HUD_MUTED, 659)
+	draw_text_at(titre, 565, 976, 28, HUD_INK, 660)
+	draw_text_at(texte, 565, 1017, 24, HUD_MUTED, 659)
 	_hud_card(REPERER, "objectif", false, true, false, 20)
 	_symbol("repere", 1274, 969, 39)
-	_text_at(action, 1320, 998, 27, NAVY, 122)
+	draw_text_at(action, 1320, 998, 27, NAVY, 122)
 
 func _bouton_action(r: Rect2) -> void:
 	if selection in _repares:
 		if _service():
 			_bouton(r, "valider", "Ouvrir", true)
 		else:
-			_glyph("check", r.get_center() - Vector2(78, 0))
-			_label("Réparé", r.get_center().x + 15, r.get_center().y, 31, CYAN)
+			draw_glyph("check", r.get_center() - Vector2(78, 0))
+			draw_label("Réparé", r.get_center().x + 15, r.get_center().y, 31, CYAN)
 		return
 	if _ville.repair_locked(selection):
-		_pill(r, 16, "dim")
+		draw_pill(r, 16, "dim")
 		var c := r.get_center()
-		_label("Recherche requise", c.x, c.y - 13, 21, PALE)
-		_label(Research.TECH[Research.FACTORY_UNLOCK].name, c.x, c.y + 13, 22, YELLOW, false, r.size.x - 12)
+		draw_label("Recherche requise", c.x, c.y - 13, 21, PALE)
+		draw_label(Research.TECH[Research.FACTORY_UNLOCK].name, c.x, c.y + 13, 22, YELLOW, false, r.size.x - 12)
 		return
 	var cout := _session.wallet.price(int(_ville.sites[selection].coutOr))
 	if not _session.wallet.can_afford(cout):
-		_pill(r, 16, "dim")
-		_label("Réparer   ·   %d or" % cout, r.get_center().x, r.get_center().y - 11, 25, PALE, false, r.size.x - 18)
-		_label("Or insuffisant", r.get_center().x, r.get_center().y + 15, 21, Color("ffbbb6"))
+		draw_pill(r, 16, "dim")
+		draw_label("Réparer   ·   %d or" % cout, r.get_center().x, r.get_center().y - 11, 25, PALE, false, r.size.x - 18)
+		draw_label("Or insuffisant", r.get_center().x, r.get_center().y + 15, 21, Color("ffbbb6"))
 		return
 	_hud_card(r, "valider", false, true)
 	var c := r.get_center()
-	var caption := "Réparer  ·  %s or" % _money(cout)
-	_label(caption, c.x, c.y, 27, NAVY, false, r.size.x - 22)
+	var caption := "Réparer  ·  %s or" % format_money(cout)
+	draw_label(caption, c.x, c.y, 27, NAVY, false, r.size.x - 22)
 
 func _selection() -> void:
-	var lieu := _ville.sites[selection]
+	var lieu := carte.sites[selection]
 	_hud_glass(BARRE, 30)
 	_illustration(carte.cle_batiment(selection, true), Vector2(352, 985), 126, 111)
-	_label(lieu.name, 437, 964, 36, PAPER, true, 518)
+	draw_label(lieu.name, 437, 964, 36, PAPER, true, 518)
 	var avantages := "%s   ·   +%d bonheur   ·   +%d or / vague" % [lieu.role, lieu.bonheur, lieu.orParVague]
-	_label(avantages, 437, 1013, 26, CYAN, true, 522)
+	draw_label(avantages, 437, 1013, 26, CYAN, true, 522)
 	_bouton(FICHE, "fiche", "Fiche")
 	_bouton(CADRER, "cadrer", "Zoom")
 	_bouton_action(ACTION)
@@ -621,17 +621,17 @@ func _repere() -> void:
 	if id not in carte.lieux:
 		return
 	var p := carte.ecran(carte.foyer(id))
-	var margin := _screen_margin()
+	var margin := screen_margin()
 	var zone := Rect2(Vector2(113, 120) - margin, Vector2(1689, 788) + margin * 2.0)
 	if not zone.has_point(p):
 		return
-	var lieu := _ville.sites[id]
+	var lieu := carte.sites[id]
 	var rayon := clampf(carte.lieux[id].taille.x * carte.scale.x * 0.42, 42, 152)
 	var couleur := YELLOW if id == cible else CYAN
-	_local_draw_transform(p, 0, Vector2(1, 0.86))
+	local_draw_transform(p, 0, Vector2(1, 0.86))
 	draw_arc(Vector2.ZERO, rayon, 0, TAU, 80, NAVY, 7, true)
 	draw_arc(Vector2.ZERO, rayon, 0, TAU, 80, couleur, 4, true)
-	_local_draw_transform(Vector2.ZERO)
+	local_draw_transform(Vector2.ZERO)
 	_symbol("astro", p.x - 20, p.y - rayon * 0.86 - 20, 40)
 	if id != cible:
 		var largeur := HUD_FONT.get_string_size(lieu.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 38
@@ -640,35 +640,35 @@ func _repere() -> void:
 		var haut := carte.ecran(emplacement.pied - Vector2(0, emplacement.taille.y * lieu.pivotRelatif[1])).y
 		var y := minf(p.y - rayon * 0.86 - 41, haut - 22)
 		var c := Vector2(clampf(p.x, largeur * 0.5 + 15 - margin.x, 1905 + margin.x - largeur * 0.5), maxf(147 - margin.y, y))
-		_frame(Rect2(c - Vector2(largeur * 0.5, 22), Vector2(largeur, 44)), 14, NAVY, CYAN)
-		_label(lieu.name, c.x, c.y, 23)
+		draw_frame(Rect2(c - Vector2(largeur * 0.5, 22), Vector2(largeur, 44)), 14, NAVY, CYAN)
+		draw_label(lieu.name, c.x, c.y, 23)
 
 func _bouton_fiche() -> Rect2:
 	return HudLayout.PANEL_PRIMARY
 
 func _entete_panneau(titre: String, solde := false) -> void:
 	_hud_side_panel()
-	_label(titre, 1342, 57, 34, HUD_INK, true, 280 if solde else 456)
+	draw_label(titre, 1342, 57, 34, HUD_INK, true, 280 if solde else 456)
 	if solde:
 		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
 	_hud_close(_croix(), "fiche" if panneau == "details" else "fermer")
 
 func _fiche() -> void:
-	var s := _ville.sites[selection]
+	var s := carte.sites[selection]
 	var fini := selection in _repares
 	var avant := panneau == "details"
 	var ile: Dictionary = _ville.happiness.islands[carte.lieux[selection].ile]
 	_entete_panneau(ile.name, true)
 	_hud_orbit(Vector2(1613, 267), 368, 165)
 	_illustration(s.ruine if avant else carte.cle_batiment(selection, true), Vector2(1613, 261), 326, 273)
-	_rounded(Rect2(1424, 420, 378, 74), 26, Color("091c40"))
+	draw_rounded(Rect2(1424, 420, 378, 74), 26, Color("091c40"))
 	_hud_card(COMPARER, "details", avant, false, false, 20)
 	_hud_card(RETOUR_FICHE, "fiche", not avant, false, false, 20)
-	_label("Avant", COMPARER.get_center().x, COMPARER.get_center().y, 23, HUD_SKY if avant else HUD_MUTED)
-	_label("Après", RETOUR_FICHE.get_center().x, RETOUR_FICHE.get_center().y, 23, HUD_SKY if not avant else HUD_MUTED)
+	draw_label("Avant", COMPARER.get_center().x, COMPARER.get_center().y, 23, HUD_SKY if avant else HUD_MUTED)
+	draw_label("Après", RETOUR_FICHE.get_center().x, RETOUR_FICHE.get_center().y, 23, HUD_SKY if not avant else HUD_MUTED)
 	var statut := "Réparé" if fini else "À réparer"
-	_label((statut + " · " + str(s.role)).to_upper(), 1342, 533, 20, HUD_MINT if fini else HUD_GOLD, true, 542)
-	_label(s.name, 1342, 580, 43, HUD_INK, true, 542)
+	draw_label((statut + " · " + str(s.role)).to_upper(), 1342, 533, 20, HUD_MINT if fini else HUD_GOLD, true, 542)
+	draw_label(s.name, 1342, 580, 43, HUD_INK, true, 542)
 	var y := _hud_wrap(s.avant if avant else s.fonction, Vector2(1342, 612), 542, 24)
 	var navette := _navette_du_lieu()
 	if not avant and navette:
@@ -677,9 +677,9 @@ func _fiche() -> void:
 	y = maxf(732, y + 20)
 	draw_line(Vector2(1342, y), Vector2(1884, y), HUD_LINE, 1, true)
 	_symbol("astro", 1346, y + 18, 30)
-	_label("+%d bonheur" % s.bonheur, 1387, y + 33, 24, HUD_SKY, true, 200)
-	_coin(Vector2(1624, y + 33), 32)
-	_label("+%d or / vague" % s.orParVague, 1648, y + 33, 24, HUD_GOLD, true, 236)
+	draw_label("+%d bonheur" % s.bonheur, 1387, y + 33, 24, HUD_SKY, true, 200)
+	draw_coin(Vector2(1624, y + 33), 32)
+	draw_label("+%d or / vague" % s.orParVague, 1648, y + 33, 24, HUD_GOLD, true, 236)
 	draw_line(Vector2(1342, y + 67), Vector2(1884, y + 67), HUD_LINE, 1, true)
 	_hud_wrap(s.degat if avant else s.scene, Vector2(1342, y + 90), 542, 22, HUD_MUTED, 3)
 	if avant:
@@ -696,16 +696,16 @@ func _paliers(y: float) -> void:
 		var seuil: int = CityState.HAPPINESS_THRESHOLDS[i]
 		var atteint: bool = _ville.happiness.total >= seuil
 		var r := Rect2(1342 + i * 139, y + 22, 125, 86)
-		_rounded(r, 20, Color("104959") if atteint else HUD_CARD)
+		draw_rounded(r, 20, Color("104959") if atteint else HUD_CARD)
 		var c := r.get_center()
 		if atteint:
-			_glyph("check", Vector2(c.x - 26, c.y - 17), 0.6)
-		_label(seuil, c.x + (10 if atteint else 0), c.y - 17, 26, HUD_MINT if atteint else HUD_INK)
-		_label("+%d or" % CityState.GOLD_PER_THRESHOLD, c.x, c.y + 19, 20, HUD_MUTED)
-	_coin(Vector2(1358, y + 128), 29)
-	_label("+%d or par vague réussie" % _ville.happiness_income, 1385, y + 128, 23, HUD_GOLD, true, 495)
+			draw_glyph("check", Vector2(c.x - 26, c.y - 17), 0.6)
+		draw_label(seuil, c.x + (10 if atteint else 0), c.y - 17, 26, HUD_MINT if atteint else HUD_INK)
+		draw_label("+%d or" % CityState.GOLD_PER_THRESHOLD, c.x, c.y + 19, 20, HUD_MUTED)
+	draw_coin(Vector2(1358, y + 128), 29)
+	draw_label("+%d or par vague réussie" % _ville.happiness_income, 1385, y + 128, 23, HUD_GOLD, true, 495)
 	var acquis := _ville.research.owns(Research.HARMONY)
-	_label("Harmonie et skins Émerveillement acquis" if acquis else "À 100 · Harmonie et skins Émerveillement", 1342, y + 156, 23, HUD_MINT if acquis else HUD_GOLD, true, 542)
+	draw_label("Harmonie et skins Émerveillement acquis" if acquis else "À 100 · Harmonie et skins Émerveillement", 1342, y + 156, 23, HUD_MINT if acquis else HUD_GOLD, true, 542)
 
 func _ile_row(ile: Dictionary, ligne: Rect2) -> void:
 	var etat: Dictionary = _ville.happiness.islands[ile.id]
@@ -713,35 +713,35 @@ func _ile_row(ile: Dictionary, ligne: Rect2) -> void:
 	_hud_card(ligne, action, ile.id == _liste_ile and panneau == "iles", false, false, 20)
 	var c := ligne.get_center()
 	_illustration(ile.sol, Vector2(1390, c.y), 72, 58)
-	_label(ile.name, 1440, c.y - 15, 25, HUD_INK, true, 274)
-	_label("%d / %d lieux réparés" % [etat.count, etat.capacity], 1440, c.y + 17, 21, HUD_MUTED, true, 274)
-	_label("+%d pts" % (etat.points + etat.bonus), 1790, c.y, 22, HUD_MINT, false, 104)
+	draw_label(ile.name, 1440, c.y - 15, 25, HUD_INK, true, 274)
+	draw_label("%d / %d lieux réparés" % [etat.count, etat.capacity], 1440, c.y + 17, 21, HUD_MUTED, true, 274)
+	draw_label("+%d pts" % (etat.points + etat.bonus), 1790, c.y, 22, HUD_MINT, false, 104)
 	_symbol("chevronDroit", 1848, c.y - 12, 24)
 
 func _bilan() -> void:
 	var b := _ville.happiness
 	_entete_panneau("Bonheur de la ville")
-	_illustration(b.palier.cle, Vector2(1426, 166), 160, 150)
-	_label(b.palier.nom, 1520, 124, 26, HUD_INK, true, 360)
-	_label("%d / 100" % b.total, 1520, 181, 47, HUD_SKY, true, 360)
+	_illustration(carte.palier.cle, Vector2(1426, 166), 160, 150)
+	draw_label(carte.palier.nom, 1520, 124, 26, HUD_INK, true, 360)
+	draw_label("%d / 100" % b.total, 1520, 181, 47, HUD_SKY, true, 360)
 	_jauge_bonheur(Rect2(1520, 218, 364, 10))
 	_paliers(260)
 	_hud_section("Répartition des points", 1342, 454, 542)
 	_symbol("flot", 1342, 476, 29)
-	_label("Lieux réparés", 1384, 493, 24, HUD_INK, true)
-	_label("+%d pts" % b.points, 1820, 493, 25, HUD_MINT)
+	draw_label("Lieux réparés", 1384, 493, 24, HUD_INK, true)
+	draw_label("+%d pts" % b.points, 1820, 493, 25, HUD_MINT)
 	_symbol("bonus", 1342, 516, 29)
-	_label("Îles terminées", 1384, 533, 24, HUD_INK, true)
-	_label("+%d pts" % b.bonus, 1820, 533, 25, HUD_MINT)
+	draw_label("Îles terminées", 1384, 533, 24, HUD_INK, true)
+	draw_label("+%d pts" % b.bonus, 1820, 533, 25, HUD_MINT)
 	_hud_section("Îles découvertes", 1342, 584, 542)
 	for i in _ville.islands.size():
-		_ile_row(_ville.islands[i], _ligne_ile(i))
+		_ile_row(carte.iles[i], _ligne_ile(i))
 	_hud_wrap("Chaque île entièrement réparée rapporte 5 points de bonheur.", Vector2(1342, 1000), 542, 20, HUD_MUTED, 2)
 
 func _iles() -> void:
 	_entete_panneau("Archipel")
 	for i in _ville.islands.size():
-		_ile_row(_ville.islands[i], _ligne_ile(i))
+		_ile_row(carte.iles[i], _ligne_ile(i))
 	_bouton(HudLayout.PANEL_PRIMARY, "ensemble", "Vue d’ensemble", true)
 
 func _lieux() -> void:
@@ -750,8 +750,8 @@ func _lieux() -> void:
 	var etat: Dictionary = _ville.happiness.islands[ile.id]
 	_hud_card(LISTE_ILE, "choix_ile")
 	_illustration(ile.sol, Vector2(1388, 154), 70, 60)
-	_label(ile.name, 1442, 154, 26, HUD_SKY, true, 264)
-	_label("%d / %d" % [etat.count, etat.capacity], 1770, 154, 23, HUD_MUTED)
+	draw_label(ile.name, 1442, 154, 26, HUD_SKY, true, 264)
+	draw_label("%d / %d" % [etat.count, etat.capacity], 1770, 154, 23, HUD_MUTED)
 	_symbol("chevron", 1844, 140, 28)
 	var sites: Array = ile.sites
 	for i in range(_liste_page * SITES_PAR_PAGE, mini(sites.size(), (_liste_page + 1) * SITES_PAR_PAGE)):
@@ -760,69 +760,69 @@ func _lieux() -> void:
 		var c := r.get_center()
 		_hud_card(r, "liste_" + site.id)
 		_illustration(carte.cle_batiment(site.id, true), Vector2(1386, c.y), 63, 66)
-		_label(site.name, 1433, c.y, 25, HUD_INK, true, 325)
+		draw_label(site.name, 1433, c.y, 25, HUD_INK, true, 325)
 		if site.id in _repares:
-			_glyph("check", Vector2(1840, c.y), 0.75)
+			draw_glyph("check", Vector2(1840, c.y), 0.75)
 		else:
-			_coin(Vector2(1784, c.y), 26)
-			_label(_money(_session.wallet.price(site.coutOr)), 1810, c.y, 21, HUD_GOLD, true, 65)
+			draw_coin(Vector2(1784, c.y), 26)
+			draw_label(format_money(_session.wallet.price(site.coutOr)), 1810, c.y, 21, HUD_GOLD, true, 65)
 	_hud_card(PAGE_PREV, "page_prev", false, false, _liste_page == 0)
 	_hud_card(PAGE_NEXT, "page_next", false, false, _liste_page + 1 >= _pages_lieux())
-	_label("‹", PAGE_PREV.get_center().x, PAGE_PREV.get_center().y, 34, HUD_MUTED)
-	_label("›", PAGE_NEXT.get_center().x, PAGE_NEXT.get_center().y, 34, HUD_MUTED)
-	_label("%d / %d" % [_liste_page + 1, _pages_lieux()], 1613, 1009, 25, HUD_INK)
+	draw_label("‹", PAGE_PREV.get_center().x, PAGE_PREV.get_center().y, 34, HUD_MUTED)
+	draw_label("›", PAGE_NEXT.get_center().x, PAGE_NEXT.get_center().y, 34, HUD_MUTED)
+	draw_label("%d / %d" % [_liste_page + 1, _pages_lieux()], 1613, 1009, 25, HUD_INK)
 
 func _draw() -> void:
 	if not _session or not visible:
 		return
 	if _session.modal == "rebuild":
 		return
-	_move_draw(Vector2.ZERO)
-	var margin := _screen_margin()
+	move_draw(Vector2.ZERO)
+	var margin := screen_margin()
 	if panneau and _session.modal == "city":
 		_hud_fades(false)
-		_move_draw(-margin)
+		move_draw(-margin)
 		_symbol("flot", 36, 36, 34)
-		_label("Ma ville", 86, 54, 31, HUD_INK, true)
-		_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 86, 96, 24, HUD_MUTED, true)
+		draw_label("Ma ville", 86, 54, 31, HUD_INK, true)
+		draw_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 86, 96, 24, HUD_MUTED, true)
 		if panneau in ["fiche", "details"]:
-			_move_draw(Vector2(-margin.x, margin.y))
+			move_draw(Vector2(-margin.x, margin.y))
 			_hud_glass(CENTRER, 24)
 			_symbol("cadrer", 54, 991, 32)
-			_label("Centrer", 98, 1008, 25, HUD_INK, true)
-			_move_draw(Vector2.ZERO)
+			draw_label("Centrer", 98, 1008, 25, HUD_INK, true)
+			move_draw(Vector2.ZERO)
 			_repere()
-			_move_draw(Vector2(margin.x + panel_offset, 0))
+			move_draw(Vector2(margin.x + panel_offset, 0))
 			_fiche()
 		else:
-			_move_draw(Vector2(margin.x, 0))
+			move_draw(Vector2(margin.x, 0))
 			_hud_zooms(Rect2(1192, 426, 78, 222), ZOOM_PANNEAU, carte.zoom, carte.plan.zoomMax)
-			_move_draw(Vector2(margin.x + panel_offset, 0))
+			move_draw(Vector2(margin.x + panel_offset, 0))
 			match panneau:
 				"bilan": _bilan()
 				"iles": _iles()
 				"lieux": _lieux()
-		_move_draw(Vector2.ZERO)
+		move_draw(Vector2.ZERO)
 		return
 	_bandeau()
 	_navigation()
-	_move_draw(Vector2(0, margin.y))
+	move_draw(Vector2(0, margin.y))
 	if selection.is_empty():
 		_objectif()
 	else:
 		_selection()
-	_move_draw(Vector2.ZERO)
+	move_draw(Vector2.ZERO)
 	if _session.modal != "city":
 		return
 	_repere()
 	if _temps > 0:
-		_frame(Rect2(614, 135, 692, 55 if _bonus.is_empty() else 95), 18, NAVY, Color("3185ad"))
-		_label(_annonce, 960, 163, 26, PAPER, false, 648)
+		draw_frame(Rect2(614, 135, 692, 55 if _bonus.is_empty() else 95), 18, NAVY, Color("3185ad"))
+		draw_label(_annonce, 960, 163, 26, PAPER, false, 648)
 		if _bonus:
-			_label(_bonus, 960, 201, 26, YELLOW, false, 648)
+			draw_label(_bonus, 960, 201, 26, YELLOW, false, 648)
 		if selection in carte.lieux and _temps > 1.65:
 			var t := (2.4 - _temps) / 0.75
 			var centre := carte.ecran(carte.foyer(selection))
 			for j in 12:
 				var p := centre + Vector2.from_angle(j * TAU / 12) * Vector2(116, 84) * (0.45 + t)
-				_image(SYMBOLS.astro, p.x, p.y - t * 43, 26 + 10 * (j % 3), 1.0 - t)
+				draw_image(SYMBOLS.astro, p.x, p.y - t * 43, 26 + 10 * (j % 3), 1.0 - t)

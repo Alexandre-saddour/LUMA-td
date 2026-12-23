@@ -3,27 +3,43 @@ extends RefCounted
 ## Commandes de jeu indépendantes du périphérique, de l’affichage et du stockage.
 
 signal menu_changed(name: String)
+signal level_requested(number: int)
 signal started
 signal preferences_changed
 signal skins_changed
 signal feedback(cue: String)
 
+## Résultats des commandes. Chaque interface décide comment les présenter.
+enum Refusal {
+	MARKET_CLOSED, RESEARCH_REQUIRED, MODEL_REQUIRED, NO_FREE_SLOT,
+	SLOT_OCCUPIED, FACTORY_LIMIT, MAX_RANK, MISSING_GOLD,
+}
+signal refused(reason: Refusal, model: TowerDefinition, missing: int)
+signal notice_cleared
+signal empty_slot_selected
+signal model_selected(model: TowerDefinition, loan: int)
+signal tower_placed(model: TowerDefinition, loan: int)
+signal tower_improved(tower: TowerState)
+signal tower_sold(refund: int)
+signal targeting_saved(model: TowerDefinition)
+signal purchases_unlocked
+
 const STEP := 1.0 / 60.0
 const MAX_SPEED := 5
 const RETRY_DELAY := 5.0
-const STORY_MENUS := ["intro", "rebuild"]
-const SUBMENUS := ["settings", "admin", "switch", "skins", "purchase", "atlas", "new_game", "city", "pilots", "targeting", "specialization"]
-const CITY_MENUS: Dictionary[String, String] = {
-	"tech": CityState.STRATEGIC.technologie, "factory": CityState.STRATEGIC.usine,
-	"lab": CityState.STRATEGIC.genetique, "workshop": CityState.STRATEGIC.atelier,
-}
+const STORY_MENUS := CampaignProgress.SEQUENCES
+const CITY_MENUS := CityActions.CITY_MENUS
 
+var flow: SessionFlow
+var progress := CampaignProgress.new()
+var _city_actions: CityActions
 var game: Simulation
 var chosen := -1
 var buy := ""
 var confirm_sell := false
-var message := {}
-var modal := ""
+var modal: String:
+	get:
+		return flow.current
 var speed := 1
 var sound := true
 var music := false
@@ -33,22 +49,38 @@ var one_wave_victory := false:
 		one_wave_victory = value
 		if game:
 			game.one_wave_victory = value
-var best := 0
-var records: Dictionary[String, int] = {}
-var visited_maps := PackedStringArray(["niveau_1"])
-var all_maps_unlocked := false
-var wallet: GoldWallet
-var collection := SkinCollection.new()
-var city := CityState.new()
-var achievements := Achievements.new()
-var target_defaults: Dictionary[String, String] = {}
-var strategic_models := PackedStringArray()
+var campaign: CampaignData
+var profile: PlayerProfile
+var _level_id := ""
+var best: int:
+	get:
+		return profile.records.get(_level_id, 0)
+
+var wallet: GoldWallet:
+	get:
+		return profile.wallet
+var city: CityState:
+	get:
+		return profile.city
+var collection: SkinCollection:
+	get:
+		return profile.collection
+var achievements: Achievements:
+	get:
+		return profile.achievements
+var next_level: int:
+	get:
+		return progress.next_level
+var defeat_levels: Array[int]:
+	get:
+		return progress.defeat_levels
+var pending_level: int:
+	get:
+		return progress.pending_level
 var pending_skin := ""
 var retry_in := 0.0
-var prologue := "complete"
 
 var _checkpoint: LevelCheckpoint
-var _menu_history: Array[String] = []
 var _sell_timeout := 0.0
 var _reserve := 0.0
 
@@ -62,7 +94,11 @@ var can_visit_city: bool:
 
 var services_unlocked: bool:
 	get:
-		return skip_story or prologue == "complete"
+		return skip_story or profile.prologue == "complete"
+
+var can_continue: bool:
+	get:
+		return modal == "won" and game.state == "won" and services_unlocked and next_level > 0
 
 var can_open_skin_shop: bool:
 	get:
@@ -77,51 +113,91 @@ var can_open_study: bool:
 		return modal.is_empty() and can_visit_city and CITY_MENUS.lab in city.built \
 			and city.research.can_validate(city.research.active_study)
 
-var visiting_city: bool:
-	get:
-		return modal in ["city", "rebuild"] or modal in CITY_MENUS or "city" in _menu_history
+func _init(data: CampaignData, clock: Callable, navigation: SessionFlow = null) -> void:
+	flow = navigation if navigation else SessionFlow.new()
+	flow.changed.connect(_on_activity_changed)
+	campaign = data
+	profile = PlayerProfile.new(data, clock)
 
-## Garder l’écran d’origine derrière les paramètres et les confirmations.
-var backdrop: String:
-	get:
-		if modal in ["settings", "admin", "switch", "new_game", "reset_error"] and _menu_history:
-			return _menu_history.back()
-		return modal
+## Une relecture conserve les références de la simulation et des observateurs.
+func prepare_profile(level_id: String) -> void:
+	_level_id = level_id
+	if not wallet:
+		profile.wallet = GoldWallet.new(0)
 
-func record_visit(id: String) -> void:
-	if not id.is_empty() and id not in visited_maps:
-		visited_maps.append(id)
+## À appeler sur la session de destination avant le démarrage du niveau.
+func inherit_from(previous: GameSession, new_game := false) -> void:
+	sound = previous.sound
+	music = previous.music
+	skip_story = previous.skip_story
+	one_wave_victory = previous.one_wave_victory
+	if new_game:
+		profile.wallet = GoldWallet.new(0)
+		wallet.admin = previous.wallet.admin
+		profile.prologue = "intro"
+	else:
+		profile = previous.profile
+
+func configure_destinations(current: int, numbers: Array[int]) -> void:
+	progress.configure_destinations(current, numbers)
+
+func can_enter(level: LevelDefinition) -> bool:
+	return (can_continue and level.number == next_level) or can_visit_map(level.id)
+
+func continue_campaign() -> void:
+	if can_continue:
+		level_requested.emit(next_level)
+
+func request_level(number: int, id := "") -> void:
+	if story_active or modal == "switch" or number == game.level.number:
+		return
+	if not can_visit_map(id if id else campaign.level_ids.get(number, "")):
+		return
+	if game.ongoing:
+		progress.pending_level = number
+		menu("switch")
+		feedback.emit("ui")
+	else:
+		level_requested.emit(number)
+
+func confirm_level() -> void:
+	if modal == "switch" and pending_level > 0:
+		level_requested.emit(pending_level)
 
 func can_visit_map(id: String) -> bool:
-	return not id.is_empty() and (all_maps_unlocked or (game != null and id == game.level.id) or (services_unlocked and id in visited_maps))
+	return not id.is_empty() and (profile.all_maps_unlocked or (game != null and id == game.level.id)
+		or (services_unlocked and id in profile.visited_maps))
 
 func can_visit_map_number(number: int) -> bool:
-	return (game != null and number == game.level.number) or can_visit_map(LevelDefinition.campaign_id(number))
+	return (game != null and number == game.level.number) or can_visit_map(campaign.level_ids.get(number, ""))
 
 func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = null,
 		checkpoint: LevelCheckpoint = null, restored_speed := 1) -> void:
-	game = restored if restored else Simulation.new(level, board, wallet, city)
-	record_visit(level.id)
+	game = restored if restored else Simulation.new(level, board, campaign, wallet, city)
+	_level_id = level.id
+	progress.start(profile, game)
+	_city_actions = CityActions.new(game, profile, flow)
+	_city_actions.changed.connect(_on_city_change)
+	_city_actions.purchased.connect(notice_cleared.emit)
+	_city_actions.refused.connect(_city_refused)
 	game.one_wave_victory = one_wave_victory
-	wallet = game.wallet
+	profile.wallet = game.wallet
 	collection.unlock_city_rewards(city.happiness.total)
 	_checkpoint = checkpoint if checkpoint else LevelCheckpoint.new(wallet, city, collection)
 	if not restored:
-		_apply_target_defaults()
+		profile.apply_defaults(game.towers)
 		achievements.begin_run(game)
 	game.events.built.connect(_on_built)
 	game.events.upgraded.connect(_on_upgraded)
 	game.events.sold.connect(_on_sold)
-	game.events.launched.connect(_on_launch)
+	game.events.launched.connect(achievements.on_wave_launched.unbind(1))
 	game.events.spawned.connect(_on_spawn)
 	game.events.killed.connect(_on_elimination)
-	game.events.leaked.connect(_on_leak)
-	game.events.imprisoned.connect(_on_imprisoned)
-	game.events.detonation.connect(_on_detonation)
-	game.events.inverted.connect(_on_inverted)
-	game.events.scored.connect(_on_scored)
-	game.events.charged.connect(_on_charge)
-	game.events.robbed.connect(_on_theft)
+	game.events.leaked.connect(achievements.on_mob_leaked.unbind(1))
+	game.events.imprisoned.connect(achievements.on_imprisoned.unbind(2))
+	game.events.detonation.connect(achievements.on_detonation.unbind(2))
+	game.events.inverted.connect(achievements.on_inverted)
+	game.events.scored.connect(achievements.on_sniper_scored)
 	game.events.cleared.connect(_on_clear)
 	game.events.finished.connect(_on_finish)
 	speed = restored_speed
@@ -129,33 +205,20 @@ func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = nu
 	pending_skin = ""
 	_reserve = 0.0
 	cancel()
-	_menu_history.clear()
-	# Un joueur qui a dépassé le Jardin via l’atlas a choisi de passer son prologue.
-	if level.number != 1:
-		prologue = "complete"
-	if prologue == "defend" and game.state == "won" and game.level.number == 1:
-		prologue = "rebuild"
+	flow.reset()
 	if not _enter_prologue():
 		match game.state:
-			"wave": _show_menu("pause")
-			"won": _show_menu("won")
-			_: _show_menu("")
+			"wave": flow.replace("pause")
+			"won": flow.replace("won")
+			_: flow.replace("")
 	started.emit()
 
 ## Point d’entrée des séquences du prologue, y compris à la reprise d’une sauvegarde.
 func _enter_prologue() -> bool:
-	if prologue not in STORY_MENUS:
+	var sequence := progress.sequence(profile, skip_story)
+	if sequence.is_empty():
 		return false
-	if prologue == "rebuild" and CityState.LIGHTHOUSE in city.built:
-		prologue = "complete"
-		return false
-	if skip_story:
-		if prologue == "intro":
-			prologue = "defend"
-		elif prologue == "rebuild":
-			_complete_lighthouse()
-		return false
-	_show_menu(prologue)
+	flow.replace(sequence)
 	return true
 
 func advance(dt: float) -> void:
@@ -167,10 +230,6 @@ func advance(dt: float) -> void:
 		return
 	if modal != "":
 		return
-	if message:
-		message.time -= dt
-		if message.time <= 0:
-			message = {}
 	if confirm_sell:
 		_sell_timeout -= dt
 		if _sell_timeout <= 0:
@@ -185,162 +244,72 @@ func menu(name: String) -> void:
 		return
 	if name in ["skins", "purchase"] and not can_open_skin_shop:
 		if services_unlocked:
-			_notify("Répare la Maison du marché en ville entre deux vagues.", true)
-			feedback.emit("invalid")
+			_refuse(Refusal.MARKET_CLOSED)
 		return
-	if name in ["settings", "admin"] and modal != "pause":
-		return
-	if name == "targeting" and (modal != "" or not selected or not selected.can_configure_targeting or not game.ongoing):
-		return
-	if name == "specialization" and (modal != "" or not selected or not selected.specialization_choices or not game.ongoing):
-		return
-	if name == "city" and (not can_visit_city or modal not in ["", "pause", "won", "lost"]):
-		return
-	if name in CITY_MENUS and not (name == "lab" and can_open_study):
-		if modal != "city" or not can_visit_city or CITY_MENUS[name] not in city.built:
-			return
-	if name in CITY_MENUS or name in SUBMENUS:
-		_menu_history.append(modal)
-	elif name in ["", "pause", "won", "lost"]:
-		_menu_history.clear()
-	else:
-		return
-	_show_menu(name)
+	flow.enter(self, name)
 
-func _show_menu(name: String) -> void:
-	modal = name
-	confirm_sell = false
-	menu_changed.emit(name)
+func _on_activity_changed() -> void:
+	if modal != "switch":
+		progress.pending_level = 0
+	cancel_sale()
+	menu_changed.emit(modal)
 
 func back() -> void:
 	if story_active:
 		return
 	if modal == "purchase":
 		pending_skin = ""
-	_show_menu(_menu_history.pop_back() if not _menu_history.is_empty() else "")
-
-func reset_failed() -> void:
-	_show_menu("reset_error")
+	flow.back()
 
 func build_in_city(id: String) -> bool:
-	if modal != "city" or not can_visit_city:
-		return false
-	if not city.build(id, wallet):
-		feedback.emit("invalid")
-		return false
-	collection.unlock_city_rewards(city.happiness.total)
-	achievements.on_city_changed(city)
-	preferences_changed.emit()
-	feedback.emit("build")
-	return true
+	return can_visit_city and _city_actions.build_in_city(id)
 
 func finish_intro() -> void:
-	if modal != "intro" or prologue != "intro":
+	if modal != "intro" or profile.prologue != "intro":
 		return
-	prologue = "defend"
-	_show_menu("")
+	profile.prologue = "defend"
+	flow.replace("")
 	preferences_changed.emit()
 
 func rebuild_lighthouse() -> bool:
-	if modal != "rebuild" or prologue != "rebuild":
+	if modal != "rebuild" or profile.prologue != "rebuild":
 		return false
-	if not _complete_lighthouse():
+	if not progress.complete_lighthouse(profile):
 		return false
 	preferences_changed.emit()
 	feedback.emit("build")
-	return true
-
-func _complete_lighthouse() -> bool:
-	if CityState.LIGHTHOUSE not in city.built and not city.build(CityState.LIGHTHOUSE, wallet, true):
-		return false
-	collection.unlock_city_rewards(city.happiness.total)
-	prologue = "complete"
-	achievements.on_city_changed(city)
 	return true
 
 func finish_reconstruction() -> void:
 	if modal == "rebuild" and services_unlocked:
-		_show_menu("won" if game.state == "won" else "")
+		flow.replace("won" if game.state == "won" else "")
 
 func research(id: String) -> bool:
-	var building := "lab" if id in Research.GEN else ("workshop" if id in Research.MODULES else "tech")
-	if modal != building or not can_visit_city or CITY_MENUS[building] not in city.built:
-		return false
-	var learned := city.research.learn(id, wallet)
-	if learned and id == Research.TARGETING:
-		_apply_target_defaults()
-	if learned:
-		achievements.on_research_changed(city)
-	var cue := "study_start" if id in Research.GEN else ("unlock" if id in Research.MODULES else "study_complete")
-	return _city_purchase(learned, cue)
+	return can_visit_city and _city_actions.research(id)
 
 func validate_study(id: String) -> bool:
-	if modal != "lab" or not can_visit_city or CITY_MENUS.lab not in city.built:
-		return false
-	var validated := city.research.validate_study(id)
-	if validated:
-		achievements.on_research_changed(city)
-	return _city_purchase(validated, "study_complete")
+	return can_visit_city and _city_actions.validate_study(id)
 
-## Un clic sur le même emplacement retire le module. Un modèle et une tour
-## personnalisée utilisent la même validation, sans dupliquer les achats.
 func equip_module(model: String, slot: int, id: String, local := false) -> bool:
-	if modal != "workshop" or not can_visit_city or CITY_MENUS.workshop not in city.built:
-		return false
-	if slot < 0 or slot >= Research.SLOTS or not city.can_build_tower(model) or not city.research.can_fit(model, id):
-		return false
-	if local and (not selected or model != selected.definition.id or not game.ongoing):
-		return false
-	var pair := (selected.modules if local else city.research.loadout(model)).duplicate()
-	if pair[slot] != id and id in pair:
-		return false
-	pair[slot] = "" if pair[slot] == id else id
-	if local:
-		selected.custom_modules = PackedStringArray() if pair == city.research.loadout(model) else pair
-		if not selected.custom_modules.is_empty():
-			achievements.on_custom_module_equipped(selected)
-	else:
-		city.research.equipment[model] = pair
-		# Une tour personnalisée suit de nouveau le modèle quand les paires coïncident.
-		for tower in game.towers:
-			if tower and tower.definition.id == model and tower.custom_modules == pair:
-				tower.custom_modules.clear()
-	preferences_changed.emit()
-	feedback.emit("select")
-	return true
+	return can_visit_city and _city_actions.equip_module(model, slot, id, local, selected)
 
 func reset_research() -> void:
-	if modal != "tech" or not can_visit_city or CityState.STRATEGIC.technologie not in city.built:
-		return
-	city.research.restore()
-	_apply_target_defaults()
-	achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
-	preferences_changed.emit()
+	if can_visit_city:
+		_city_actions.reset_research()
 
 func buy_model(id: String) -> bool:
-	if modal != "factory" or not can_visit_city:
-		return false
-	var bought := city.buy_model(id, wallet)
-	if bought:
-		achievements.on_factory_changed(city)
-	return _city_purchase(bought, "purchase")
+	return can_visit_city and _city_actions.buy_model(id)
 
 func upgrade_model(id: String, stat: String) -> bool:
-	if modal != "factory" or not can_visit_city or not game.level.tower(id):
-		return false
-	var upgraded := city.upgrade_model(id, stat, wallet)
-	if upgraded:
-		achievements.on_factory_changed(city)
-	return _city_purchase(upgraded)
+	return can_visit_city and _city_actions.upgrade_model(id, stat)
 
-func _city_purchase(success: bool, cue := "upgrade") -> bool:
-	if not success:
-		feedback.emit("invalid")
-		return false
-	message = {}
+func _on_city_change(cue: String) -> void:
 	preferences_changed.emit()
-	feedback.emit(cue)
-	return true
+	if not cue.is_empty():
+		feedback.emit(cue)
+
+func _city_refused() -> void:
+	feedback.emit("invalid")
 
 func select_pilot(id: String) -> void:
 	if modal != "pilots" or id not in SkinCollection.PILOTS:
@@ -409,33 +378,36 @@ func unlock_all_purchases() -> void:
 	city.unlock_all()
 	collection.unlock_all()
 	collection.unlock_city_rewards(city.happiness.total)
-	all_maps_unlocked = true
+	profile.all_maps_unlocked = true
 	_checkpoint.capture_unlocks(city, collection)
 	if not had_targeting:
-		_apply_target_defaults()
-	achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
+		profile.apply_defaults(game.towers)
+	profile.sync_achievements()
 	skins_changed.emit()
 	preferences_changed.emit()
-	_notify("Toutes les cartes et tous les achats sont débloqués !")
+	purchases_unlocked.emit()
 	feedback.emit("unlock")
 
 func toggle_skip_story() -> void:
 	skip_story = not skip_story
 	if skip_story and story_active:
 		_enter_prologue()
-		_show_menu("won" if game.state == "won" else "")
+		flow.replace("won" if game.state == "won" else "")
 	preferences_changed.emit()
 
 func toggle_one_wave_victory() -> void:
 	one_wave_victory = not one_wave_victory
 	preferences_changed.emit()
 
+func cancel_sale() -> void:
+	confirm_sell = false
+	_sell_timeout = 0.0
+
 func cancel() -> void:
 	buy = ""
 	chosen = -1
-	confirm_sell = false
-	_sell_timeout = 0.0
-	message = {}
+	cancel_sale()
+	notice_cleared.emit()
 
 func launch() -> void:
 	if modal == "" and game.state == "ready":
@@ -452,7 +424,7 @@ func select_slot(i: int) -> void:
 	cancel()
 	chosen = next
 	if chosen >= 0 and not selected:
-		_notify("Sélectionne la tour à construire sur ce socle.")
+		empty_slot_selected.emit()
 	feedback.emit("select")
 
 func select_card(index: int, drag := false) -> void:
@@ -462,12 +434,12 @@ func select_card(index: int, drag := false) -> void:
 	if not city.can_build_tower(tower.id):
 		buy = ""
 		if city.needs_research(tower.id):
-			_refuse("Étudie %s au Centre technologique, puis achète le modèle à l’usine." % tower.display_name)
+			_refuse(Refusal.RESEARCH_REQUIRED, tower)
 		else:
-			_refuse("Achète la tour %s à l’usine de ta ville." % tower.display_name)
+			_refuse(Refusal.MODEL_REQUIRED, tower)
 		return
 	if not game.can_build(tower):
-		_missing_gold(game.build_cost(tower))
+		_refuse(Refusal.MISSING_GOLD, tower, game.build_cost(tower) - game.gold)
 		return
 	if not drag and chosen >= 0 and not selected:
 		_purchase(chosen, tower)
@@ -476,47 +448,41 @@ func select_card(index: int, drag := false) -> void:
 	cancel()
 	if keep:
 		if not game.towers.has(null):
-			_refuse("Tous les socles sont occupés. Sélectionne une tour.")
+			_refuse(Refusal.NO_FREE_SLOT)
 			return
 		buy = tower.id
 		if drag:
 			return
 		var cost := game.build_cost(tower)
-		if not wallet.can_afford(cost):
-			_notify("Prêt sans intérêt de %d or   •   %s" % [cost - game.gold, tower.summary], false, 3.5)
-		else:
-			_notify(tower.summary, false, 2.6)
+		model_selected.emit(tower, 0 if wallet.can_afford(cost) else cost - game.gold)
 	feedback.emit("select")
 
 func _purchase(index: int, tower: TowerDefinition) -> void:
 	var before := game.gold
 	if game.build(index, tower.id):
 		cancel()
-		if before >= 0 and game.gold < 0:
-			_notify("%s en place !   •   Prêt de %d or sans intérêt. Tes gains le remboursent." % [tower.display_name, -game.gold], false, 4.0)
-		else:
-			_notify("%s en place !" % tower.display_name, false, 1.3)
+		tower_placed.emit(tower, -game.gold if before >= 0 and game.gold < 0 else 0)
 	elif game.towers[index]:
-		_refuse("Choisis un socle libre.")
+		_refuse(Refusal.SLOT_OCCUPIED)
 	else:
-		_missing_gold(game.build_cost(tower))
+		_refuse(Refusal.MISSING_GOLD, tower, game.build_cost(tower) - game.gold)
 
 func improve() -> void:
 	var tower := selected
 	if modal != "" or not tower:
 		return
-	confirm_sell = false
+	cancel_sale()
 	if tower.specialization_choices:
-		message = {}
+		notice_cleared.emit()
 		menu("specialization")
 	elif not tower.next_rank and tower.max_level < tower.definition.ranks.size():
-		_refuse("Augmente le niveau maximal de %s à l’usine." % tower.definition.display_name)
+		_refuse(Refusal.FACTORY_LIMIT, tower.definition)
 	elif not tower.next_rank:
-		_refuse("Cette tour est déjà au niveau maximal.")
+		_refuse(Refusal.MAX_RANK)
 	elif game.improve(chosen):
-		_notify("%s     •     Niveau %d" % [tower.definition.display_name, tower.level + 1], false, 1.5)
+		tower_improved.emit(tower)
 	else:
-		_missing_gold(tower.next_rank.cost)
+		_refuse(Refusal.MISSING_GOLD, tower.definition, tower.upgrade_cost - game.gold)
 
 func specialize(index: int) -> void:
 	var tower := selected
@@ -530,38 +496,20 @@ func specialize(index: int) -> void:
 		feedback.emit("invalid")
 		return
 	back()
-	_notify("%s   •   Niveau %d   •   %s" % [tower.definition.display_name, tower.level + 1,
-			TowerRank.SPECIALIZATION_NAMES[choice]], false, 2.0)
-
-func default_priority(model: String) -> String:
-	return target_defaults.get(model, TowerState.FIRST)
+	tower_improved.emit(tower)
 
 func _on_built(tower: TowerState) -> void:
-	_apply_default(tower)
+	profile.apply_default(tower)
 	achievements.on_tower_built(game, tower)
 
 func _on_upgraded(tower: TowerState) -> void:
-	_targeting_after_upgrade(tower)
+	# Givre n’avait pas de cible individuelle avant cet achat.
+	if tower.specialization == TowerRank.ICE_PRISON:
+		profile.apply_default(tower)
 	achievements.on_tower_upgraded(tower)
 
 func _on_sold(_tower: TowerState, _amount: int) -> void:
 	achievements.on_tower_sold(wallet)
-
-func _targeting_after_upgrade(tower: TowerState) -> void:
-	# Givre n'avait pas de cible individuelle avant cet achat.
-	if tower.specialization == TowerRank.ICE_PRISON:
-		_apply_default(tower)
-
-func _apply_default(tower: TowerState) -> void:
-	# Les préférences du profil restent en mémoire tant que la recherche est verrouillée.
-	var enabled := tower.can_configure_targeting
-	tower.priority = default_priority(tower.definition.id) if enabled else TowerState.FIRST
-	tower.prioritize_strategic = enabled and tower.definition.id in strategic_models
-
-func _apply_target_defaults(model := "") -> void:
-	for tower in game.towers:
-		if tower and (model.is_empty() or tower.definition.id == model):
-			_apply_default(tower)
 
 func _can_edit_targeting() -> bool:
 	return modal == "targeting" and selected != null and selected.can_configure_targeting
@@ -582,15 +530,11 @@ func apply_priority_to_model() -> void:
 	if not _can_edit_targeting():
 		return
 	var model := selected.definition
-	target_defaults[model.id] = selected.priority
-	if not selected.strategic_priority_fixed:
-		strategic_models.erase(model.id)
-		if selected.prioritize_strategic:
-			strategic_models.append(model.id)
-	_apply_target_defaults(model.id)
+	profile.save_priority(selected)
+	profile.apply_defaults(game.towers, model.id)
 	achievements.on_targeting_saved()
 	preferences_changed.emit()
-	_notify("Ciblage enregistré pour le modèle %s." % model.display_name, false, 1.8)
+	targeting_saved.emit(model)
 	back()
 	feedback.emit("select")
 
@@ -605,80 +549,42 @@ func sell() -> void:
 	var refund := game.refund(chosen)
 	if game.sell(chosen):
 		cancel()
-		_notify("Tour vendue     •     +%d or" % refund if refund else "Tour offerte retirée.")
+		tower_sold.emit(refund)
 
-func _missing_gold(cost: int) -> void:
-	var missing := cost - game.gold
-	_refuse("Il manque %d pièce%s d’or." % [missing, "s" if missing > 1 else ""])
-
-func _refuse(text: String) -> void:
-	_notify(text, true)
+func _refuse(reason: Refusal, model: TowerDefinition = null, missing := 0) -> void:
+	refused.emit(reason, model, missing)
 	feedback.emit("invalid")
-
-func _notify(text: String, alert := false, duration := 2.1) -> void:
-	message = {"label": text, "bad": alert, "time": duration}
-
-func _on_launch(number: int) -> void:
-	achievements.on_wave_launched()
-	var wave := game.current_wave.definition
-	if not wave.hint.is_empty() and game.level.discovery:
-		_notify("%s     •     %s" % [wave.title, wave.hint.replace("\n", " ")], false, 4.5)
-	else:
-		_notify("Vague %d / %d     •     %s" % [number, game.waves.size(), wave.title])
-
-func _on_theft(mob: MobState) -> void:
-	if mob.stolen > 0:
-		_notify("Chapardeur   •   Intercepte le sac de %d pièces avant le portail." % mob.stolen, true)
 
 func _on_spawn(mob: MobState) -> void:
 	var newly_seen := not city.research.discovered(mob.species.id)
 	city.research.observe(mob.species.id)
 	if newly_seen:
 		achievements.on_mob_spawned(city)
-	if mob.species.boss:
-		_notify("%s est là !     •     %d cœurs en jeu." % [mob.species.display_name, mob.species.hurt], true, 3.0)
 
-func _on_charge(mob: MobState) -> void:
-	_notify("%s accélère !" % mob.species.display_name, true, 2.4)
-
-func _on_clear(number: int, reward: int) -> void:
+func _on_clear(_number: int, _reward: int) -> void:
 	achievements.on_wave_cleared(game)
 	preferences_changed.emit()
-	if game.level.roster and game.current_wave.kills == 0:
-		_notify("Aucune élimination   •   Pas de bonus ni de revenu de la ville.", true, 3.5)
-		return
-	var city_gold := game.current_wave.city_income
-	var loot := game.current_wave.income - reward - city_gold
-	var summary := "Vague %d réussie     •     Butin %+d or     •     Bonus +%d or" % [number, loot, reward]
-	if city_gold > 0:
-		summary += "     •     Ville +%d or" % city_gold
-	if game.open_portals > game.board.open_portals(number):
-		summary += "     •     Nouveau portail ouvert !"
-	_notify(summary, false, 2.4)
 
 func _on_finish(won: bool) -> void:
 	if won:
-		best = maxi(best, game.level.stars(game.life))
-		records[game.level.id] = maxi(records.get(game.level.id, 0), best)
-		if prologue == "defend" and game.level.number == 1:
-			prologue = "rebuild"
-		achievements.on_match_finished(game, true, records)
+		progress.victory(profile, game)
+		achievements.on_match_finished(game, true, profile.full_records)
 	else:
 		_checkpoint.restore(wallet, city, collection)
-		_apply_target_defaults()
+		profile.apply_defaults(game.towers)
 		skins_changed.emit()
-		achievements.on_match_finished(game, false, records)
-		achievements.sync_profile(city, collection, records, wallet, target_defaults, true, false)
+		achievements.on_match_finished(game, false, profile.full_records)
+		profile.sync_achievements()
 		retry_in = RETRY_DELAY
 	cancel()
-	_menu_history.clear()
+	flow.reset()
 	if not (won and _enter_prologue()):
 		menu(game.state)
 	preferences_changed.emit()
 
 func change_research_building(page: String) -> void:
 	if modal in CITY_MENUS and page in CITY_MENUS and can_visit_city and CITY_MENUS[page] in city.built:
-		_show_menu(page)
+		flow.replace(page)
 
 func _on_elimination(mob: MobState) -> void:
 	var lab := city.research
@@ -689,17 +595,5 @@ func _on_elimination(mob: MobState) -> void:
 		feedback.emit("study_ready")
 	achievements.on_mob_killed(game, mob)
 
-func _on_leak(_mob: MobState) -> void:
-	achievements.on_mob_leaked()
-
-func _on_imprisoned(_tower: TowerState, _target: MobState) -> void:
-	achievements.on_imprisoned()
-
-func _on_detonation(kind: String, _point: Vector2, _radius: float) -> void:
-	achievements.on_detonation(kind)
-
-func _on_inverted(mob: MobState, damage: int) -> void:
-	achievements.on_inverted(mob, damage)
-
-func _on_scored(sniper: TowerState) -> void:
-	achievements.on_sniper_scored(sniper)
+func capture_checkpoint() -> Dictionary:
+	return _checkpoint.capture_state()

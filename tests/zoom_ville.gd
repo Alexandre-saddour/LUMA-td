@@ -16,7 +16,7 @@ func _parcourir() -> void:
 	root.size = Vector2i(1920, 1080)
 	var carte := CARTE.new()
 	root.add_child(carte)
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	ville.restore(PackedStringArray(["port-3", "port-9"]))
 	carte.configurer(ville, SkinCollection.new())
 	var pinceau := carte.pinceau

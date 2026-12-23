@@ -31,8 +31,8 @@ func _initialize() -> void:
 
 func _jouer(profil: String) -> void:
 	var joueur := Parcours.new(profil)
-	var s := GameSession.new()
-	s.wallet = GoldWallet.new(0)
+	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(0)
 	var total := 0
 	var depenses := 0
 	var achats := 0

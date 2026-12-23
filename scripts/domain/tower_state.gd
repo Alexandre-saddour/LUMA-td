@@ -8,6 +8,8 @@ const MOST_HP := "most_hp"
 const PRIORITIES := [FIRST, NEAREST, LEAST_HP, MOST_HP]
 const RailShot := preload("res://scripts/domain/attacks/rail_shot.gd")
 
+## Identifiant de construction indépendant du socle et du moteur.
+var build_id: int
 var slot: int
 var position: Vector2
 var definition: TowerDefinition
@@ -46,7 +48,9 @@ var modules: PackedStringArray:
 var counters := {}
 var fitted := PackedStringArray()
 var discount := false
-var charge_damage := 0
+var charge_damage: int:
+	get:
+		return _city.detonator_damage(level) if "M077" in fitted else 0
 var upgrade_cost: int:
 	get:
 		if not next_rank:
@@ -125,6 +129,7 @@ func teamwork_active(mob: MobState, now: float) -> bool:
 
 func _init(index: int, point: Vector2, spec: TowerDefinition, city: CityState) -> void:
 	slot = index
+	build_id = index + 1
 	position = point
 	definition = spec
 	_city = city
@@ -137,10 +142,6 @@ func prepare_wave() -> void:
 	for id in modules:
 		if not id.is_empty():
 			fitted.append(id)
-	# Le Détonateur prend Luciole au même rang comme référence, même sur un canon.
-	if "M077" in fitted:
-		var luciole: TowerDefinition = load("res://content/towers/luciole.tres")
-		charge_damage = roundi(_city.damage(luciole, level) * .60)
 
 ## Les exemplaires d’un même modèle partagent une étoile de l’archipel.
 static func harmony_level(towers: Array[TowerState]) -> int:
@@ -149,3 +150,43 @@ static func harmony_level(towers: Array[TowerState]) -> int:
 		if tower:
 			models[tower.definition.id] = true
 	return mini(5, models.size())
+
+func capture_state() -> Dictionary:
+	return {
+		"level": level, "paid": paid, "cooldown": cooldown, "priority": priority,
+		"prioritize_strategic": prioritize_strategic, "aim": aim, "shot_aim": shot_aim,
+		"last_shot": last_shot, "changed_at": changed_at, "custom_modules": custom_modules.duplicate(),
+		"counters": counters.duplicate(true), "fitted": fitted.duplicate(), "discount": discount,
+		"specialization": specialization, "kills": kills, "boosted_until": boosted_until,
+		"ability_ready_at": ability_ready_at,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	data = data.duplicate()
+	data.merge({"specialization": "", "kills": 0, "boosted_until": 0.0, "ability_ready_at": 0.0})
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	if data.level < 0 or data.level >= definition.ranks.size() or data.kills < 0:
+		return false
+	if data.specialization != "" and data.specialization not in definition.ranks[data.level].specializations:
+		return false
+	level = data.level
+	paid = data.paid
+	cooldown = data.cooldown
+	priority = data.priority
+	prioritize_strategic = data.prioritize_strategic
+	aim = data.aim
+	shot_aim = data.shot_aim
+	last_shot = data.last_shot
+	changed_at = data.changed_at
+	custom_modules = data.custom_modules.duplicate()
+	counters = data.counters.duplicate(true)
+	fitted = data.fitted.duplicate()
+	discount = data.discount
+	specialization = data.specialization
+	kills = data.kills
+	boosted_until = data.boosted_until
+	ability_ready_at = data.ability_ready_at
+	return true

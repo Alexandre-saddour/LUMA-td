@@ -1,6 +1,15 @@
 class_name FactoryList
-extends "res://scripts/presentation/hud/research_boards.gd"
-## L'usine utilise les tarifs, les modèles et les paliers de la ville.
+extends RefCounted
+## L’usine utilise les tarifs, les modèles et les paliers de la ville.
+
+var ui: ResearchCanvas
+var canvas: HudCanvas
+var sheet: ResearchSheet
+
+func _init(view: ResearchCanvas, details: ResearchSheet) -> void:
+	ui = view
+	canvas = view.canvas
+	sheet = details
 
 const FACTORY_SCENE := preload("res://assets/recherche/hud/usine_fond.svg")
 const FactoryArms := preload("res://scripts/presentation/hud/factory_arms.gd")
@@ -20,80 +29,80 @@ const ASSEMBLY_ENTRIES := {
 const FACTORY_STAT_LABELS := {"range": "Portée", "speed": "Vitesse de tir", "cap": "Niveau max."}
 const FACTORY_STAT_ICONS := {"range": "ARM_05", "speed": "cat1", "cap": "rank_up"}
 const FACTORY_STAT_ACTIONS := {"range": "Améliorer la portée", "speed": "Améliorer la vitesse de tir", "cap": "Augmenter le niveau max."}
-var _factory_model := "luciole"
-var _factory_stats := {}
+var model := "luciole"
+var stats := {}
 var _factory_rows := {}
 var _factory_cost_rect: Rect2
 var _factory_req_y := 0.0
 var _factory_note_y := 0.0
 var _factory_preview_y := 0.0
 var _assembly_style: TowerSkin
-var _assembly_previous: TowerPicture
+var _assembly_previous: HudCanvas.TowerPicture
 var _assembly_parts: Array[AtlasTexture] = []
 var _assembly_order: Array[String] = []
 var _assembly_bounds := Rect2()
 var _assembly_elapsed := 0.0
 var _assembly_duration := 0.0
 
-func _factory_stat() -> String:
-	return _factory_stats.get(_factory_model, "range")
+func stat_key() -> String:
+	return stats.get(model, "range")
 
-func _factory_owned() -> bool:
-	return _session.city.owns_model(_factory_model)
+func owns_model() -> bool:
+	return ui.session.city.owns_model(model)
 
-func _arrange_factory(layout: HudLayout) -> void:
-	_current = _factory_model
+func arrange(layout: HudLayout) -> void:
+	ui.selected_id = model
 	_prepare_factory_assembly()
-	var right := _stage_width() - STAGE_MARGIN
-	_tree.tech_prev = Rect2(right - 251, 834, 66, 66)
-	_tree.tech_next_item = Rect2(right - 66, 834, 66, 66)
-	layout.arrange_factory(_stage_width())
+	var right := ui.stage_width() - ResearchCanvas.STAGE_MARGIN
+	ui.buttons.tech_prev = Rect2(right - 251, 834, 66, 66)
+	ui.buttons.tech_next_item = Rect2(right - 66, 834, 66, 66)
+	layout.arrange_factory(ui.stage_width())
 	for id in CityState.FACTORY_TOWERS:
-		_tree["tech_model_" + id] = layout.factory_cards[id]
-	if _wide:
+		ui.buttons["tech_model_" + id] = layout.factory_cards[id]
+	if ui.expanded:
 		return
-	var x := PANEL.position.x + STAGE_MARGIN
-	var width := PANEL.size.x - STAGE_MARGIN * 2
-	_button_rect = Rect2(x, 966, width, 78)
-	var info: Dictionary = Research.TOWERS[_factory_model]
-	_description_px = 24
-	_description = _lines(info.desc, _description_px, width, BODY_FONT)
+	var x := ResearchCanvas.PANEL.position.x + ResearchCanvas.STAGE_MARGIN
+	var width := ResearchCanvas.PANEL.size.x - ResearchCanvas.STAGE_MARGIN * 2
+	sheet.button_rect = Rect2(x, 966, width, 78)
+	var info: Dictionary = Research.TOWERS[model]
+	sheet.description_px = 24
+	sheet.description = ui.lines(info.desc, sheet.description_px, width, ResearchCanvas.BODY_FONT)
 	_factory_rows.clear()
-	_first_link = ""
-	var y := maxf(420, 342 + _description.size() * 30 + 18)
-	var city := _session.city
-	if _factory_owned():
+	sheet.first_link = ""
+	var y := maxf(420, 342 + sheet.description.size() * 30 + 18)
+	var city := ui.session.city
+	if owns_model():
 		for stat in CityState.UPGRADE_LIMITS:
 			var action := "tech_stat_" + stat
 			var rect := Rect2(x, y, width, 112)
 			_factory_rows[stat] = rect
-			_tree[action] = rect
+			ui.buttons[action] = rect
 			y += 124
 		_factory_preview_y = y + 24
-		var stat := _factory_stat()
-		var price := city.upgrade_price(_factory_model, stat)
-		if price > 0 and _session.wallet.can_afford(price) and _session.game.level.tower(_factory_model):
-			_tree["improve_%s_%s" % [_factory_model, stat]] = _button_rect
+		var stat := stat_key()
+		var price := city.upgrade_price(model, stat)
+		if price > 0 and ui.session.wallet.can_afford(price) and ui.session.game.level.tower(model):
+			ui.buttons["improve_%s_%s" % [model, stat]] = sheet.button_rect
 	else:
 		_factory_cost_rect = Rect2(x, y, width, 78)
 		_factory_req_y = _factory_cost_rect.end.y + 32
 		y = _factory_req_y + 38
 		for id in info.req:
-			_tree["tech_link_" + id] = Rect2(x, y, width, 72)
+			ui.buttons["tech_link_" + id] = Rect2(x, y, width, 72)
 			y += 80
 		_factory_note_y = y + 18
-		var missing := _research.missing(_path(_factory_model))
-		_first_link = missing[0] if not missing.is_empty() else ""
-		if city.needs_research(_factory_model):
-			if _first_link and CityState.STRATEGIC.technologie in city.built:
-				_tree.tech_required = _button_rect
-		elif _session.wallet.can_afford(CityState.MODEL_COST[_factory_model]):
-			_tree["model_" + _factory_model] = _button_rect
+		var missing := ui.research.missing(sheet.path(model))
+		sheet.first_link = missing[0] if not missing.is_empty() else ""
+		if city.needs_research(model):
+			if sheet.first_link and CityState.STRATEGIC.technologie in city.built:
+				ui.buttons.tech_required = sheet.button_rect
+		elif ui.session.wallet.can_afford(CityState.MODEL_COST[model]):
+			ui.buttons["model_" + model] = sheet.button_rect
 
 func _factory_backdrop(margin: Vector2) -> Rect2:
-	var stage := Vector2(_stage_width(), HudLayout.REFERENCE_SIZE.y)
+	var stage := Vector2(ui.stage_width(), HudLayout.REFERENCE_SIZE.y)
 	var extent := stage + margin * 2.0
-	if not _wide:
+	if not ui.expanded:
 		# Couvrir les coins arrondis du panneau sans décaler le socle.
 		extent.x += 2.0 * 48.0
 	var ratios := extent / FACTORY_SCENE.get_size()
@@ -104,13 +113,13 @@ func _factory_scale(style: TowerSkin) -> float:
 	var bounds := style.preview_rect().size
 	return FACTORY_PREVIEW_SIZE / maxf(bounds.x, bounds.y)
 
-func _factory_assembly_active() -> bool:
+func assembly_active() -> bool:
 	return _assembly_elapsed < _assembly_duration
 
 func _assembly_piece_start(index: int) -> float:
 	return ASSEMBLY_START + index * (ASSEMBLY_PIECE_TIME + ASSEMBLY_PIECE_GAP)
 
-func _reset_factory_assembly() -> void:
+func reset_assembly() -> void:
 	_assembly_elapsed = 0.0
 	_assembly_duration = 0.0
 	_assembly_style = null
@@ -119,17 +128,17 @@ func _reset_factory_assembly() -> void:
 	_assembly_order.clear()
 
 func _prepare_factory_assembly() -> void:
-	var style := _tower_skin(_factory_model)
+	var style := canvas.tower_skin(model)
 	if style == _assembly_style:
 		return
 	# À l'ouverture de l'usine, le premier modèle est déjà assemblé.
 	if not _assembly_style:
 		_assembly_style = style
 		return
-	var previous: TowerPicture
-	if not _factory_assembly_active() and _large_tower and _large_tower.style == _assembly_style:
-		previous = _large_tower
-	_reset_factory_assembly()
+	var previous: HudCanvas.TowerPicture
+	if not assembly_active():
+		previous = canvas.cached_portrait(_assembly_style)
+	reset_assembly()
 	_assembly_style = style
 	if not style or not style.code:
 		return
@@ -153,19 +162,19 @@ func _prepare_factory_assembly() -> void:
 	_assembly_previous = previous
 	_assembly_duration = _assembly_piece_start(_assembly_order.size() - 1) + ASSEMBLY_PIECE_TIME + ASSEMBLY_FINISH_TIME
 
-func _advance_factory_assembly(dt: float) -> bool:
-	if not _factory_assembly_active():
+func advance_assembly(dt: float) -> bool:
+	if not assembly_active():
 		return false
 	_assembly_elapsed = minf(_assembly_elapsed + dt, _assembly_duration)
 	if _assembly_elapsed >= ASSEMBLY_START:
 		_assembly_previous = null
-	if not _factory_assembly_active():
+	if not assembly_active():
 		_assembly_parts.clear()
 		_assembly_order.clear()
 	return true
 
 func _factory_shadow(foot: Vector2, factor: float, opacity: float) -> void:
-	draw_texture_rect(skin.images.ombre, Rect2(foot + Vector2(-83, -23) * factor,
+	canvas.draw_texture_rect(canvas.skin.images.ombre, Rect2(foot + Vector2(-83, -23) * factor,
 		Vector2(166, 58) * factor), false, Color(1, 1, 1, opacity))
 
 func _assembly_sparks(center: Vector2, age: float) -> void:
@@ -175,9 +184,9 @@ func _assembly_sparks(center: Vector2, age: float) -> void:
 	for i in 6:
 		var direction := Vector2.from_angle(i * TAU / 6.0 + 0.35)
 		var p := center + direction * lerpf(9.0, 37.0, progress)
-		var ink := CYAN if i % 2 else YELLOW
+		var ink := HudCanvas.CYAN if i % 2 else HudCanvas.YELLOW
 		ink.a = 1.0 - progress
-		draw_line(p, p + direction * lerpf(10.0, 2.0, progress), ink, 3.0, true)
+		canvas.draw_line(p, p + direction * lerpf(10.0, 2.0, progress), ink, 3.0, true)
 
 func _assembly_ease(progress: float) -> float:
 	const IMPACT := 0.70
@@ -189,7 +198,7 @@ func _assembly_ease(progress: float) -> float:
 	return 1.0 + OVERSHOOT * pow(1.0 - settle, 2.0)
 
 func _factory_arm_motion() -> float:
-	if not _factory_assembly_active():
+	if not assembly_active():
 		return 0.0
 	# Trois allers-retours réguliers sur la durée totale de l'assemblage.
 	var progress := _assembly_elapsed / _assembly_duration
@@ -197,8 +206,8 @@ func _factory_arm_motion() -> float:
 
 func _draw_factory_assembly(style: TowerSkin, foot: Vector2) -> void:
 	var factor := _factory_scale(style)
-	if not _factory_assembly_active():
-		_preview_tower(style, foot, factor)
+	if not assembly_active():
+		canvas.draw_preview_tower(style, foot, factor)
 		return
 	var time := _assembly_elapsed
 	if _assembly_previous and time < ASSEMBLY_START:
@@ -206,7 +215,7 @@ func _draw_factory_assembly(style: TowerSkin, foot: Vector2) -> void:
 		var old_bounds := _assembly_previous.style.preview_rect()
 		var opacity := 1.0 - time / ASSEMBLY_START
 		_factory_shadow(foot, old_scale, opacity)
-		_assembly_previous.draw(self, Rect2(foot + old_bounds.position * old_scale,
+		_assembly_previous.draw(canvas, Rect2(foot + old_bounds.position * old_scale,
 			old_bounds.size * old_scale), 1.0, true, Color(1, 1, 1, opacity))
 		return
 	var bounds := style.preview_rect()
@@ -225,116 +234,114 @@ func _draw_factory_assembly(style: TowerSkin, foot: Vector2) -> void:
 			image.region.size * scale)
 		var offset: Vector2 = ASSEMBLY_ENTRIES[layer] * (1.0 - _assembly_ease(progress))
 		var tint := Color(1.0, 1.0, 1.0, minf(progress * 4.0, 1.0))
-		draw_texture_rect_region(image.atlas, Rect2(piece.position + offset, piece.size), image.region, tint)
+		canvas.draw_texture_rect_region(image.atlas, Rect2(piece.position + offset, piece.size), image.region, tint)
 		var age := time - start - ASSEMBLY_PIECE_TIME
 		if age >= 0.0 and age < ASSEMBLY_SPARK_TIME:
 			var center := piece.get_center()
 			sparks.append(Vector3(center.x, center.y, age))
 	var hd_start := _assembly_duration - ASSEMBLY_FINISH_TIME
 	if time >= hd_start:
-		if not _large_tower or _large_tower.style != style:
-			_large_tower = TowerPicture.new(style)
 		var progress := (time - hd_start) / ASSEMBLY_FINISH_TIME
-		_large_tower.draw(self, dest, 1.0, false, Color(1, 1, 1, progress))
+		canvas.tower_picture(style).draw(canvas, dest, 1.0, false, Color(1, 1, 1, progress))
 	for spark in sparks:
 		_assembly_sparks(Vector2(spark.x, spark.y), spark.z)
 
-func _factory() -> void:
-	var scene_width := _stage_width()
-	var backdrop := _factory_backdrop(_screen_margin())
-	draw_texture_rect(FACTORY_SCENE, backdrop, false)
-	FactoryArms.draw(self, backdrop, _factory_arm_motion())
+func render() -> void:
+	var scene_width := ui.stage_width()
+	var backdrop := _factory_backdrop(canvas.screen_margin())
+	canvas.draw_texture_rect(FACTORY_SCENE, backdrop, false)
+	FactoryArms.draw(canvas, backdrop, _factory_arm_motion())
 	var foot := backdrop.position + backdrop.size * FACTORY_PLATFORM
-	_image(PLANET, foot.x + 474, 169, 135)
-	var style := _tower_skin(_factory_model)
+	canvas.draw_image(ResearchCanvas.PLANET, foot.x + 474, 169, 135)
+	var style := canvas.tower_skin(model)
 	if style:
 		_draw_factory_assembly(style, foot)
 	else:
-		_tower_portrait(_factory_model, foot - Vector2(0, 168), 390)
-	var info: Dictionary = Research.TOWERS[_factory_model]
-	var definition := _session.game.level.tower(_factory_model)
-	_art("astro", Vector2(53, 810), 21)
-	_label((definition.tag if definition else info.cat).to_upper(), 77, 810, 22, Color("ffe184"), true)
-	_label(info.name, 40, 866, 67, PAPER, true, scene_width - 365)
+		canvas.draw_tower_portrait(model, foot - Vector2(0, 168), 390)
+	var info: Dictionary = Research.TOWERS[model]
+	var definition := ui.session.game.level.tower(model)
+	ui.art("astro", Vector2(53, 810), 21)
+	canvas.draw_label((definition.tag if definition else info.cat).to_upper(), 77, 810, 22, Color("ffe184"), true)
+	canvas.draw_label(info.name, 40, 866, 67, HudCanvas.PAPER, true, scene_width - 365)
 	_factory_arrow("tech_prev", -1)
 	_factory_arrow("tech_next_item", 1)
-	var index := CityState.FACTORY_TOWERS.find(_factory_model)
-	_label("%02d / %d" % [index + 1, CityState.FACTORY_TOWERS.size()], _tree.tech_prev.end.x + 59, 867, 25, LIGHT)
+	var index := CityState.FACTORY_TOWERS.find(model)
+	canvas.draw_label("%02d / %d" % [index + 1, CityState.FACTORY_TOWERS.size()], ui.buttons.tech_prev.end.x + 59, 867, 25, ResearchCanvas.LIGHT)
 	for id in CityState.FACTORY_TOWERS:
 		var action: String = "tech_model_" + id
-		var rect: Rect2 = _tree[action]
-		var selected: bool = id == _factory_model
-		_box(rect, action, Color("13517e") if selected else Color("15335e"), CYAN if selected else Color("28507a"), 23)
-		_tower_portrait(id, rect.get_center() - Vector2(0, 3), minf(110, rect.size.x - 12))
-		var flag := "acquis" if _session.city.owns_model(id) else ("attente" if _session.city.needs_research(id) else "disponible")
-		_art(flag, rect.end - Vector2(19, 19), 28)
+		var rect: Rect2 = ui.buttons[action]
+		var selected: bool = id == model
+		ui.box(rect, action, Color("13517e") if selected else Color("15335e"), HudCanvas.CYAN if selected else Color("28507a"), 23)
+		canvas.draw_tower_portrait(id, rect.get_center() - Vector2(0, 3), minf(110, rect.size.x - 12))
+		var flag := "acquis" if ui.session.city.owns_model(id) else ("attente" if ui.session.city.needs_research(id) else "disponible")
+		ui.art(flag, rect.end - Vector2(19, 19), 28)
 
 func _factory_arrow(action: String, direction: int) -> void:
-	var rect: Rect2 = _tree[action]
-	_box(rect, action, Color("09245266"), Color("a8d7fc66"), 33)
+	var rect: Rect2 = ui.buttons[action]
+	ui.box(rect, action, Color("09245266"), Color("a8d7fc66"), 33)
 	var point := rect.get_center()
-	var ink := CYAN if hover == action else LIGHT
+	var ink := HudCanvas.CYAN if canvas.hover == action else ResearchCanvas.LIGHT
 	var tip := point + Vector2(6 * direction, 0)
-	_line(tip, point + Vector2(-4 * direction, -10), ink, 2.5)
-	_line(tip, point + Vector2(-4 * direction, 10), ink, 2.5)
+	canvas.draw_hud_line(tip, point + Vector2(-4 * direction, -10), ink, 2.5)
+	canvas.draw_hud_line(tip, point + Vector2(-4 * direction, 10), ink, 2.5)
 
 func _factory_body(text: String, y: float, px := 24) -> void:
-	var lines := _lines(text, px, _button_rect.size.x, BODY_FONT)
+	var lines := ui.lines(text, px, sheet.button_rect.size.x, ResearchCanvas.BODY_FONT)
 	for i in lines.size():
-		draw_string(BODY_FONT, Vector2(_button_rect.position.x, y + i * (px + 6) + px * .34), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("cfe2fa"))
+		canvas.draw_string(ResearchCanvas.BODY_FONT, Vector2(sheet.button_rect.position.x, y + i * (px + 6) + px * .34), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("cfe2fa"))
 
 func _factory_cta(text: String, action := "", price := -1, complete := false, tool := false) -> void:
-	var rect := _button_rect
-	var fill := Color("10445a") if complete else (ACTION_COLOR if action in _tree else Color("233f67"))
-	var ink := MINT if complete else (NAVY if action in _tree else LIGHT)
-	_box(rect, action, fill, fill, 21)
+	var rect := sheet.button_rect
+	var fill := Color("10445a") if complete else (ResearchCanvas.ACTION_COLOR if action in ui.buttons else Color("233f67"))
+	var ink := ResearchCanvas.MINT if complete else (HudCanvas.NAVY if action in ui.buttons else ResearchCanvas.LIGHT)
+	ui.box(rect, action, fill, fill, 21)
 	var center := rect.get_center()
 	if complete:
-		_art("ok", Vector2(center.x - 145, center.y), 30)
-		_label(text, center.x + 15, center.y, 26, ink, false, rect.size.x - 74)
+		ui.art("ok", Vector2(center.x - 145, center.y), 30)
+		canvas.draw_label(text, center.x + 15, center.y, 26, ink, false, rect.size.x - 74)
 	elif price >= 0:
-		var label_width := _width(text, 26)
-		var price_width := _width(_money(price), 26)
+		var label_width := ui.width(text, 26)
+		var price_width := ui.width(canvas.format_money(price), 26)
 		var x := center.x - (label_width + price_width + 58) * .5
-		_label(text, x, center.y, 26, ink, true, rect.size.x - 145)
-		_coin(Vector2(x + label_width + 24, center.y), 31)
-		_label(_money(price), x + label_width + 46, center.y, 26, ink, true)
+		canvas.draw_label(text, x, center.y, 26, ink, true, rect.size.x - 145)
+		canvas.draw_coin(Vector2(x + label_width + 24, center.y), 31)
+		canvas.draw_label(canvas.format_money(price), x + label_width + 46, center.y, 26, ink, true)
 	elif tool:
-		_art("wrench", Vector2(center.x - _width(text, 26) * .5 - 24, center.y), 31)
-		_label(text, center.x + 15, center.y, 26, ink, false, rect.size.x - 64)
+		ui.art("wrench", Vector2(center.x - ui.width(text, 26) * .5 - 24, center.y), 31)
+		canvas.draw_label(text, center.x + 15, center.y, 26, ink, false, rect.size.x - 64)
 	else:
-		_label(text, center.x, center.y, 27, ink, false, rect.size.x - 24)
+		canvas.draw_label(text, center.x, center.y, 27, ink, false, rect.size.x - 24)
 
 func _factory_upgrade_card(stat: String) -> void:
-	var city := _session.city
+	var city := ui.session.city
 	var rect: Rect2 = _factory_rows[stat]
-	var selected := _factory_stat() == stat
-	_box(rect, "tech_stat_" + stat, Color("114b75") if selected else Color("1a3b6b"), CYAN if selected else Color("1a3b6b"), 23)
+	var selected := stat_key() == stat
+	ui.box(rect, "tech_stat_" + stat, Color("114b75") if selected else Color("1a3b6b"), HudCanvas.CYAN if selected else Color("1a3b6b"), 23)
 	var x := rect.position.x + 110
 	var y := rect.position.y
-	_art(FACTORY_STAT_ICONS[stat], rect.position + Vector2(55, 56), 62)
-	_label(FACTORY_STAT_LABELS[stat], x, y + 36, 26, PAPER, true)
-	var n := city.upgrade_level(_factory_model, stat)
+	ui.art(FACTORY_STAT_ICONS[stat], rect.position + Vector2(55, 56), 62)
+	canvas.draw_label(FACTORY_STAT_LABELS[stat], x, y + 36, 26, HudCanvas.PAPER, true)
+	var n := city.upgrade_level(model, stat)
 	var limit: int = CityState.UPGRADE_LIMITS[stat]
 	for i in limit:
 		var step := 126.0 / limit
-		_rounded(Rect2(x + i * step, y + 73, step - 6, 10), 5, MINT if i < n else Color("071d40"))
-	var value := "%d / %d" % [CityState.BASE_CAP + n, CityState.BASE_CAP + limit] if stat == "cap" else "+%d %%" % city.bonus_percent(_factory_model, stat)
-	_label(value, x + 141, y + 78, 22, LIGHT, true)
+		canvas.draw_rounded(Rect2(x + i * step, y + 73, step - 6, 10), 5, ResearchCanvas.MINT if i < n else Color("071d40"))
+	var value := "%d / %d" % [CityState.BASE_CAP + n, CityState.BASE_CAP + limit] if stat == "cap" else "+%d %%" % city.bonus_percent(model, stat)
+	canvas.draw_label(value, x + 141, y + 78, 22, ResearchCanvas.LIGHT, true)
 	if n >= limit:
-		_art("ok", Vector2(rect.end.x - 107, y + 56), 26)
-		_label("Max.", rect.end.x - 61, y + 56, 23, MINT)
+		ui.art("ok", Vector2(rect.end.x - 107, y + 56), 26)
+		canvas.draw_label("Max.", rect.end.x - 61, y + 56, 23, ResearchCanvas.MINT)
 	else:
-		var price := _session.wallet.price(city.upgrade_price(_factory_model, stat))
-		_coin(Vector2(rect.end.x - 102, y + 56), 31)
-		_label(_money(price), rect.end.x - 52, y + 56, 26, Color("ffe184") if _session.wallet.can_afford(price) else LIGHT, false, 82)
+		var price := ui.session.wallet.price(city.upgrade_price(model, stat))
+		canvas.draw_coin(Vector2(rect.end.x - 102, y + 56), 31)
+		canvas.draw_label(canvas.format_money(price), rect.end.x - 52, y + 56, 26, Color("ffe184") if ui.session.wallet.can_afford(price) else ResearchCanvas.LIGHT, false, 82)
 
 func _factory_upgrade_text(stat: String, n: int, limit: int) -> String:
 	var bonus: int = CityState.BONUS_PERCENT[stat]
 	var next := mini(n + 1, limit) * bonus
 	if stat == "cap":
-		var model := _session.game.level.tower(_factory_model)
-		if model and n >= limit - 1 and model.ranks[-1].specializations:
+		var definition := ui.session.game.level.tower(model)
+		if definition and n >= limit - 1 and definition.ranks[-1].specializations:
 			if n == limit:
 				return "Dégâts +%d %% à tous les rangs. Choisis une spécialisation par tour au niveau 5." % next
 			return "Débloque le choix de spécialisation au niveau 5 et ajoute %d %% de dégâts à tous les rangs." % bonus
@@ -346,63 +353,63 @@ func _factory_upgrade_text(stat: String, n: int, limit: int) -> String:
 		return "Le bonus de %s atteint %d %% à tous les rangs." % [label, next]
 	return "À tous les rangs, la %s augmente de %d %% par rapport à la base." % [label, next]
 
-func _factory_sheet() -> void:
-	var city := _session.city
-	var info: Dictionary = Research.TOWERS[_factory_model]
-	_label("Améliorations" if _factory_owned() else "Déblocage", _button_rect.position.x, 291, 39, PAPER, true)
+func render_sheet() -> void:
+	var city := ui.session.city
+	var info: Dictionary = Research.TOWERS[model]
+	canvas.draw_label("Améliorations" if owns_model() else "Déblocage", sheet.button_rect.position.x, 291, 39, HudCanvas.PAPER, true)
 	_factory_body(info.desc, 342)
-	if _factory_owned():
+	if owns_model():
 		for stat in CityState.UPGRADE_LIMITS:
 			_factory_upgrade_card(stat)
-		var stat := _factory_stat()
-		var n := city.upgrade_level(_factory_model, stat)
+		var stat := stat_key()
+		var n := city.upgrade_level(model, stat)
 		var limit: int = CityState.UPGRADE_LIMITS[stat]
-		var current := city.bonus_percent(_factory_model, stat)
+		var current := city.bonus_percent(model, stat)
 		var after := current + int(CityState.BONUS_PERCENT[stat])
 		var full := n == limit
 		var delta := ("Dégâts  " if stat == "cap" else "") + "+%d %%" % current
 		if not full:
 			delta += "  ›  +%d %%" % after
-		var delta_width := _width(delta, 22) + 10
-		_section("Maximum atteint" if full else "Prochain palier", _factory_preview_y, delta_width + 5)
-		_label(delta, _button_rect.end.x - delta_width * .5, _factory_preview_y + 15, 22, MINT)
+		var delta_width := ui.width(delta, 22) + 10
+		sheet.section("Maximum atteint" if full else "Prochain palier", _factory_preview_y, delta_width + 5)
+		canvas.draw_label(delta, sheet.button_rect.end.x - delta_width * .5, _factory_preview_y + 15, 22, ResearchCanvas.MINT)
 		_factory_body(_factory_upgrade_text(stat, n, limit), _factory_preview_y + 56)
-		var price := _session.wallet.price(city.upgrade_price(_factory_model, stat))
+		var price := ui.session.wallet.price(city.upgrade_price(model, stat))
 		if full:
 			_factory_cta("Palier maximum", "", -1, true)
-		elif not _session.game.level.tower(_factory_model):
+		elif not ui.session.game.level.tower(model):
 			_factory_cta("Indisponible sur cette carte")
-		elif not _session.wallet.can_afford(price):
-			_factory_cta("Il manque %d or" % (price - _session.wallet.balance))
+		elif not ui.session.wallet.can_afford(price):
+			_factory_cta("Il manque %d or" % (price - ui.session.wallet.balance))
 		else:
-			_factory_cta(FACTORY_STAT_ACTIONS[stat], "improve_%s_%s" % [_factory_model, stat], -1, false, true)
+			_factory_cta(FACTORY_STAT_ACTIONS[stat], "improve_%s_%s" % [model, stat], -1, false, true)
 		return
-	_box(_factory_cost_rect, "", Color("163664"), Color("163664"), 17)
-	_art("wrench", _factory_cost_rect.position + Vector2(35, 39), 34)
-	var definition := _session.game.level.tower(_factory_model)
-	_label("Construction en combat", _factory_cost_rect.position.x + 65, _factory_cost_rect.get_center().y, 24, PAPER, true, 355)
+	ui.box(_factory_cost_rect, "", Color("163664"), Color("163664"), 17)
+	ui.art("wrench", _factory_cost_rect.position + Vector2(35, 39), 34)
+	var definition := ui.session.game.level.tower(model)
+	canvas.draw_label("Construction en combat", _factory_cost_rect.position.x + 65, _factory_cost_rect.get_center().y, 24, HudCanvas.PAPER, true, 355)
 	if definition:
-		_coin(Vector2(_factory_cost_rect.end.x - 95, _factory_cost_rect.get_center().y), 31)
-		_label(_money(_session.game.build_cost(definition)), _factory_cost_rect.end.x - 46, _factory_cost_rect.get_center().y, 26, Color("ffe184"))
+		canvas.draw_coin(Vector2(_factory_cost_rect.end.x - 95, _factory_cost_rect.get_center().y), 31)
+		canvas.draw_label(canvas.format_money(ui.session.game.build_cost(definition)), _factory_cost_rect.end.x - 46, _factory_cost_rect.get_center().y, 26, Color("ffe184"))
 	else:
-		_label("Autre carte", _factory_cost_rect.end.x - 70, _factory_cost_rect.get_center().y, 21, LIGHT)
-	_section("Recherches requises", _factory_req_y, 0, 76)
-	var remaining := _research.missing_for(_factory_model).size()
+		canvas.draw_label("Autre carte", _factory_cost_rect.end.x - 70, _factory_cost_rect.get_center().y, 21, ResearchCanvas.LIGHT)
+	sheet.section("Recherches requises", _factory_req_y, 0, 76)
+	var remaining := ui.research.missing_for(model).size()
 	var total: int = info.req.size()
-	var count_x := _button_rect.position.x + _width("Recherches requises", 24) + 14
-	_pill_count("%d / %d" % [total - remaining, total], Rect2(count_x, _factory_req_y + 1, 62, 28), Color("234877"), LIGHT, 19)
+	var count_x := sheet.button_rect.position.x + ui.width("Recherches requises", 24) + 14
+	ui.pill_count("%d / %d" % [total - remaining, total], Rect2(count_x, _factory_req_y + 1, 62, 28), Color("234877"), ResearchCanvas.LIGHT, 19)
 	for id in info.req:
-		_row("tech_link_" + id, id)
-	if city.needs_research(_factory_model):
+		sheet.row("tech_link_" + id, id)
+	if city.needs_research(model):
 		_factory_body("Termine les recherches requises pour pouvoir acheter et améliorer ce modèle.", _factory_note_y)
-		if "tech_required" in _tree:
+		if "tech_required" in ui.buttons:
 			_factory_cta("Voir les prérequis" if remaining > 1 else "Voir le prérequis", "tech_required")
 		else:
 			_factory_cta("Centre technique requis")
 	else:
 		_factory_body("Études terminées. Achète le modèle pour le construire en combat et l’améliorer ici.", _factory_note_y)
-		var price := _session.wallet.price(CityState.MODEL_COST[_factory_model])
-		if not _session.wallet.can_afford(price):
-			_factory_cta("Il manque %d or" % (price - _session.wallet.balance))
+		var price := ui.session.wallet.price(CityState.MODEL_COST[model])
+		if not ui.session.wallet.can_afford(price):
+			_factory_cta("Il manque %d or" % (price - ui.session.wallet.balance))
 		else:
-			_factory_cta("Acheter le modèle", "model_" + _factory_model, price)
+			_factory_cta("Acheter le modèle", "model_" + model, price)

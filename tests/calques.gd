@@ -15,10 +15,10 @@ func _exiger(ok: bool, texte: String) -> void:
 func _verifier() -> void:
 	var carte := CARTE.new()
 	root.add_child(carte)
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var collection := SkinCollection.new()
 	var or_dispo := GoldWallet.new(18795)
-	var pack := CityState.ARCHIPEL
+	var pack := CARTE.DONNEES
 	_exiger(pack.svg.size() == 216 and pack.plan.assets.size() == 216, "216 dessins")
 	for cle in pack.plan.assets:
 		var img := carte.pinceau.rasteriseur(cle, 128)

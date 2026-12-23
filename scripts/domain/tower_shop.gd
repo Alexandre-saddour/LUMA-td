@@ -10,6 +10,7 @@ var _board: BoardLayout
 var _events: MatchEvents
 var _bulk := {}
 var spent := 0
+var _last_id := 0
 
 var needs_gold: bool:
 	get:
@@ -33,6 +34,7 @@ func _init(level: LevelDefinition, board: BoardLayout, events: MatchEvents, wall
 	_wallet = wallet
 	_city = city
 	towers.resize(board.slots.size())
+	_last_id = towers.size()
 	for i in board.starters:
 		if board.starters[i] in CityState.HIDDEN_TOWERS:
 			continue
@@ -72,7 +74,7 @@ func build(i: int, kind: String, now: float) -> bool:
 	# Seule la première construction peut dépasser le solde. Les gains suivants
 	# remboursent la différence via GoldWallet.credit, sans autre prélèvement.
 	_wallet.balance -= cost
-	var tower := TowerState.new(i, _board.slots[i], definition, _city)
+	var tower := create_tower(i, definition)
 	spent += cost
 	tower.paid = cost
 	if cost > 0 and "M102" in tower.modules:
@@ -129,4 +131,36 @@ func sell(i: int, started: bool) -> bool:
 	_wallet.credit(amount)
 	towers[i] = null
 	_events.sold.emit(tower, amount)
+	return true
+
+## Les premiers numéros sont réservés aux tours offertes. Une reconstruction
+## sur le même socle ne récupère jamais les effets de la tour vendue.
+func create_tower(slot: int, definition: TowerDefinition, saved_id := 0) -> TowerState:
+	var point := _board.slots[slot] if slot >= 0 else Vector2.ZERO
+	var tower := TowerState.new(slot, point, definition, _city)
+	if saved_id > 0:
+		tower.build_id = saved_id
+		_last_id = maxi(_last_id, saved_id)
+	else:
+		_last_id += 1
+		tower.build_id = _last_id
+	return tower
+
+func capture_state() -> Dictionary:
+	return {
+		"spent": spent, "_bulk": _bulk.duplicate(true), "last_build_id": _last_id,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	data = data.duplicate()
+	data.merge({"last_build_id": towers.size()})
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	if data.last_build_id < 0:
+		return false
+	spent = data.spent
+	_bulk = data._bulk.duplicate(true)
+	_last_id = data.last_build_id
 	return true

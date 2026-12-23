@@ -21,9 +21,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _initialize() -> void:
-	var ligne := Curve2D.new()
-	ligne.add_point(Vector2.ZERO)
-	ligne.add_point(Vector2(5000, 0))
+	var ligne := PackedVector2Array([Vector2.ZERO, Vector2(5000, 0)])
 	plateau = BoardLayout.new(GroundPath.new(ligne, .8))
 	for i in 6:
 		plateau.add_slot(Vector2(0, i * 40))
@@ -48,8 +46,8 @@ func _initialize() -> void:
 	quit(int(erreurs > 0))
 
 func _session() -> GameSession:
-	var s := GameSession.new()
-	s.wallet = GoldWallet.new(15000)
+	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(15000)
 	s.city.unlock_all()
 	s.start(JARDIN, plateau)
 	return s
@@ -145,7 +143,7 @@ func _guidage() -> void:
 	courbe.add_point(Vector2(-180, -400))
 	courbe.add_point(Vector2(-180, 20), Vector2.ZERO, Vector2(0, 270))
 	courbe.add_point(Vector2(180, 20), Vector2(0, 270))
-	var voie := GroundPath.new(courbe, .8)
+	var voie := PathSampler.from_curve(courbe, .8)
 	voie.portal = 1
 	var combat := Combat.new(plateau.route, MatchEvents.new())
 	var t := _tour("railgun", TowerRank.GUIDED_SHOT)
@@ -199,7 +197,7 @@ func _lance_acide() -> void:
 	jeu._shop.spent = t.paid
 	jeu.wallet.withdraw(t.paid)
 	jeu.launch()
-	jeu.reinforce(Encounters.POM, 20)
+	jeu.reinforce(Luma.campaign().species.pom, 20)
 	jeu.step(.01)
 	jeu.ground_zones.append({"point": Vector2.ZERO, "left": 2, "next": .4, "radius": 120.0, "damage": 17})
 	_verifier(jeu.projectiles.size() == 1, "Ancien tir en cours")
@@ -210,13 +208,13 @@ func _lance_acide() -> void:
 			"Aucun remboursement en double")
 
 func _tour(modele: String, choix := "", position := Vector2.ZERO) -> TowerState:
-	var tour := TowerState.new(0, position, JARDIN.tower(modele), CityState.new())
+	var tour := TowerState.new(0, position, JARDIN.tower(modele), CityState.new(Luma.campaign()))
 	tour.level = 4
 	tour.specialization = choix
 	return tour
 
 func _cible(id: int, at: float, espece := "pom") -> MobState:
-	var mob := MobState.new(id, Bestiary.species_by_id[espece], 100, 0.0, Vector2.ZERO)
+	var mob := MobState.new(id, Luma.campaign().species[espece], 100, 0.0, Vector2.ZERO)
 	mob.place(plateau.route, at)
 	return mob
 
@@ -228,18 +226,18 @@ func _comete() -> void:
 	combat.resolve(0, 0, [a, b], [t])
 	_verifier(combat.projectiles.size() == 1 and a.hp == a.max_hp, "Vol avant le brasier")
 	combat.resolve(.4, .4, [a, b], [])
-	_verifier(a.hp == a.max_hp - t.damage and combat.effects._pools.size() == 1, "Impact même après revente")
+	_verifier(a.hp == a.max_hp - t.damage and combat.effects.ground_zones.size() == 1, "Impact même après revente")
 	a.place(plateau.route, 420)
 	b.place(plateau.route, 140)
 	for i in 4:
 		combat.resolve(.5, .9 + .5 * i, [a, b], [])
 		_verifier(b.hp == b.max_hp - (i + 1) * 50 and a.hp == a.max_hp - t.damage, "Le feu reste au sol")
-	_verifier(combat.effects._pools.is_empty(), "Extinction du brasier")
+	_verifier(combat.effects.ground_zones.is_empty(), "Extinction du brasier")
 	var avant := _tour("comete")
 	combat.resolve(0, 4, [b], [avant])
 	avant.specialization = TowerRank.BLAZE
 	combat.resolve(1, 5, [b], [])
-	_verifier(combat.effects._pools.is_empty(), "Un projectile en vol n’acquiert pas de spécialisation")
+	_verifier(combat.effects.ground_zones.is_empty(), "Un projectile en vol n’acquiert pas de spécialisation")
 
 func _cercle_de_feu() -> void:
 	var events := MatchEvents.new()
@@ -271,7 +269,7 @@ func _cercle_de_feu() -> void:
 				and mobile.hp == mobile.max_hp - roundi(exposition * t.damage / t.period),
 				"Dégâts continus dès l’entrée et arrêt à la sortie du cercle")
 	_verifier(not t.can_target and not t.target and tirs.is_empty() and combat.projectiles.is_empty()
-			and combat.effects._pools.is_empty(), "Cercle sans tir, cible individuelle, vol ni brasier")
+			and combat.effects.ground_zones.is_empty(), "Cercle sans tir, cible individuelle, vol ni brasier")
 	_verifier(cache.hp == cache.max_hp and perle.hp == perle.max_hp and perle.charges == 3
 			and blindee.hp == blindee.max_hp - roundi(2 * (t.damage - 20) / t.period),
 			"Immunité, perles et blindage respectés à la cadence d’origine")
@@ -287,7 +285,7 @@ func _cercle_de_feu() -> void:
 	_pose(jeu, 0, "comete")
 	jeu.improve(0, TowerRank.FIRE_RING)
 	jeu.launch()
-	cible = jeu.reinforce(Encounters.POM, 120)
+	cible = jeu.reinforce(Luma.campaign().species.pom, 120)
 	cible.max_hp = 14000
 	cible.hp = cible.max_hp
 	cible.haste = 0
@@ -352,7 +350,7 @@ func _transfert() -> void:
 	loin.position = Vector2(source.radius + 1, 0)
 	var base := allie.damage
 	jeu.launch()
-	var mob := jeu.reinforce(Encounters.POM, 100)
+	var mob := jeu.reinforce(Luma.campaign().species.pom, 100)
 	mob.hp = 4000
 	mob.max_hp = 4500
 	mob.haste = 0
@@ -408,7 +406,7 @@ func _inversion() -> void:
 	_pose(jeu, 0, "inhibitrice")
 	jeu.improve(0, TowerRank.INVERSION)
 	jeu.launch()
-	jeu._spawn(Encounters.POM, 1, 0)
+	jeu._spawn(Luma.campaign().species.pom, 1, 0)
 	jeu.towers[0].cooldown = 1.0
 	jeu.step(.1)
 	mob = jeu.mobs[0]
@@ -432,7 +430,7 @@ func _reprise() -> void:
 		jeu.improve(i, [TowerRank.HEADHUNTER, TowerRank.TRANSFER, TowerRank.INVERSION, TowerRank.BLAZE][i])
 	jeu.launch()
 	jeu.towers[0].kills = 9
-	var cible := jeu.reinforce(Encounters.POM, 120)
+	var cible := jeu.reinforce(Luma.campaign().species.pom, 120)
 	cible.max_hp = 14000
 	cible.hp = 12000
 	cible.haste = 0
@@ -441,7 +439,7 @@ func _reprise() -> void:
 	var chemin := "user://specialisations_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var stockage := Preferences.new(chemin)
 	_verifier(stockage.save(s, JARDIN.id) == OK, "Écriture du profil en cours de tir")
-	var relu := GameSession.new()
+	var relu := Luma.new_session()
 	stockage.read(relu, JARDIN.id)
 	_verifier(stockage.resume(relu, JARDIN, plateau, stockage.active_run()), "Reprise en vol")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chemin))
@@ -543,15 +541,13 @@ func _barrage() -> void:
 	var rapide := _cible(2, 235)
 	var passe := _cible(3, 310)
 	var autre := _cible(4, 235)
-	var ligne := Curve2D.new()
-	ligne.add_point(Vector2.ZERO)
-	ligne.add_point(Vector2(5000, 0))
+	var ligne := PackedVector2Array([Vector2.ZERO, Vector2(5000, 0)])
 	autre.place(GroundPath.new(ligne, .8), 235)
 	combat.resolve(0, 1, [corps], [canon])
 	var groupe: Array[MobState] = [rapide, passe, autre, corps]
 	var fin := 1.75
 	_verifier(corps.is_blocking(fin - .001) and not corps.is_blocking(fin)
-			and TowerRank.block_time_label() == "0,75 s", "Regroupement immobilise la cible pendant 0,75 s")
+			and HudCanvas.seconds_label(TowerRank.BLOCK_DURATION) == "0,75 s", "Regroupement immobilise la cible pendant 0,75 s")
 	var pas := .05
 	for i in range(1, 15):
 		var t := 1.0 + pas * i
@@ -623,7 +619,7 @@ func _reprise_capacites() -> void:
 		_pose(game, i, SUITE.keys()[i])
 		game.improve(i, [TowerRank.MAGNET, TowerRank.CARPET, TowerRank.IMPALE][i])
 	game.launch()
-	var mob := game.reinforce(Encounters.POM, 188)
+	var mob := game.reinforce(Luma.campaign().species.pom, 188)
 	mob.hp = 50000
 	mob.max_hp = mob.hp
 	for i in 64:
@@ -632,7 +628,7 @@ func _reprise_capacites() -> void:
 	var fichier := "user://capacites_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var stockage := Preferences.new(fichier)
 	_verifier(stockage.save(s, JARDIN.id) == OK, "Écriture des capacités")
-	var relu := GameSession.new()
+	var relu := Luma.new_session()
 	stockage.read(relu, JARDIN.id)
 	var ancienne := stockage.active_run()
 	for capacite in ancienne.data.abilities:

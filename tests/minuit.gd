@@ -34,7 +34,7 @@ func _clic(x: int, y: int) -> void:
 	current_scene.actualiser(0.0)
 
 func _relire() -> GameSession:
-	var session := GameSession.new()
+	var session := Luma.new_session()
 	stockage.read(session, "niveau_1")
 	return session
 

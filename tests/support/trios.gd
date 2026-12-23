@@ -12,7 +12,7 @@ const MODULES := {
 	"comete":["M007","M029"], "artillerie":["M029","M030"], "iem":["M094","M089"],
 	"inhibitrice":["M089","M094"]
 }
-var ville := CityState.new()
+var ville := CityState.new(Luma.campaign())
 var cartes := {}
 var erreurs := 0
 var libre := false
@@ -83,7 +83,7 @@ func _essai(cas: Array, choix: Array) -> int:
 
 func _jouer(cas: Array, choix: Array) -> int:
 	var n: int = cas[0]
-	var jeu := Simulation.new(cartes[n][0], cartes[n][1], GoldWallet.new(20000 if libre else cas[2]), ville)
+	var jeu := Simulation.new(cartes[n][0], cartes[n][1], Luma.campaign(), GoldWallet.new(20000 if libre else cas[2]), ville)
 	jeu.wave = cas[1]-1
 	var ordre := Pilote.ordre_initial(jeu)
 	if libre:

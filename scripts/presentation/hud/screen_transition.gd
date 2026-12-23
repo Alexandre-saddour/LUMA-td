@@ -170,8 +170,8 @@ func _dialog(box := Rect2()) -> void:
 
 func _showcase(before: String, after: String) -> void:
 	_begin(SHOWCASE, 0.34)
-	var start := _hud.shop.subject_rect(before)
-	var end := _hud.shop.subject_rect(after)
+	var start := _hud.shop.gallery.subject_rect(before)
+	var end := _hud.shop.gallery.subject_rect(after)
 	_shader.set_shader_parameter("card", Rect2(start.position - position, start.size))
 	_shader.set_shader_parameter("field", Rect2(end.position - position, end.size))
 
@@ -201,7 +201,7 @@ func _navigate(before: String, after: String, level: int) -> void:
 		var box: Rect2 = HudLayout.DIALOGS[after]
 		_dialog(box.grow_individual(0, 60, 0, 0) if after == "new_game" else box)
 	elif after == "purchase":
-		_dialog(_hud.shop._panel)
+		_dialog(_hud.shop.gallery.panel)
 	elif before in HudLayout.DIALOGS or before == "purchase":
 		_dialog()
 	elif before == "atlas" or after == "atlas":
@@ -249,7 +249,7 @@ func _browse(next: Array) -> void:
 				if _detail[0] in views and next[0] in views and _detail[2] == next[2]:
 					_showcase(_detail[0], next[0])
 				else:
-					_dialog(_hud.shop._panel if next[0] else Rect2())
+					_dialog(_hud.shop.gallery.panel if next[0] else Rect2())
 			else:
 				_dialog(ResearchTree.WINDOWS.get(next[0], Rect2()))
 			return
@@ -276,7 +276,7 @@ func refresh(session: GameSession, delta: float) -> void:
 		return
 	if modal != _modal or detail != _detail:
 		_depth_from = field_depth
-		_depth_to = 1.0 if session.backdrop in ["pilots", "pause"] else 0.0
+		_depth_to = 1.0 if MenuNavigation.backdrop(session.flow) in ["pilots", "pause"] else 0.0
 		if visible:
 			_reset_nodes()
 		if modal != _modal:

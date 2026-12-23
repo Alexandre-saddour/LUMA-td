@@ -13,7 +13,7 @@ const CAS := [
 ]
 var niveau: LevelDefinition
 var plateau: BoardLayout
-var ville := CityState.new()
+var ville := CityState.new(Luma.campaign())
 var essais := {}
 var cas: Array
 var cache := {}
@@ -77,7 +77,7 @@ func _mesure(modele: String, a := "", b := "") -> Array:
 	var cle := modele + a + b
 	if cle in cache:
 		return cache[cle]
-	var jeu := Simulation.new(niveau, plateau, GoldWallet.new(50000), ville)
+	var jeu := Simulation.new(niveau, plateau, Luma.campaign(), GoldWallet.new(50000), ville)
 	# Laisser toutes les créatures finir leur parcours, même au-delà de 12 cœurs.
 	jeu.life = 10000
 	jeu.wave = cas[1] - 1

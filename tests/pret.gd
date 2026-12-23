@@ -31,7 +31,7 @@ func _jouer() -> void:
 	jeu._storage = stockage
 	var s: GameSession = jeu.session
 	s.sound = false
-	s.wallet = GoldWallet.new(85)
+	s.profile.wallet = GoldWallet.new(85)
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)
@@ -47,7 +47,9 @@ func _jouer() -> void:
 	s.cancel()
 	_glisser(jeu.hud.layout.cards[0].get_center(), jeu.carte.to_global(g.board.slots[6]))
 	_verifier(g.gold == -75 and g.refund(6) == 75 and g.tower_spending == 75, "Pose tactile au prix normal")
-	_verifier(s.message.get("label", "").contains("sans intérêt"), "Prêt annoncé à la pose")
+	_verifier(jeu.hud.notices.label.contains("sans intérêt"), "Prêt annoncé à la pose")
+	jeu.hud.notices.advance(4.0)
+	_verifier(jeu.hud.notices.label.is_empty() and g.gold == -75, "L’expiration du bandeau conserve la dette")
 	_verifier(not g.build(1, "luciole") and not g.improve(6) and not g.needs_gold, "Aucune deuxième tour ni amélioration à crédit")
 	s.menu("city")
 	_verifier(not s.build_in_city("port-4") and not s.collection.purchase("luciole_A", s.wallet), "Aucun crédit en ville ni en boutique")
@@ -61,7 +63,7 @@ func _jouer() -> void:
 	quit(int(erreurs > 0))
 
 func _reprise(g: Simulation) -> void:
-	var reprise := GameSession.new()
+	var reprise := Luma.new_session()
 	stockage.read(reprise, g.level.id)
 	_verifier(stockage.resume(reprise, g.level, g.board, stockage.active_run()), "Reprise de la partie")
 	var suite := reprise.game
@@ -84,7 +86,7 @@ func _reprise(g: Simulation) -> void:
 func _remboursement(s: GameSession) -> void:
 	var g := s.game
 	s.launch()
-	var voleur := g.reinforce(Encounters.THIEF, g.board.route.length)
+	var voleur := g.reinforce(Luma.campaign().species.chapardeur, g.board.route.length)
 	Encounters.steal(g, voleur)
 	_verifier(voleur.stolen == 0 and g.gold == -75 and g.current_wave.income == 0, "Le Chapardeur ne vole pas la dette")
 	for i in 1200:
@@ -98,10 +100,10 @@ func _remboursement(s: GameSession) -> void:
 
 func _seuil(g: Simulation) -> void:
 	var ville := preload("res://tests/balance.gd").ville_equipee()
-	var partiel := Simulation.new(g.level, g.board, GoldWallet.new(74), ville)
+	var partiel := Simulation.new(g.level, g.board, Luma.campaign(), GoldWallet.new(74), ville)
 	_verifier(partiel.build(0, "comete") and partiel.gold == -76, "Seul le montant manquant est emprunté")
 	_verifier(partiel.sell(0) and partiel.gold == 74, "Restitution du solde initial")
 	partiel.wallet.credit(1)
 	_verifier(not partiel.build(0, "comete") and partiel.build(0, "luciole") and partiel.gold == 0, "Pas de prêt si une tour est abordable")
-	var jardin := Simulation.new(preload("res://content/levels/jardin.tres"), g.board, GoldWallet.new(0), ville)
+	var jardin := Simulation.new(preload("res://content/levels/jardin.tres"), g.board, Luma.campaign(), GoldWallet.new(0), ville)
 	_verifier(not jardin.build(0, "comete") and jardin.build(0, "luciole") and jardin.gold == 0, "La Luciole du jardin reste offerte")

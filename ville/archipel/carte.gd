@@ -15,6 +15,9 @@ const PORT := Rect2(335, 170, 1330, 755)
 const OMBRE := Color(0.114, 0.122, 0.377, 0.24)
 
 var plan: Dictionary = DONNEES.plan
+var iles: Array[Dictionary] = []
+var sites: Dictionary[String, Dictionary] = {}
+var palier: Dictionary
 var pinceau := DESSIN.new()
 var lieux := {}
 var centre := Vector2.ZERO
@@ -31,7 +34,16 @@ var _arrivee_roue := Transform2D.IDENTITY
 var _temps_roue := DUREE_ROUE
 var _recadrer := false
 
+static func expression_bonheur(total: int) -> Dictionary:
+	for expression in DONNEES.plan.bonheur.paliers:
+		if expression.min <= total and total <= expression.max:
+			return expression
+	return {}
+
 func _ready() -> void:
+	for ile in plan.iles:
+		for site in ile.sites:
+			sites[site.id] = site
 	pinceau.init(DONNEES.svg, plan.assets)
 	var filtre := ShaderMaterial.new()
 	filtre.shader = NETTETE
@@ -64,7 +76,12 @@ func configurer(ville: CityState, collection: SkinCollection) -> void:
 	_collection = collection
 	cadre = PORT if ville.islands.size() == 1 else MONDE
 	lieux.clear()
-	for ile in ville.islands:
+	palier = expression_bonheur(ville.happiness.total)
+	iles.clear()
+	for ile in plan.iles:
+		if ile.id not in ville.happiness.islands:
+			continue
+		iles.append(ile)
 		var k := float(ile.scale)
 		for s in ile.sites:
 			var pied := Vector2(ile.x, ile.y) + k * Vector2(s.x, s.y)
@@ -76,7 +93,7 @@ func configurer(ville: CityState, collection: SkinCollection) -> void:
 	queue_redraw()
 
 func cle_batiment(id: String, apercu := false) -> String:
-	var site: Dictionary = _ville.sites[id]
+	var site: Dictionary = sites[id]
 	if not apercu and id not in _ville.built:
 		return site.ruine
 	if site.has("skins"):
@@ -99,7 +116,7 @@ func ensemble() -> void:
 	placer(cadre.get_center(), 1.0)
 
 func cadrer_ile(id: String) -> void:
-	for ile in _ville.islands:
+	for ile in iles:
 		if ile.id == id:
 			var dimensions := Vector2(ile.width, ile.height) * float(ile.scale)
 			var vue := Rect2(Vector2(ile.x, ile.y), dimensions)
@@ -111,7 +128,7 @@ func cadrer_ile(id: String) -> void:
 			return
 
 func foyer(id: String) -> Vector2:
-	var s: Dictionary = _ville.sites[id]
+	var s: Dictionary = sites[id]
 	var hauteur := float(s.largeur) * (1.04 if id == "port-1" else 0.39)
 	return lieux[id].pied - Vector2(0, hauteur * lieux[id].taille.y / s.drawHeight)
 
@@ -173,10 +190,10 @@ func _element(cle: String, cadre: Rect2, z: float, id: String = "", ombre := Rec
 func _composer() -> void:
 	_commandes.clear()
 	var faits := _ville.built
-	var expression: String = _ville.happiness.palier.cle
-	var espace := Rect2(445, 215, 247, 181) if _ville.islands.size() == 1 else Rect2(667, 17, 282, 207)
+	var expression: String = palier.cle
+	var espace := Rect2(445, 215, 247, 181) if iles.size() == 1 else Rect2(667, 17, 282, 207)
 	_commandes.append(_element(expression, espace, 0))
-	for ile in _ville.islands:
+	for ile in iles:
 		var k := float(ile.scale)
 		var coin := Vector2(ile.x, ile.y)
 		var fond := Rect2(coin, Vector2(ile.width, ile.height) * k)
@@ -250,7 +267,7 @@ func cible(ecran_point: Vector2) -> String:
 	return ""
 
 func _routes() -> void:
-	for i in _ville.islands:
+	for i in iles:
 		if not i.has("route"):
 			continue
 		var p: Array = i.route

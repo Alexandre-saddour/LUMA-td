@@ -866,4 +866,4 @@ godot --headless --script res://tests/support/mesures.gd
 godot --headless --script res://tests/support/mesures.gd -- 0 1 M080
 ```
 
-Pour ne rejouer que le profil à quatre modèles, ajouter `-- quatuor` à la première commande. Les autres profils sont `parfait`, `tactique`, `fortune`, `mixte`, `prodigue` et `sans`. Les ordres de pose et les achats figurent dans [le pilote de référence](tests/support/parcours.gd). Le calendrier est dans [BiomeRoster](scripts/domain/definitions/biome_roster.gd). Les modules et les paliers se règlent dans [Research](scripts/domain/research.gd) et [CityState](scripts/domain/city_state.gd).
+Pour ne rejouer que le profil à quatre modèles, ajouter `-- quatuor` à la première commande. Les autres profils sont `parfait`, `tactique`, `fortune`, `mixte`, `prodigue` et `sans`. Les ordres de pose et les achats figurent dans [le pilote de référence](tests/support/parcours.gd). Le calendrier est dans [BiomeRoster](scripts/domain/definitions/biome_roster.gd). Les modules et les paliers se règlent dans [le catalogue des recherches](scripts/domain/definitions/research_catalog.gd) et [CityState](scripts/domain/city_state.gd).

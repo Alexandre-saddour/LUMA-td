@@ -62,23 +62,19 @@ func _mini_level(id := "test_map", number := 1, wave_count := 1, species: Specie
 	return lvl
 
 func _mini_board(slot_count := 6, portal_count := 1) -> BoardLayout:
-	var curve0 := Curve2D.new()
-	curve0.add_point(Vector2(0, 0))
-	curve0.add_point(Vector2(1000, 0))
+	var curve0 := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	var b := BoardLayout.new(GroundPath.new(curve0, 1.0))
 	for p in range(1, portal_count):
-		var curve := Curve2D.new()
-		curve.add_point(Vector2(0, p * 40))
-		curve.add_point(Vector2(1000, 0))
+		var curve := PackedVector2Array([Vector2(0, p * 40), Vector2(1000, 0)])
 		b.add_route(GroundPath.new(curve, 1.0), 1)
 	for i in slot_count:
 		b.add_slot(Vector2(100 + i * 100, 120))
 	return b
 
 func _test_catalogue() -> void:
-	var a := Achievements.new()
+	var a := Achievements.new(Luma.campaign(), func(): return 123456789)
 	_verifier(a.total_count() == 72, "Catalogue complet de 72 succès (%d)" % a.total_count())
-	_verifier(Achievements.campaign_species().size() == 30, "30 espèces principales de campagne")
+	_verifier(a.campaign_species().size() == 30, "30 espèces principales de campagne")
 	var total_by_cat := 0
 	for cat in Achievements.CATEGORIES:
 		var ids := a.by_category(cat)
@@ -98,13 +94,13 @@ func _test_catalogue() -> void:
 	a.unlocked.connect(func(id: String): emises.append(id))
 	_verifier(a._unlock("premiere_victoire") and not a._unlock("premiere_victoire"), "Un succès ne se débloque qu’une seule fois")
 	_verifier(emises == PackedStringArray(["premiere_victoire"]), "Signal unlocked émis exactement une fois")
-	_verifier(a.is_unlocked("premiere_victoire") and a.timestamp("premiere_victoire") > 0, "Horodatage enregistré")
+	_verifier(a.is_unlocked("premiere_victoire") and a.timestamp("premiere_victoire") == 123456789, "Horodatage enregistré")
 	_verifier(a.progress("premiere_victoire") == 1 and is_equal_approx(a.progress_ratio("premiere_victoire"), 1.0), "Progression à 100 %")
 
 func _test_boss_et_combat() -> void:
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	_observer(s.achievements)
-	s.wallet = GoldWallet.new(2000)
+	s.profile.wallet = GoldWallet.new(2000)
 	s.city.unlock_all()
 	var lvl := _mini_level("test_combat", 1, 1)
 	var board := _mini_board(6, 1)
@@ -170,19 +166,19 @@ func _test_boss_et_combat() -> void:
 	# Déraillement (les 2 wagons de Sirocco pendant que Sirocco vit)
 	var sirocco_sp: Species = load("res://content/species/sirocco.tres")
 	var sir := g.reinforce(sirocco_sp, 300.0)
-	var w1 := g.reinforce(Encounters.WAGON, 155.0, sir, 145.0)
-	var w2 := g.reinforce(Encounters.WAGON, 32.0, sir, 268.0)
+	var w1 := g.reinforce(Luma.campaign().species.wagon, 155.0, sir, 145.0)
+	var w2 := g.reinforce(Luma.campaign().species.wagon, 32.0, sir, 268.0)
 	g.events.killed.emit(w1)
 	_verifier(not a.is_unlocked("deraillement") and sir.charges == 1, "Un seul wagon détruit ne suffit pas")
 	g.events.killed.emit(w2)
 	_verifier(a.is_unlocked("deraillement") and sir.charges == 0, "Deux wagons détruits avant Sirocco -> Déraillement")
 
 	# Bourgeons de Dame Azalée (retire ne compte pas, 3 kills oui)
-	var b_ret := g.reinforce(Encounters.BUD, 200.0)
+	var b_ret := g.reinforce(Luma.campaign().species.bourgeon, 200.0)
 	g.retire(b_ret)
 	_verifier(a.progress("taille_printemps") == 0, "Un bourgeon fleuri ne compte pas")
 	for i in 3:
-		g.events.killed.emit(g.reinforce(Encounters.BUD, 200.0))
+		g.events.killed.emit(g.reinforce(Luma.campaign().species.bourgeon, 200.0))
 	_verifier(a.is_unlocked("taille_printemps"), "3 bourgeons détruits")
 
 	# Juste devant la porte (returning ou > 120 -> non ; <= 120 -> oui)
@@ -230,9 +226,9 @@ func _test_vagues_speciales_et_defis() -> void:
 		["brise_deferlante", 0, 40, 205, 260],
 	]
 	for item in cas:
-		var s := GameSession.new()
+		var s := Luma.new_session()
 		_observer(s.achievements)
-		s.wallet = GoldWallet.new(1000)
+		s.profile.wallet = GoldWallet.new(1000)
 		var lvl := _mini_level("spec_" + item[0], 1, 2, null, item[1], item[2], item[3], item[4])
 		s.start(lvl, _mini_board(4, 1))
 		s.game.launch()
@@ -249,9 +245,9 @@ func _test_vagues_speciales_et_defis() -> void:
 		_verifier(s.achievements.is_unlocked(item[0]), "Vague spéciale réussie sans fuite • " + item[0])
 
 	# Vagues cumulées 50 et 200
-	var sv := GameSession.new()
+	var sv := Luma.new_session()
 	_observer(sv.achievements)
-	sv.wallet = GoldWallet.new(500)
+	sv.profile.wallet = GoldWallet.new(500)
 	sv.start(_mini_level("vagues", 1, 2), _mini_board(4, 1))
 	sv.game.launch()
 	sv.game.current_wave.kills = 1
@@ -263,9 +259,9 @@ func _test_vagues_speciales_et_defis() -> void:
 	_verifier(sv.achievements.is_unlocked("vagues_200"), "Palier 200 vagues")
 
 	# Défis de fin de carte : sans_faute, sans_vente, tout_luciole, plateau_complet
-	var s1 := GameSession.new()
+	var s1 := Luma.new_session()
 	_observer(s1.achievements)
-	s1.wallet = GoldWallet.new(5000)
+	s1.profile.wallet = GoldWallet.new(5000)
 	s1.start(_mini_level("defi_1", 1, 1), _mini_board(3, 1))
 	_verifier(s1.game.build(0, "luciole") and s1.game.build(1, "luciole"), "Pose de deux Lucioles")
 	_verifier(not s1.achievements.is_unlocked("plateau_complet"), "Un socle encore libre")
@@ -283,9 +279,9 @@ func _test_vagues_speciales_et_defis() -> void:
 	_verifier(not s1.achievements.is_unlocked("orchestre_defense"), "1 modèle != Orchestre")
 
 	# Vente + modèle différent vendu -> ni sans_vente ni tout_luciole ; 1 cœur -> sur_le_fil ; 5 modèles -> orchestre_defense
-	var s2 := GameSession.new()
+	var s2 := Luma.new_session()
 	_observer(s2.achievements)
-	s2.wallet = GoldWallet.new(5000)
+	s2.profile.wallet = GoldWallet.new(5000)
 	s2.city.unlock_all()
 	s2.start(_mini_level("defi_2", 1, 1), _mini_board(6, 4))
 	s2.game.build(0, "luciole")
@@ -306,9 +302,9 @@ func _test_vagues_speciales_et_defis() -> void:
 	_verifier(not s2.achievements.is_unlocked("quatre_horizons"), "1 cœur sur 4 portails != Quatre horizons")
 
 	# Quatre horizons (4 portails, 3 étoiles)
-	var s3 := GameSession.new()
+	var s3 := Luma.new_session()
 	_observer(s3.achievements)
-	s3.wallet = GoldWallet.new(5000)
+	s3.profile.wallet = GoldWallet.new(5000)
 	s3.start(_mini_level("defi_4p", 20, 1), _mini_board(4, 4))
 	s3.game.build(0, "luciole")
 	s3.game.launch()
@@ -317,10 +313,11 @@ func _test_vagues_speciales_et_defis() -> void:
 	_verifier(s3.achievements.is_unlocked("quatre_horizons"), "3 étoiles sur 4 portails -> Quatre horizons")
 
 	# Victoire en une vague (Admin) sur une carte à 8 vagues ne donne pas les défis de carte complète
-	var s4 := GameSession.new()
-	s4.wallet = GoldWallet.new(5000)
+	var s4 := Luma.new_session()
+	s4.profile.wallet = GoldWallet.new(5000)
 	s4.one_wave_victory = true
-	s4.start(_mini_level("defi_owv", 20, 8), _mini_board(4, 4))
+	var niveau := _mini_level(Luma.campaign().level_ids[20], 20, 8)
+	s4.start(niveau, _mini_board(4, 4))
 	s4.game.build(0, "luciole")
 	s4.game.launch()
 	s4.game.current_wave.kills = 1
@@ -328,11 +325,29 @@ func _test_vagues_speciales_et_defis() -> void:
 	_verifier(not s4.achievements.is_unlocked("premiere_victoire") and not s4.achievements.is_unlocked("sans_faute") \
 		and not s4.achievements.is_unlocked("tout_luciole") and not s4.achievements.is_unlocked("quatre_horizons"),
 		"Victoire anticipée (1 vague sur 8) ne débloque pas les succès de victoire de carte")
+	var pref := Preferences.new(fichier + ".rapide")
+	s4.toggle_one_wave_victory()
+	_verifier(pref.save(s4, niveau.id) == OK, "Sauvegarde après désactivation de la victoire rapide")
+	var relu := Luma.new_session()
+	pref.read(relu, niveau.id)
+	_verifier(relu.best == 3 and not relu.achievements.is_unlocked("premiere_victoire")
+		and not relu.achievements.is_unlocked("sans_faute") and not relu.achievements.is_unlocked("quatre_horizons")
+		and relu.achievements.progress("etoiles_30") == 0, "Les étoiles de victoire rapide restent réservées à l’atlas après relecture")
+	relu.start(niveau, _mini_board(4, 4))
+	relu.game.wave = niveau.waves.size()
+	relu.game.life -= 1
+	relu.game.events.finished.emit(true)
+	_verifier(pref.save(relu, niveau.id) == OK, "Sauvegarde de la victoire complète à deux étoiles")
+	pref.read(s4, niveau.id)
+	_verifier(s4.best == 3 and s4.achievements.is_unlocked("premiere_victoire")
+		and not s4.achievements.is_unlocked("sans_faute") and not s4.achievements.is_unlocked("quatre_horizons")
+		and s4.achievements.progress("etoiles_30") == 2, "Un meilleur score abrégé ne masque pas une vraie victoire")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(pref._path))
 
 func _test_specialisations_et_arsenal() -> void:
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	_observer(s.achievements)
-	s.wallet = GoldWallet.new(500000)
+	s.profile.wallet = GoldWallet.new(500000)
 	s.city.unlock_all()
 	var lvl := _mini_level("specs", 1, 1)
 	var board := _mini_board(20, 1)
@@ -393,8 +408,8 @@ func _test_specialisations_et_arsenal() -> void:
 	_verifier(a.is_unlocked("retour_envoyeur") and mob.hp == 0, "Inversion fatale tue la cible -> Retour à l’envoyeur")
 
 	# Sniper atteignant 50 kills AVANT de choisir Tableau de chasse
-	var sp_s := GameSession.new()
-	sp_s.wallet = GoldWallet.new(50000)
+	var sp_s := Luma.new_session()
+	sp_s.profile.wallet = GoldWallet.new(50000)
 	sp_s.city.unlock_all()
 	sp_s.start(_mini_level("sniper_pre", 1, 1), _mini_board(2, 1))
 	sp_s.game.build(0, "sniper")
@@ -426,9 +441,9 @@ func _test_specialisations_et_arsenal() -> void:
 	_verifier(a.is_unlocked("puissance_empalement"), "25 explosions d’Empalement")
 
 func _test_ville_science_usine_collection() -> void:
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	_observer(s.achievements)
-	s.wallet = GoldWallet.new(500000)
+	s.profile.wallet = GoldWallet.new(500000)
 	var lvl := _mini_level("meta", 1, 1)
 	s.start(lvl, _mini_board(4, 1))
 	var a := s.achievements
@@ -494,12 +509,12 @@ func _test_ville_science_usine_collection() -> void:
 
 	# Bestiaire : les 30 espèces principales (les renforts ne comptent pas)
 	for renfort in Achievements.REINFORCEMENTS:
-		var sp_r: Species = Bestiary.species_by_id[renfort]
+		var sp_r: Species = Luma.campaign().species[renfort]
 		s.game.events.spawned.emit(MobState.new(1, sp_r, 1.0, 0.0, Vector2.ZERO))
 	_verifier(a.progress("bestiaire_complet") == 0, "Les renforts ne comptent pas pour les 30 espèces principales")
-	var esp := Achievements.campaign_species()
+	var esp := a.campaign_species()
 	for i in esp.size():
-		var sp_c: Species = Bestiary.species_by_id[esp[i]]
+		var sp_c: Species = Luma.campaign().species[esp[i]]
 		s.game.events.spawned.emit(MobState.new(10 + i, sp_c, 1.0, 0.0, Vector2.ZERO))
 	_verifier(a.is_unlocked("bestiaire_complet"), "Les 30 espèces principales rencontrées")
 
@@ -509,7 +524,7 @@ func _test_ville_science_usine_collection() -> void:
 	var first_gen := true
 	for id in Research.GEN:
 		_verifier(s.research(id), "Lancer étude " + id)
-		var target_sp: Species = Bestiary.species_by_id[Research.GEN[id].mob_id]
+		var target_sp: Species = Luma.campaign().species[Research.GEN[id].mob_id]
 		for k in Research.GEN[id].kills:
 			s.city.research.observe(target_sp.id, true)
 		_verifier(s.validate_study(id), "Valider étude " + id)
@@ -571,9 +586,9 @@ func _test_pret() -> void:
 	var board: BoardLayout = opale.carte.layout()
 	opale.free()
 
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	_observer(s.achievements)
-	s.wallet = GoldWallet.new(20)
+	s.profile.wallet = GoldWallet.new(20)
 	s.start(lvl, board)
 	_verifier(s.game.build(0, "luciole") and s.game.gold == -55, "Construction à crédit")
 	_verifier(s.game.sell(0) and s.game.gold == 20, "Annulation par revente")
@@ -601,11 +616,11 @@ func _test_records_et_migration() -> void:
 	cfg.set_value("collection", "or", 3000)
 	cfg.set_value("collection", "ville", PackedStringArray(["port-1"]))
 	for n in range(1, 31):
-		cfg.set_value(LevelDefinition.campaign_id(n), "etoiles", 3)
+		cfg.set_value(Luma.campaign().level_ids[n], "etoiles", 3)
 	var mig_path := "user://succes_mig_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	_verifier(cfg.save(mig_path) == OK, "Écriture ancien profil")
 	var pref := Preferences.new(mig_path)
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	var emises := PackedStringArray()
 	s.achievements.unlocked.connect(func(id: String): emises.append(id))
 	pref.read(s, "niveau_1")
@@ -615,6 +630,20 @@ func _test_records_et_migration() -> void:
 		_verifier(s.achievements.is_unlocked(id), "Migration rétroactive • " + id)
 		if s.achievements.is_unlocked(id):
 			couverts[id] = true
+	# Ancien format avec succès, avant la séparation des records de l’atlas.
+	cfg.clear()
+	cfg.set_value("niveau_1", "etoiles", 3)
+	cfg.set_value("succes", "debloques", {})
+	_verifier(cfg.save(mig_path) == OK, "Ancienne victoire rapide")
+	pref.read(s, "niveau_1")
+	_verifier(s.best == 3 and not s.achievements.is_unlocked("premiere_victoire"),
+		"Une ancienne victoire rapide ne devient pas une victoire complète")
+	cfg.set_value("niveau_2", "etoiles", 2)
+	cfg.set_value("succes", "debloques", {"premiere_victoire": 1})
+	_verifier(cfg.save(mig_path) == OK, "Ancien profil avec victoires rapide et complète")
+	pref.read(s, "niveau_1")
+	_verifier(s.best == 3 and not s.achievements.is_unlocked("sans_faute") and s.achievements.progress("etoiles_30") == 2,
+		"La migration garde les deux étoiles de la victoire complète")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(mig_path))
 
 func _test_persistance_reprise_skip_story_admin() -> void:
@@ -623,7 +652,7 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 	jeu._storage = stockage
 	jeu.session.sound = false
 	jeu.session.skip_story = true
-	jeu.session.prologue = "intro"
+	jeu.session.profile.prologue = "intro"
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)
@@ -640,26 +669,26 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 		_verifier(s.achievements.is_unlocked(id), "Succès du Jardin (Skip story) • " + id)
 
 	# 2) Relecture disque : succès et compteurs conservés
-	var relu := GameSession.new()
+	var relu := Luma.new_session()
 	stockage.read(relu, "niveau_1")
 	_verifier(relu.achievements.unlocked_count() == s.achievements.unlocked_count(), "Succès sauvegardés et relus")
 	_verifier(relu.achievements.counters.kills == s.achievements.counters.kills and relu.achievements.counters.kills >= 400, "Compteur d’éliminations sauvegardé")
 	_verifier(relu.achievements.counters.waves == 8, "8 vagues défendues sauvegardées")
 
 	# 3) Transfert de carte + reprise RunSnapshot préservant run_stats (vente enregistrée avant reprise)
-	s.record_visit("niveau_2")
+	s.profile.record_visit("niveau_2")
 	jeu._changer_niveau(2)
 	await process_frame
 	await process_frame
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session
-	_verifier(jeu.level.number == 2 and s.achievements.is_unlocked("phare_allume") and s.records.get("niveau_1", 0) == 3,
+	_verifier(jeu.level.number == 2 and s.achievements.is_unlocked("phare_allume") and s.profile.records.get("niveau_1", 0) == 3,
 		"Succès et records transférés vers la carte suivante")
 	_verifier(s.game.build(0, "luciole") and s.game.sell(0), "Vente sur Opale avant sauvegarde")
 	var snap := Snapshot.capture(s)
 	_verifier(snap.run_stats.sold == 1, "RunSnapshot capture run_stats")
-	var copie := GameSession.new()
+	var copie := Luma.new_session()
 	stockage.read(copie, "niveau_2")
 	_verifier(Snapshot.resume(copie, s.game.level, s.game.board, snap), "Reprise RunSnapshot")
 	_verifier(copie.achievements.run_stats.sold == 1, "run_stats.sold restauré après reprise")
@@ -678,7 +707,7 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 	_verifier(not s.achievements.is_unlocked("archipel_emerveille") and not s.achievements.is_unlocked("savant_citadelle") \
 		and not s.achievements.is_unlocked("arsenal_complet") and not s.achievements.is_unlocked("premier_skin"),
 		"Tout débloquer (Admin) ne débloque pas les succès")
-	var relu_admin := GameSession.new()
+	var relu_admin := Luma.new_session()
 	stockage.read(relu_admin, "niveau_2")
 	_verifier(not relu_admin.achievements.is_unlocked("archipel_emerveille") and not relu_admin.achievements.is_unlocked("savant_citadelle"),
 		"Relecture après Tout débloquer (Admin) ne débloque pas rétroactivement les succès")
@@ -692,19 +721,19 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session
-	_verifier(s.achievements.unlocked_count() == 0 and s.achievements.counters.kills == 0 and s.records.is_empty(),
+	_verifier(s.achievements.unlocked_count() == 0 and s.achievements.counters.kills == 0 and s.profile.records.is_empty(),
 		"Nouvelle partie réinitialise succès, compteurs et records")
-	var relu_zero := GameSession.new()
+	var relu_zero := Luma.new_session()
 	stockage.read(relu_zero, "niveau_1")
-	_verifier(relu_zero.achievements.unlocked_count() == 0 and relu_zero.achievements.counters.kills == 0,
+	_verifier(relu_zero.achievements.unlocked_count() == 0 and relu_zero.achievements.counters.kills == 0
+		and relu_zero.profile.full_records.is_empty(),
 		"Réinitialisation des succès persistée sur disque")
 
 	# 7) Skip story OFF : reconstruire le phare via le prologue débloque phare_allume
 	s.skip_story = false
-	s.prologue = "rebuild"
-	s.menu("pause")
-	s.back()
-	s._show_menu("rebuild")
+	s.profile.prologue = "rebuild"
+	s.start(s.game.level, s.game.board)
+	_verifier(s.modal == "rebuild", "La reprise ouvre le prologue de reconstruction")
 	_verifier(s.rebuild_lighthouse(), "Reconstruction du phare via le prologue")
 	_verifier(s.achievements.is_unlocked("phare_allume"), "Phare reconstruit (Skip story OFF) débloque phare_allume")
 

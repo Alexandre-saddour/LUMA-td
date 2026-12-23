@@ -343,3 +343,68 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 		_jump(now)
 	else:
 		place(route, next)
+
+func rescale_route(ratio: float, now: float) -> void:
+	previous_distance *= ratio
+	shortcut *= ratio
+	place(route, distance * ratio)
+	if phase == "jump":
+		_jump(now)
+
+## Le vent suit les tours du plateau. Seul le ralentissement temporaire persiste.
+func capture_state() -> Dictionary:
+	return {
+		"hp": hp, "max_hp": max_hp, "distance": distance, "position": position, "angle": angle,
+		"spawned_at": spawned_at, "last_hit": last_hit, "slow": timed_slow, "phase": phase,
+		"phase_end": phase_end, "ready_at": ready_at, "charges": charges, "returning": returning,
+		"stolen": stolen, "boosted": boosted, "disabled_until": disabled_until,
+		"inhibited_until": inhibited_until, "armor": armor, "momentum_armor": momentum_armor,
+		"haste": haste, "regen": regen, "next_regen": next_regen, "healed_at": healed_at,
+		"marks": marks.duplicate(true), "speed_now": speed_now, "injured": injured,
+		"previous_distance": previous_distance, "_speed_limit_until": _speed_limit_until,
+		"glide": glide, "jump_height": jump_height, "shortcut": shortcut, "_buried_hp": _buried_hp,
+		"_heading": _heading, "_slows": _slows.duplicate(true), "spacing": spacing,
+		"link_position": link_position, "summoned": summoned,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	hp = data.hp
+	max_hp = data.max_hp
+	distance = data.distance
+	position = data.position
+	angle = data.angle
+	spawned_at = data.spawned_at
+	last_hit = data.last_hit
+	slow = data.slow
+	phase = data.phase
+	phase_end = data.phase_end
+	ready_at = data.ready_at
+	charges = data.charges
+	returning = data.returning
+	stolen = data.stolen
+	boosted = data.boosted
+	disabled_until = data.disabled_until
+	inhibited_until = data.inhibited_until
+	armor = data.armor
+	momentum_armor = data.momentum_armor
+	haste = data.haste
+	regen = data.regen
+	next_regen = data.next_regen
+	healed_at = data.healed_at
+	marks = data.marks.duplicate(true)
+	speed_now = data.speed_now
+	injured = data.injured
+	previous_distance = data.previous_distance
+	_speed_limit_until = data._speed_limit_until
+	glide = data.glide
+	jump_height = data.jump_height
+	shortcut = data.shortcut
+	_buried_hp = data._buried_hp
+	_heading = data._heading
+	_slows = data._slows.duplicate(true)
+	spacing = data.spacing
+	link_position = data.link_position
+	summoned = data.summoned
+	return true

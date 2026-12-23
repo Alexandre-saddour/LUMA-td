@@ -223,11 +223,11 @@ func animer(temps: float) -> void:
 		lit.animer(temps)
 
 func plateau() -> BoardLayout:
-	var board := BoardLayout.new(GroundPath.new(curve, projection_y, transform), identifiant)
+	var board := BoardLayout.new(PathSampler.from_curve(curve, projection_y, transform), identifiant)
 	board.bounds = transform * BoardLayout.TERRAIN
 	for voie in voies:
 		if voie:
-			board.add_route(GroundPath.new(voie.courbe, projection_y, transform), voie.ouverture, voie.identifiant)
+			board.add_route(PathSampler.from_curve(voie.courbe, projection_y, transform), voie.ouverture, voie.identifiant)
 	return board
 
 func _draw() -> void:

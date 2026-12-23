@@ -35,3 +35,29 @@ func advance(dt: float) -> bool:
 	if target.hp > 0:
 		position = target.position
 	return elapsed >= duration
+
+func capture_state() -> Dictionary:
+	return {
+		"aim": aim, "position": position, "damage": damage, "radius": radius, "elapsed": elapsed,
+		"reach": reach, "shot_distance": shot_distance, "duration": duration, "blaze": blaze,
+		"crushing": crushing,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	data = data.duplicate()
+	data.merge({"blaze": false, "crushing": false})
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	aim = data.aim
+	position = data.position
+	damage = data.damage
+	radius = data.radius
+	elapsed = data.elapsed
+	reach = data.reach
+	shot_distance = data.shot_distance
+	duration = data.duration
+	blaze = data.blaze
+	crushing = data.crushing
+	return true

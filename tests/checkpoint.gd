@@ -44,8 +44,8 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(5000)
-	s.best = 2
+	s.profile.wallet = GoldWallet.new(5000)
+	s.profile.record_stars("niveau_1", 2)
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine", "port-1"]), PackedStringArray(["givre"]),
 			{"luciole": {"range": 1}, "givre": {"speed": 1}})
@@ -84,7 +84,7 @@ func _jouer() -> void:
 		if s.game.life <= 5:
 			break
 	_verifier(s.game.state == "wave" and s.game.life == 5 and s.game.gold == avant and s.city.income_per_wave == 9, "Une perte partielle conserve les achats, aucune rente sans élimination")
-	_verifier(s.collection.current("luciole") == "luciole_I" and niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
+	_verifier(s.collection.current("luciole") == "luciole_I" and niveau.hud.city.carte.cle_batiment("port-10") == niveau.hud.city.carte.sites["port-10"].skins.eclipse, "Skins actifs pendant la tentative")
 	_verifier(s.game.build(1, "givre"), "Construction pendant la tentative")
 	niveau.actualiser(0.0)
 	s.cycle_speed()
@@ -93,10 +93,10 @@ func _jouer() -> void:
 	_verifier(s.wallet == solde and s.city == ville and s.collection == skins, "Objets partagés conservés")
 	_profil(s)
 	_verifier(not s.can_open_skin_shop, "La défaite restaure la boutique en ruine")
-	var relu := GameSession.new()
+	var relu := Luma.new_session()
 	stockage.read(relu, "niveau_1")
 	_profil(relu)
-	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == s.city.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.tower_variant("luciole_E"), "Apparences sur la carte et en ville")
+	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == niveau.hud.city.carte.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.tower_variant("luciole_E"), "Apparences sur la carte et en ville")
 	_verifier(niveau.hud.atlas.current.view.skin.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
 	var partie := s.game
 	s.advance(1.0)
@@ -118,7 +118,7 @@ func _jouer() -> void:
 	s.menu("city")
 	_verifier(s.build_in_city("port-4"), "Dépense avant de changer de niveau")
 	s.back()
-	s.record_visit("niveau_croissant")
+	s.profile.record_visit("niveau_croissant")
 	niveau._changer_niveau(5)
 	await process_frame
 	await process_frame
@@ -130,8 +130,8 @@ func _jouer() -> void:
 	_perdre(s)
 	s.advance(GameSession.RETRY_DELAY)
 	_verifier(s.game.gold == 4820 and s.city.islands.size() == 2 and s.game.life == 12 and s.game.level.number == 5, "Point de départ propre au croissant de lune")
-	var sans_or := GameSession.new()
-	sans_or.wallet = GoldWallet.new(0)
+	var sans_or := Luma.new_session()
+	sans_or.profile.wallet = GoldWallet.new(0)
 	sans_or.start(partie.level, partie.board)
 	_perdre(sans_or)
 	sans_or.advance(GameSession.RETRY_DELAY)

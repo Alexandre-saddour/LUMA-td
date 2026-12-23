@@ -52,7 +52,7 @@ func _ready() -> void:
 	# La carte d’essai conserve les tours du jardin, sauf au point de comparaison.
 	var plateau := jardin.layout()
 	plateau.starters.erase(socle.get_index())
-	var partie := Simulation.new(niveau, plateau)
+	var partie := Simulation.new(niveau, plateau, Luma.campaign())
 	jardin.bind(partie)
 	jardin.actualiser(partie, -1, -1, "", 0.0)
 	jardin.portee.hide()

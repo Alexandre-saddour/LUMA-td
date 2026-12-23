@@ -2,7 +2,7 @@ LUMA — LISTE DES MODULES ET DE LEURS EFFETS
 ===============================================
 65 modules répartis en 10 familles.
 Une tour peut équiper deux modules différents.
-Descriptions, détails chiffrés et limites de l’Atelier relevés dans scripts/domain/research.gd.
+Descriptions, détails chiffrés et limites de l’Atelier relevés dans scripts/domain/definitions/research_catalog.gd.
 
 FONDAMENTAUX (4 modules)
 ------------------------

@@ -65,11 +65,12 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 | Molette, pincement ou + et − sur la carte | Zoomer jusqu’à ×2,5. Glisser pour déplacer la carte |
 | 0, Début ou bouton central de cadrage | Rétablir la vue d’ensemble |
 | C | Ouvrir ou fermer Ma ville en dehors des vagues |
-| M, F, P | Son, plein écran, pause |
+| M, F hors de la boutique de skins | Son, plein écran |
+| P | Pause |
 
 Dans **Pause → Paramètres**, règle le **son** et la **musique**. La musique est désactivée au départ. La croix ou **Échap** te ramène au menu de pause.
 
-Dans **Pause → Admin**, active **Achats gratuits** pour acheter sans dépenser d’or, même avec un solde nul. Les conditions de déblocage restent en vigueur. La revente d’une tour tient compte uniquement de l’or réellement dépensé. **Skip story** passe l’histoire et **Victoire en une vague** valide la carte dès la fin de la première vague. Ces trois réglages sont désactivés par défaut et mémorisés après leur activation.
+Dans **Pause → Admin**, active **Achats gratuits** pour acheter sans dépenser d’or, même avec un solde nul. Les conditions de déblocage restent en vigueur. La revente d’une tour tient compte uniquement de l’or réellement dépensé. **Skip story** passe l’histoire et **Victoire en une vague** valide la carte dès la fin de la première vague. L’atlas conserve les étoiles de cette victoire rapide. Seules les cartes terminées en jouant toutes les vagues comptent pour les succès de victoire et d’étoiles. Ces trois réglages sont désactivés par défaut et mémorisés après leur activation.
 
 La scène de référence mesure 1 920 × 1 080. Le jeu adapte la taille de l’affichage en gardant les proportions du format paysage.
 
@@ -332,17 +333,18 @@ Les socles sont numérotés à partir de 01 dans les scènes et de 0 dans la sim
 | Régler le prix, le revenu ou le bonheur d’un lieu | `coutOr`, `orParVague` et `bonheur` du plan de [l’archipel](ARCHITECTURE.md#ville) |
 | Régler les paliers de bonheur et leur revenu | `HAPPINESS_THRESHOLDS` et `GOLD_PER_THRESHOLD` dans [CityState](scripts/domain/city_state.gd) |
 | Régler le prix des skins de bâtiments | `BUILDING_PRICE` dans [skin_collection.gd](scripts/domain/skin_collection.gd) |
-| Modifier le prix des recherches et les prérequis des tours | `COST`, `TECH` et `TOWERS` dans [research.gd](scripts/domain/research.gd) |
+| Modifier le prix des recherches et les prérequis des tours | `TECH`, `GEN`, `MODULES` et `TOWERS` dans [research_catalog.gd](scripts/domain/definitions/research_catalog.gd) |
 | Régler les prix et les bonus de l’usine | `MODEL_COST`, `UPGRADE_COST`, `BONUS_PERCENT` et `UPGRADE_LIMITS` dans [city_state.gd](scripts/domain/city_state.gd) |
 | Remplacer les apparences des acteurs, les icônes ou la palette | [orbital.tres](content/styles/orbital.tres) et [bois.tres](content/styles/bois.tres) |
 | Construire un autre niveau ou une autre carte | [scenes/niveau.tscn](scenes/niveau.tscn) et [scenes/carte.tscn](scenes/carte.tscn) |
 
 ## Vérifier et empaqueter
 
-Depuis la racine du projet, importe les ressources puis lance les scénarios sans écran.
+Depuis la racine du projet, importe les ressources puis lance les scénarios sans écran. Pour en choisir quelques-uns, consulte [les tests par fonctionnalité](ARCHITECTURE.md#points-dentrée-et-tests-ciblés) et lance par exemple `tests/verifier.sh partie reprise`.
 
 ```sh
 godot --headless --import
+godot --headless --script res://tests/architecture.gd
 godot --headless --script res://tests/regles.gd
 godot --headless --script res://tests/ciblage.gd
 godot --headless --script res://tests/specialisations.gd

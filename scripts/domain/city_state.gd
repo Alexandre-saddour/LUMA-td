@@ -2,7 +2,6 @@ class_name CityState
 extends RefCounted
 ## Les bâtiments et leurs achats sont communs à toutes les cartes.
 
-const ARCHIPEL := preload("res://ville/archipel/archipel.tres")
 const LIGHTHOUSE := "port-1"
 const SKIN_SHOP := "port-6"
 # Les réparations utilisent les clés du plan, y compris pour les bâtiments sans skins.
@@ -39,7 +38,9 @@ var happiness_income := 0
 var income_per_wave: int:
 	get:
 		return site_income + happiness_income
-var research := Research.new()
+var research: Research
+var _islands: Array[Dictionary]
+var _luciole: TowerDefinition
 var targeting_unlocked: bool:
 	get:
 		return STRATEGIC.technologie in built and Research.TARGETING in research.learned
@@ -52,8 +53,11 @@ static func visible_towers(models: Array) -> Array:
 	visible.make_read_only()
 	return visible
 
-func _init() -> void:
-	for island in ARCHIPEL.plan.iles:
+func _init(campaign: CampaignData) -> void:
+	_islands = campaign.islands
+	_luciole = campaign.luciole
+	research = Research.new(campaign.species)
+	for island in _islands:
 		for site in island.sites:
 			sites[site.id] = site
 	_rebuild(PackedStringArray())
@@ -67,7 +71,7 @@ func _rebuild(repairs: PackedStringArray) -> void:
 	var points := 0
 	var bonus := 0
 	var progress := {}
-	for island in ARCHIPEL.plan.iles:
+	for island in _islands:
 		if not island.needs.all(func(id): return id in built):
 			continue
 		islands.append(island)
@@ -91,15 +95,12 @@ func _rebuild(repairs: PackedStringArray) -> void:
 	for threshold in HAPPINESS_THRESHOLDS:
 		if total >= threshold:
 			happiness_income += GOLD_PER_THRESHOLD
-	for tier in ARCHIPEL.plan.bonheur.paliers:
-		if tier.min <= total and total <= tier.max:
-			happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress, "palier": tier}
-			break
+	happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress}
 	research.update_city_reward(total >= Research.HARMONY_HAPPINESS)
 
 func next_repair() -> String:
-	if islands.size() < ARCHIPEL.plan.iles.size():
-		var next: Dictionary = ARCHIPEL.plan.iles[islands.size()]
+	if islands.size() < _islands.size():
+		var next: Dictionary = _islands[islands.size()]
 		for id in next.needs:
 			if id not in built:
 				return id
@@ -219,6 +220,10 @@ func bonus_percent(tower: String, stat: String) -> int:
 
 func damage(definition: TowerDefinition, level: int) -> int:
 	return roundi(definition.ranks[level].damage * (1.0 + bonus_percent(definition.id, "cap") / 100.0))
+
+## Le Détonateur prend Luciole au même rang comme référence, même sur un canon.
+func detonator_damage(level: int) -> int:
+	return roundi(damage(_luciole, level) * .60)
 
 func tower_radius(definition: TowerDefinition, level: int, custom := PackedStringArray()) -> float:
 	var radius := definition.ranks[level].radius * (1.0 + bonus_percent(definition.id, "range") / 100.0)

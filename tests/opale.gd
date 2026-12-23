@@ -58,8 +58,8 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin.preferences = false
 	jardin.session.sound = false
-	jardin.session.record_visit("niveau_2")
-	jardin.session.city = preload("res://tests/balance.gd").ville_equipee()
+	jardin.session.profile.record_visit("niveau_2")
+	jardin.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jardin)
 	current_scene = jardin
 	await process_frame
@@ -86,7 +86,7 @@ func _jouer() -> void:
 	_verifier(jeu.level.id != premier.id and jeu.level.towers == premier.towers, "Record distinct et tours identiques")
 	_verifier(jeu.waves.size() == 8 and jeu.waves.back().boss == null and jeu.level.discovery.id == "filou", "Huit vagues pour découvrir Filou")
 	_parcours(niveau.carte, jeu.board, longueur)
-	var sans_achat := Simulation.new(jeu.level, jeu.board)
+	var sans_achat := Simulation.new(jeu.level, jeu.board, Luma.campaign())
 	_vagues(sans_achat, [])
 	_verifier(sans_achat.state == "lost", "Défaite sans renforts")
 	_vagues(jeu, PLAN)

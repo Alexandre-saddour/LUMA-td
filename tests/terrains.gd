@@ -195,8 +195,8 @@ func _crateres() -> void:
 func _reprise() -> void:
 	var carte: MapView = preload("res://scenes/petales.tscn").instantiate()
 	var avant := carte.layout()
-	var session := GameSession.new()
-	session.wallet = GoldWallet.new(2000)
+	var session := Luma.new_session()
+	session.profile.wallet = GoldWallet.new(2000)
 	session.start(NIVEAU, avant)
 	var jeu := session.game
 	_verifier(jeu.build(1, "luciole") and jeu.improve(1), "Tour de référence")
@@ -212,20 +212,20 @@ func _reprise() -> void:
 	var historique := sauvegarde.duplicate(true)
 	historique.version = 3
 	historique.erase("layout")
-	var ancienne := GameSession.new()
-	ancienne.wallet = GoldWallet.new(jeu.gold)
+	var ancienne := Luma.new_session()
+	ancienne.profile.wallet = GoldWallet.new(jeu.gold)
 	_verifier(Snapshot.resume(ancienne, NIVEAU, avant, historique) and ancienne.game.active_abilities[0].points[0] == mob.position, "Version 3 avec une capacité en cours")
-	var voie := GroundPath.new(_ligne([Vector2(300, 240), Vector2(1200, 410), avant.route.sample(INF).origin]), 0.8, Transform2D.IDENTITY)
+	var voie := PathSampler.from_curve(_ligne([Vector2(300, 240), Vector2(1200, 410), avant.route.sample(INF).origin]), 0.8, Transform2D.IDENTITY)
 	var chemin := carte.get_node("Chemin")
-	var principale := GroundPath.new(chemin.voies[0].courbe, chemin.projection_y, chemin.transform)
+	var principale := PathSampler.from_curve(chemin.voies[0].courbe, chemin.projection_y, chemin.transform)
 	var apres := BoardLayout.new(principale, avant.route_ids[1])
 	apres.add_route(voie, 1, avant.route_ids[0])
 	apres.add_slot(Vector2(220, 550), "", avant.slot_ids[1])
 	apres.add_slot(avant.slots[0], "", avant.slot_ids[0])
 	apres.add_slot(Vector2(50, 20), "", "Bonus")
 	_verifier(apres.validation_error(NIVEAU).is_empty(), "Nouvelle géométrie acceptée")
-	var copie := GameSession.new()
-	copie.wallet = GoldWallet.new(jeu.gold)
+	var copie := Luma.new_session()
+	copie.profile.wallet = GoldWallet.new(jeu.gold)
 	if Snapshot.resume(copie, NIVEAU, apres, sauvegarde):
 		var tour := copie.game.towers[0]
 		var reprise := copie.game.mobs[0]
@@ -239,8 +239,8 @@ func _reprise() -> void:
 	else:
 		_verifier(false, "Chargement après modification")
 	apres.slot_ids[0] = "Nouveau"
-	var retrait := GameSession.new()
-	retrait.wallet = GoldWallet.new(jeu.gold)
+	var retrait := Luma.new_session()
+	retrait.profile.wallet = GoldWallet.new(jeu.gold)
 	var invalide := sauvegarde.duplicate(true)
 	invalide.abilities = [{}]
 	_verifier(not Snapshot.resume(retrait, NIVEAU, apres, invalide) and retrait.wallet.balance == jeu.gold, "Aucun remboursement partiel si la sauvegarde est rejetée")

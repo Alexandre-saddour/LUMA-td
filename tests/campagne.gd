@@ -47,7 +47,7 @@ func _toucher(x: int, y: int) -> void:
 		current_scene.actualiser(0.0)
 
 func _solde(attendu: int) -> void:
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, "niveau_1")
 	_verifier(current_scene.session.game.gold == attendu and profil.wallet.balance == attendu,
 			"Solde du jeu et de la sauvegarde attendu • %d" % attendu)
@@ -90,7 +90,7 @@ func _debloquer_tours() -> void:
 
 func _intro() -> void:
 	var s: GameSession = current_scene.session
-	_verifier(s.modal == "intro" and s.prologue == "intro", "Transmission initiale")
+	_verifier(s.modal == "intro" and s.profile.prologue == "intro", "Transmission initiale")
 	var cadre: Transform2D = current_scene.carte.transform
 	var hud: GameHud = current_scene.hud
 	var socles: Array[Node] = current_scene.carte.get_node("Socles").get_children()
@@ -117,7 +117,7 @@ func _intro() -> void:
 	_verifier(hud.towers.get_parent().position.y > hud.layout.tower_row_area().position.y and s.modal == "intro", "Le HUD arrive après le terrain")
 	for i in 12:
 		current_scene.actualiser(0.1)
-	_verifier(s.modal.is_empty() and s.prologue == "defend" and not s.services_unlocked, "Arrivée au Jardin")
+	_verifier(s.modal.is_empty() and s.profile.prologue == "defend" and not s.services_unlocked, "Arrivée au Jardin")
 	_verifier(hud.towers.get_parent().position.is_equal_approx(hud.layout.tower_row_area().position) and hud.hit(HudLayout.START.get_center()) == "start", "Commandes à leur emplacement final")
 	_verifier(not ciel._arrival and ciel._terrain.material == ciel._terrain_material, "Illustration de jeu restaurée au cadrage final")
 	for action in ["city", "skins"]:
@@ -127,15 +127,15 @@ func _intro() -> void:
 	_touche(KEY_C)
 	_touche(KEY_S)
 	_verifier(s.modal.is_empty(), "Aucun accès avant la victoire")
-	var reprise := GameSession.new()
+	var reprise := Luma.new_session()
 	stockage.read(reprise, s.game.level.id)
 	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()), "Reprise après la transmission")
-	_verifier(reprise.prologue == "defend" and reprise.modal.is_empty(), "Introduction jouée une seule fois")
+	_verifier(reprise.profile.prologue == "defend" and reprise.modal.is_empty(), "Introduction jouée une seule fois")
 	reprise.game.state = "lost"
 	reprise.game.events.finished.emit(false)
 	_verifier(reprise.modal == "lost" and not reprise.can_visit_city and not reprise.services_unlocked, "Défaite avant le déblocage")
 	reprise.advance(GameSession.RETRY_DELAY)
-	_verifier(reprise.modal.is_empty() and reprise.prologue == "defend", "Nouvel essai directement au Jardin")
+	_verifier(reprise.modal.is_empty() and reprise.profile.prologue == "defend", "Nouvel essai directement au Jardin")
 	s.menu("atlas")
 	current_scene.hud.atlas.select_number(2)
 	_verifier("visit" not in current_scene.hud.layout.menu_buttons("atlas"), "Les cartes suivantes attendent la première victoire")
@@ -148,7 +148,7 @@ func _phare() -> void:
 	_verifier(s.modal == "rebuild" and s.city.built.is_empty(), "Port-Croissant en ruine")
 	_verifier(current_scene.hud.city.visible and current_scene.hud.city.carte.cle_batiment(CityState.LIGHTHOUSE).ends_with("ruine"), "Arrivée sur le phare détruit")
 	_verifier(not current_scene.hud.city.carte._commandes.any(func(d): return d.cle.begins_with("decor/pilote-")), "Port évacué")
-	var reprise := GameSession.new()
+	var reprise := Luma.new_session()
 	stockage.read(reprise, s.game.level.id)
 	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()), "Victoire sauvegardée avant la réparation")
 	_verifier(reprise.modal == "rebuild" and reprise.city.built.is_empty(), "Transmission retrouvée après réouverture")
@@ -160,7 +160,7 @@ func _phare() -> void:
 	_toucher(960, 942)
 	_verifier(s.city.built == PackedStringArray([CityState.LIGHTHOUSE]) and s.services_unlocked and s.game.gold == avant, "Phare reconstruit gratuitement")
 	_verifier(not s.rebuild_lighthouse(), "Achat unique")
-	var restaure := GameSession.new()
+	var restaure := Luma.new_session()
 	stockage.read(restaure, s.game.level.id)
 	_verifier(stockage.resume(restaure, s.game.level, s.game.board, stockage.active_run()), "Reprise après reconstruction")
 	_verifier(restaure.modal == "won" and restaure.services_unlocked and restaure.city.built == s.city.built and restaure.wallet.balance == avant, "Phare et déblocage durables")
@@ -186,7 +186,7 @@ func _victoire(plan: Array, solde: int) -> void:
 			_verifier(s.game.time - debut >= 3 * DUREES_JARDIN[s.game.wave - 1], "Durée de la vague %d du Jardin" % s.game.wave)
 		current_scene.actualiser(0.0)
 	_verifier(s.game.state == "won" and s.game.life == 12, "Victoire • " + s.game.level.title)
-	if s.prologue == "rebuild":
+	if s.profile.prologue == "rebuild":
 		_phare()
 	_verifier(s.modal == "won", "Bilan de victoire")
 	_solde(solde)

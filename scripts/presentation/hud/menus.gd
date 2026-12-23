@@ -27,31 +27,32 @@ func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, targe
 		set_process(false)
 	elif session.modal == "won" and _celebration < 1.0:
 		set_process(true)
-	_side = session.backdrop if session.backdrop in HudLayout.SIDE_MENUS else ""
+	var backdrop := MenuNavigation.backdrop(session.flow)
+	_side = backdrop if backdrop in HudLayout.SIDE_MENUS else ""
 	visible = not _side.is_empty() or session.modal in HudLayout.DIALOGS
 	if visible:
 		queue_redraw()
 
 func _button(action: String, caption: String, mode := "card", px := 31) -> void:
 	var rect: Rect2 = _layout.menu_buttons(_session.modal)[action]
-	_pill(rect, 32, mode, hover == action)
-	_label(caption, rect.get_center().x, rect.get_center().y + 1, px, NAVY if mode == "primary" else PAPER, false, rect.size.x - 29)
+	draw_pill(rect, 32, mode, hover == action)
+	draw_label(caption, rect.get_center().x, rect.get_center().y + 1, px, NAVY if mode == "primary" else PAPER, false, rect.size.x - 29)
 
 func _draw() -> void:
 	if not _session:
 		return
 	var g := _session.game
-	_move_draw(Vector2.ZERO)
+	move_draw(Vector2.ZERO)
 	if _side:
-		_move_draw(Vector2(_screen_margin().x, 0))
+		move_draw(Vector2(screen_margin().x, 0))
 		match _side:
 			"pause": _pause(g)
 			"pilots": _pilots()
 			"won", "lost": _result(g)
-		_move_draw(Vector2.ZERO)
+		move_draw(Vector2.ZERO)
 	if _session.modal not in HudLayout.DIALOGS:
 		return
-	draw_rect(_screen_area(), SHADE)
+	draw_rect(screen_area(), SHADE)
 	_surface(HudLayout.DIALOGS[_session.modal])
 	match _session.modal:
 		"settings":
@@ -63,36 +64,36 @@ func _draw() -> void:
 		"specialization":
 			_specialization()
 		"new_game":
-			_image(skin.images.embleme, 960, 263, 140)
-			_label("Nouvelle partie ?", 960, 370, 56)
-			_label("Tu repartiras au jardin avec 0 or et quinze socles libres.", 960, 448, 29, CYAN, false, 822)
-			_label("Tu perdras ta ville, tes recherches et tes améliorations.", 960, 508, 28, PALE, false, 828)
-			_label("Ton or, tes skins et tes records seront aussi effacés.", 960, 549, 28, PALE, false, 828)
-			_label("Cette action est irréversible.", 960, 605, 28, Color("#ffb9ad"))
+			draw_image(skin.images.embleme, 960, 263, 140)
+			draw_label("Nouvelle partie ?", 960, 370, 56)
+			draw_label("Tu repartiras au jardin avec 0 or et quinze socles libres.", 960, 448, 29, CYAN, false, 822)
+			draw_label("Tu perdras ta ville, tes recherches et tes améliorations.", 960, 508, 28, PALE, false, 828)
+			draw_label("Ton or, tes skins et tes records seront aussi effacés.", 960, 549, 28, PALE, false, 828)
+			draw_label("Cette action est irréversible.", 960, 605, 28, Color("#ffb9ad"))
 			_button("back", "Annuler", "card", 33)
 			_button("erase_progress", "Tout effacer", "red", 33)
 		"reset_error":
-			_label("Nouvelle partie impossible", 960, 411, 48)
-			_label("Impossible de réinitialiser la sauvegarde.", 960, 510, 30, PALE)
+			draw_label("Nouvelle partie impossible", 960, 411, 48)
+			draw_label("Impossible de réinitialiser la sauvegarde.", 960, 510, 30, PALE)
 			_button("back", "Retour", "card", 32)
 		"switch":
-			_label("Changer de niveau ?", 960, 408, 55)
-			_label("Tes tours restent ici. Tu emportes %d or." % g.gold, 960, 505, 30, PALE, false, 754)
+			draw_label("Changer de niveau ?", 960, 408, 55)
+			draw_label("Tes tours restent ici. Tu emportes %d or." % g.gold, 960, 505, 30, PALE, false, 754)
 			_button("back", "Annuler", "card", 34)
-			_button("change", "Niveau %d" % _layout.pending_level, "primary", 32)
-	_move_draw(Vector2.ZERO)
+			_button("change", "Niveau %d" % _session.pending_level, "primary", 32)
+	move_draw(Vector2.ZERO)
 
 func _settings() -> void:
 	var buttons := _layout.menu_buttons("settings")
-	_label("Paramètres", buttons.sound.position.x, buttons.close.get_center().y, 46, PAPER, true)
-	_close_button(buttons.close)
+	draw_label("Paramètres", buttons.sound.position.x, buttons.close.get_center().y, 46, PAPER, true)
+	draw_close_button(buttons.close)
 	_setting("sound", "Son activé" if _session.sound else "Son coupé", _session.sound, "son" if _session.sound else "muet")
 	_setting("music", "Musique activée" if _session.music else "Musique coupée", _session.music, "music")
 
 func _admin() -> void:
 	var buttons := _layout.menu_buttons("admin")
-	_label("Admin", buttons.free_purchases.position.x, buttons.close.get_center().y, 46, PAPER, true)
-	_close_button(buttons.close)
+	draw_label("Admin", buttons.free_purchases.position.x, buttons.close.get_center().y, 46, PAPER, true)
+	draw_close_button(buttons.close)
 	_setting("free_purchases", "Achats gratuits", _session.wallet.admin, "or", "Acheter sans dépenser d’or")
 	_setting("skip_story", "Skip story", _session.skip_story, "skip", "Ignorer l’histoire et ses restrictions")
 	_setting("one_wave_victory", "Victoire en une vague", _session.one_wave_victory, "drapeau", "Terminer la carte dès la vague 1")
@@ -102,11 +103,11 @@ func _setting(action: String, caption: String, enabled: bool, icon: String, deta
 	var rect: Rect2 = _layout.menu_buttons(_session.modal)[action]
 	var center := Vector2(rect.position.x + 54, rect.get_center().y)
 	var text_width := rect.end.x - 141 - (center.x + 46)
-	_pill(rect, 20, "selected" if enabled else "card", hover == action)
-	_glyph(icon, center)
-	_label(caption, center.x + 46, center.y - (16 if detail else 0), 32, PAPER, true, text_width)
+	draw_pill(rect, 20, "selected" if enabled else "card", hover == action)
+	draw_glyph(icon, center)
+	draw_label(caption, center.x + 46, center.y - (16 if detail else 0), 32, PAPER, true, text_width)
 	if detail:
-		_label(detail, center.x + 46, center.y + 21, 23, PALE, true, text_width)
+		draw_label(detail, center.x + 46, center.y + 21, 23, PALE, true, text_width)
 	_toggle(rect, enabled)
 
 func _specialization() -> void:
@@ -116,20 +117,20 @@ func _specialization() -> void:
 	var cost := _session.wallet.price(tower.upgrade_cost)
 	var affordable := _session.wallet.can_afford(cost)
 	draw_circle(Vector2(507, 327), 55, Color("113a69"), true, -1, true)
-	_tower_portrait(tower.definition.id, Vector2(507, 327), 108)
+	draw_tower_portrait(tower.definition.id, Vector2(507, 327), 108)
 	var model_name := tower.definition.display_name
 	var prefix := "de "
 	match tower.definition.id:
 		"inhibitrice", "iem": prefix = "de la "
 		"artillerie": prefix = "de l’"
 		"canon", "railgun": prefix = "du "
-	_label("Spécialisation " + prefix + model_name, 586, 304, 45, PAPER, true, 780)
+	draw_label("Spécialisation " + prefix + model_name, 586, 304, 45, PAPER, true, 780)
 	var base := _session.city.damage(tower.definition, 4)
 	var stats := "Niveau 5    ·    %d dégâts de base" % base
 	if tower.definition.id == "sniper" and tower.kills:
 		stats += "    ·    " + ("1 élimination" if tower.kills == 1 else "%d éliminations" % tower.kills)
-	_label(stats, 587, 355, 26, HUD_GOLD, true, 780)
-	_close_button(buttons.close)
+	draw_label(stats, 587, 355, 26, HUD_GOLD, true, 780)
+	draw_close_button(buttons.close)
 	for i in options.size():
 		var action: String = HudLayout.SPECIALIZATION_ACTIONS[i]
 		var rect: Rect2 = buttons[action]
@@ -139,16 +140,16 @@ func _specialization() -> void:
 		var lit := hover == action and affordable and not locked
 		var ink := HUD_MUTED if locked else SpecializationFX.tint(choice)
 		var c := rect.get_center()
-		_frame(rect, 24, Color("164672") if lit else Color("0d2b52"), ink if lit or active else EDGE, 3 if lit or active else 2)
+		draw_frame(rect, 24, Color("164672") if lit else Color("0d2b52"), ink if lit or active else EDGE, 3 if lit or active else 2)
 		if tower.definition.id in ["givre", "canon", "iem", "artillerie", "railgun"]:
 			var automatic := TowerRank.AUTO_COOLDOWNS.has(choice)
 			var badge := "Auto · %d s" % TowerRank.AUTO_COOLDOWNS[choice] if automatic else "Passif"
 			var tag := Rect2(rect.position + Vector2(18, 19), Vector2(136 if automatic else 91, 39))
-			_rounded(tag, 14, Color(ink, .14))
-			_label(badge, tag.get_center().x, tag.get_center().y, 21, ink)
+			draw_rounded(tag, 14, Color(ink, .14))
+			draw_label(badge, tag.get_center().x, tag.get_center().y, 21, ink)
 		draw_circle(c + Vector2.UP * 102, 43, Color(ink, 0.12), true, -1, true)
 		SpecializationFX.emblem(self, choice, c + Vector2.UP * 102, 30, 0.48 if locked else 1.0)
-		_label(TowerRank.SPECIALIZATION_NAMES[choice], c.x, c.y - 28, 36, ink, false, 445)
+		draw_label(TowerRank.SPECIALIZATION_NAMES[choice], c.x, c.y - 28, 36, ink, false, 445)
 		var description := ""
 		match choice:
 			TowerRank.DOUBLE_SHOT:
@@ -159,7 +160,7 @@ func _specialization() -> void:
 				var rank := tower.next_rank if tower.next_rank else tower.rank
 				description = "Un vent glacial ralentit de %d %% tous les ennemis dans la zone." % roundi(rank.slow * 100)
 			TowerRank.ICE_PRISON:
-				description = "Gèle une cible %s et ralentit le groupe. Priorité aux cibles stratégiques." % TowerRank.freeze_time_label()
+				description = "Gèle une cible %s et ralentit le groupe. Priorité aux cibles stratégiques." % HudCanvas.seconds_label(TowerRank.FREEZE_DURATION)
 			TowerRank.BLAZE:
 				description = "Chaque impact embrase le sol et brûle les ennemis pendant 2 s."
 			TowerRank.FIRE_RING:
@@ -184,42 +185,42 @@ func _specialization() -> void:
 			TowerRank.IMPALE:
 				description = "Au troisième obus planté dans la même cible, les trois explosent ensemble."
 			TowerRank.ROADBLOCK:
-				description = "La cible s’arrête et bloque les ennemis derrière elle pendant %s." % TowerRank.block_time_label()
+				description = "La cible s’arrête et bloque les ennemis derrière elle pendant %s." % HudCanvas.seconds_label(TowerRank.BLOCK_DURATION)
 			TowerRank.WALL_BOUNCE:
 				description = "Le tir rebondit une fois au bord du terrain et peut frapper deux fois."
 			TowerRank.GUIDED_SHOT:
 				description = "Remonte la voie et transperce les ennemis jusqu’à la limite de portée."
-		_paragraph(description, c + Vector2.DOWN * 36, 444, 24)
+		draw_paragraph(description, c + Vector2.DOWN * 36, 444, 24)
 		var y := c.y + 112
 		if locked or active:
-			_glyph("lock" if locked else "check", Vector2(c.x - 89, y), 0.85)
-			_label("Verrouillée" if locked else "Choisie", c.x + 18, y, 27, ink)
+			draw_glyph("lock" if locked else "check", Vector2(c.x - 89, y), 0.85)
+			draw_label("Verrouillée" if locked else "Choisie", c.x + 18, y, 27, ink)
 		else:
-			_rounded(Rect2(c.x - 209, y - 32, 418, 64), 19, (ink.lightened(0.25) if lit else ink) if affordable else HUD_CARD)
+			draw_rounded(Rect2(c.x - 209, y - 32, 418, 64), 19, (ink.lightened(0.25) if lit else ink) if affordable else HUD_CARD)
 			var text := NAVY if affordable else PALE
-			_label("Choisir", c.x - (48 if cost else 0), y, 27, text)
+			draw_label("Choisir", c.x - (48 if cost else 0), y, 27, text)
 			if cost:
-				_coin(Vector2(c.x + 29, y), 31)
-				_label(cost, c.x + 53, y, 27, text, true)
+				draw_coin(Vector2(c.x + 29, y), 31)
+				draw_label(cost, c.x + 53, y, 27, text, true)
 	var hint := "Une seule spécialisation par tour. Ce choix est définitif."
 	if tower.specialization:
 		hint = "Cette tour a déjà sa spécialisation."
 	elif not affordable:
 		hint = "Il manque %d or pour spécialiser cette tour." % (cost - _session.wallet.balance)
-	_label(hint, 960, 781, 25, PALE if affordable else Color("ffb3af"))
+	draw_label(hint, 960, 781, 25, PALE if affordable else Color("ffb3af"))
 
 func _targeting() -> void:
 	var tower := _session.selected
 	var model := tower.definition
 	var buttons := _layout.menu_buttons("targeting")
 	draw_circle(Vector2(533, 208), 60, Color("113a69"), true, -1, true)
-	_tower_portrait(model.id, Vector2(533, 208), 117)
-	_label("Ciblage de " + model.display_name, 619, 182, 48, PAPER, true, 715)
-	var standard: String = HudLayout.PRIORITY_NAMES[_session.default_priority(model.id)]
-	if tower.strategic_priority_fixed or model.id in _session.strategic_models:
+	draw_tower_portrait(model.id, Vector2(533, 208), 117)
+	draw_label("Ciblage de " + model.display_name, 619, 182, 48, PAPER, true, 715)
+	var standard: String = HudLayout.PRIORITY_NAMES[_session.profile.default_priority(model.id)]
+	if tower.strategic_priority_fixed or model.id in _session.profile.strategic_models:
 		standard += " + stratégiques"
-	_label("Priorité du modèle   ·   " + standard, 620, 238, 27, CYAN, true, 715)
-	_close_button(buttons.close)
+	draw_label("Priorité du modèle   ·   " + standard, 620, 238, 27, CYAN, true, 715)
+	draw_close_button(buttons.close)
 	var hints := {
 		TowerState.FIRST: "Le plus loin sur le chemin",
 		TowerState.NEAREST: "Le plus près de la tour",
@@ -230,50 +231,50 @@ func _targeting() -> void:
 		var rect: Rect2 = buttons[mode]
 		var chosen: bool = mode == tower.priority
 		var icon := rect.position + Vector2(58, 60)
-		_pill(rect, 20, "selected" if chosen else "card", hover == mode)
+		draw_pill(rect, 20, "selected" if chosen else "card", hover == mode)
 		_priority_icon(mode, icon)
-		_label(HudLayout.PRIORITY_NAMES[mode], icon.x + 55, icon.y - 20, 33, CYAN if chosen else PAPER, true)
-		_label(hints[mode], icon.x + 55, icon.y + 23, 24, PALE, true, 290)
+		draw_label(HudLayout.PRIORITY_NAMES[mode], icon.x + 55, icon.y - 20, 33, CYAN if chosen else PAPER, true)
+		draw_label(hints[mode], icon.x + 55, icon.y + 23, 24, PALE, true, 290)
 		var mark := Vector2(rect.end.x - 42, icon.y)
 		draw_circle(mark, 21, NAVY, true, -1, true)
 		draw_arc(mark, 21, 0, TAU, 48, CYAN if chosen else EDGE, 2.5, true)
 		if chosen:
-			_glyph("check", mark, 0.8)
+			draw_glyph("check", mark, 0.8)
 	_strategic_toggle(buttons.target_strategic, tower)
-	_label("Ces réglages s’appliquent immédiatement à cette tour.", 960, 722, 26, PALE)
+	draw_label("Ces réglages s’appliquent immédiatement à cette tour.", 960, 722, 26, PALE)
 	var apply: Rect2 = buttons.target_all
 	var center := apply.get_center()
-	_pill(apply, 20, "selected", hover == "target_all")
-	_label("Appliquer sur les tours " + model.display_name, center.x, center.y - 18, 32, PAPER, false, apply.size.x - 40)
-	_label("Sur cette carte et les suivantes", center.x, center.y + 23, 24, CYAN)
+	draw_pill(apply, 20, "selected", hover == "target_all")
+	draw_label("Appliquer sur les tours " + model.display_name, center.x, center.y - 18, 32, PAPER, false, apply.size.x - 40)
+	draw_label("Sur cette carte et les suivantes", center.x, center.y + 23, 24, CYAN)
 
 func _strategic_toggle(rect: Rect2, tower: TowerState) -> void:
 	var enabled := tower.prioritize_strategic
 	var y := rect.get_center().y
-	_pill(rect, 20, "selected" if enabled else "card", hover == "target_strategic")
+	draw_pill(rect, 20, "selected" if enabled else "card", hover == "target_strategic")
 	_strategic_icon(Vector2(rect.position.x + 58, y))
 	var x := rect.position.x + 113
 	if tower.strategic_priority_fixed:
-		_label("Ennemis stratégiques toujours prioritaires", x, y - 20, 32, CYAN, true, 760)
-		_label("Le mode choisi les départage et sert aussi en leur absence.", x, y + 22, 24, PALE, true, 760)
-		_glyph("lock", Vector2(rect.end.x - 75, y), .95)
+		draw_label("Ennemis stratégiques toujours prioritaires", x, y - 20, 32, CYAN, true, 760)
+		draw_label("Le mode choisi les départage et sert aussi en leur absence.", x, y + 22, 24, PALE, true, 760)
+		draw_glyph("lock", Vector2(rect.end.x - 75, y), .95)
 		return
-	_label("Priorité aux ennemis stratégiques", x, y - 20, 32, CYAN if enabled else PAPER, true)
+	draw_label("Priorité aux ennemis stratégiques", x, y - 20, 32, CYAN if enabled else PAPER, true)
 	var mode: String = HudLayout.PRIORITY_NAMES[tower.priority]
-	_label("En leur absence, la tour garde le mode « %s »." % mode, x, y + 22, 24, PALE, true, 712)
+	draw_label("En leur absence, la tour garde le mode « %s »." % mode, x, y + 22, 24, PALE, true, 712)
 	_toggle(rect, enabled)
 
 func _toggle(rect: Rect2, enabled: bool) -> void:
 	var toggle := Rect2(rect.end.x - 125, rect.get_center().y - 25, 99, 50)
-	_frame(toggle, 25, CYAN if enabled else NAVY, CYAN if enabled else EDGE)
+	draw_frame(toggle, 25, CYAN if enabled else NAVY, CYAN if enabled else EDGE)
 	var knob := toggle.get_center() + Vector2(24 if enabled else -24, 0)
 	draw_circle(knob, 19, NAVY if enabled else PALE, true, -1, true)
 	if enabled:
-		_glyph("check", knob, 0.75)
+		draw_glyph("check", knob, 0.75)
 
 func _side_header(title: String, wallet := true) -> void:
 	_hud_side_panel()
-	_label(title, 1342, 57, 34, HUD_INK, true, 280 if wallet else 456)
+	draw_label(title, 1342, 57, 34, HUD_INK, true, 280 if wallet else 456)
 	if wallet:
 		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
 	if _side not in ["won", "lost"] or _session.services_unlocked:
@@ -286,21 +287,21 @@ func _side_button(action: String, caption: String, primary := false, disabled :=
 	var c := rect.get_center()
 	var ink := NAVY if primary and not disabled else HUD_MUTED if disabled else HUD_INK
 	if icon != "":
-		_glyph("lock" if disabled else icon, Vector2(rect.position.x + 35, c.y), 34.0 / 44.0)
-		_label(caption, c.x + 18, c.y, 26, ink, false, rect.size.x - 70)
+		draw_glyph("lock" if disabled else icon, Vector2(rect.position.x + 35, c.y), 34.0 / 44.0)
+		draw_label(caption, c.x + 18, c.y, 26, ink, false, rect.size.x - 70)
 	else:
-		_label(caption, c.x, c.y, 27, ink, false, rect.size.x - 20)
+		draw_label(caption, c.x, c.y, 27, ink, false, rect.size.x - 20)
 
 func _pause(g: Simulation) -> void:
 	_side_header("Pause")
 	_hud_orbit(Vector2(1613 + 18 * glide, 244), 330, 150)
-	_image(skin.images.embleme, 1613 + 64 * glide, 238, 210)
-	_label("NIVEAU %d" % g.level.number, 1342, 405, 20, HUD_GOLD, true)
-	_label(g.level.title, 1342, 446, 43, HUD_INK, true, 542)
+	draw_image(skin.images.embleme, 1613 + 64 * glide, 238, 210)
+	draw_label("NIVEAU %d" % g.level.number, 1342, 405, 20, HUD_GOLD, true)
+	draw_label(g.level.title, 1342, 446, 43, HUD_INK, true, 542)
 	var wave := clampi(g.wave + int(g.state == "ready"), 1, g.waves.size())
-	_label("Vague %d / %d" % [wave, g.waves.size()], 1342, 491, 26, HUD_SKY, true)
+	draw_label("Vague %d / %d" % [wave, g.waves.size()], 1342, 491, 26, HUD_SKY, true)
 	_symbol("vie", 1786, 472, 32)
-	_label(g.life, 1844, 491, 29, HUD_INK)
+	draw_label(g.life, 1844, 491, 29, HUD_INK)
 	_side_button("settings", "Paramètres", false, false, "sliders")
 	_side_button("admin", "Admin", false, false, "bonus")
 	_side_button("restart", "Recommencer le niveau", false, false, "relancer")
@@ -324,7 +325,7 @@ func _pilots() -> void:
 		var portrait := center + Vector2(14 * glide, 0)
 		draw_circle(portrait, 91, Color("102754"), true, -1, true)
 		_pilot_image(skin.pilot_texture(outfit), portrait, 181)
-		_label(SkinCollection.PILOTS[id], center.x, rect.end.y - 30, 26, HUD_INK)
+		draw_label(SkinCollection.PILOTS[id], center.x, rect.end.y - 30, 26, HUD_INK)
 		if selected:
 			var badge := rect.end - Vector2(26, rect.size.y - 26)
 			draw_circle(badge, 16, HUD_SKY, true, -1, true)
@@ -342,15 +343,15 @@ func _star(index: int, earned: bool) -> void:
 	var width := 75.0 if index == 1 else 58.0
 	var t := clampf((_celebration - 0.26 - index * 0.115) / 0.39, 0.0, 1.0)
 	if not earned or t == 0.0:
-		_image(skin.images.etoile, center.x, center.y, width, 0.22)
+		draw_image(skin.images.etoile, center.x, center.y, width, 0.22)
 		return
 	# Une étoile par note du carillon de victoire, avec un léger rebond.
 	var pop: float = Tween.interpolate_value(0.0, 1.0, minf(t, 0.72), 0.72, Tween.TRANS_BACK, Tween.EASE_OUT)
-	_image(skin.images.etoile, center.x, center.y + (1.0 - pop) * 14, width * (0.55 + 0.45 * pop), 0.22 + 0.78 * minf(1, t * 5))
+	draw_image(skin.images.etoile, center.x, center.y + (1.0 - pop) * 14, width * (0.55 + 0.45 * pop), 0.22 + 0.78 * minf(1, t * 5))
 	if t < 1.0:
 		for i in 5:
 			var p := center + Vector2.from_angle(i * TAU / 5 - 0.3) * width * (0.45 + t * 0.48)
-			_image(SYMBOLS.astro, p.x, p.y, 13, sin(PI * t))
+			draw_image(SYMBOLS.astro, p.x, p.y, 13, sin(PI * t))
 
 func _result(g: Simulation) -> void:
 	var won := g.state == "won"
@@ -359,39 +360,39 @@ func _result(g: Simulation) -> void:
 	var image: Texture2D = skin.images.embleme
 	if not won and g.last_leak:
 		image = skin.creatures[g.last_leak.id].right
-	_image(image, 1613, 235, 190)
+	draw_image(image, 1613, 235, 190)
 	if won:
 		var stars := g.level.stars(g.life)
 		for i in 3:
 			_star(i, i < stars)
-	_label("NIVEAU %d" % g.level.number, 1342, 423, 20, HUD_GOLD, true)
-	_label(g.level.title, 1342, 462, 41, HUD_INK, true, 542)
-	_label("Vague %d / %d" % [g.wave, g.waves.size()], 1342, 507, 25, HUD_SKY, true)
+	draw_label("NIVEAU %d" % g.level.number, 1342, 423, 20, HUD_GOLD, true)
+	draw_label(g.level.title, 1342, 462, 41, HUD_INK, true, 542)
+	draw_label("Vague %d / %d" % [g.wave, g.waves.size()], 1342, 507, 25, HUD_SKY, true)
 	_symbol("vie", 1760, 487, 32)
-	_label("%d / %d" % [g.life, g.level.start_life], 1845, 507, 25, HUD_INK)
+	draw_label("%d / %d" % [g.life, g.level.start_life], 1845, 507, 25, HUD_INK)
 	_hud_section("Bilan", 1342, 554, 542)
-	_label("Créatures arrêtées", 1342, 589, 24, HUD_MUTED, true)
-	_label(g.defeated, 1840, 589, 26, HUD_SKY)
+	draw_label("Créatures arrêtées", 1342, 589, 24, HUD_MUTED, true)
+	draw_label(g.defeated, 1840, 589, 26, HUD_SKY)
 	if won:
 		var income := 0
 		var city_gold := 0
 		for wave in g.waves:
 			income += wave.income
 			city_gold += wave.city_income
-		_label("Gains %d or · Ville %d or" % [income, city_gold], 1342, 629, 23, HUD_MUTED, true, 542)
-		_label("Tours −%d or · Marge %+d or" % [g.tower_spending, income - g.tower_spending], 1342, 664, 23, HUD_MUTED, true, 542)
-		_label("Or conservé %s · Record %d/3" % [_money(g.gold), _session.best], 1342, 721, 25, HUD_GOLD, true, 542)
+		draw_label("Gains %d or · Ville %d or" % [income, city_gold], 1342, 629, 23, HUD_MUTED, true, 542)
+		draw_label("Tours −%d or · Marge %+d or" % [g.tower_spending, income - g.tower_spending], 1342, 664, 23, HUD_MUTED, true, 542)
+		draw_label("Or conservé %s · Record %d/3" % [format_money(g.gold), _session.best], 1342, 721, 25, HUD_GOLD, true, 542)
 	else:
 		var hint := g.last_leak.defeat_hint if g.last_leak and g.last_leak.defeat_hint else g.level.defeat_hint
 		_hud_wrap(hint.replace("\n", " "), Vector2(1342, 610), 542, 23, HUD_MUTED, 3)
-		_label("Or restauré %s · Reprise dans %d s" % [_money(g.gold), ceili(_session.retry_in)], 1342, 744, 24, HUD_GOLD, true, 542)
+		draw_label("Or restauré %s · Reprise dans %d s" % [format_money(g.gold), ceili(_session.retry_in)], 1342, 744, 24, HUD_GOLD, true, 542)
 	if _session.services_unlocked:
 		_side_button("city", "Ma ville", false, not _session.can_visit_city, "ville")
 		var boutique := _session.can_open_skin_shop
 		_side_button("skins", "Skins" if boutique else "À réparer", false, false, "tee" if boutique else "lock")
 	if won:
 		_side_button("atlas", "Cartes et bestiaire", false, false, "drapeau")
-		if _layout.next_level > 0:
+		if _session.next_level > 0:
 			_side_button("restart", "Rejouer", false, false, "relancer")
 			_side_button("continue", "Continuer", true, false, "lancer")
 		else:
@@ -401,6 +402,6 @@ func _result(g: Simulation) -> void:
 	_side_button("new_game", "Nouvelle partie")
 	_side_button("restart", "Réessayer", true)
 	if _session.services_unlocked:
-		for number in _layout.defeat_levels:
+		for number in _session.defeat_levels:
 			var locked := not _session.can_visit_map_number(number)
 			_side_button("level%d" % number, "Niveau %d" % number, false, locked, "lock" if locked else "")

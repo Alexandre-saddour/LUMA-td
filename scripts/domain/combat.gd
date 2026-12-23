@@ -178,7 +178,7 @@ func apply_wind(mobs: Array[MobState], towers: Array[TowerState]) -> void:
 			if not mob.targetable or _route.distance(tower.position, mob.position) > radius:
 				continue
 			var body := mob.leader if mob.twin else mob
-			var strength: float = effects.slow_strength(tower, body)
+			var strength: float = PulseAttack.slow_strength(tower, body)
 			body.wind_slow = maxf(body.wind_slow, strength * body.species.slow_factor)
 	if _wind_active:
 		for mob in mobs:
@@ -201,14 +201,14 @@ func resolve(dt: float, now: float, mobs: Array[MobState], towers: Array[TowerSt
 func _advance_projectiles(dt: float) -> void:
 	for projectile in projectiles:
 		if projectile.advance(dt):
-			effects.blast(self, projectile)
+			BlastEffects.blast(self, projectile)
 			_events.exploded.emit(projectile)
 	for i in range(projectiles.size() - 1, -1, -1):
 		if projectiles[i].elapsed >= projectiles[i].duration:
 			projectiles.remove_at(i)
 
 func _preferred(tower: TowerState, candidate: MobState, distance: float, current: MobState, best_distance: float) -> bool:
-	if tower.definition.attack is DirectAttack:
+	if tower.definition.attack.is_direct():
 		var pulls := candidate.species.id == "aimantin" and candidate.field_active(time)
 		var pulled := current.species.id == "aimantin" and current.field_active(time)
 		if pulls != pulled:
@@ -244,7 +244,7 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	for mob in mobs:
 		if not mob.targetable:
 			if mob.phase == "ghost" and "M091" in tower.fitted and tower.cooldown == 0 and _route.distance(tower.position, mob.position) <= radius:
-				effects.neutralize(mob, time)
+				PulseAttack.neutralize(mob, time)
 				if tower.specialization == TowerRank.TRANSFER and mob.targetable:
 					_transfer(tower, time)
 			if not mob.targetable:
@@ -287,7 +287,7 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 		first = nearby[_barrage.randi_range(0, nearby.size() - 1)]
 	tower.aim = _route.ground_delta(tower.position, first.position)
 	if tower.specialization == TowerRank.FIRE_RING:
-		effects.fire_ring(self, tower, first, nearby, dt)
+		BlastEffects.fire_ring(self, tower, first, nearby, dt)
 		return
 	if tower.cooldown > 0.0:
 		return
@@ -304,3 +304,16 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	_events.fired.emit(tower, first)
 	tower.definition.attack.fire(self, tower, first, nearby)
 	effects.follow_up(self, tower, first, nearby)
+
+func capture_state() -> Dictionary:
+	return {"barrage": _barrage.state, "effects": effects.capture_state(),
+		"abilities": abilities.casts.duplicate(true)}
+
+func restore_state(data: Dictionary, casts: Variant, board: BoardLayout) -> bool:
+	var barrage: Variant = data.get("barrage", _barrage.state)
+	if not barrage is int or not effects.restore_state(data.get("effects")):
+		return false
+	if not abilities.restore(casts, board):
+		return false
+	_barrage.state = barrage
+	return true

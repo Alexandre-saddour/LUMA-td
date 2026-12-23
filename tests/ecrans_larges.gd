@@ -42,19 +42,19 @@ func _boutique(marge: Vector2) -> void:
 	_verifier(jeu.session.modal == "skins", "Boutique accessible")
 	var zones: Dictionary = jeu.hud.layout.menu_buttons("skins")
 	_clic(zones.tab_0.get_center() + Vector2(marge.x, 0))
-	if jeu.hud.shop._preview == "comete_D":
+	if jeu.hud.shop.gallery.preview == "comete_D":
 		_clic(zones.pick_luciole_D.get_center() + Vector2(marge.x, 0), true)
 	_clic(zones.pick_comete_D.get_center() + Vector2(marge.x, 0))
-	_verifier(jeu.hud.shop._preview == "comete_D", "Sélection dans le panneau ancré")
+	_verifier(jeu.hud.shop.gallery.preview == "comete_D", "Sélection dans le panneau ancré")
 	for i in [4, 6, 0]:
 		var famille: String = jeu.hud.layout.tower_tabs[i]
 		var bouton: Rect2 = zones["collection_%d" % i]
 		_clic(bouton.get_center() - Vector2(marge.x, 0), i != 6)
-		_verifier(jeu.hud.shop._preview == "comete_" + famille, "Famille à gauche • " + SkinCollection.FAMILIES[famille])
+		_verifier(jeu.hud.shop.gallery.preview == "comete_" + famille, "Famille à gauche • " + SkinCollection.FAMILIES[famille])
 	_clic(zones.preview_comete_D.get_center(), true)
-	_verifier(jeu.hud.shop._layer == "preview", "Aperçu central entre les deux panneaux")
+	_verifier(jeu.hud.shop.gallery.layer == "preview", "Aperçu central entre les deux panneaux")
 	_clic(zones.close.get_center())
-	_verifier(jeu.hud.shop._layer.is_empty(), "Retour aux familles")
+	_verifier(jeu.hud.shop.gallery.layer.is_empty(), "Retour aux familles")
 	_verifier(jeu.hud.hit(Vector2(1832, 73) + Vector2(marge.x, 0)) != "back", "Ancienne croix de la boutique inactive")
 	_clic(zones.close.get_center() - Vector2(marge.x, 0), true)
 	_verifier(jeu.session.modal.is_empty(), "Fermeture de la boutique")
@@ -107,7 +107,7 @@ func _format(taille: Vector2i) -> void:
 	_clic(HudLayout.HEADER.pause.get_center() + Vector2(marge.x, -marge.y))
 	_verifier(jeu.session.modal == "pause", "Pause au bord droit")
 	_clic(jeu.hud.layout.menu_buttons("pause").admin.get_center() + Vector2(marge.x, 0), true)
-	_verifier(jeu.session.modal == "admin" and jeu.session.backdrop == "pause", "Panneau Admin centré sur la pause")
+	_verifier(jeu.session.modal == "admin" and MenuNavigation.backdrop(jeu.session.flow) == "pause", "Panneau Admin centré sur la pause")
 	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center())
 	_verifier(jeu.session.one_wave_victory, "Victoire en une vague cliquable")
 	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center(), true)
@@ -122,7 +122,7 @@ func _jouer() -> void:
 	jeu.preferences = false
 	jeu.session.sound = false
 	jeu.session.music = false
-	jeu.session.wallet = GoldWallet.new(500)
+	jeu.session.profile.wallet = GoldWallet.new(500)
 	jeu.session.city.restore(PackedStringArray(["port-13", "port-10", CityState.SKIN_SHOP]))
 	root.add_child(jeu)
 	current_scene = jeu

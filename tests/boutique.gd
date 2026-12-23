@@ -6,6 +6,7 @@ const CLASSIQUE := preload("res://content/styles/orbital.tres")
 var erreurs := 0
 var fichier := "user://boutique_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
+var plein_ecran := 0
 
 func _initialize() -> void:
 	_jouer.call_deferred()
@@ -16,7 +17,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _relire() -> GameSession:
-	var nouvelle := GameSession.new()
+	var nouvelle := Luma.new_session()
 	stockage.read(nouvelle, "niveau_1")
 	return nouvelle
 
@@ -75,6 +76,16 @@ func _boutique(action: String) -> void:
 	var rect: Rect2 = layout.menu_buttons(current_scene.session.modal)[action]
 	_clic(roundi(rect.get_center().x), roundi(rect.get_center().y))
 
+func _raccourcis_ignores(focus: String) -> void:
+	var s: GameSession = current_scene.session
+	var son := s.sound
+	var menu := s.modal
+	current_scene.hud.hover = focus
+	_touche(KEY_M)
+	_touche(KEY_F)
+	_verifier(s.sound == son and plein_ecran == 0 and s.modal == menu and current_scene.hud.hover == focus,
+		"M et F ne modifient ni les réglages ni la sélection dans " + menu)
+
 func _jouer() -> void:
 	_economie()
 	var ancien := ConfigFile.new()
@@ -98,6 +109,8 @@ func _jouer() -> void:
 	jardin.set_process(false)
 	await process_frame
 	var s: GameSession = jardin.session
+	jardin.controls.fullscreen_requested.disconnect(jardin._toggle_fullscreen)
+	jardin.controls.fullscreen_requested.connect(func(): plein_ecran += 1)
 	_verifier(s.game.gold == 77 and "comete_A" in s.collection.owned and jardin.carte.skin.towers == CLASSIQUE.towers and s.can_open_skin_shop, "Ancien solde, achats et boutique conservés")
 	_verifier(jardin.carte.acteurs.get_child_count() == 0, "Aucune tour au chargement du profil")
 	_verifier(s.game.build(1, "luciole") and s.game.gold == 2, "Première tour achetée")
@@ -113,12 +126,13 @@ func _jouer() -> void:
 	_clic(HudLayout.HEADER.skins.get_center().x, HudLayout.HEADER.skins.get_center().y)
 	s.advance(2)
 	_verifier(s.modal == "skins" and s.game.time == temps, "La boutique suspend la vague")
+	_raccourcis_ignores("wardrobe")
 	_verifier(jardin.hud.hit(Vector2(1032, 76)) == "", "Aucun bouton d’agrandissement dans le bandeau")
 	_boutique("collection_1")
 	_boutique("preview_luciole_A")
 	_boutique("skin_luciole_A")
 	_verifier(s.modal == "skins" and s.game.gold == 2 and "luciole_A" not in s.collection.owned, "Achat sans fonds refusé")
-	_verifier(jardin.hud.shop._preview == "luciole_A", "Aperçu possible sans or")
+	_verifier(jardin.hud.shop.gallery.preview == "luciole_A", "Aperçu possible sans or")
 	_boutique("close")
 	_boutique("close")
 	for i in 1400:
@@ -131,6 +145,7 @@ func _jouer() -> void:
 	_verifier(s.modal == "skins", "Le raccourci S reste disponible en pause")
 	_boutique("skin_luciole_A")
 	_verifier(s.modal == "purchase" and s.game.gold == 95, "Choix avant débit")
+	_raccourcis_ignores("back")
 	_boutique("back")
 	_verifier(s.modal == "skins" and _relire().wallet.balance == 95, "Annulation sans débit")
 	_touche(KEY_1)
@@ -145,6 +160,12 @@ func _jouer() -> void:
 	_verifier(s.game.gold == 75 and "luciole_A" in s.collection.equipped, "Rééquipement gratuit")
 	_boutique("close")
 	_verifier(s.modal == "pause", "Retour au menu précédent")
+	s.back()
+	_touche(KEY_M)
+	_touche(KEY_F)
+	_verifier(s.sound and plein_ecran == 1, "M et F restent disponibles sur le terrain")
+	_touche(KEY_M)
+	s.menu("pause")
 	_clic(roundi(HudLayout.MENUS.pause.atlas.get_center().x), roundi(HudLayout.MENUS.pause.atlas.get_center().y))
 	_clic(1546, 257)
 	_clic(490, 936)

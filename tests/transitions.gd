@@ -107,8 +107,8 @@ func _parcourir() -> void:
 	jeu.preferences = false
 	var s: GameSession = jeu.session
 	s.sound = false
-	s.wallet = GoldWallet.new(1000)
-	s.record_visit("niveau_2")
+	s.profile.wallet = GoldWallet.new(1000)
+	s.profile.record_visit("niveau_2")
 	s.city.restore(PackedStringArray(["port-13", "port-10", CityState.SKIN_SHOP]))
 	root.add_child(jeu)
 	current_scene = jeu
@@ -161,7 +161,7 @@ func _parcourir() -> void:
 		_verifier(_chroma(image, panneau) > 0.18, "Le panneau conserve ses couleurs")
 	s.menu("new_game")
 	_avancer()
-	_verifier(s.backdrop == "pause" and jeu.carte.transform.is_equal_approx(pause) and transition.field_depth == 1.0, "Confirmation au-dessus de la pause")
+	_verifier(MenuNavigation.backdrop(s.flow) == "pause" and jeu.carte.transform.is_equal_approx(pause) and transition.field_depth == 1.0, "Confirmation au-dessus de la pause")
 	_clavier(KEY_ESCAPE)
 	_clavier(KEY_ESCAPE)
 	_avancer(4)
@@ -248,7 +248,7 @@ func _parcourir() -> void:
 	_verifier(transition.visible and transition.size == hud.layout.visible_area.size, "Agrandissement sur écran large")
 	hud.shop.activate("skin_luciole_A")
 	_avancer(2)
-	_verifier(s.modal == "purchase" and hud.shop._layer == "preview", "Achat depuis le gros plan")
+	_verifier(s.modal == "purchase" and hud.shop.gallery.layer == "preview", "Achat depuis le gros plan")
 	_clic(hud.layout.menu_buttons("purchase").confirm_skin.get_center())
 	_verifier(s.wallet.balance == 1000 and s.modal == "purchase", "Pas de confirmation sous un bouton masqué")
 	_clavier(KEY_ESCAPE)
@@ -293,7 +293,7 @@ func _parcourir() -> void:
 	var etude := HudLayout.STUDY
 	etude.position -= hud.layout.margin
 	_clic(etude.get_center())
-	_verifier(s.game.state == "ready" and s.modal == "lab" and hud.research_tree._current == "GEN_05", "Clic sur Moussu entre les vagues")
+	_verifier(s.game.state == "ready" and s.modal == "lab" and hud.research_tree.ui.selected_id == "GEN_05", "Clic sur Moussu entre les vagues")
 	_bouton(etude, HudLayout.NAV_RADIUS, false, "Ouverture depuis le compteur sur écran large")
 	_avancer()
 	_clavier(KEY_ESCAPE)

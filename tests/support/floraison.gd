@@ -5,7 +5,7 @@ extends SceneTree
 const Pilote := preload("res://tests/support/parcours.gd")
 const BASE := ["canon", "comete", "canon", "luciole"]
 const APPUI := ["comete", "inhibitrice", "givre", "comete"]
-var ville := CityState.new()
+var ville := CityState.new(Luma.campaign())
 var essais := {}
 var erreurs := 0
 
@@ -45,7 +45,7 @@ func _initialize() -> void:
 	quit(int(erreurs > 0))
 
 func _essai(niveau: LevelDefinition, plateau: BoardLayout, modeles: Array, blessure := false) -> Dictionary:
-	var jeu := Simulation.new(niveau, plateau, GoldWallet.new(10000), ville)
+	var jeu := Simulation.new(niveau, plateau, Luma.campaign(), GoldWallet.new(10000), ville)
 	jeu.wave = niveau.waves.find_custom(func(v): return v.regen_percent > 0)
 	assert(jeu.wave >= 0)
 	var poses := []

@@ -40,3 +40,28 @@ func restore(wallet: GoldWallet, city: CityState, skins: SkinCollection) -> void
 	city.research.restore_collection(city.research.kills, _studies, _modules, _active_study)
 	city.research.restore_equipment(_equipment)
 	skins.restore(_owned, _equipped, _pilot_outfits, city.happiness.total)
+
+func capture_state() -> Dictionary:
+	return {
+		"_gold": _gold, "_buildings": _buildings.duplicate(),
+		"_research": _research.duplicate(), "_active_study": _active_study,
+		"_studies": _studies.duplicate(), "_modules": _modules.duplicate(),
+		"_equipment": _equipment.duplicate(true), "_factory": _factory.duplicate(true),
+		"_owned": _owned.duplicate(), "_equipped": _equipped.duplicate(), "_pilot_outfits": _pilot_outfits.duplicate(true),
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	_gold = data._gold
+	_buildings = data._buildings.duplicate()
+	_research = data._research.duplicate()
+	_active_study = data._active_study
+	_studies = data._studies.duplicate()
+	_modules = data._modules.duplicate()
+	_equipment = data._equipment.duplicate(true)
+	_factory = data._factory.duplicate(true)
+	_owned = data._owned.duplicate()
+	_equipped = data._equipped.duplicate()
+	_pilot_outfits = data._pilot_outfits.duplicate(true)
+	return true

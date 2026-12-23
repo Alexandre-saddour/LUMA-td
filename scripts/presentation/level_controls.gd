@@ -2,14 +2,16 @@ class_name LevelControls
 extends RefCounted
 ## Traduit clavier, souris et gestes tactiles en commandes de session.
 
+signal feedback(cue: String)
+
 signal restart_requested
 signal new_game_requested
-signal level_requested(number: int)
 signal fullscreen_requested
 
 var _session: GameSession
 var _map: MapView
 var _hud: GameHud
+var _menus: MenuControls
 var _pressed := {}
 var _finger := -1
 var _pinch := {}
@@ -22,6 +24,9 @@ func _init(session: GameSession, view: MapView, hud: GameHud) -> void:
 	_session = session
 	_map = view
 	_hud = hud
+	_menus = MenuControls.new(session, hud)
+	_menus.action_requested.connect(_action)
+	_menus.feedback.connect(feedback.emit)
 	if view.zoom_enabled:
 		hud.camera = TerrainCamera.new(view)
 	hud.city.batiment_clique.connect(_on_building_clicked)
@@ -296,99 +301,15 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 	if touch:
 		leave()
 
-func _target_key(key: int, shift: bool) -> void:
-	if key in [KEY_ESCAPE, KEY_T]:
-		_action("back")
-		return
-	if _pressed:
-		return
-	var modes := TowerState.PRIORITIES
-	var fixed := _session.selected.strategic_priority_fixed
-	var actions := modes + (["target_all"] if fixed else ["target_strategic", "target_all"])
-	var index := actions.find(_hud.hover)
-	var active := modes.find(_session.selected.priority)
-	if index < 0:
-		index = active
-	match key:
-		KEY_LEFT, KEY_RIGHT, KEY_TAB:
-			var step := -1 if key == KEY_LEFT or (key == KEY_TAB and shift) else 1
-			_hud.hover = actions[posmod(index + step, actions.size())]
-		KEY_UP, KEY_DOWN:
-			if _hud.hover == "target_strategic":
-				_hud.hover = modes[2 + active % 2] if key == KEY_UP else "target_all"
-			elif _hud.hover == "target_all":
-				if key == KEY_DOWN:
-					_hud.hover = modes[active % 2]
-				else:
-					_hud.hover = modes[2 + active % 2] if fixed else "target_strategic"
-			elif key == KEY_DOWN:
-				_hud.hover = modes[index + 2] if index < 2 else actions[modes.size()]
-			else:
-				_hud.hover = modes[index - 2] if index >= 2 else "target_all"
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if _hud.hover == "back":
-				_action("back")
-			elif _hud.hover in modes:
-				_action(_hud.hover)
-				if shift:
-					_action("target_all")
-			elif shift or _hud.hover == "target_all":
-				_action("target_all")
-			else:
-				_action("target_strategic" if _hud.hover == "target_strategic" else "back")
-		KEY_5, KEY_KP_5:
-			if not fixed:
-				_action("target_strategic")
-				_hud.hover = ""
-		_ when (key >= KEY_1 and key <= KEY_4) or (key >= KEY_KP_1 and key <= KEY_KP_4):
-			_action(modes[key - (KEY_KP_1 if key >= KEY_KP_1 else KEY_1)])
-			_hud.hover = ""
-
 func _key(key: int, shift: bool) -> void:
 	if key in [KEY_F, KEY_M]:
-		_action("full" if key == KEY_F else "sound")
-		return
-	if _session.modal == "targeting":
-		_target_key(key, shift)
-		return
-	if _session.modal == "specialization":
-		_specialization_key(key, shift)
+		if _session.modal not in ["skins", "purchase"]:
+			_action("full" if key == KEY_F else "sound")
 		return
 	if _session.modal in ["skins", "purchase"]:
 		_hud.hover = _hud.shop.key(key, shift, _hud.hover)
 		return
-	if _session.modal in ["pause", "settings", "admin"]:
-		var actions := _hud.layout.menu_buttons(_session.modal).keys()
-		actions.erase("close")
-		actions.append("back")
-		if key in [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_TAB]:
-			var step := -1 if key in [KEY_LEFT, KEY_UP] or (key == KEY_TAB and shift) else 1
-			var index := actions.find(_hud.hover)
-			_hud.hover = actions[posmod(index + step, actions.size()) if index >= 0 else 0]
-			return
-		if key in [KEY_ENTER, KEY_KP_ENTER] or (key == KEY_SPACE and _session.modal != "pause"):
-			var default_action := "resume" if _session.modal == "pause" else "back"
-			_action(_hud.hover if _hud.hover in actions else default_action)
-			return
-	if _session.modal == "pilots":
-		var pilots := SkinCollection.PILOTS.keys()
-		match key:
-			KEY_ESCAPE, KEY_P: _action("back")
-			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_TAB:
-				var index := pilots.find(_hud.hover)
-				if index < 0:
-					index = pilots.find(_hud.layout.pilot_choice)
-				var step := HudLayout.PILOT_COLUMNS if key in [KEY_UP, KEY_DOWN] else 1
-				if key in [KEY_LEFT, KEY_UP] or (key == KEY_TAB and shift):
-					step = -step
-				_hud.hover = pilots[posmod(index + step, pilots.size())]
-				_hud.layout.pilot_choice = _hud.hover
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				_action("apply_pilot")
-			_ when key >= KEY_1 and key < KEY_1 + pilots.size():
-				_hud.layout.pilot_choice = pilots[key - KEY_1]
-			_ when key >= KEY_KP_1 and key < KEY_KP_1 + pilots.size():
-				_hud.layout.pilot_choice = pilots[key - KEY_KP_1]
+	if _menus.handle_key(key, shift, not _pressed.is_empty()):
 		return
 	if _session.modal in GameSession.CITY_MENUS:
 		if not _pressed or key in [KEY_ESCAPE, KEY_C]:
@@ -412,26 +333,9 @@ func _key(key: int, shift: bool) -> void:
 		_action("back" if _session.modal == "atlas" else "atlas")
 		return
 	if _session.modal == "atlas":
-		var atlas := _hud.atlas
-		match key:
-			KEY_ESCAPE, KEY_SPACE, KEY_P: _action("back")
-			KEY_HOME: atlas.select_map(0)
-			KEY_END: atlas.select_map(-1)
-			KEY_LEFT, KEY_RIGHT:
-				var step := -1 if key == KEY_LEFT else 1
-				if shift:
-					atlas.step_biome(step)
-				else:
-					atlas.step_selection(step)
-			KEY_UP: atlas.select_enemy(atlas.enemy_index - 1)
-			KEY_DOWN, KEY_TAB: atlas.select_enemy(atlas.enemy_index + 1)
-			KEY_V: atlas.next_portrait()
-			KEY_S: atlas.toggle_strategies()
-			KEY_PAGEUP: atlas.cycle_wave(-1)
-			KEY_PAGEDOWN: atlas.cycle_wave(1)
-			KEY_ENTER, KEY_KP_ENTER: _action("visit")
-			_ when key >= KEY_1 and key <= KEY_9: atlas.select_number(key - KEY_1 + (10 if shift else 1))
-			_ when key >= KEY_KP_1 and key <= KEY_KP_9: atlas.select_number(key - KEY_KP_1 + (10 if shift else 1))
+		var action := _hud.atlas.key_action(key, shift)
+		if action:
+			_action(action)
 		return
 	if _session.modal == "switch" and key in [KEY_ENTER, KEY_KP_ENTER]:
 		_action("change")
@@ -459,7 +363,7 @@ func _key(key: int, shift: bool) -> void:
 			_action("buy%d" % index)
 		return
 	if _session.modal == "won" and key in [KEY_ENTER, KEY_KP_ENTER]:
-		_action("continue" if _hud.layout.next_level > 0 else "restart")
+		_action("continue" if _session.next_level > 0 else "restart")
 		return
 	if _session.modal != "":
 		if key in [KEY_ESCAPE, KEY_SPACE, KEY_P, KEY_ENTER]:
@@ -493,26 +397,6 @@ func _key(key: int, shift: bool) -> void:
 			if not _pressed and (hover_slot >= 0 or _hud.hover in _hud.combat_actions()):
 				_action(_hud.hover)
 
-func _specialization_key(key: int, shift: bool) -> void:
-	if key == KEY_ESCAPE:
-		_action("back")
-		return
-	if _pressed:
-		return
-	var actions := HudLayout.SPECIALIZATION_ACTIONS
-	match key:
-		KEY_LEFT, KEY_A, KEY_1, KEY_KP_1: _hud.hover = actions[0]
-		KEY_RIGHT, KEY_B, KEY_2, KEY_KP_2: _hud.hover = actions[1]
-		KEY_TAB:
-			var items := actions + ["back"]
-			var index := items.find(_hud.hover)
-			_hud.hover = items[posmod((maxi(index, 0) - 1) if shift else index + 1, items.size())]
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if _session.selected.specialization or _hud.hover == "back":
-				_action("back")
-			elif _hud.hover in actions:
-				_action(_hud.hover)
-
 func _action(id: String) -> void:
 	if _session.story_active:
 		return
@@ -521,52 +405,15 @@ func _action(id: String) -> void:
 		_hud.hover = ""
 		return
 	if id != "sell":
-		_session.confirm_sell = false
+		_session.cancel_sale()
+	if _session.modal == "atlas" and _hud.atlas.activate(id):
+		feedback.emit("ui")
+		return
+	if _menus.activate(id):
+		return
 	match id:
-		"sound": _session.toggle_sound()
-		"music": _session.toggle_music()
-		"free_purchases": _session.toggle_admin()
-		"skip_story": _session.toggle_skip_story()
-		"one_wave_victory": _session.toggle_one_wave_victory()
-		"unlock_all":
-			_session.unlock_all_purchases()
-			return
 		"full": fullscreen_requested.emit()
 		"pause", "settings", "admin", "atlas", "new_game", "city", "pilots", "targeting": _session.menu(id)
-		_ when id in HudLayout.SPECIALIZATION_ACTIONS:
-			_session.specialize(HudLayout.SPECIALIZATION_ACTIONS.find(id))
-			return
-		_ when id in TowerState.PRIORITIES and _session.modal == "targeting":
-			_session.select_priority(id)
-			return
-		"target_strategic":
-			_session.toggle_strategic()
-			return
-		"target_all":
-			_session.apply_priority_to_model()
-			return
-		_ when id in SkinCollection.PILOTS and _session.modal == "pilots":
-			_hud.layout.pilot_choice = id
-			return
-		"apply_pilot":
-			_session.select_pilot(_hud.layout.pilot_choice)
-			return
-		"skins":
-			if not _session.can_open_skin_shop:
-				if not _session.can_visit_city:
-					_session.menu(id)
-					return
-				if _session.modal != "city":
-					_session.menu("city")
-				if _session.modal == "city":
-					_hud.city.reperer_boutique()
-				return
-			if _session.modal == "city":
-				var category := _hud.city.categorie()
-				if category in HudLayout.CITY_TABS:
-					_hud.layout.building_tab = HudLayout.CITY_TABS.find(category)
-				_hud.shop.select_tab(HudLayout.SKIN_TABS.find("ville"))
-			_session.menu(id)
 		_ when id in GameSession.CITY_MENUS: _session.menu(id)
 		_ when _session.modal in GameSession.CITY_MENUS and (id.begins_with("tech_") or id.begins_with("model_") or id.begins_with("improve_")):
 			_hud.research_tree.activate(id)
@@ -585,42 +432,22 @@ func _action(id: String) -> void:
 			else:
 				_action("level%d" % number)
 			return
-		"portrait": _hud.atlas.next_portrait()
-		"strategies": _hud.atlas.toggle_strategies()
-		"atlas_prev": _hud.atlas.scroll(-1)
-		"atlas_next": _hud.atlas.scroll(1)
-		_ when id.begins_with("biome_"):
-			_hud.atlas.select_biome(id.trim_prefix("biome_").to_int())
-		_ when id.begins_with("map_"):
-			_hud.atlas.pick_card(id.trim_prefix("map_").to_int())
-		_ when id.begins_with("mob_"):
-			_hud.atlas.select_enemy(id.trim_prefix("mob_").to_int())
-		_ when id.begins_with("wave_"):
-			_hud.atlas.select_wave(id.trim_prefix("wave_").to_int())
-		"all_waves":
-			_hud.atlas.select_wave(-1)
 		"resume": _session.menu("")
 		"restart": restart_requested.emit()
 		"continue":
-			if _session.modal == "won" and _hud.layout.next_level > 0:
-				level_requested.emit(_hud.layout.next_level)
+			_session.continue_campaign()
 			return
 		_ when id.begins_with("level"):
 			var number := id.trim_prefix("level").to_int()
 			if _session.modal == "atlas":
 				var level := _hud.atlas.current.book.level
-				if number != level.number or not _session.can_visit_map(level.id):
-					return
-			elif not _session.can_visit_map_number(number):
-				return
-			if _session.game.ongoing:
-				_hud.layout.pending_level = number
-				_session.menu("switch")
+				if number == level.number:
+					_session.request_level(number, level.id)
 			else:
-				level_requested.emit(number)
-				return
+				_session.request_level(number)
+			return
 		"change":
-			level_requested.emit(_hud.layout.pending_level)
+			_session.confirm_level()
 			return
 		"back": _session.back()
 		"tower_prev": _hud.towers.scroll(-1)
@@ -659,4 +486,4 @@ func _action(id: String) -> void:
 			else:
 				_session.cancel()
 			return
-	_session.feedback.emit("ui")
+	feedback.emit("ui")

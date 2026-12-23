@@ -42,7 +42,7 @@ func _clic(point: Vector2) -> void:
 	current_scene.actualiser(0.0)
 
 func _profil(id: String, solde: int) -> void:
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, current_scene.level.id)
 	for s: GameSession in [current_scene.session, lu]:
 		_verifier(s.wallet.balance == solde and s.collection.current("pilote") == id, "Choix et solde • " + id)
@@ -195,7 +195,7 @@ func _jouer() -> void:
 		_verifier(s.collection.pilot_outfit(pilote) == id and SkinCollection.pilot_id(id) == pilote, "Tenue mémorisée • " + id)
 		var portrait: Texture2D = suite.hud.skin.pilot_texture(id)
 		_verifier(portrait.get_size() == Vector2(512, 512) and portrait.resource_path.ends_with("printemps_eternel.webp"), "Portrait en jeu • " + id)
-	var printemps := GameSession.new()
+	var printemps := Luma.new_session()
 	stockage.read(printemps, suite.level.id)
 	for pilote in SkinCollection.PILOTS:
 		_verifier(printemps.collection.pilot_outfit(pilote) == pilote + "_printemps_eternel", "Tenue relue • " + pilote)
@@ -217,7 +217,7 @@ func _jouer() -> void:
 	for skip in [false, true]:
 		s.skip_story = skip
 		_verifier(stockage.save(s, suite.level.id) == OK, "Ancienne sauvegarde à 100 bonheur")
-		var lu := GameSession.new()
+		var lu := Luma.new_session()
 		stockage.read(lu, suite.level.id)
 		_verifier(lu.city.happiness.total == 100 and Array(recompenses).all(func(id): return id in lu.collection.owned) and lu.services_unlocked and lu.skip_story == skip, "Six récompenses offertes au chargement")
 		_verifier(lu.collection.current("pilote") == "pilote_nils_amanite", "Tenue active préservée")
@@ -244,7 +244,7 @@ func _jouer() -> void:
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
 	_profil("pilote_emerveillement", 0)
-	var vide := GameSession.new()
+	var vide := Luma.new_session()
 	_verifier(stockage.reset_progress() == OK, "Nouvelle partie")
 	stockage.read(vide, "niveau_1")
 	_verifier(vide.collection.current("pilote") == "pilote" and vide.collection.owned.is_empty()

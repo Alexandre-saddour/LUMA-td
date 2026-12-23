@@ -69,7 +69,7 @@ func _jouer() -> void:
 	jeu = SCENE.instantiate()
 	jeu.preferences = false
 	jeu.session.sound = false
-	jeu.session.city = preload("res://tests/balance.gd").ville_equipee()
+	jeu.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jeu)
 	jeu.set_process(false)
 	await process_frame
@@ -114,7 +114,7 @@ func _jouer() -> void:
 	_verifier(jeu.session.game.state == "wave", "Démarrage à la souris")
 	_verifier("city" not in jeu.hud.combat_actions() and "start" not in jeu.hud.combat_actions(), "Le clavier ignore les commandes indisponibles pendant une vague")
 	_touche(KEY_S)
-	var message: String = jeu.session.message.get("label", "")
+	var message: String = jeu.hud.notices.label
 	_verifier(jeu.session.modal.is_empty() and not jeu.session.can_open_skin_shop
 		and "Maison du marché" in message and "skins" not in message.to_lower(), "La maison du marché en ruine reste fermée pendant la vague sans révéler son service")
 	jeu.session.advance(0.7)
@@ -131,7 +131,7 @@ func _jouer() -> void:
 		_verifier(boutons.has(action) and jeu.hud.hit(boutons[action].get_center()) == action, "Bouton en pause • " + action)
 	_clic(boutons.settings.get_center(), true)
 	var reglages := HudLayout.MENUS.settings
-	_verifier(jeu.session.modal == "settings" and jeu.session.backdrop == "pause", "Paramètres au-dessus de la pause")
+	_verifier(jeu.session.modal == "settings" and MenuNavigation.backdrop(jeu.session.flow) == "pause", "Paramètres au-dessus de la pause")
 	_clic(boutons.resume.get_center())
 	jeu.session.advance(1.0)
 	_verifier(jeu.session.modal == "settings" and jeu.session.game.time == horloge, "Les paramètres bloquent le jeu et les boutons de pause")
@@ -151,7 +151,7 @@ func _jouer() -> void:
 	_touche(KEY_TAB)
 	_touche(KEY_TAB)
 	_touche(KEY_ENTER)
-	_verifier(jeu.session.modal == "admin" and jeu.session.backdrop == "pause", "Panneau Admin au clavier")
+	_verifier(jeu.session.modal == "admin" and MenuNavigation.backdrop(jeu.session.flow) == "pause", "Panneau Admin au clavier")
 	_touche(KEY_TAB)
 	_touche(KEY_SPACE)
 	_verifier(jeu.session.wallet.admin and jeu.session.modal == "admin", "Activation des achats gratuits au clavier")
@@ -159,6 +159,12 @@ func _jouer() -> void:
 	_verifier(not jeu.session.wallet.admin, "Désactivation du mode Admin au clavier")
 	_touche(KEY_ESCAPE)
 	_verifier(jeu.session.modal == "pause", "Retour au menu pause")
+	jeu.session.menu("new_game")
+	jeu.session.menu("reset_error")
+	_verifier(jeu.session.modal == "reset_error" and MenuNavigation.backdrop(jeu.session.flow) == "pause",
+		"Une erreur de réinitialisation remplace la confirmation")
+	_touche(KEY_ESCAPE)
+	_verifier(jeu.session.modal == "pause", "Retour direct à la pause après une erreur")
 	_touche(KEY_SPACE)
 	_verifier(jeu.carte.transform.is_equal_approx(cadre_combat), "Le cadrage de combat est restauré après la pause")
 	var vitesse := HudLayout.HEADER.speed.get_center()

@@ -26,7 +26,7 @@ func _jouer() -> void:
 	var niveau := MAREES.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(50000)
+	s.profile.wallet = GoldWallet.new(50000)
 	s.sound = false
 	var usine := {}
 	for id in TOURS:
@@ -72,7 +72,7 @@ func _jouer() -> void:
 	for i in 3:
 		_touche(KEY_DOWN)
 		_touche(KEY_1 + i)
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, "niveau_2")
 	_verifier(profil.collection.owned.size() == 12 and profil.wallet.balance == solde - 250, "Achats conservés")
 	for i in TOURS.size():

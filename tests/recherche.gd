@@ -38,13 +38,13 @@ func _activer(id: String, tactile := false) -> void:
 		current_scene.actualiser(0.0)
 
 func _relire() -> GameSession:
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	return lu
 
 func _liens_requis(id: String, boutons: Dictionary) -> void:
 	var centre: ResearchTree = current_scene.hud.research_tree
-	_verifier(("req" in centre._sections) == not Research.TECH[id].req.is_empty(), "Section des prérequis • " + id)
+	_verifier(("req" in centre.sheet.sections) == not Research.TECH[id].req.is_empty(), "Section des prérequis • " + id)
 	for recherche in Research.TECH:
 		var attendu: bool = recherche in Research.TECH[id].req
 		_verifier(("tech_link_" + recherche in boutons) == attendu, "Liens de la fiche • %s → %s" % [id, recherche])
@@ -54,29 +54,29 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 	var solde: int = niveau.session.game.gold
 	_verifier(boutons.back == Rect2(36, 36, 66, 66) and niveau.hud.hit(Vector2(1851, 69)).is_empty(), "Fermeture unique par la flèche à gauche")
 	_verifier("tech_zoom" not in boutons, "Pas de commande d’agrandissement au Centre")
-	for point in [centre._hero.get_center(), Vector2(1840, 310)]:
+	for point in [centre.sheet.hero.get_center(), Vector2(1840, 310)]:
 		_verifier(niveau.hud.hit(point).is_empty(), "Illustration de recherche non interactive")
-	var marge := ResearchTree.STAGE_MARGIN
-	_verifier(ResearchTree.TABS.ARM.position.x == marge and centre._ribbon("ARM_02").position.x >= marge, "Marges de la scène de recherche")
+	var marge := ResearchCanvas.STAGE_MARGIN
+	_verifier(ResearchCanvas.TABS.ARM.position.x == marge and centre.ui.ribbon("ARM_02").position.x >= marge, "Marges de la scène de recherche")
 	var ribbons: Array[Rect2] = []
 	for id in Research.TECH:
-		var ribbon := centre._ribbon(id)
-		_verifier(ribbon.end.x + 12 <= centre._sheet_rect.position.x, "Marge avant la fiche • " + id)
+		var ribbon := centre.ui.ribbon(id)
+		_verifier(ribbon.end.x + 12 <= centre.sheet.sheet_rect.position.x, "Marge avant la fiche • " + id)
 		for other in ribbons:
 			_verifier(not other.grow(10).intersects(ribbon), "Espacement des recherches • " + id)
 		ribbons.append(ribbon)
 		var key: String = "tech_select_" + id
-		_verifier(key in boutons and niveau.hud.hit(ResearchTree.NODES[id]) == key, "Médaillon accessible • " + id)
-		_verifier(niveau.hud.hit(centre._ribbon(id).get_center()) == key, "Libellé accessible • " + id)
+		_verifier(key in boutons and niveau.hud.hit(ResearchCanvas.NODES[id]) == key, "Médaillon accessible • " + id)
+		_verifier(niveau.hud.hit(centre.ui.ribbon(id).get_center()) == key, "Libellé accessible • " + id)
 	_activer("tech_expand")
-	_verifier(centre._wide and "tech_study" not in boutons and "tech_catalog" not in boutons, "Vue agrandie sans fiche latérale")
+	_verifier(centre.ui.expanded and "tech_study" not in boutons and "tech_catalog" not in boutons, "Vue agrandie sans fiche latérale")
 	_activer("tech_select_ARM_01")
 	_activer("tech_expand")
-	_verifier(not centre._wide and centre._tech == "ARM_01" and "tech_catalog" in boutons, "Retour à la fiche depuis la vue agrandie")
+	_verifier(not centre.ui.expanded and centre.ui.tech == "ARM_01" and "tech_catalog" in boutons, "Retour à la fiche depuis la vue agrandie")
 	_touche(KEY_2)
-	_verifier(centre._tech == "CHI_04", "Raccourci de chimie")
+	_verifier(centre.ui.tech == "CHI_04", "Raccourci de chimie")
 	_touche(KEY_RIGHT)
-	_verifier(centre._tech == "CHI_05", "Déplacement vers le voisin de droite")
+	_verifier(centre.ui.tech == "CHI_05", "Déplacement vers le voisin de droite")
 	_activer("back")
 	_verifier(niveau.session.modal == "city", "La flèche ferme le Centre après une sélection")
 	niveau.session.menu("tech")
@@ -90,26 +90,26 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 	_touche(KEY_O)
 	_verifier(centre._dialog.is_empty() and "tech_select_ARM_08" in boutons, "La touche O laisse l’arbre ouvert")
 	_activer("tech_select_ARM_08", true)
-	_verifier(centre._tech == "ARM_08" and "tech_required" in boutons, "Accès direct depuis l’arbre")
+	_verifier(centre.ui.tech == "ARM_08" and "tech_required" in boutons, "Accès direct depuis l’arbre")
 	_activer("tech_required")
-	_verifier(centre._tech == "ARM_03" and "tech_study" not in boutons, "Voir le prérequis sans l’acheter")
+	_verifier(centre.ui.tech == "ARM_03" and "tech_study" not in boutons, "Voir le prérequis sans l’acheter")
 	_touche(KEY_T)
 	_activer("tech_tower_artillerie", true)
-	_verifier(centre._tower == "artillerie" and centre._first_link == "ARM_02" and centre._path("artillerie").size() == 3, "Trois prérequis directs, mécanique acquise")
+	_verifier(centre.ui.tower == "artillerie" and centre.sheet.first_link == "ARM_02" and centre.sheet.path("artillerie").size() == 3, "Trois prérequis directs, mécanique acquise")
 	_verifier("tech_study" not in boutons and "tech_next" in boutons and "tech_link_CHI_01" in boutons, "Suivi sans achat, avec prérequis croisés")
 	_activer("tech_return")
 	_verifier(boutons.size() == Research.CATALOG.size() + 1 and "tech_close" in boutons, "Retour au catalogue d’origine")
 	_activer("tech_tower_givre")
 	_activer("tech_next")
-	_verifier(centre._tech == "CHI_02" and centre._tower.is_empty(), "La prochaine étape ouvre sa recherche")
+	_verifier(centre.ui.tech == "CHI_02" and centre.ui.tower.is_empty(), "La prochaine étape ouvre sa recherche")
 	_activer("tech_tower_givre")
 	_activer("tech_untrack")
-	_verifier(centre._tech == "CHI_02" and centre._tower.is_empty() and "tech_study" not in boutons, "Retour à la fiche d’origine")
+	_verifier(centre.ui.tech == "CHI_02" and centre.ui.tower.is_empty() and "tech_study" not in boutons, "Retour à la fiche d’origine")
 	_touche(KEY_1)
-	_verifier(centre._tech == "ARM_03" and niveau.session.game.gold == solde and niveau.session.city.research.learned == PackedStringArray(["ARM_01"]), "Navigation sans aucun débit")
+	_verifier(centre.ui.tech == "ARM_03" and niveau.session.game.gold == solde and niveau.session.city.research.learned == PackedStringArray(["ARM_01"]), "Navigation sans aucun débit")
 
 func _regles() -> void:
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var arbre := ville.research
 	var donnees := PackedStringArray(["ENE_02", "CHI_03", "CHI_03", "inconnue"])
 	ville.restore(PackedStringArray(), null, null, donnees)
@@ -120,7 +120,7 @@ func _regles() -> void:
 	arbre.restore(donnees)
 	_verifier("ENE_02" in arbre.learned and not arbre.can_learn("inconnue"), "Prérequis restaurés dans le bon ordre")
 	ville.restore(PackedStringArray(["technologie"]))
-	_verifier(arbre.progress("ARM") == "0 / 8" and arbre.completed() == ["luciole"], "Luciole disponible avant toute recherche")
+	_verifier(arbre.progress("ARM") == {"count": 0, "total": 8} and arbre.completed() == ["luciole"], "Luciole disponible avant toute recherche")
 	_verifier(Research.TOWERS.comete.req == ["ARM_03", "CHI_01"] and Research.TOWERS.givre.req == ["CHI_02", "CHI_04"], "Modèles du jeu associés à la maquette")
 
 func _jouer() -> void:
@@ -128,7 +128,7 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau._storage = stockage
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(800)
+	s.profile.wallet = GoldWallet.new(800)
 	s.sound = false
 	root.add_child(niveau)
 	current_scene = niveau
@@ -156,7 +156,7 @@ func _jouer() -> void:
 	_verifier(arbre.learned == PackedStringArray(["ARM_01"]) and s.game.gold == 0, "Mécanique acquise")
 	_verifier(_relire().wallet.balance == 0 and _relire().city.research.learned == arbre.learned, "Débit et recherche enregistrés ensemble")
 	_activer("tech_select_ARM_02")
-	_verifier("tech_study" not in boutons and niveau.hud.hit(niveau.hud.research_tree._button_rect.get_center()).is_empty(), "Bouton inactif à zéro or")
+	_verifier("tech_study" not in boutons and niveau.hud.hit(niveau.hud.research_tree.sheet.button_rect.get_center()).is_empty(), "Bouton inactif à zéro or")
 	_verifier(not s.research("ARM_02") and not s.research(Research.TARGETING) and not s.city.targeting_unlocked and s.game.gold == 0 and "ARM_02" not in arbre.learned, "Pas de recherche à crédit")
 	s.wallet.credit(6000)
 	niveau.actualiser(0)
@@ -173,13 +173,13 @@ func _jouer() -> void:
 	_verifier(arbre.completed() == ["luciole", "iem"], "Tour IEM étudiée après les deux recherches")
 	_activer("tech_catalog")
 	_verifier(boutons.size() == 10 and "tech_study" not in boutons and "tech_tower_acide" not in boutons, "Neuf fiches et une fermeture sans clic à travers la fenêtre")
-	var acide: TowerSkin = niveau.hud.research_tree._tower_skin("acide")
+	var acide: TowerSkin = niveau.hud.research_tree.tower_skin("acide")
 	_verifier(acide != null and acide.is_valid() and acide.origins.size() == 8 and acide.code == "D07" \
 		and acide.icon is AtlasTexture and acide.icon.atlas == preload("res://assets/boutique/bleu_nuit/tours.webp"), "Illustration de base du Lance-acide")
 	_verifier(s.game.level.tower("acide") != null and not s.game.build(0, "acide"), "Lance-acide verrouillé")
 	for id in Research.CATALOG:
 		_activer("tech_tower_" + id)
-		_verifier(("req" in niveau.hud.research_tree._sections) == not Research.TOWERS[id].req.is_empty(), "Section des prérequis de la tour • " + id)
+		_verifier(("req" in niveau.hud.research_tree.sheet.sections) == not Research.TOWERS[id].req.is_empty(), "Section des prérequis de la tour • " + id)
 		for req in Research.TOWERS[id].req:
 			_verifier("tech_link_" + req in boutons, "Lien de la fiche de " + id)
 		_touche(KEY_ESCAPE)

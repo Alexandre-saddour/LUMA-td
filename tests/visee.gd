@@ -18,7 +18,7 @@ func _jouer() -> void:
 	var acteur := THEME.tower_scene.instantiate()
 	root.add_child(acteur)
 	for definition in NIVEAU.towers:
-		var tour := TowerState.new(0, Vector2.ZERO, definition, CityState.new())
+		var tour := TowerState.new(0, Vector2.ZERO, definition, CityState.new(Luma.campaign()))
 		var id: String = definition.id
 		for famille in ["D", "A", "E", "I", "C", "J", "H"]:
 			var style := THEME.tower_variant(id + "_" + famille)

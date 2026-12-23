@@ -44,19 +44,6 @@ var _map_number := -1
 var _power := -1.0
 var _visitors: Array[Species]
 
-# Les raccourcis numériques utilisent les mêmes identifiants stables que l’atlas.
-static var _campaign_ids: Dictionary[int, String] = {}
-
-static func campaign_id(number: int) -> String:
-	if _campaign_ids.is_empty():
-		for file in ResourceLoader.list_directory("res://content/levels"):
-			if file.get_extension() != "tres":
-				continue
-			var definition := load("res://content/levels/" + file) as LevelDefinition
-			if definition:
-				_campaign_ids[definition.number] = definition.id
-	return _campaign_ids.get(number, "")
-
 var discovery: Species:
 	get:
 		return roster.units[(number - 1) % 5] if roster and roster.units.size() == 5 else null

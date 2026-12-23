@@ -84,7 +84,7 @@ func _ready() -> void:
 	var courbe := Curve2D.new()
 	courbe.add_point(Vector2(-4000, 0))
 	courbe.add_point(Vector2(4000, 0))
-	_route = GroundPath.new(courbe, PROJECTION.y)
+	_route = PathSampler.from_curve(courbe, PROJECTION.y)
 	_niveau.towers = modeles
 	_niveau.waves = [WaveDefinition.new()]
 	_configurer()
@@ -122,7 +122,7 @@ func _tracer(choix: String) -> GroundPath:
 			courbe.add_point(Vector2(0, -209), Vector2(-184, 0), Vector2(184, 0))
 			courbe.add_point(Vector2(271, 105), Vector2(-151, 0), Vector2(132, 0))
 			courbe.add_point(Vector2(569, -73), Vector2(-98, -3))
-	return GroundPath.new(courbe, PROJECTION.y)
+	return PathSampler.from_curve(courbe, PROJECTION.y)
 
 func _aligner(cible: Mannequin, i: int, nombre: int) -> void:
 	cible.sur_piste = true
@@ -164,7 +164,7 @@ func _configurer(debut := 0.0, cible_imposee := 0) -> void:
 	board.add_slot(Vector2.ZERO, modele.id)
 	_allie.visible = not options.is_empty() and options[specialisation] == TowerRank.TRANSFER
 	board.add_slot(_allie.position, "sniper" if _allie.visible else "")
-	jeu = Simulation.new(_niveau, board)
+	jeu = Simulation.new(_niveau, board, Luma.campaign())
 	tour = jeu.towers[0]
 	tour.level = rang
 	if tour.rank.specializations:

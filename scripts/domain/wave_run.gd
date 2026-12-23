@@ -67,3 +67,47 @@ func advance(dt: float, spawn: Callable) -> void:
 	while _next < _species.size() and _elapsed >= _times[_next]:
 		_next += 1
 		spawn.call(_species[_next - 1], definition.power, _next - 1)
+
+var scheduled: int:
+	get:
+		return _species.size()
+var spawned: int:
+	get:
+		return _next
+var boss_index: int:
+	get:
+		return _species.find(boss)
+
+func finish_schedule() -> void:
+	_next = scheduled
+	resolved = size
+
+## Replacer le curseur à la dernière apparition déjà traitée.
+func resume_after(count: int) -> void:
+	resolved += count - _next
+	_next = count
+	if _next > 0:
+		_elapsed = _times[_next - 1]
+
+func capture_state() -> Dictionary:
+	return {
+		"resolved": resolved, "reinforcements": reinforcements, "theft_left": theft_left,
+		"last_jump_roll": last_jump_roll, "kills": kills, "income": income, "city_income": city_income,
+		"_elapsed": _elapsed, "_next": _next,
+	}
+
+func restore_state(data: Variant) -> bool:
+	if not StateFields.accepts(data, capture_state()):
+		return false
+	if data._next < 0 or data._next > _species.size():
+		return false
+	resolved = data.resolved
+	reinforcements = data.reinforcements
+	theft_left = data.theft_left
+	last_jump_roll = data.last_jump_roll
+	kills = data.kills
+	income = data.income
+	city_income = data.city_income
+	_elapsed = data._elapsed
+	_next = data._next
+	return true

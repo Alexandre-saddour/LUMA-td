@@ -152,7 +152,7 @@ func _repair_ready() -> bool:
 	return _modal == "rebuild" and _line_index == RETURN.size() and not _session.services_unlocked
 
 func _repair_hit(point: Vector2) -> bool:
-	return REPAIR.has_point(point - Vector2(0, _screen_margin().y)) \
+	return REPAIR.has_point(point - Vector2(0, screen_margin().y)) \
 		or _city.carte.cible(point) == "lieu_" + CityState.LIGHTHOUSE
 
 func _activate() -> void:
@@ -201,15 +201,15 @@ func _radio(center: Vector2, width: float, opacity: float) -> void:
 		var length := 5.0 + 14.0 * absf(sin(i * 1.9 + _elapsed * 5.0))
 		var x := left + i * 7.0
 		draw_line(Vector2(x, center.y - length * 0.5), Vector2(x, center.y + length * 0.5), accent, 3.0, true)
-	_label("TRANSMISSION RADIO", left + 106, center.y, 23, accent, true)
+	draw_label("TRANSMISSION RADIO", left + 106, center.y, 23, accent, true)
 	draw_line(Vector2(left + 370, center.y), Vector2(center.x + width * 0.5, center.y), Color(HUD_SKY, opacity * 0.28), 2.0)
 
 func _draw() -> void:
 	if not visible:
 		return
-	_move_draw(Vector2.ZERO)
+	move_draw(Vector2.ZERO)
 	if arriving:
-		var area := _screen_area()
+		var area := screen_area()
 		var opacity := 1.0 - smoothstep(0.0, 0.64, _elapsed)
 		if opacity > 0.0:
 			draw_rect(area, Color(0, 0, 0, opacity))
@@ -220,30 +220,30 @@ func _draw() -> void:
 			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color.BLACK)
 		return
 	if _modal == "intro":
-		draw_rect(_screen_area(), Color.BLACK)
+		draw_rect(screen_area(), Color.BLACK)
 	else:
 		var fade := 1.0 - smoothstep(0.0, ARRIVAL * 0.8, _elapsed) if _line_index == -1 else 0.0
-		draw_rect(_screen_area(), Color(0.015, 0.025, 0.07, fade))
-		_label("Port-Croissant", 960, 82 - _screen_margin().y, 42, Color(PAPER, 1.0 - fade))
+		draw_rect(screen_area(), Color(0.015, 0.025, 0.07, fade))
+		draw_label("Port-Croissant", 960, 82 - screen_margin().y, 42, Color(PAPER, 1.0 - fade))
 	if _line_index < 0:
 		return
 	var lines := _lines()
 	if _line_index < lines.size():
 		var opacity := smoothstep(0.0, 0.32, _elapsed)
-		var y := 500.0 if _modal == "intro" else 869.0 + _screen_margin().y
+		var y := 500.0 if _modal == "intro" else 869.0 + screen_margin().y
 		if _modal == "rebuild":
-			_rounded(Rect2(280, y - 93, 1360, 216), 22, Color(0.015, 0.04, 0.10, 0.94))
+			draw_rounded(Rect2(280, y - 93, 1360, 216), 22, Color(0.015, 0.04, 0.10, 0.94))
 		_radio(Vector2(960, y - 55), 1160, opacity)
-		_label(lines[_line_index], 960, y + 15, 41, Color(PAPER, opacity), false, 1240)
-		_label("Clic ou Espace pour avancer", 960, y + 88, 23, Color(HUD_MUTED, opacity * 0.8))
+		draw_label(lines[_line_index], 960, y + 15, 41, Color(PAPER, opacity), false, 1240)
+		draw_label("Clic ou Espace pour avancer", 960, y + 88, 23, Color(HUD_MUTED, opacity * 0.8))
 	elif _modal == "rebuild":
 		if _session.services_unlocked:
-			_label("Le phare est rallumé.", 960, 957 + _screen_margin().y, 42, PAPER)
+			draw_label("Le phare est rallumé.", 960, 957 + screen_margin().y, 42, PAPER)
 			return
 		var point := _city.carte.ecran(_city.carte.foyer(CityState.LIGHTHOUSE))
 		draw_arc(point, 58.0 + 4.0 * sin(_elapsed * 3.0), 0.0, TAU, 64, HUD_GOLD, 3.0, true)
-		_move_draw(Vector2(0, _screen_margin().y))
+		move_draw(Vector2(0, screen_margin().y))
 		_hud_card(REPAIR, "repair", false, true)
-		_label("Reconstruire le phare", 960, 927, 33, NAVY)
-		_label("Gratuit", 960, 966, 26, NAVY)
-		_move_draw(Vector2.ZERO)
+		draw_label("Reconstruire le phare", 960, 927, 33, NAVY)
+		draw_label("Gratuit", 960, 966, 26, NAVY)
+		move_draw(Vector2.ZERO)

@@ -95,7 +95,7 @@ func _jouer(n: int, session: GameSession) -> void:
 	pepins = 0
 	manque = 0
 	jeu.events.spawned.connect(func(mob: MobState):
-		if mob.species == Encounters.SEED:
+		if mob.species == Luma.campaign().species.pepin:
 			pepins += 1
 		if mob.species.id == "fourgon":
 			manque += mob.loot)
@@ -108,7 +108,7 @@ func _jouer(n: int, session: GameSession) -> void:
 	_verifier(jeu.life == 12 and jeu.mobs.is_empty(), "Aucun cœur perdu • %d" % n)
 	for vague in jeu.waves:
 		_verifier(vague.resolved == vague.size, "Tous les renforts sont résolus")
-	manque += floori(pepins / 3.0) * Bestiary.species_by_id.figue.loot
+	manque += floori(pepins / 3.0) * Luma.campaign().species.figue.loot
 	_verifier(pepins % 3 == 0 and pilote.earned - pilote.bonus == livre.gold - manque, "Butin des créatures arrêtées • %d" % n)
 	# La ville peut financer une défense avec les gains des cartes précédentes.
 	defenses += pilote.defense
@@ -120,7 +120,7 @@ func _parcourir() -> void:
 	premier.preferences = false
 	premier.session.sound = false
 	var ville: CityState = premier.session.city
-	premier.session.wallet = GoldWallet.new(0)
+	premier.session.profile.wallet = GoldWallet.new(0)
 	root.add_child(premier)
 	current_scene = premier
 	var solde := 0

@@ -23,9 +23,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _rencontre(ids: Array, or_initial := 100, raccourci := Vector2(0.1, 0.6)) -> Simulation:
-	var piste := Curve2D.new()
-	piste.add_point(Vector2.ZERO)
-	piste.add_point(Vector2(1200, 0))
+	var piste := PackedVector2Array([Vector2.ZERO, Vector2(1200, 0)])
 	var plateau := BoardLayout.new(GroundPath.new(piste, 0.8))
 	var niveau := LevelDefinition.new()
 	niveau.shortcut = raccourci
@@ -37,7 +35,7 @@ func _rencontre(ids: Array, or_initial := 100, raccourci := Vector2(0.1, 0.6)) -
 		groupe.interval = 0
 		vague.groups.append(groupe)
 	niveau.waves.append(vague)
-	var jeu := Simulation.new(niveau, plateau, GoldWallet.new(or_initial))
+	var jeu := Simulation.new(niveau, plateau, Luma.campaign(), GoldWallet.new(or_initial))
 	jeu.launch()
 	jeu.step(GameSession.STEP)
 	return jeu
@@ -181,7 +179,7 @@ func _jardins() -> void:
 	jeu = _rencontre(["transporteur"])
 	jeu._combat.hit(jeu.mobs[0], 500)
 	jeu.step(GameSession.STEP)
-	_verifier(jeu.state == "wave" and jeu.mobs.size() == 2 and jeu.mobs[1].species.id == "filou" and jeu.mobs[1].hp == Encounters.FILOU.hp, "Passagers indemnes après le coup fatal")
+	_verifier(jeu.state == "wave" and jeu.mobs.size() == 2 and jeu.mobs[1].species.id == "filou" and jeu.mobs[1].hp == Luma.campaign().species.filou.hp, "Passagers indemnes après le coup fatal")
 	jeu = _rencontre(["azalee"])
 	_avancer(jeu, 6.05)
 	var reine := jeu.mobs[0]
@@ -204,7 +202,7 @@ func _citadelle() -> void:
 	_avancer(jeu, 1.2)
 	jeu._combat.hit(fantome, 1)
 	_verifier(fantome.targetable and fantome.distance > 150, "Frisson progresse et reste vulnérable à la réapparition")
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var luciole := TowerState.new(0, Vector2.ZERO, JARDIN.tower("luciole"), ville)
 	var comete := TowerState.new(1, Vector2.ZERO, JARDIN.tower("comete"), ville)
 	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole, comete])

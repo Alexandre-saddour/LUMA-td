@@ -5,9 +5,7 @@ const LEVEL := preload("res://content/levels/jardin.tres")
 var _failures := 0
 
 func _initialize() -> void:
-	var curve := Curve2D.new()
-	curve.add_point(Vector2.ZERO)
-	curve.add_point(Vector2(1000, 0))
+	var curve := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	var path := GroundPath.new(curve, 0.5)
 	var board := BoardLayout.new(path)
 	board.add_slot(Vector2(100, 50))
@@ -36,7 +34,7 @@ func _validation(board: BoardLayout) -> void:
 	_check(not level.validation_error().is_empty(), "Vague vide acceptée.")
 	empty.groups.append(SpawnGroup.new())
 	_check(not level.validation_error().is_empty(), "Groupe sans espèce accepté.")
-	var invalid := BoardLayout.new(GroundPath.new(Curve2D.new(), 1))
+	var invalid := BoardLayout.new(GroundPath.new(PackedVector2Array(), 1))
 	invalid.add_slot(Vector2.ZERO)
 	_check(not invalid.validation_error(LEVEL).is_empty(), "Chemin vide accepté.")
 	board.starters[0] = "inconnue"
@@ -82,7 +80,7 @@ func _slows(route: GroundPath) -> void:
 	_check(is_equal_approx(mob.distance, 240), "Le dernier ralentissement doit expirer.")
 
 func _projectiles(board: BoardLayout) -> void:
-	var game := Simulation.new(LEVEL, board, null, preload("res://tests/balance.gd").ville_equipee())
+	var game := Simulation.new(LEVEL, board, Luma.campaign(), null, preload("res://tests/balance.gd").ville_equipee())
 	_check(not game.build(0, "inconnue") and game.gold == 150, "Achat d’une tour inconnue.")
 	_check(game.build(0, "comete") and game.launch(), "Lancement du test de projectile.")
 	game.step(0.35)
@@ -92,8 +90,8 @@ func _projectiles(board: BoardLayout) -> void:
 	_check(game.projectiles.is_empty() and game.mobs[0].hp == 2, "Impact après la revente.")
 
 func _sessions(board: BoardLayout) -> void:
-	var a := GameSession.new()
-	var b := GameSession.new()
+	var a := Luma.new_session()
+	var b := Luma.new_session()
 	a.start(LEVEL, board)
 	b.start(LEVEL, board)
 	a.select_card(0)
@@ -114,14 +112,14 @@ func _sessions(board: BoardLayout) -> void:
 func _preferences() -> void:
 	var path := "user://test_luma_%s_%s.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var store := Preferences.new(path)
-	var session := GameSession.new()
-	session.best = 3
+	var session := Luma.new_session()
+	session.profile.record_stars(LEVEL.id, 3)
 	session.sound = false
 	_check(store.save(session, LEVEL.id) == OK, "Écriture du premier niveau.")
-	var other := GameSession.new()
+	var other := Luma.new_session()
 	store.read(other, "plaine")
 	_check(other.best == 0 and not other.sound, "Le son est global et le record local au niveau.")
-	other.best = 2
+	other.profile.record_stars("plaine", 2)
 	other.toggle_music()
 	_check(store.save(other, "plaine") == OK, "Écriture du second niveau.")
 	var saved := ConfigFile.new()

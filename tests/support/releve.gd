@@ -35,9 +35,9 @@ func _initialize() -> void:
 		push_error("Profil inconnu")
 		quit(1)
 		return
-	var s := GameSession.new()
+	var s := Luma.new_session()
 	var joueur := Parcours.new(mode)
-	s.wallet = GoldWallet.new(0)
+	s.profile.wallet = GoldWallet.new(0)
 	var niveaux := []
 	for n in range(1, 31):
 		var scene = load("res://scenes/niveau_%02d.tscn" % n).instantiate()

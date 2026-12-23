@@ -36,7 +36,7 @@ func _basculer(actif: bool) -> void:
 	_bouton("free_purchases")
 	_bouton("close")
 	_bouton("resume")
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_verifier(jeu.session.wallet.admin == actif and profil.wallet.admin == actif, "Réglage Admin appliqué et sauvegardé")
 	_verifier(profil.wallet.balance == jeu.session.game.gold, "Le solde réel est sauvegardé")
@@ -47,7 +47,7 @@ func _basculer_victoire(actif: bool) -> void:
 	_bouton("one_wave_victory")
 	_bouton("close")
 	_bouton("resume")
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_verifier(jeu.session.one_wave_victory == actif and profil.one_wave_victory == actif, "Victoire en une vague appliquée et sauvegardée")
 
@@ -59,7 +59,7 @@ func _fin_vague(s: GameSession) -> void:
 	_verifier(false, "Vague bloquée")
 
 func _deblocages(s: GameSession) -> void:
-	_verifier(s.all_maps_unlocked, "Déblocage de toutes les cartes")
+	_verifier(s.profile.all_maps_unlocked, "Déblocage de toutes les cartes")
 	for number in range(1, 31):
 		_verifier(s.can_visit_map_number(number), "Carte débloquée • %d" % number)
 	_verifier(s.city.built.size() == s.city.sites.size(), "Tous les bâtiments réparés")
@@ -80,7 +80,7 @@ func _jouer() -> void:
 	jeu = JARDIN.instantiate()
 	jeu._storage = stockage
 	jeu.session.sound = false
-	jeu.session.wallet = GoldWallet.new(0)
+	jeu.session.profile.wallet = GoldWallet.new(0)
 	root.add_child(jeu)
 	current_scene = jeu
 	jeu.set_process(false)
@@ -99,7 +99,7 @@ func _jouer() -> void:
 	entree.keycode = KEY_ENTER
 	entree.pressed = true
 	root.push_input(entree, true)
-	_verifier(s.modal == "atlas" and s.visited_maps == PackedStringArray(["niveau_1"]), "Carte verrouillée au toucher et au clavier, aperçu sans visite")
+	_verifier(s.modal == "atlas" and s.profile.visited_maps == PackedStringArray(["niveau_1"]), "Carte verrouillée au toucher et au clavier, aperçu sans visite")
 	_bouton("close")
 	_bouton("resume")
 	_basculer(true)
@@ -156,7 +156,7 @@ func _jouer() -> void:
 	_verifier(g.improve(1) and g.gold == 25 and g.refund(1) == 100, "Seul le prix réellement payé est remboursable")
 	_verifier(g.sell(1) and g.gold == 125, "Une amélioration gratuite ne crée pas d’or")
 	g.launch()
-	var voleur := g.reinforce(Encounters.THIEF, g.board.route.length)
+	var voleur := g.reinforce(Luma.campaign().species.chapardeur, g.board.route.length)
 	Encounters.steal(g, voleur)
 	_verifier(g.gold == 125 - WaveRun.BAG_SIZE, "Les vols ne sont pas des achats")
 	_basculer_victoire(true)
@@ -177,14 +177,14 @@ func _jouer() -> void:
 	s.launch()
 	s.advance(0.5)
 	s.menu("pause")
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_verifier(stockage.resume(profil, s.game.level, s.game.board, stockage.active_run()) and profil.game.one_wave_victory and profil.modal == "pause", "Option conservée en reprenant une vague en cours")
 	s.menu("")
 	_fin_vague(s)
 	_verifier(s.game.state == "won" and s.game.wave == 1 and s.best == 3 and s.game.gold == 89, "Victoire et gains réels dès la première vague")
 	_verifier(s.modal == "rebuild", "Reconstruction du phare après la victoire rapide")
-	profil = GameSession.new()
+	profil = Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_verifier(stockage.resume(profil, s.game.level, s.game.board, stockage.active_run()) and profil.game.state == "won" and profil.game.wave == 1 and profil.modal == "rebuild", "La victoire anticipée est restaurée")
 	_verifier(s.rebuild_lighthouse(), "Reconstruction du phare")
@@ -197,10 +197,10 @@ func _jouer() -> void:
 	jeu.set_process(false)
 	s = jeu.session
 	_verifier(jeu.level.number == 2 and s.one_wave_victory and s.game.one_wave_victory, "Option conservée sur la carte suivante")
-	_verifier(s.visited_maps == PackedStringArray(["niveau_1", "niveau_2"]) and s.can_visit_map_number(1) and not s.can_visit_map_number(3), "Continuer débloque la carte visitée, sans sauter la suivante")
-	profil = GameSession.new()
+	_verifier(s.profile.visited_maps == PackedStringArray(["niveau_1", "niveau_2"]) and s.can_visit_map_number(1) and not s.can_visit_map_number(3), "Continuer débloque la carte visitée, sans sauter la suivante")
+	profil = Luma.new_session()
 	stockage.read(profil, jeu.level.id)
-	_verifier(profil.visited_maps == s.visited_maps, "Cartes visitées enregistrées sans record de victoire")
+	_verifier(profil.profile.visited_maps == s.profile.visited_maps, "Cartes visitées enregistrées sans record de victoire")
 	s.game.life = 1
 	s.launch()
 	_fin_vague(s)
@@ -210,6 +210,10 @@ func _jouer() -> void:
 	_verifier(jeu.hud.hit(raccourcis.level1.get_center()) == "level1" and jeu.hud.hit(raccourcis.level3.get_center()).is_empty(), "Raccourcis de défaite : seules les cartes visitées sont accessibles")
 	jeu.recommencer()
 	_basculer_victoire(false)
+	profil = Luma.new_session()
+	stockage.read(profil, "niveau_1")
+	_verifier(profil.best == 3 and not profil.achievements.is_unlocked("premiere_victoire")
+		and not profil.achievements.is_unlocked("sans_faute"), "La victoire rapide résiste au changement de carte sans accorder de succès")
 	_verifier(s.game.build(6, "luciole") and s.game.build(8, "luciole") and s.game.improve(6), "Défense d’Opale")
 	s.launch()
 	_fin_vague(s)
@@ -225,12 +229,12 @@ func _jouer() -> void:
 	jeu.set_process(false)
 	s = jeu.session
 	_verifier(s.modal.is_empty() and s.skip_story and s.one_wave_victory and s.services_unlocked, "Nouvelle partie avec les deux raccourcis")
-	_verifier(s.visited_maps == PackedStringArray(["niveau_1"]) and not s.can_visit_map_number(2), "Nouvelle partie : cartes verrouillées même avec Skip story")
+	_verifier(s.profile.visited_maps == PackedStringArray(["niveau_1"]) and not s.can_visit_map_number(2), "Nouvelle partie : cartes verrouillées même avec Skip story")
 	_verifier(s.game.build(1, "luciole"), "Défense du Jardin sans histoire")
 	s.launch()
 	_fin_vague(s)
-	_verifier(s.modal == "won" and s.game.wave == 1 and s.prologue == "complete" and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Victoire rapide sans histoire avec phare reconstruit")
-	profil = GameSession.new()
+	_verifier(s.modal == "won" and s.game.wave == 1 and s.profile.prologue == "complete" and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Victoire rapide sans histoire avec phare reconstruit")
+	profil = Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	profil.one_wave_victory = false
 	_verifier(stockage.resume(profil, s.game.level, s.game.board, stockage.active_run()) and profil.modal == "won" and profil.game.wave == 1, "La victoire reste acquise si l’option est désactivée")
@@ -249,7 +253,7 @@ func _jouer() -> void:
 	_bouton("unlock_all")
 	_deblocages(s)
 	_verifier(s.wallet.balance == solde and not s.wallet.admin and s.collection.current("luciole") == "luciole_A", "Déblocage gratuit sans modifier les réglages ni les skins équipés")
-	profil = GameSession.new()
+	profil = Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_deblocages(profil)
 	_verifier(stockage.resume(profil, s.game.level, s.game.board, stockage.active_run()), "Reprise après déblocage Admin")
@@ -291,7 +295,7 @@ func _jouer() -> void:
 	jeu.set_process(false)
 	s = jeu.session
 	_verifier(s.modal == "intro" and s.city.built.is_empty() and s.collection.owned.is_empty() and s.city.research.learned.is_empty(), "Nouvelle partie sans les déblocages Admin")
-	_verifier(not s.all_maps_unlocked and s.visited_maps == PackedStringArray(["niveau_1"]), "Verrouillage des cartes réinitialisé")
+	_verifier(not s.profile.all_maps_unlocked and s.profile.visited_maps == PackedStringArray(["niveau_1"]), "Verrouillage des cartes réinitialisé")
 	s.finish_intro()
 	jeu.actualiser(0.0)
 	_toucher(HudLayout.HEADER.pause.get_center())

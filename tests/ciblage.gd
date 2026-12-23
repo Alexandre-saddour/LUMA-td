@@ -24,11 +24,9 @@ func _ennemi(point: Vector2, avance: int, vie: int, maximum: int) -> MobState:
 	return mob
 
 func _combat() -> void:
-	var courbe := Curve2D.new()
-	courbe.add_point(Vector2.ZERO)
-	courbe.add_point(Vector2(1000, 0))
+	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	var combat := Combat.new(GroundPath.new(courbe, 0.8), MatchEvents.new())
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var luciole := TowerState.new(0, Vector2.ZERO, NIVEAU.tower("luciole"), ville)
 	var comete := TowerState.new(1, Vector2.ZERO, NIVEAU.tower("comete"), ville)
 	var givre := TowerState.new(2, Vector2.ZERO, NIVEAU.tower("givre"), ville)
@@ -73,9 +71,7 @@ func _combat() -> void:
 
 func _strategiques() -> void:
 	# Espèces de test isolées. Les créatures de la campagne restent inchangées.
-	var courbe := Curve2D.new()
-	courbe.add_point(Vector2.ZERO)
-	courbe.add_point(Vector2(1000, 0))
+	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	var combat := Combat.new(GroundPath.new(courbe, 1.0), MatchEvents.new())
 	var ordinaire := _ennemi(Vector2(10, 0), 900, 1, 200)
 	var grand := _ennemi(Vector2(20, 0), 850, 500, 500)
@@ -89,7 +85,7 @@ func _strategiques() -> void:
 	var avec := [avance, proche, avance, proche]
 	var sans := [ordinaire, ordinaire, ordinaire, grand]
 	for modele in ["luciole", "comete", "givre"]:
-		var tour := TowerState.new(0, Vector2.ZERO, NIVEAU.tower(modele), CityState.new())
+		var tour := TowerState.new(0, Vector2.ZERO, NIVEAU.tower(modele), CityState.new(Luma.campaign()))
 		if modele == "givre":
 			tour.level = 4
 			tour.specialization = TowerRank.ICE_PRISON
@@ -132,22 +128,20 @@ func _clic(rect: Rect2, tactile := false) -> void:
 		current_scene.actualiser(0.0)
 
 func _relire() -> GameSession:
-	var session := GameSession.new()
+	var session := Luma.new_session()
 	stockage.read(session, NIVEAU.id)
 	return session
 
 func _ancien_profil() -> void:
-	var profil := GameSession.new()
-	profil.city = preload("res://tests/balance.gd").ville_equipee()
+	var profil := Luma.new_session()
+	profil.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	profil.city.research.restore(PackedStringArray(["ARM_01", "ARM_03", "ARM_04", "CHI_01"]))
-	profil.wallet = GoldWallet.new(500)
-	profil.target_defaults["luciole"] = TowerState.MOST_HP
-	profil.strategic_models.append("luciole")
+	profil.profile.wallet = GoldWallet.new(500)
+	profil.profile.target_defaults["luciole"] = TowerState.MOST_HP
+	profil.profile.strategic_models.append("luciole")
 	_verifier(stockage.save(profil, NIVEAU.id) == OK, "Anciennes préférences enregistrées")
 	var s := _relire()
-	var courbe := Curve2D.new()
-	courbe.add_point(Vector2.ZERO)
-	courbe.add_point(Vector2(1000, 0))
+	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
 	var board := BoardLayout.new(GroundPath.new(courbe, 1.0))
 	board.add_slot(Vector2.ZERO, "luciole")
 	board.add_slot(Vector2.ZERO)
@@ -231,9 +225,9 @@ func _commandes() -> void:
 	_clic(menu.least_hp)
 	_clic(menu.close, true)
 	_verifier(session.modal == "" and session.selected.priority == TowerState.LEAST_HP, "La croix conserve le dernier choix")
-	_verifier(_relire().target_defaults.is_empty() and g.gold == solde, "Aucun achat ni réglage de modèle")
+	_verifier(_relire().profile.target_defaults.is_empty() and g.gold == solde, "Aucun achat ni réglage de modèle")
 	_verifier(g.improve(1) and session.selected.priority == TowerState.LEAST_HP, "Amélioration sans perte de préférence")
-	_verifier(session.selected.prioritize_strategic and _relire().strategic_models.is_empty(), "Option locale après amélioration")
+	_verifier(session.selected.prioritize_strategic and _relire().profile.strategic_models.is_empty(), "Option locale après amélioration")
 	session.select_slot(2)
 	_touche(KEY_T)
 	_touche(KEY_4)
@@ -255,7 +249,7 @@ func _commandes() -> void:
 	session.select_slot(6)
 	_clic(HudLayout.MANAGE.targeting)
 	_clic(menu.nearest)
-	_verifier(session.selected.priority == TowerState.NEAREST and session.default_priority("comete") == TowerState.FIRST, "Comète seule avant propagation")
+	_verifier(session.selected.priority == TowerState.NEAREST and session.profile.default_priority("comete") == TowerState.FIRST, "Comète seule avant propagation")
 	_touche(KEY_T)
 	_touche(KEY_T)
 	_touche(KEY_DOWN)
@@ -267,7 +261,7 @@ func _commandes() -> void:
 	_touche(KEY_DOWN)
 	_verifier(hud.hover == "target_all", "Le bouton collectif est accessible sous la colonne de droite")
 	_clic(menu.target_all)
-	_verifier(session.modal == "" and session.default_priority("comete") == TowerState.NEAREST and g.towers[2].priority == TowerState.NEAREST, "Propagation de la priorité active après réouverture")
+	_verifier(session.modal == "" and session.profile.default_priority("comete") == TowerState.NEAREST and g.towers[2].priority == TowerState.NEAREST, "Propagation de la priorité active après réouverture")
 	session.select_slot(3)
 	_touche(KEY_T)
 	session.menu("targeting")
@@ -275,8 +269,8 @@ func _commandes() -> void:
 	_verifier(session.selected == g.towers[3], "Mention Toute la zone sans action")
 	_verifier(not session.modal and "targeting" not in hud.combat_actions() and not hud.hit(HudLayout.MANAGE.targeting.get_center()), "Givre sans sélecteur")
 	var relu := _relire()
-	_verifier(relu.target_defaults == {"luciole": TowerState.MOST_HP, "comete": TowerState.NEAREST}, "Préférences du profil relues depuis le disque")
-	_verifier(relu.strategic_models == PackedStringArray(["luciole"]), "Seule Luciole privilégie les stratégiques")
+	_verifier(relu.profile.target_defaults == {"luciole": TowerState.MOST_HP, "comete": TowerState.NEAREST}, "Préférences du profil relues depuis le disque")
+	_verifier(relu.profile.strategic_models == PackedStringArray(["luciole"]), "Seule Luciole privilégie les stratégiques")
 	session.city.factory.givre = {"cap": 2}
 	for rang in 3:
 		_verifier(g.improve(3), "Amélioration de Givre")
@@ -293,8 +287,8 @@ func _commandes() -> void:
 	_touche(KEY_UP)
 	_verifier(hud.hover == TowerState.MOST_HP, "Retour direct aux quatre modes de ciblage")
 	_clic(menu.target_all)
-	_verifier(session.default_priority("givre") == TowerState.NEAREST and session.selected.prioritize_strategic
-			and _relire().strategic_models == PackedStringArray(["luciole"]), "Le mode est enregistré, la priorité appartient à la spécialisation")
+	_verifier(session.profile.default_priority("givre") == TowerState.NEAREST and session.selected.prioritize_strategic
+			and _relire().profile.strategic_models == PackedStringArray(["luciole"]), "Le mode est enregistré, la priorité appartient à la spécialisation")
 	var board := BoardLayout.new(g.board.route)
 	board.add_slot(Vector2.ZERO, "luciole")
 	relu.start(NIVEAU, board)
@@ -306,10 +300,10 @@ func _jouer() -> void:
 	_combat()
 	_strategiques()
 	_ancien_profil()
-	var profil := GameSession.new()
-	profil.wallet = GoldWallet.new(3000)
-	profil.record_visit("niveau_2")
-	profil.city = preload("res://tests/balance.gd").ville_equipee()
+	var profil := Luma.new_session()
+	profil.profile.wallet = GoldWallet.new(3000)
+	profil.profile.record_visit("niveau_2")
+	profil.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	profil.sound = false
 	_verifier(stockage.save(profil, NIVEAU.id) == OK, "Profil de test isolé")
 	var debut := JARDIN.instantiate()
@@ -338,27 +332,27 @@ func _jouer() -> void:
 	_touche(KEY_T)
 	_touche(KEY_5)
 	_clic(current_scene.hud.layout.menu_buttons("targeting").target_all, true)
-	_verifier(_relire().strategic_models.is_empty() and not session.selected.prioritize_strategic, "Désactivation collective enregistrée")
+	_verifier(_relire().profile.strategic_models.is_empty() and not session.selected.prioritize_strategic, "Désactivation collective enregistrée")
 	_touche(KEY_T)
 	_touche(KEY_5)
 	_touche(KEY_ENTER, true)
-	_verifier(_relire().strategic_models == PackedStringArray(["luciole"]), "Réactivation avant remise à zéro")
+	_verifier(_relire().profile.strategic_models == PackedStringArray(["luciole"]), "Réactivation avant remise à zéro")
 	_touche(KEY_P)
 	_clic(HudLayout.MENUS.pause.new_game)
 	_clic(HudLayout.MENUS.new_game.erase_progress)
 	await process_frame
 	await process_frame
-	_verifier(current_scene.session.target_defaults.is_empty() and _relire().target_defaults.is_empty(), "Nouvelle partie sans préférences de modèle")
-	_verifier(current_scene.session.strategic_models.is_empty() and _relire().strategic_models.is_empty(), "Nouvelle partie sans priorité stratégique")
+	_verifier(current_scene.session.profile.target_defaults.is_empty() and _relire().profile.target_defaults.is_empty(), "Nouvelle partie sans préférences de modèle")
+	_verifier(current_scene.session.profile.strategic_models.is_empty() and _relire().profile.strategic_models.is_empty(), "Nouvelle partie sans priorité stratégique")
 	_verifier(not current_scene.session.city.targeting_unlocked and not _relire().city.targeting_unlocked, "Nouvelle partie avec cadenas")
 	var config := ConfigFile.new()
 	config.set_value("collection", "ciblage", {"luciole": "invalide", "comete": 5, "aurore": TowerState.NEAREST})
 	config.save(fichier)
 	var ancien := _relire()
-	_verifier(ancien.target_defaults == {"aurore": TowerState.NEAREST} and ancien.strategic_models.is_empty(), "Compatibilité des anciens profils et priorités valides")
+	_verifier(ancien.profile.target_defaults == {"aurore": TowerState.NEAREST} and ancien.profile.strategic_models.is_empty(), "Compatibilité des anciens profils et priorités valides")
 	config.set_value("collection", "ciblage_strategique", PackedStringArray(["luciole", "aurore", "aurore"]))
 	config.save(fichier)
-	_verifier(_relire().strategic_models == PackedStringArray(["aurore"]), "Ignorer doublons et modèles sans priorité valide")
+	_verifier(_relire().profile.strategic_models == PackedStringArray(["aurore"]), "Ignorer doublons et modèles sans priorité valide")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Ciblage • quatre priorités, réglages par tour et par modèle, deux cartes • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

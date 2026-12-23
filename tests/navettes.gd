@@ -14,7 +14,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _relectures(carte: CARTE, skins: SkinCollection) -> void:
 	# Il est possible de découvrir les cinq îles en ne débloquant que la bleue.
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var autres := ["port-11", "alizes-4", "petales-5", "veille-6"]
 	for masque in 16:
 		var attendues := ["port-4"]
@@ -144,7 +144,7 @@ func _parcourir() -> void:
 	root.add_child(carte)
 	var vols := carte._navettes
 	vols._hasard.seed = 104
-	var ville := CityState.new()
+	var ville := CityState.new(Luma.campaign())
 	var skins := SkinCollection.new()
 	ville.restore(PackedStringArray(["port-1", "alizes-4", "petales-5", "veille-6"]))
 	carte.configurer(ville, skins)

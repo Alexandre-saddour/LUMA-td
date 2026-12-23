@@ -51,12 +51,6 @@ const SPECIALIZATION_NAMES := {
 	WALL_BOUNCE: "Rebond mural", GUIDED_SHOT: "Tir guidé",
 }
 
-static func freeze_time_label() -> String:
-	return str(FREEZE_DURATION).replace(".", ",") + " s"
-
-static func block_time_label() -> String:
-	return str(BLOCK_DURATION).replace(".", ",") + " s"
-
 @export var cost: int = 75
 @export var radius: float = 250.0
 @export var period: float = 1.0

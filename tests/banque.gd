@@ -34,7 +34,7 @@ func _clic(p: Vector2, tactile := false) -> void:
 		current_scene.actualiser(0.0)
 
 func _profil(or_attendu: int, lieux: int) -> void:
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	for s: GameSession in [lu, current_scene.session]:
 		_verifier(s.wallet.balance == or_attendu and s.city.built.size() == lieux and s.city.income_per_wave == lieux,
@@ -48,7 +48,7 @@ func _fin_vague(s: GameSession) -> void:
 	current_scene.actualiser(0.0)
 
 func _jouer() -> void:
-	var profil := GameSession.new()
+	var profil := Luma.new_session()
 	stockage.read(profil, "niveau_1")
 	_verifier(profil.wallet.balance == 0 and profil.city.built.is_empty(), "Nouveau profil sans or ni bâtiment")
 	var config := ConfigFile.new()
@@ -67,8 +67,8 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.wallet = GoldWallet.new(340)
-	jardin.session.city = preload("res://tests/balance.gd").ville_equipee()
+	jardin.session.profile.wallet = GoldWallet.new(340)
+	jardin.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -99,7 +99,7 @@ func _jouer() -> void:
 		_verifier(vague.city_income == revenu and s.game.gold == avant + vague.income, "Versement unique, vague %d" % (i + 1))
 		verse += vague.city_income
 		if i == 0:
-			_verifier(vague.income == 84 + 5 + 3 and "Ville +3 or" in s.message.label, "Butin, bonus et lieux séparés")
+			_verifier(vague.income == 84 + 5 + 3 and "Ville +3 or" in jardin.hud.notices.label, "Butin, bonus et lieux séparés")
 			_profil(272, 3)
 			_touche(KEY_C)
 			_verifier(s.build_in_city("port-4"), "Seconde réparation")

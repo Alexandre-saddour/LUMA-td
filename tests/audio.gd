@@ -20,9 +20,9 @@ func _jouer() -> void:
 	var niveau := JARDIN.instantiate()
 	niveau.preferences = false
 	var s: GameSession = niveau.session
-	s.wallet = GoldWallet.new(20000)
+	s.profile.wallet = GoldWallet.new(20000)
 	s.skip_story = true
-	s.prologue = "intro"
+	s.profile.prologue = "intro"
 	s.feedback.connect(func(cue: String): retours.append(cue))
 	root.add_child(niveau)
 	niveau.set_process(false)
@@ -71,7 +71,7 @@ func _jouer() -> void:
 	_verifier(audio._last.has("max_rank"), "Dernier rang distinct")
 	s.launch()
 	for i in 22:
-		var mob := game.reinforce(Encounters.POM, 0)
+		var mob := game.reinforce(Luma.campaign().species.pom, 0)
 		game._combat.hit(mob, mob.max_hp)
 	_verifier(retours.count("study_ready") == 1 and audio._last.has("study_ready"), "Objectif d'étude signalé une seule fois")
 	game._end_wave()

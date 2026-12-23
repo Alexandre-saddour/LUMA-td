@@ -37,7 +37,7 @@ func _bouton(id: String) -> void:
 	_clic(rect.get_center())
 
 func _profil() -> GameSession:
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	stockage.read(lu, current_scene.level.id)
 	return lu
 
@@ -110,7 +110,7 @@ func _jouer() -> void:
 	_acces(true)
 	_verifier(not s.can_visit_map_number(2), "Skip story ne débloque pas les cartes non visitées")
 	# Simuler une carte déjà visitée pour vérifier le transfert du réglage.
-	s.record_visit("niveau_2")
+	s.profile.record_visit("niveau_2")
 	jeu._changer_niveau(2)
 	await process_frame
 	await process_frame
@@ -128,7 +128,7 @@ func _jouer() -> void:
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session
-	_verifier(s.game.level.number == 1 and s.skip_story and s.modal.is_empty() and s.prologue == "defend" and not jeu._prologue.visible, "Nouvelle partie directement jouable")
+	_verifier(s.game.level.number == 1 and s.skip_story and s.modal.is_empty() and s.profile.prologue == "defend" and not jeu._prologue.visible, "Nouvelle partie directement jouable")
 	_verifier(s.game.gold == 0 and s.city.built.is_empty(), "Progression réinitialisée")
 	_acces(true)
 	var reprise := _profil()
@@ -143,7 +143,7 @@ func _jouer() -> void:
 			if s.game.state != "wave":
 				break
 		jeu.actualiser(0.0)
-	_verifier(s.modal == "won" and s.prologue == "complete" and not jeu._prologue.visible, "Première victoire sans transmission ni achat imposé")
+	_verifier(s.modal == "won" and s.profile.prologue == "complete" and not jeu._prologue.visible, "Première victoire sans transmission ni achat imposé")
 	_verifier(s.game.gold == 1101 and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Phare reconstruit gratuitement")
 	var lu := _profil()
 	_verifier(stockage.resume(lu, s.game.level, s.game.board, stockage.active_run()) and lu.modal == "won" and lu.city.built == s.city.built and lu.skip_story, "Victoire et phare restaurés")

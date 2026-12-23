@@ -1,3 +1,7 @@
+# Architecture et tests
+
+[Les points d’entrée et tests ciblés](ARCHITECTURE.md#points-dentrée-et-tests-ciblés) associent chaque fonctionnalité à ses fichiers et scénarios. Après l’import Godot, lancer par exemple `tests/verifier.sh reprise checkpoint`. `tests/isolation.sh` vérifie le domaine et l’application dans un projet vierge.
+
 # Histoire et dialogues
 
 - Toute nouvelle séquence narrative (dialogue, transmission radio, cinématique ou étape dirigée par l’histoire) doit respecter le réglage `GameSession.skip_story`, accessible dans les paramètres sous « Skip story ».

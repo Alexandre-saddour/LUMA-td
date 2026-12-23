@@ -3,8 +3,6 @@ class_name GroundPath
 extends RefCounted
 ## Le déplacement, la portée et les explosions partagent la métrique du sol.
 
-const SAMPLES_PER_SEGMENT := 90
-
 var length := 0.0
 var geometry_hash: int
 var portal := 0
@@ -13,23 +11,22 @@ var y_scale: float
 var _points := PackedVector2Array()
 var _distances := PackedFloat64Array()
 
-func _init(curve: Curve2D, projection: float, transform := Transform2D.IDENTITY) -> void:
+func _init(points: PackedVector2Array, projection: float) -> void:
 	y_scale = projection
-	if not curve or curve.point_count < 2 or y_scale <= 0:
+	if points.size() < 2 or y_scale <= 0:
 		return
-	var last := transform * curve.get_point_position(0)
+	var last := points[0]
 	_points.append(last)
 	_distances.append(0.0)
-	for segment in range(curve.point_count - 1):
-		for i in range(1, SAMPLES_PER_SEGMENT + 1):
-			var point := transform * curve.sample(segment, float(i) / SAMPLES_PER_SEGMENT)
-			var delta := ground_delta(last, point)
-			if delta.length_squared() <= 0.00000001:
-				continue
-			length += delta.length()
-			_points.append(point)
-			_distances.append(length)
-			last = point
+	for i in range(1, points.size()):
+		var point := points[i]
+		var delta := ground_delta(last, point)
+		if delta.length_squared() <= 0.00000001:
+			continue
+		length += delta.length()
+		_points.append(point)
+		_distances.append(length)
+		last = point
 	# Deux tracés de même longueur peuvent suivre des courbes différentes.
 	geometry_hash = hash([_points, y_scale])
 

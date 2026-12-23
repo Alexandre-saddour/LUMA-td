@@ -3,7 +3,7 @@ extends SceneTree
 const JARDIN := preload("res://content/levels/jardin.tres")
 var erreurs := 0
 var route: GroundPath
-var ville := CityState.new()
+var ville := CityState.new(Luma.campaign())
 
 func _verifier(ok: bool, texte: String) -> void:
 	if not ok:
@@ -11,9 +11,7 @@ func _verifier(ok: bool, texte: String) -> void:
 		push_error(texte)
 
 func _initialize() -> void:
-	var courbe := Curve2D.new()
-	courbe.add_point(Vector2.ZERO)
-	courbe.add_point(Vector2(1600, 0))
+	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1600, 0)])
 	route = GroundPath.new(courbe, .8)
 	ville.restore(PackedStringArray(ville.sites.keys()), null, {"givre": {}, "comete": {}})
 	ville.research.restore_collection({}, null, PackedStringArray(Research.MODULES.keys()))
@@ -23,6 +21,8 @@ func _initialize() -> void:
 	_harmonie()
 	_specialistes()
 	_roles()
+	_detonateur()
+	_neutralisation_iem()
 	_lampion()
 	_frisson()
 	_prix()
@@ -35,8 +35,8 @@ func _montage() -> void:
 	var plateau := BoardLayout.new(route)
 	plateau.add_slot(Vector2(200, 0))
 	plateau.add_slot(Vector2(300, 0))
-	var s := GameSession.new()
-	s.city = ville
+	var s := Luma.new_session()
+	s.profile.city = ville
 	s.start(JARDIN, plateau)
 	var recherche := ville.research
 	_verifier(s.game.build(0, "luciole"), "Luciole de référence")
@@ -51,7 +51,7 @@ func _montage() -> void:
 	_verifier(s.game.build(1, "luciole") and s.game.towers[1].modules[1] == "M003" and s.selected.modules[1] == "M006", "Le socle ne modifie pas le modèle")
 	var sauvegarde := Preferences.new("user://montage_%d.cfg" % OS.get_process_id())
 	_verifier(sauvegarde.save(s, JARDIN.id) == OK, "Écriture du montage")
-	var lu := GameSession.new()
+	var lu := Luma.new_session()
 	sauvegarde.read(lu, JARDIN.id)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(sauvegarde._path))
 	var paire := PackedStringArray(["M004","M003"])
@@ -166,14 +166,14 @@ func _specialistes() -> void:
 	var comete := _tour("comete", "M032", "")
 	jeu.effects.advance(jeu, route, [centre, bord, voisin], [comete])
 	var tir := Projectile.new(comete, centre, .2)
-	jeu.effects.blast(jeu, tir)
+	BlastEffects.blast(jeu, tir)
 	_verifier(is_equal_approx(tir.radius, 94.5) and centre.hp == centre.max_hp - 60 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
 
 	comete = _tour("comete", "M081", "")
 	jeu.effects.advance(jeu, route, [centre, voisin], [comete])
-	jeu.effects.blast(jeu, Projectile.new(comete, centre, .2))
+	BlastEffects.blast(jeu, Projectile.new(comete, centre, .2))
 	_verifier(voisin.hp == voisin.max_hp, "Un premier impact isolé prépare Tir de réglage")
-	jeu.effects.blast(jeu, Projectile.new(comete, centre, .2))
+	BlastEffects.blast(jeu, Projectile.new(comete, centre, .2))
 	_verifier(voisin.hp == voisin.max_hp - 17, "Un éclat latéral atteint la cible hors du rayon principal")
 
 	var artillerie := _tour("artillerie", "M040", "")
@@ -181,10 +181,10 @@ func _specialistes() -> void:
 	var pres := _cible(6, "carapace", 220)
 	artillerie.aim = route.ground_delta(artillerie.position, loin.position)
 	jeu.effects.advance(jeu, route, [loin], [artillerie])
-	jeu.effects.blast(jeu, Projectile.new(artillerie, loin, .2))
+	BlastEffects.blast(jeu, Projectile.new(artillerie, loin, .2))
 	artillerie.aim = route.ground_delta(artillerie.position, pres.position)
 	jeu.effects.advance(jeu, route, [pres], [artillerie])
-	jeu.effects.blast(jeu, Projectile.new(artillerie, pres, .2))
+	BlastEffects.blast(jeu, Projectile.new(artillerie, pres, .2))
 	_verifier(loin.max_hp - loin.hp > pres.max_hp - pres.hp and loin.max_hp - loin.hp > artillerie.damage, "Longue course amplifie les tirs lointains d’Artillerie")
 
 func _roles() -> void:
@@ -238,8 +238,61 @@ func _roles() -> void:
 	rapide.advance(route, .1, 1.2)
 	_verifier(rapide.impact_armor() < 300, "Le Limiteur agit aussi sur le blindage")
 
+func _detonateur() -> void:
+	var plateau := BoardLayout.new(route)
+	plateau.add_slot(Vector2(220, 0))
+	var session := Luma.new_session()
+	session.profile.wallet = GoldWallet.new(1000)
+	session.profile.city = ville
+	session.start(JARDIN, plateau)
+	var jeu := session.game
+	_verifier(jeu.build(0, "luciole") and jeu.equip_module("luciole", 0, "M077", jeu.towers[0])
+		and jeu.launch(), "Luciole avec Détonateur")
+	var tour := jeu.towers[0]
+	var avant := _cible(1, "pom", 270)
+	jeu._combat.resolve(0, 1, [avant], jeu.towers)
+	_verifier(jeu.improve(0), "Amélioration pendant la vague")
+	var apres := _cible(2, "pom", 300)
+	tour.cooldown = 0
+	jeu._combat.resolve(0, 2, [apres], jeu.towers)
+	_verifier(avant.marks.get("bomb") == ville.detonator_damage(0)
+		and apres.marks.get("bomb") == ville.detonator_damage(1), "Chaque charge conserve le rang du tir qui l’a posée")
+	var donnees := Preferences.RunSnapshot.capture(session)
+	donnees.towers[donnees.slots[0]].charge_damage = ville.detonator_damage(0)
+	var copie := Luma.new_session()
+	copie.profile.wallet = GoldWallet.new(jeu.gold)
+	copie.profile.city = ville
+	_verifier(Preferences.RunSnapshot.resume(copie, JARDIN, plateau, donnees)
+		and copie.game.towers[0].charge_damage == ville.detonator_damage(1), "La reprise ignore les dégâts périmés des anciennes sauvegardes")
+
+func _neutralisation_iem() -> void:
+	var combat := Combat.new(route, MatchEvents.new())
+	var iem := _tour("iem", "M087", "M094")
+	var limite := iem.position.x + iem.radius
+	var source := _cible(1, "boreole", limite - 20)
+	var voisine := _cible(2, "boreole", limite + 20)
+	var distante := _cible(3, "boreole", limite + 120)
+	combat.resolve(0, 1, [source, voisine, distante], [iem])
+	_verifier(is_equal_approx(voisine.disabled_until, 1.8) and distante.field_active(1),
+		"Contrecoup se propage hors de la portée de l’IEM sans réaction en chaîne")
+	_verifier(iem.counters.charges == 1, "Aimant à éclats compte la coupure de la source une fois")
+	iem = _tour("iem", "M091", "M094")
+	source = _cible(4, "boreole", 300)
+	var protege := _cible(5, "pom", 310)
+	protege.shield = source
+	combat.resolve(0, 2, [protege, source], [iem])
+	_verifier(is_equal_approx(source.disabled_until, 4.2) and iem.counters.charges == 1,
+		"Fausse sortie et Aimant à éclats comptent une seule coupure même si le protégé est touché en premier")
+	iem.cooldown = 0
+	combat.resolve(0, 2.5, [source], [iem])
+	_verifier(iem.counters.charges == 0, "Un champ déjà coupé ne recharge pas l’IEM")
+	iem.cooldown = 0
+	combat.resolve(0, 5, [source], [iem])
+	_verifier(is_equal_approx(source.disabled_until, 6.2) and iem.counters.charges == 1,
+		"La deuxième coupure de Fausse sortie dure 1,2 s")
+
 func _lampion() -> void:
-	var jeu := Simulation.new(JARDIN, BoardLayout.new(route))
+	var jeu := Simulation.new(JARDIN, BoardLayout.new(route), Luma.campaign())
 	var combat := Combat.new(route, MatchEvents.new())
 	var lampion := _cible(1, "lampion", 205)
 	var allie := _cible(2, "pom", 260)
@@ -292,9 +345,21 @@ func _prix() -> void:
 	var plateau := BoardLayout.new(route)
 	plateau.add_slot(Vector2.ZERO)
 	plateau.add_slot(Vector2(300, 0))
-	var jeu := Simulation.new(JARDIN, plateau, GoldWallet.new(500), ville)
+	var session := Luma.new_session()
+	session.profile.city = ville
+	session.profile.wallet = GoldWallet.new(200)
+	session.start(JARDIN, plateau)
+	var jeu := session.game
 	_verifier(jeu.build(0, "luciole") and jeu.build(1, "luciole"), "Paire de tours")
 	_verifier(jeu.towers[0].upgrade_cost == 95 and jeu.towers[1].upgrade_cost == 67, "Remise de groupe, arrondi supérieur")
+	var manques: Array[int] = []
+	session.refused.connect(func(motif, _modele, manque):
+		if motif == GameSession.Refusal.MISSING_GOLD:
+			manques.append(manque))
+	session.select_slot(1)
+	session.improve()
+	_verifier(manques == [17] and jeu.gold == 50, "Le montant manquant tient compte de la remise M102")
+	session.wallet.credit(300)
 	_verifier(jeu.improve(1) and jeu.refund(1) == 142 and jeu.towers[1].upgrade_cost == 140, "Une seule remise, remboursement réel")
 	_verifier(jeu.sell(1) and jeu.build(1, "luciole") and jeu.towers[1].upgrade_cost == 95, "Revente sans arbitrage")
 	_verifier(jeu.gold == 350 and jeu.tower_spending == 150, "Dépenses nettes")

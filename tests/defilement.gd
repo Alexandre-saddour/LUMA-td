@@ -150,7 +150,7 @@ func _tours() -> void:
 func _position_usine(index: int) -> void:
 	var zones: Dictionary = jeu.hud.layout.menu_buttons("factory")
 	var id: String = CityState.FACTORY_TOWERS[index]
-	_verifier(jeu.hud.research_tree._factory_model == id, "Modèle sélectionné à l’usine")
+	_verifier(jeu.hud.research_tree.factory.model == id, "Modèle sélectionné à l’usine")
 	for model in CityState.FACTORY_TOWERS:
 		var action := "tech_model_" + str(model)
 		_verifier(zones.has(action) and jeu.hud.hit(zones[action].get_center()) == action, "Modèle accessible • " + str(model))
@@ -246,7 +246,7 @@ func _ouvrir(etendu: bool) -> void:
 			jeu.carte.skin.towers[tour.id] = jeu.carte.skin.towers.luciole
 	jeu.preferences = false
 	jeu.session.sound = false
-	jeu.session.record_visit("niveau_herse")
+	jeu.session.profile.record_visit("niveau_herse")
 	root.add_child(jeu)
 	current_scene = jeu
 	await process_frame
@@ -348,7 +348,7 @@ func _jouer() -> void:
 	await _rangee(27)
 	_clic(centre)
 	_clic(Vector2(490, 939))
-	_verifier(jeu.session.modal == "switch" and jeu.hud.layout.pending_level == 28, "Jouer utilise la carte pointée")
+	_verifier(jeu.session.modal == "switch" and jeu.session.pending_level == 28, "Jouer utilise la carte pointée")
 	_touche(KEY_ESCAPE)
 	await _rangee(27)
 	_verifier(jeu.session.game.time == temps and jeu.session.game.gold == or_avant, "Vague suspendue et solde intact")

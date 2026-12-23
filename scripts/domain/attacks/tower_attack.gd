@@ -3,6 +3,10 @@ class_name TowerAttack
 extends Resource
 ## Une attaque est partagée entre les tours. Garder les compteurs dans TowerState.
 
+## Les boucliers et les effets d’impact distinguent un coup direct.
+func is_direct() -> bool:
+	return false
+
 func supports(_rank: TowerRank) -> bool:
 	return true
 
