@@ -216,6 +216,11 @@ func _composer() -> void:
 		_commandes.append(navette.dessin)
 
 func _opaque(cle: String, uv: Vector2) -> bool:
+	# La verrière teintée par navettes.gdshader complète le masque du SVG.
+	if cle.begins_with("decor/navette-") and uv.y < 0.39:
+		var vitre := (uv * Vector2(240, 110) - Vector2(118, 46)) / Vector2(51, 36)
+		if vitre.length_squared() <= 1.0:
+			return true
 	if not _masques.has(cle):
 		var img: Image = pinceau.rasteriseur(cle, 384 if cle.ends_with("/sol") or cle.ends_with("/sol-abandon") else 160)
 		var mask := BitMap.new()

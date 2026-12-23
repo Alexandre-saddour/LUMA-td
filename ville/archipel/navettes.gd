@@ -18,7 +18,7 @@ const SERVICES := [
 		"sortie": 0.16, "absence": Vector2(5, 10), "bord": Vector2.DOWN,
 		"quais": {"ecume": Vector2(1282, 886), "veille": Vector2(553, 1002), "large": Vector2(890, 1500)},
 		"lignes": [
-			["port", "ecume", Vector2(1190, 697), Vector2(1178, 870)],
+			["port", "ecume", Vector2(1172, 725), Vector2(1178, 870)],
 			["port", "veille", Vector2(1060, 990), Vector2(806, 950)],
 			["ecume", "veille", Vector2(1096, 1052), Vector2(737, 930)],
 			["ecume", "large", Vector2(1170, 940), Vector2(936, 1130)],
@@ -31,9 +31,9 @@ const SERVICES := [
 		"quais": {"ecume": Vector2(1842, 661), "alizes": Vector2(1624, 420), "petales": Vector2(604, 305),
 			"large": Vector2(2450, 445)},
 		"lignes": [
-			["port", "ecume", Vector2(1490, 736), Vector2(1680, 512)],
-			["port", "alizes", Vector2(1500, 727), Vector2(1792, 571)],
-			["alizes", "ecume", Vector2(1778, 529), Vector2(1930, 481)],
+			["port", "ecume", Vector2(1490, 718), Vector2(1680, 556)],
+			["port", "alizes", Vector2(1500, 727), Vector2(1750, 571)],
+			["alizes", "ecume", Vector2(1830, 482), Vector2(2280, 461)],
 			["alizes", "petales", Vector2(1358, 350), Vector2(1360, 95), Vector2(1115, 116),
 				Vector2(972, 127), Vector2(975, 249), Vector2(816, 252),
 				Vector2(717, 254), Vector2(674, 229)],
@@ -57,7 +57,7 @@ const SERVICES := [
 		"coque": 1, "taille": 0.60, "couleur": Color("#9461f9"), "depart": "alizes",
 		"delai": Vector2(19, 28), "vitesse": Vector2(26, 33), "pause": Vector2(24, 43),
 		"sortie": 0.21, "absence": Vector2(12, 22), "bord": Vector2.UP,
-		"quais": {"port": Vector2(1214, 212), "alizes": Vector2(1411, 120),
+		"quais": {"port": Vector2(1178, 224), "alizes": Vector2(1411, 110),
 			"petales": Vector2(601, 159), "large": Vector2(1170, -300)},
 		"lignes": [
 			["port", "alizes", Vector2(1279, 219), Vector2(1343, 130)],
@@ -67,16 +67,16 @@ const SERVICES := [
 			["alizes", "large", Vector2(1256, 106), Vector2(1186, -64)],
 		],
 	}, { # La visiteuse dorée repart au large après une ou deux escales.
-		"coque": 0, "taille": 0.66, "couleur": Color("#ff8a17"), "depart": "large",
+		"coque": 0, "taille": 0.61, "couleur": Color("#ff8a17"), "depart": "large",
 		"delai": Vector2(4, 8), "vitesse": Vector2(33, 40), "pause": Vector2(19, 34),
-		"sortie": 1.0, "absence": Vector2(29, 52), "bord": Vector2.RIGHT,
-		"quais": {"port": Vector2(1686, 544), "alizes": Vector2(2028, 342),
+		"sortie": 0.55, "absence": Vector2(29, 52), "bord": Vector2.RIGHT,
+		"quais": {"port": Vector2(1793, 534), "alizes": Vector2(2028, 309),
 			"ecume": Vector2(2043, 827), "large": Vector2(2430, 755)},
 		"lignes": [
 			["large", "ecume", Vector2(2226, 747), Vector2(2182, 867)],
 			["large", "port", Vector2(2184, 601), Vector2(1931, 483)],
 			["large", "alizes", Vector2(2129, 703), Vector2(2003, 545)],
-			["port", "ecume", Vector2(1895, 522), Vector2(2054, 665)],
+			["port", "ecume", Vector2(2010, 502), Vector2(2054, 665)],
 			["port", "alizes", Vector2(1918, 534), Vector2(2009, 458)],
 			["alizes", "ecume", Vector2(2118, 514), Vector2(2004, 651)],
 		],
@@ -109,7 +109,7 @@ class Navette extends Node2D:
 		if not quais.has("port"):
 			quais.port = Vector2(plan[0], plan[1])
 			if plan[3] == 1:
-				quais.port += Vector2(-14, 17) # Dégager la falaise au décollage.
+				quais.port += Vector2(12, 17) # Dégager la falaise au décollage.
 		escale = service.depart if service.depart == "large" or service.depart in iles else "port"
 		attente = intervalle(service.delai)
 		dessin = {"cle": "decor/navette-" + str(int(plan[3])), "sol": false,
@@ -265,13 +265,11 @@ func _choisir(n: Navette) -> Array:
 		elif vers in _iles:
 			choix.append(ligne)
 	var dehors := flotte.filter(func(v): return v.escale == "large" or v.destination == "large").size()
-	if not sortie.is_empty() and dehors < 2:
-		if choix.is_empty():
-			return sortie
-		if n.service.depart == "large":
-			if n.visites >= 2 or n.hasard.randf() < 0.55:
-				return sortie
-		elif n.precedente != "large" and n.hasard.randf() < n.service.sortie:
+	if not sortie.is_empty():
+		var visiteuse: bool = n.service.depart == "large"
+		if choix.is_empty() or (visiteuse and n.visites >= 2):
+			return sortie if dehors < 2 else []
+		if dehors < 2 and (visiteuse or n.precedente != "large") and n.hasard.randf() < n.service.sortie:
 			return sortie
 	if choix.is_empty():
 		return []
