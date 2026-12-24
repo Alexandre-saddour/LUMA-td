@@ -2,8 +2,8 @@ extends SceneTree
 ## De la recherche à la construction, avec les entrées du jeu et un ancien profil isolé.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
-const CENTRE := Vector2(89, 395)
-const USINE := Vector2(89, 517)
+const CENTRE := Vector2(96, 298)
+const USINE := Vector2(96, 418)
 var fichier := "user://technologies_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 var stockage := Preferences.new(fichier)
 var erreurs := 0
@@ -64,14 +64,14 @@ func _migration() -> void:
 	_verifier(s.city.build("technologie", s.wallet) and s.city.buy_model("givre", s.wallet), "Études disponibles dès la construction du Centre")
 	config.set_value("collection", "ville", s.city.built)
 	config.set_value("collection", "technologies", PackedStringArray(["explosif", "explosif", "inconnue"]))
-	config.set_value("collection", "usine", {"comete": {"speed": 2}, "acide": {"cap": 1}})
+	config.set_value("collection", "usine", {"comete": {"speed": 2}, "inconnue": {"cap": 1}})
 	config.set_value("collection", "modules", PackedStringArray(["M007"]))
-	config.set_value("collection", "montage", {"acide": PackedStringArray(["M007", ""])})
-	config.set_value("collection", "skins", PackedStringArray(["acide_A"]))
+	config.set_value("collection", "montage", {"inconnue": PackedStringArray(["M007", ""])})
+	config.set_value("collection", "skins", PackedStringArray(["inconnue_A"]))
 	_verifier(config.save(fichier) == OK, "Profil avec achat et études")
 	stockage.read(s, "niveau_1")
 	_verifier(s.wallet.balance == 545 and s.city.research.completed() == ["luciole", "comete", "givre"], "Fusion des deux progressions sans débit")
-	_verifier(s.city.owns_model("acide") and not s.city.can_build_tower("acide") and not s.city.upgrade_model("acide", "range", s.wallet) and s.wallet.balance == 545, "Ancien modèle masqué sans achat ni amélioration")
+	_verifier(not s.city.owns_model("inconnue") and not s.city.upgrade_model("inconnue", "range", s.wallet) and s.wallet.balance == 545, "Modèle inconnu ignoré sans achat ni amélioration")
 	_verifier(s.city.research.learned.size() == 6 and s.city.upgrade_level("comete", "speed") == 2, "Doublons ignorés, améliorations conservées")
 	config.clear()
 	_verifier(stockage.save(s, "niveau_1") == OK and config.load(fichier) == OK and not config.has_section_key("collection", "technologies"), "Conversion définitive")
@@ -79,11 +79,7 @@ func _migration() -> void:
 	_verifier(stockage.save(s, "niveau_1") == OK, "Enregistrement après réinitialisation")
 	stockage.read(s, "niveau_1")
 	_verifier(s.city.research.completed() == ["luciole"] and s.city.can_build_tower("comete") and s.city.needs_research("givre"), "Les anciens achats ne repeuplent pas l’arbre")
-	_verifier(s.city.upgrade_level("acide", "cap") == 1 and s.city.research.loadout("acide")[0] == "M007" and not s.city.can_build_tower("acide"), "Paliers et montage conservés après sauvegarde")
-	s.city.unlock_all()
-	s.collection.unlock_all()
-	_verifier(s.city.upgrade_level("acide", "cap") == 1 and not s.city.can_build_tower("acide"), "Le déblocage Admin préserve les anciens paliers")
-	_verifier("acide_A" in s.collection.owned and "acide_H" not in s.collection.owned and not s.collection.toggle("acide_A"), "Ancien skin conservé sans nouvel équipement ni déblocage")
+	_verifier(s.city.upgrade_level("inconnue", "cap") == 0 and s.city.research.loadout("inconnue")[0].is_empty() and "inconnue_A" not in s.collection.owned, "Données de modèles supprimés ignorées")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 
 func _jouer() -> void:

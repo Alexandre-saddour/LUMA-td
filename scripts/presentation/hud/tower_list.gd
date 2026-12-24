@@ -17,7 +17,7 @@ func setup(layout: HudLayout, level: LevelDefinition, theme_data: GameSkin, sess
 	var game := session.game if session else null
 	var reset := game != _game or not session
 	_game = game
-	_catalog = game.catalog if game else level.playable_towers()
+	_catalog = game.catalog if game else level.towers
 	configure(HudLayout.TOWER_ROW, HudLayout.VISIBLE_TOWERS, _catalog.size(), reset)
 
 func _arrange() -> void:

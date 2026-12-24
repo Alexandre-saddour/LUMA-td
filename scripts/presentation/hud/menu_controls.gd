@@ -160,11 +160,6 @@ func activate(id: String) -> bool:
 				if _session.modal == "city":
 					_hud.city.reperer_boutique()
 				return true
-			if _session.modal == "city":
-				var category := _hud.city.categorie()
-				if category in HudLayout.CITY_TABS:
-					_hud.layout.building_tab = HudLayout.CITY_TABS.find(category)
-				_hud.shop.select_tab(HudLayout.SKIN_TABS.find("ville"))
 			_session.menu(id)
 		_: return false
 	feedback.emit("ui")

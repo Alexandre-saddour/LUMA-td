@@ -72,7 +72,7 @@ func _controles() -> void:
 	_verifier(labo.jardin and labo.vitesse == 0, "Terrain clair et ralenti")
 	_touche(KEY_9)
 	_verifier(labo.tour.definition.id == "inhibitrice" and labo.jeu.mobs.size() == 4, "Neuvième modèle")
-	_verifier(labo.modeles.size() == 9 and not labo.modeles.has(labo.JARDIN.tower("acide")), "Le Lance-acide reste masqué")
+	_verifier(labo.modeles.size() == 9, "Neuf modèles au labo")
 	_verifier(preload("res://content/styles/orbital.tres").towers.railgun.code == "D05", "Le thème partagé reste intact")
 
 func _relecture() -> void:

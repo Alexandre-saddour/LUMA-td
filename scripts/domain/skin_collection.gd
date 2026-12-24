@@ -14,10 +14,9 @@ const FAMILIES: Dictionary[String, String] = {
 	"J": "Les îlots vivants",
 	"H": "La fanfare du port",
 }
-# Conserver aussi les tarifs des modèles masqués pour reconnaître les anciens achats.
 const TOWER_PRICES: Dictionary[String, int] = {
 	"luciole": 20, "givre": 30, "comete": 40, "canon": 20, "sniper": 20,
-	"railgun": 30, "artillerie": 30, "acide": 20, "iem": 30, "inhibitrice": 30,
+	"railgun": 30, "artillerie": 30, "iem": 30, "inhibitrice": 30,
 }
 # L’identifiant du pilote correspond à sa tenue classique, toujours incluse.
 const PILOTS: Dictionary[String, String] = {
@@ -139,11 +138,8 @@ func _equip(id: String) -> void:
 	if not is_classic(id) or (id in PILOTS and id != "pilote"):
 		equipped.append(id)
 
-static func is_visible(id: String) -> bool:
-	return id.get_slice("_", 0) not in CityState.HIDDEN_TOWERS
-
 func can_buy(id: String, wallet: GoldWallet) -> bool:
-	return PRICES.has(id) and is_visible(id) and id not in owned and wallet.can_afford(PRICES[id])
+	return PRICES.has(id) and id not in owned and wallet.can_afford(PRICES[id])
 
 func purchase(id: String, wallet: GoldWallet) -> bool:
 	if not can_buy(id, wallet) or not wallet.spend(PRICES[id]):
@@ -154,7 +150,7 @@ func purchase(id: String, wallet: GoldWallet) -> bool:
 
 func unlock_all() -> void:
 	for id in PRICES:
-		if is_visible(id) and id not in owned:
+		if id not in owned:
 			owned.append(id)
 
 func unlock_city_rewards(happiness: int) -> void:
@@ -164,7 +160,7 @@ func unlock_city_rewards(happiness: int) -> void:
 				owned.append(id)
 
 func toggle(id: String) -> bool:
-	if not is_visible(id) or (id not in owned and not is_classic(id)):
+	if id not in owned and not is_classic(id):
 		return false
 	if id in equipped and id.get_slice("_", 0) not in VARIANTS:
 		equipped.remove_at(equipped.find(id))

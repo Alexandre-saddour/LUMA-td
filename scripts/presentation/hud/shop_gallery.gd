@@ -1,6 +1,6 @@
 class_name ShopGallery
 extends RefCounted
-## Catalogue, aperçus et récapitulatif des apparences équipées.
+## Catalogue Nuées, aperçus et récapitulatif des apparences équipées.
 
 var art: ShopArt
 var canvas: HudCanvas
@@ -10,11 +10,11 @@ func _init(illustrations: ShopArt) -> void:
 	canvas = art.canvas
 
 const FORMAT := Vector2(1920, 1080)
-const FAMILY_PANEL := Rect2(54, 145, 436, 880)
-const FAMILY_NAME_SIZE := 24
-const FAMILY_NAME_INSET := 100
-const FAMILY_END_INSET := 17
-const TOWER_CENTER := (FAMILY_PANEL.end.x + ShopArt.SHOP_DIVIDER) * .5
+const SHOWCASE_CENTER := 785.0
+const TOWER_CENTER := SHOWCASE_CENTER
+const FAMILY_NAME_SIZE := 22
+const FAMILY_NAME_INSET := 92
+const FAMILY_END_INSET := 16
 static var SLOTS := CityState.PLAYABLE_TOWERS + ["pilote", "serre"] + HudLayout.CITY_TABS
 const TABS := ["Tours", "Pilotes", "Serre", "Ville"]
 
@@ -37,6 +37,10 @@ const NOTES := {
 	"ville": "Ce skin apparaît après la réparation du bâtiment."
 }
 var notice := ""
+var transition_state: NueesScenery.State
+var clock := 0.0
+var item_anim := 1.0
+var list_anim := 1.0
 
 func groups() -> Array:
 	if layout.shows_buildings:
@@ -63,7 +67,7 @@ func _subject(id: String) -> String:
 	var slot := id.get_slice("_", 0)
 	match slot:
 		"pilote": return SkinCollection.PILOTS[SkinCollection.pilot_id(id)]
-		"serre": return "Serre"
+		"serre": return "Serre de Luma"
 		_ when slot in CityState.STRATEGIC: return session.city.sites[CityState.STRATEGIC[slot]].name
 	var tower := session.game.level.tower(slot)
 	return tower.display_name if tower else slot.capitalize()
@@ -96,11 +100,10 @@ func heading() -> String:
 		return display_name(preview)
 	return ("Pilote · " if layout.shows_pilots else "") + _subject(preview)
 
-func _header() -> void:
-	var margin := canvas.screen_margin()
-	canvas.move_draw(Vector2(-margin.x, 0))
-	art.circle(base.close, "back", "back")
-	canvas.move_draw(Vector2(margin.x, 0))
+func _draw_settled_backdrop() -> void:
+	NueesScenery.draw_settled_shop(canvas, canvas.screen_area(), canvas.screen_margin(), art.planet_texture, clock)
+
+func _right_header() -> void:
 	if canvas.hover == "wardrobe":
 		canvas.draw_rounded(base.wardrobe, 18, ShopArt.HOVER)
 	art.mark("hanger", Vector2(1205, 73), 36, HudCanvas.CYAN)
@@ -110,124 +113,151 @@ func _header() -> void:
 	canvas.draw_coin(Vector2(wallet.position.x + 30, 73), 39)
 	canvas.draw_label(canvas.format_money(session.wallet.balance), wallet.get_center().x + 4, 73, 29, ShopArt.GOLD, false, wallet.size.x - 100)
 	var plus := Vector2(wallet.end.x - 25, wallet.get_center().y)
-	canvas.draw_circle(plus, 15, Color("234675"), true, -1, true)
+	canvas.draw_circle(plus, 15, canvas._alpha(Color("234675")), true, -1, true)
 	art.mark("plus", plus, 21, ShopArt.GOLD)
-	canvas.draw_rect(Rect2(1179, 282, 685, 2), ShopArt.LINE)
+	canvas.draw_rect(Rect2(1179, 266, 685, 2), canvas._alpha(ShopArt.LINE))
 	for i in 4:
 		var action := "tab_%d" % i
 		var r: Rect2 = base[action]
 		var x := r.get_center().x
 		var active := i == layout.skin_tab
-		art.mark("tab%d" % i, Vector2(x, 179), 56)
-		canvas.draw_label(TABS[i], x, 234, 27, HudCanvas.CYAN if active or action == canvas.hover else ShopArt.SOFT)
+		art.mark("tab%d" % i, Vector2(x, 174), 56)
+		canvas.draw_label(TABS[i], x, 230, 25, HudCanvas.CYAN if active or action == canvas.hover else ShopArt.SOFT)
 		if active or action == canvas.hover:
-			canvas.draw_rounded(Rect2(x - 68, 280, 136, 5), 2, HudCanvas.CYAN if active else ShopArt.SOFT)
+			canvas.draw_rounded(Rect2(x - 74, 263, 148, 5), 2, HudCanvas.CYAN if active else ShopArt.SOFT)
 
-func _family_progress(family: String) -> void:
-	canvas.draw_label("Skins de la famille", 1183, 331, 31, HudCanvas.PAPER, true)
-	if family == SkinCollection.DEFAULT_FAMILY:
-		art.text("Tous inclus", 1858, 331, 23, ShopArt.MINT, 220, HORIZONTAL_ALIGNMENT_RIGHT)
-		return
-	var count := 0
-	for id in layout.offers:
-		if id in session.collection.owned:
-			count += 1
-	var total := layout.offers.size()
-	art.text("%d / %d" % [count, total], 1858, 331, 23, HudCanvas.PAPER, 96, HORIZONTAL_ALIGNMENT_RIGHT)
-	for i in total:
-		canvas.draw_rounded(Rect2(1760 - (total - i) * 17, 326, 13, 10), 4, ShopArt.FAMILY_INK[family] if i < count else ShopArt.LINE)
-
-func _families() -> void:
-	var family := layout.tower_tabs[selected()]
-	var model := preview.get_slice("_", 0)
-	var worn := session.collection.current(model)
-	_family_progress(family)
-	canvas.move_draw(Vector2(-canvas.screen_margin().x, 0))
-	canvas.draw_frame(FAMILY_PANEL, 34, Color("0b2148e8"), Color("769dd65c"))
-	canvas.draw_label("Familles", 96, 193, 31, HudCanvas.PAPER, true)
-	canvas.draw_rect(Rect2(96, 226, 352, 2), ShopArt.LINE)
-	for i in layout.tower_tabs.size():
-		var group := layout.tower_tabs[i]
-		var key := group_key(i)
-		var r: Rect2 = base[key]
-		var y := r.get_center().y
-		var active := group == family
-		var accent: Color = ShopArt.FAMILY_INK[group]
-		if active:
-			canvas.draw_frame(r, 22, Color("174475"), accent)
-		elif key == canvas.hover:
-			canvas.draw_rounded(r, 22, ShopArt.HOVER)
-		if not model.is_empty():
-			var id := model + "_" + group
-			art.picture(id, Rect2(r.position.x + 10, y - 38, 76, 76), 0)
-			if id == worn:
-				art.tick(Vector2(r.position.x + 76, y + 24), 24)
-		var width := r.size.x - FAMILY_NAME_INSET - FAMILY_END_INSET
-		canvas.draw_label(SkinCollection.FAMILIES[group], r.position.x + FAMILY_NAME_INSET, y,
-				FAMILY_NAME_SIZE, accent if active else HudCanvas.PAPER, true, width)
-
-func _subtabs() -> void:
+func _section_header() -> void:
+	var title: String = ["Skins de la famille", "Tenues", "Apparences", "Apparences"][layout.skin_tab]
+	canvas.draw_label(title, 1183, 314, 28, HudCanvas.PAPER, true)
 	if layout.shows_towers:
-		_families()
+		var family := layout.tower_tabs[selected()]
+		if family == SkinCollection.DEFAULT_FAMILY:
+			art.text("Tous inclus", 1860, 314, 22, ShopArt.MINT, 220, HORIZONTAL_ALIGNMENT_RIGHT)
+			return
+		var count := 0
+		for id in layout.offers:
+			if id in session.collection.owned:
+				count += 1
+		var total := layout.offers.size()
+		art.text("%d / %d" % [count, total], 1860, 314, 22, HudCanvas.PAPER, 96, HORIZONTAL_ALIGNMENT_RIGHT)
+		for i in total:
+			canvas.draw_rounded(Rect2(1762 - (total - i) * 17, 309, 13, 10), 4, ShopArt.FAMILY_INK[family] if i < count else ShopArt.LINE)
 		return
-	var groups := groups()
-	if not groups:
-		canvas.draw_label("Apparences", 1183, 342, 32, HudCanvas.PAPER, true)
-		canvas.draw_label("%d skins" % layout.offers.size(), 1818, 342, 22, ShopArt.SOFT)
-	for i in groups.size():
-		var key := group_key(i)
-		var r: Rect2 = base[key]
-		var c := r.get_center()
-		var active := i == selected()
-		var group: String = groups[i]
-		var ink := HudCanvas.CYAN if active else ShopArt.SOFT
-		if active or key == canvas.hover:
-			canvas.draw_rounded(r, 18, Color("194979") if active else ShopArt.HOVER)
-		if layout.shows_pilots:
-			art.picture(session.collection.pilot_outfit(group), Rect2(c.x - 36, c.y - 55, 72, 72), 36)
-			if group == SkinCollection.pilot_id(session.collection.current("pilote")):
-				art.tick(c + Vector2(25, 9), 23)
-			canvas.draw_label(SkinCollection.PILOTS[group], c.x, c.y + 40, 23, ink)
-		elif layout.shows_buildings:
-			art.picture(group, Rect2(c.x - 29, c.y - 52, 58, 53), 0)
-			canvas.draw_label(["Centre", "Usine", "Laboratoire", "Atelier"][i], c.x, c.y + 27, 21, ink, false, r.size.x - 7)
+	var owned := 0
+	for id in layout.offers:
+		if SkinCollection.is_classic(id) or id in session.collection.owned:
+			owned += 1
+	var total := layout.offers.size()
+	if owned == total:
+		art.text("Toutes incluses", 1860, 314, 22, ShopArt.MINT, 240, HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		art.text("%d / %d" % [owned, total], 1860, 314, 22, ShopArt.SOFT, 120, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _left_column() -> void:
+	if layout.shows_towers:
+		var family := layout.tower_tabs[selected()]
+		var model := preview.get_slice("_", 0)
+		var worn := session.collection.current(model)
+		canvas.draw_label("Familles", 48, 148, 34, HudCanvas.PAPER, true)
+		for i in layout.tower_tabs.size():
+			var group := layout.tower_tabs[i]
+			var key := group_key(i)
+			var r: Rect2 = base[key]
+			var y := r.get_center().y
+			var active := group == family
+			if active:
+				art.draw_active_card(r, 24)
+			elif key == canvas.hover:
+				canvas.draw_rounded(r, 24, ShopArt.HOVER)
+			if not model.is_empty():
+				var id := model + "_" + group
+				art.picture(id, Rect2(r.position.x + 10, y - 36, 72, 72), 0)
+				if id == worn:
+					art.tick(Vector2(r.position.x + 72, y + 23), 23)
+			var width := r.size.x - FAMILY_NAME_INSET - FAMILY_END_INSET
+			canvas.draw_label(SkinCollection.FAMILIES[group], r.position.x + FAMILY_NAME_INSET, y,
+					FAMILY_NAME_SIZE, ShopArt.GOLD if active else HudCanvas.PAPER, true, width)
+		return
+	if layout.shows_pilots:
+		canvas.draw_label("Pilotes", 48, 162, 36, HudCanvas.PAPER, true)
+		var equipped_pilot := SkinCollection.pilot_id(session.collection.current("pilote"))
+		var list := groups()
+		for i in list.size():
+			var group: String = list[i]
+			var key := group_key(i)
+			var r: Rect2 = base[key]
+			var y := r.get_center().y
+			var active := i == selected()
+			if active:
+				art.draw_active_card(r, 24)
+			elif key == canvas.hover:
+				canvas.draw_rounded(r, 24, ShopArt.HOVER)
+			art.picture(session.collection.pilot_outfit(group), Rect2(r.position.x + 14, y - 37, 74, 74), 37)
+			if group == equipped_pilot:
+				art.tick(Vector2(r.position.x + 76, y + 25), 24)
+			canvas.draw_label(SkinCollection.PILOTS[group], r.position.x + 104, y, 24, ShopArt.GOLD if active else HudCanvas.PAPER, true, r.size.x - 122)
+		return
+	if layout.shows_buildings:
+		canvas.draw_label("Bâtiments", 48, 162, 36, HudCanvas.PAPER, true)
+		var list := groups()
+		for i in list.size():
+			var group: String = list[i]
+			var key := group_key(i)
+			var r: Rect2 = base[key]
+			var y := r.get_center().y
+			var active := i == selected()
+			if active:
+				art.draw_active_card(r, 24)
+			elif key == canvas.hover:
+				canvas.draw_rounded(r, 24, ShopArt.HOVER)
+			art.picture(session.collection.current(group), Rect2(r.position.x + 12, y - 37, 74, 74), 0)
+			var site_name: String = session.city.sites[CityState.STRATEGIC[group]].name
+			canvas.draw_label(site_name, r.position.x + 100, y, 23, ShopArt.GOLD if active else HudCanvas.PAPER, true, r.size.x - 118)
+		canvas.draw_texture_rect(NueesScenery.ARABESQUE, Rect2(-4, 700, 440, 370), false, canvas._alpha(Color(1, 1, 1, 0.38)))
+		return
+	# Onglet Serre : un seul bâtiment, avec arabesque sur la rive ouest.
+	canvas.draw_label("Bâtiment", 48, 162, 36, HudCanvas.PAPER, true)
+	var serre_box := Rect2(36, 208, 360, 106)
+	art.draw_active_card(serre_box, 24)
+	art.picture(session.collection.current("serre"), Rect2(serre_box.position.x + 12, serre_box.get_center().y - 38, 76, 76), 0)
+	canvas.draw_label("Serre de Luma", serre_box.position.x + 102, serre_box.get_center().y, 24, ShopArt.GOLD, true, serre_box.size.x - 120)
+	canvas.draw_texture_rect(NueesScenery.ARABESQUE, Rect2(-4, 700, 440, 370), false, canvas._alpha(Color(1, 1, 1, 0.38)))
 
 func _hero() -> void:
 	var ids := layout.offers.keys()
 	var index := ids.find(preview)
 	var r: Rect2 = base["preview_" + preview]
+	var center_move := transition_state.shop_center_move if transition_state else 1.0
+	var bob_y := -13.0 * (0.5 - 0.5 * cos(clock * PI / 4.2)) * center_move
+	canvas.draw_texture_rect(NueesScenery.SOCLE, Rect2(SHOWCASE_CENTER - 302.5, 198.0 + bob_y, 605.0, 549.0), false, canvas._alpha(Color.WHITE))
+	var arr_p := NueesScenery.spring(item_anim)
+	var arr_dy := 26.0 * (1.0 - arr_p)
+	var arr_scale := lerpf(0.88, 1.0, arr_p)
+	var arr_a := clampf(item_anim / 0.55, 0.0, 1.0)
+	var prev_alpha := canvas._draw_alpha
+	canvas._draw_alpha = prev_alpha * arr_a
+	var hero_center := r.get_center() + Vector2(0.0, bob_y + arr_dy)
+	var hero_size := r.size * arr_scale
+	var hero_box := Rect2(hero_center - hero_size * 0.5, hero_size)
 	if layout.shows_pilots:
-		var radius := 292
-		canvas.draw_rounded(r.grow(21), radius + 21, Color("ffffff77"), 2, false)
-		var orbit := canvas.rounded_contour(r.grow(46), radius + 46)
-		orbit.append(orbit[0])
-		for i in orbit.size() - 1:
-			canvas.draw_dashed_line(orbit[i], orbit[i + 1], Color("ffffff60"), 2, 6, true, true)
-		canvas.draw_rounded(r, radius, HudCanvas.PAPER)
-		art.picture(preview, r.grow(-8), radius - 8)
-		art.mark("dot", r.position + Vector2(61, 99), 53)
-		art.mark("dot", r.end - Vector2(73, 93), 68, ShopArt.GOLD)
+		art.draw_pilot_medallion(preview, hero_box)
 	else:
-		art.picture(preview, r, 0)
-	if layout.shows_towers:
-		var accent: Color = ShopArt.FAMILY_INK[layout.tower_tabs[selected()]]
-		canvas.draw_label(heading().to_upper(), TOWER_CENTER, 764, 23, accent, false, 530)
-		canvas.draw_label(_subject(preview), TOWER_CENTER, 832, 66, HudCanvas.PAPER, false, 542)
-	else:
-		canvas.move_draw(Vector2(-canvas.screen_margin().x, 0))
-		art.mark("dot", Vector2(86, 865), 27, ShopArt.GOLD)
-		canvas.draw_label(heading().to_upper(), 111, 865, 23, ShopArt.GOLD, true, 655)
-		canvas.draw_label(display_name(preview), 73, 929, 81, HudCanvas.PAPER, true, 650)
-		canvas.draw_label(NOTES[HudLayout.SKIN_TABS[layout.skin_tab]], 73, 1005, 25, Color("d9ecff"), true, 681)
-		canvas.move_draw(Vector2.ZERO)
-	art.circle(base.previous, "previous", "left")
-	art.circle(base.next, "next", "right")
-	var gap := 9 if layout.shows_towers else 12
-	var x: float = (base.previous.end.x + base.next.position.x - (ids.size() * (10 + gap) + 16 - gap)) * .5
+		art.picture(preview, hero_box, 0)
+	canvas._draw_alpha = prev_alpha
+	var overline := display_name(preview).to_upper()
+	var title := _subject(preview)
+	canvas.draw_label(overline, SHOWCASE_CENTER, 790, 22, ShopArt.GOLD, false, 560)
+	canvas.draw_label(title, SHOWCASE_CENTER, 856, 62, Color("15144038"), false, 580)
+	canvas.draw_label(title, SHOWCASE_CENTER, 852, 62, HudCanvas.PAPER, false, 580)
+	art.circle(base.previous, "previous", "left", true)
+	art.circle(base.next, "next", "right", true)
+	var dots_w := maxi(0, ids.size() - 1) * 22.0 + 33.0
+	var x := SHOWCASE_CENTER - dots_w * 0.5
+	var py: float = base.previous.get_center().y
 	for i in ids.size():
-		var w := 26 if i == index else 10
-		canvas.draw_rounded(Rect2(x, base.previous.get_center().y - 5, w, 10), 5, HudCanvas.PAPER if i == index else Color("d9e8ff68"))
-		x += w + gap
+		var w := 33.0 if i == index else 12.0
+		canvas.draw_rounded(Rect2(x, py - 6.0, w, 12.0), 6, ShopArt.GOLD if i == index else Color("8192c7"))
+		x += w + 10.0
 
 func _cost(amount: int, center: Vector2, px := 28) -> void:
 	var value := canvas.format_money(amount)
@@ -248,34 +278,45 @@ func _state(id: String, c: Vector2) -> void:
 			else:
 				_cost(_price(id), c)
 
-func _card(id: String) -> void:
+func _card(id: String, order: int) -> void:
 	var r: Rect2 = layout.offers[id]
-	var y := r.get_center().y
-	if layout.shows_towers:
-		var x := r.position.x
-		var active := id == preview
-		var fill := Color("114979") if active else (ShopArt.HOVER if canvas.hover == "pick_" + id else Color("0d2850"))
-		canvas.draw_frame(r, 17, fill, HudCanvas.CYAN if active else (ShopArt.SOFT if canvas.hover == "pick_" + id else ShopArt.LINE))
-		art.picture(id, Rect2(x + 10, y - 37, 74, 74), 0)
-		canvas.draw_label(_subject(id), x + 98, y - 16, 25, HudCanvas.PAPER, true, 222)
-		match status(id):
-			"done", "selected":
-				art.tick(Vector2(x + 110, y + 18), 22)
-				canvas.draw_label("Équipé", x + 130, y + 18, 21, ShopArt.MINT, true)
-			"active":
-				canvas.draw_label("Inclus" if SkinCollection.is_classic(id) else "Possédé", x + 98, y + 18, 21, ShopArt.SOFT, true)
-			_:
-				canvas.draw_coin(Vector2(x + 110, y + 18), 25)
-				canvas.draw_label(_price(id), x + 132, y + 18, 22, ShopArt.GOLD, true)
+	var prev_alpha := canvas._draw_alpha
+	var ripple_dx := 0.0
+	if list_anim < 0.999 and transition_state == null:
+		var elapsed := list_anim * 0.65
+		var p := NueesScenery.flow(NueesScenery.span(elapsed, 0.04 + order * 0.028, 0.44))
+		ripple_dx = 48.0 * (1.0 - p)
+		canvas._draw_alpha = prev_alpha * p
+	if canvas._draw_alpha <= 0.004:
+		canvas._draw_alpha = prev_alpha
 		return
-	if id == preview:
-		canvas.draw_frame(r.grow(-1), 21, Color("114979"), Color("5debff"))
-	elif canvas.hover == "pick_" + id:
-		canvas.draw_rounded(r, 21, ShopArt.HOVER)
-	var size := minf(110, r.size.y - 14)
-	art.picture(id, Rect2(1259 - size * .5, y - size * .5, size, size), 56 if layout.shows_pilots else 17)
-	canvas.draw_label(display_name(id), 1344, y, 31, HudCanvas.PAPER, true, 340)
-	_state(id, Vector2(1770, y))
+	var box := Rect2(r.position + Vector2(ripple_dx, 0.0), r.size)
+	var x := box.position.x
+	var y := box.get_center().y
+	var active := id == preview
+	if active:
+		art.draw_active_card(box, 22)
+	else:
+		canvas.draw_rounded(box, 22, ShopArt.HOVER if canvas.hover == "pick_" + id else ShopArt.CARD_FILL)
+	if layout.shows_pilots:
+		art.picture(id, Rect2(x + 14, y - 35, 70, 70), 35)
+	else:
+		art.picture(id, Rect2(x + 12, y - 36, 72, 72), 0)
+	var card_title := _subject(id) if layout.shows_towers else display_name(id)
+	canvas.draw_label(card_title, x + 96, y - 15, 22, ShopArt.GOLD if active else HudCanvas.PAPER, true, 222)
+	match status(id):
+		"done", "selected":
+			art.mark("check", Vector2(x + 104, y + 17), 18, ShopArt.MINT)
+			canvas.draw_label("Équipé", x + 120, y + 17, 19, ShopArt.MINT, true)
+		"active":
+			canvas.draw_label("Inclus" if SkinCollection.is_classic(id) else "Possédé", x + 96, y + 17, 19, ShopArt.SOFT, true)
+		_:
+			if id in SkinCollection.CITY_REWARDS:
+				canvas.draw_label("100 bonheur", x + 96, y + 17, 19, ShopArt.GOLD, true, 222)
+			else:
+				canvas.draw_coin(Vector2(x + 107, y + 17), 22)
+				canvas.draw_label(canvas.format_money(_price(id)), x + 125, y + 17, 20, ShopArt.GOLD, true, 196)
+	canvas._draw_alpha = prev_alpha
 
 func _actions(areas: Dictionary) -> void:
 	if "compare" in areas:
@@ -288,48 +329,56 @@ func _actions(areas: Dictionary) -> void:
 	var state := status(preview)
 	match state:
 		"done":
-			canvas.draw_rounded(r, 20, Color("10445a"))
-			art.mark("check", c - Vector2(60, 0), 31, ShopArt.MINT)
-			canvas.draw_label("Équipé", c.x + 20, c.y, 28, ShopArt.MINT)
-		"selected": art.button(r, key, "Retirer le skin", "undo")
-		"active": art.button(r, key, "Équiper", "shirt", true)
+			canvas.draw_rounded(r, 20, ShopArt.EQUIPPED_FILL)
+			art.mark("check", c - Vector2(56, 0), 28, ShopArt.EQUIPPED_INK)
+			canvas.draw_label("Équipé", c.x + 18, c.y, 26, ShopArt.EQUIPPED_INK)
+		"selected":
+			art.button(r, key, "Retirer le skin", "undo")
+		"active":
+			art.button(r, key, "Équiper", "shirt", true)
 		_:
 			if preview in SkinCollection.CITY_REWARDS:
 				canvas.draw_rounded(r, 20, Color("233f67"))
-				canvas.draw_label("Ville entièrement reconstruite", c.x, c.y, 26, ShopArt.SOFT, false, r.size.x - 24)
+				canvas.draw_label("Ville entièrement reconstruite", c.x, c.y, 25, ShopArt.SOFT, false, r.size.x - 24)
 				art.text("Bonheur : %d / %d" % [session.city.happiness.total, SkinCollection.CITY_REWARD_HAPPINESS],
-					r.end.x - 3, r.position.y - 26, 22, ShopArt.GOLD, 373, HORIZONTAL_ALIGNMENT_RIGHT)
+					r.end.x - 3, r.position.y - 26, 21, ShopArt.GOLD, 373, HORIZONTAL_ALIGNMENT_RIGHT)
 				return
 			var poor := state == "locked"
-			canvas.draw_rounded(r, 20, Color("233f67") if poor else (Color("94f5ff") if canvas.hover == key else Color("5be9f9")))
-			var ink := ShopArt.SOFT if poor else HudCanvas.NAVY
-			canvas.draw_label("Acheter", c.x - 54, c.y, 28, ink)
-			canvas.draw_coin(c + Vector2(29, 0), 35)
-			canvas.draw_label(_price(preview), c.x + 86, c.y, 28, ink)
 			if poor:
-				art.text(missing(preview), r.end.x - 3, r.position.y - 26, 22, ShopArt.GOLD, 373, HORIZONTAL_ALIGNMENT_RIGHT)
+				canvas.draw_rounded(r, 20, Color("233f67"))
+			else:
+				art.draw_gold_cta(r, 20, canvas.hover == key)
+			var ink := ShopArt.SOFT if poor else ShopArt.CTA_INK
+			canvas.draw_label("Acheter", c.x - 54, c.y, 27, ink)
+			canvas.draw_coin(c + Vector2(29, 0), 34)
+			canvas.draw_label(canvas.format_money(_price(preview)), c.x + 86, c.y, 27, ink)
+			if poor:
+				art.text(missing(preview), r.end.x - 3, r.position.y - 26, 21, ShopArt.GOLD, 373, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _look_rect(x: float, duo: bool) -> Rect2:
 	var size := Vector2(740, 647) if duo else Vector2(858, 758)
 	if layout.shows_pilots:
-		size = Vector2.ONE * (583 if duo else 650)
+		size = Vector2.ONE * (560 if duo else 620)
 	elif layout.shows_towers:
 		size = Vector2(622, 600) if duo else Vector2(726, 698)
 	var center := Vector2(x, 497 if duo else 466)
 	return Rect2(center - size * .5, size)
 
-func subject_rect(layer: String) -> Rect2:
-	if layer == "compare":
+func subject_rect(target_layer: String) -> Rect2:
+	if target_layer == "compare":
 		return _look_rect(1396, true)
-	if layer == "preview":
+	if target_layer == "preview":
 		return _look_rect(960, false)
-	var box: Rect2 = base["preview_" + preview]
-	return box.grow(-8) if layout.shows_pilots else box
+	return base["preview_" + preview]
 
 func _look(id: String, x: float, duo: bool) -> void:
-	var name := product_name(id) if layout.shows_pilots or layout.shows_towers else display_name(id)
-	art.picture(id, _look_rect(x, duo), 27)
-	canvas.draw_label(name, x, 859, 32, HudCanvas.PAPER, false, 710)
+	var label := product_name(id) if layout.shows_pilots or layout.shows_towers else display_name(id)
+	var box := _look_rect(x, duo)
+	if layout.shows_pilots:
+		art.draw_pilot_medallion(id, box)
+	else:
+		art.picture(id, box, 27, false, true)
+	canvas.draw_label(label, x, 859, 32, HudCanvas.PAPER, false, 710)
 
 func showcase_buttons() -> Dictionary:
 	var areas := {
@@ -356,8 +405,8 @@ func _showcase() -> void:
 		_look(session.collection.current(slot), 524, true)
 	_look(preview, 1396 if duo else 960, duo)
 	var areas := showcase_buttons()
-	art.circle(areas.previous, "previous", "left")
-	art.circle(areas.next, "next", "right")
+	art.circle(areas.previous, "previous", "left", true)
+	art.circle(areas.next, "next", "right", true)
 	art.circle(areas.close, "back", "close")
 	if status(preview) in ["buy", "locked"] and preview not in SkinCollection.CITY_REWARDS:
 		canvas.draw_label("Solde", 513, 990, 25, ShopArt.SOFT)
@@ -385,9 +434,8 @@ func _wardrobe() -> void:
 	var owned := 0
 	var total := 0
 	for id: String in SkinCollection.PRICES:
-		if SkinCollection.is_visible(id):
-			total += 1
-			owned += int(id in session.collection.owned)
+		total += 1
+		owned += int(id in session.collection.owned)
 	for id in SkinCollection.CITY_REWARDS:
 		total += 1
 		owned += int(id in session.collection.owned)
@@ -407,18 +455,18 @@ func _wardrobe() -> void:
 		var worn := session.collection.current(slot)
 		var id: String = item if bag_tab else worn
 		var p := r.position + Vector2(76, 80)
-		canvas.draw_frame(r, 22, Color("194979") if key == canvas.hover else Color("173663"), HudCanvas.CYAN if key == canvas.hover else ShopArt.LINE)
+		canvas.draw_frame(r, 22, ShopArt.HOVER if key == canvas.hover else ShopArt.CARD_FILL, HudCanvas.CYAN if key == canvas.hover else ShopArt.LINE)
 		art.picture(id, Rect2(p - Vector2.ONE * 52, Vector2.ONE * 104), 19)
 		if id == worn:
 			art.tick(p + Vector2(44, 44), 31)
 		var subject := _subject(id)
-		var name := display_name(id)
+		var label := display_name(id)
 		canvas.draw_label(subject, p.x + 76, p.y - 21, 22, ShopArt.SOFT, true, 276)
-		canvas.draw_label(name, p.x + 76, p.y + 20, 29, HudCanvas.PAPER, true, 276)
+		canvas.draw_label(label, p.x + 76, p.y + 20, 29, HudCanvas.PAPER, true, 276)
 		art.mark("right", Vector2(r.end.x - 30, p.y), 25, HudCanvas.CYAN)
 	if items.size() > PAGE_SIZE:
-		art.circle(dialog.bag_previous, "bag_previous", "left")
-		art.circle(dialog.bag_next, "bag_next", "right")
+		art.circle(dialog.bag_previous, "bag_previous", "left", true)
+		art.circle(dialog.bag_next, "bag_next", "right", true)
 		canvas.draw_label("%d / %d" % [bag_page + 1, ceili(float(items.size()) / PAGE_SIZE)], 960, 870, 24)
 	art.button(dialog.back, "back", "Retour à la boutique")
 
@@ -438,55 +486,66 @@ func _wallet() -> void:
 func render() -> void:
 	if not session or not canvas.visible:
 		return
+	canvas._draw_alpha = 1.0
 	canvas.move_draw(Vector2.ZERO)
 	if layer in ["preview", "compare"]:
-		art.scene(9)
+		_draw_settled_backdrop()
+		canvas.draw_rect(canvas.screen_area(), Color("051335cc"))
 		_showcase()
 		if session.modal == "purchase":
 			_popup()
 		return
+	if transition_state == null:
+		_draw_settled_backdrop()
+	var margin := canvas.screen_margin()
+	var side_move := transition_state.shop_side_move if transition_state else 1.0
+	var side_alpha := transition_state.shop_side_alpha if transition_state else 1.0
+	var center_move := transition_state.shop_center_move if transition_state else 1.0
+	var center_alpha := transition_state.shop_center_alpha if transition_state else 1.0
 	var index := layout.offers.keys().find(preview)
-	var scene := maxi(0, index)
-	if layout.shows_towers:
-		scene = ShopArt.FAMILY_SCENES[layout.tower_tabs[selected()]]
-	elif layout.shows_pilots:
-		scene = [4, 7, 8, 6, 6][scene]
-	art.scene(scene)
-	if layout.shows_towers:
-		# La légende reste lisible sur les décors clairs comme la plage.
-		var area := canvas.screen_area()
-		var w := ShopArt.SHOP_DIVIDER + canvas.screen_margin().x * 2
-		canvas.draw_hud_gradient(Rect2(area.position.x, 577, w, 208), Color("06173500"), Color("061735d9"))
-		canvas.draw_hud_gradient(Rect2(area.position.x, 785, w, area.end.y - 785), Color("061735d9"), Color("06173544"))
-	_header()
-	_subtabs()
-	canvas.move_draw(Vector2.ZERO)
-	if index >= 0:
+	# 1. Bouton Retour (haut gauche, conservé)
+	if side_alpha > 0.004:
+		canvas._draw_alpha = side_alpha
+		canvas.move_draw(Vector2(-margin.x - 280.0 * (1.0 - side_move), 0.0))
+		art.circle(base.close, "back", "back")
+	# 2. Colonne de gauche (Familles / Pilotes / Bâtiment / Bâtiments)
+	if side_alpha > 0.004:
+		canvas._draw_alpha = side_alpha
+		canvas.move_draw(Vector2(-margin.x - 400.0 * (1.0 - side_move), 0.0))
+		_left_column()
+	# 3. Vitrine centrale (socle Nuées + aperçu + pagination)
+	if index >= 0 and center_alpha > 0.004:
+		canvas._draw_alpha = center_alpha
+		canvas.move_draw(Vector2(0.0, 132.0 * (1.0 - center_move)))
 		_hero()
-		canvas.move_draw(Vector2(canvas.screen_margin().x, 0))
-		for id in layout.offers:
-			_card(id)
-		_actions(base)
-	else:
-		canvas.move_draw(Vector2(canvas.screen_margin().x, 0))
-		canvas.draw_label("Aucun skin disponible", 1521, 620, 29, ShopArt.SOFT)
+	# 4. Catalogue de droite (Mes skins + Or conservés, onglets, grille 2 colonnes, actions)
+	if side_alpha > 0.004:
+		canvas._draw_alpha = side_alpha
+		canvas.move_draw(Vector2(margin.x + 500.0 * (1.0 - side_move), 0.0))
+		_right_header()
+		_section_header()
+		if index >= 0:
+			var order := 0
+			for id in layout.offers:
+				_card(id, order)
+				order += 1
+			_actions(base)
+		else:
+			canvas.draw_label("Aucun skin disponible", 1521, 620, 29, ShopArt.SOFT)
+	canvas._draw_alpha = 1.0
 	canvas.move_draw(Vector2.ZERO)
-	if notice and layout.shows_towers:
-		var w := art.text_width(notice, 25) + 99
-		var r := Rect2(TOWER_CENTER - w * .5, 48, w, 64)
-		canvas.draw_frame(r, 32, HudCanvas.NAVY, ShopArt.MINT)
-		art.tick(Vector2(r.position.x + 38, 80))
-		canvas.draw_label(notice, TOWER_CENTER + 18, 80, 25, HudCanvas.PAPER)
-	elif notice:
-		var w := minf(926, art.text_width(notice, 24) + 70)
-		canvas.draw_frame(Rect2(565 - w * .5, 751, w, 62), 25, HudCanvas.NAVY, ShopArt.MINT)
-		canvas.draw_label(notice, 565, 782, 24, ShopArt.MINT, false, w - 24)
-	if dialog:
+	if notice and transition_state == null:
+		var w := minf(920.0, art.text_width(notice, 24) + 96.0)
+		var r := Rect2(SHOWCASE_CENTER - w * 0.5, 48.0, w, 62.0)
+		canvas.draw_frame(r, 31, Color("071940ee"), ShopArt.MINT)
+		art.tick(Vector2(r.position.x + 36.0, 79.0), 26.0)
+		canvas.draw_label(notice, SHOWCASE_CENTER + 16.0, 79.0, 24, HudCanvas.PAPER, false, w - 78.0)
+	if dialog and transition_state == null:
 		_popup()
 
 func _popup() -> void:
-	canvas.draw_rect(canvas.screen_area(), Color("031635db"))
-	canvas.draw_frame(panel, 34, Color("102754"), ShopArt.LINE)
+	canvas.draw_rect(canvas.screen_area(), Color("031030db"))
+	canvas.draw_frame(panel, 34, Color("0e2550f5"), Color("76dbfb55"))
 	art.circle(dialog.close, "back", "close")
 	if session.modal == "purchase":
 		_confirmation()

@@ -5,6 +5,9 @@ var _session: GameSession
 var _layout: HudLayout
 var in_full := false
 var _side := ""
+var _last_side := ""
+var _exiting_side := ""
+var _drawer_ui_alpha := 1.0
 var _celebration := 0.0
 var glide := 0.0:
 	set(value):
@@ -28,10 +31,36 @@ func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, targe
 	elif session.modal == "won" and _celebration < 1.0:
 		set_process(true)
 	var backdrop := MenuNavigation.backdrop(session.flow)
+	if not _side.is_empty():
+		_last_side = _side
 	_side = backdrop if backdrop in HudLayout.SIDE_MENUS else ""
-	visible = not _side.is_empty() or session.modal in HudLayout.DIALOGS
+	if not _side.is_empty():
+		_exiting_side = ""
+	visible = not _side.is_empty() or not _exiting_side.is_empty() or session.modal in HudLayout.DIALOGS
 	if visible:
 		queue_redraw()
+
+func start_drawer_exit() -> void:
+	if _side.is_empty() and not _last_side.is_empty():
+		_exiting_side = _last_side
+		show()
+		queue_redraw()
+
+func set_drawer_state(offset: float, clouds: Array[float], ui_alpha := 1.0) -> void:
+	position.x = offset
+	side_cloud_layers = clouds
+	_drawer_ui_alpha = ui_alpha
+	queue_redraw()
+
+func clear_drawer_state() -> void:
+	_exiting_side = ""
+	position.x = 0.0
+	glide = 0.0
+	side_cloud_layers = [1.0, 1.0, 1.0, 1.0]
+	_drawer_ui_alpha = 1.0
+	if _session:
+		visible = not _side.is_empty() or _session.modal in HudLayout.DIALOGS
+	queue_redraw()
 
 func _button(action: String, caption: String, mode := "card", px := 31) -> void:
 	var rect: Rect2 = _layout.menu_buttons(_session.modal)[action]
@@ -43,12 +72,17 @@ func _draw() -> void:
 		return
 	var g := _session.game
 	move_draw(Vector2.ZERO)
-	if _side:
+	var active_side := _side if not _side.is_empty() else _exiting_side
+	if active_side:
+		_side_cloud_anchor_x = screen_margin().x - position.x
+		_side_cloud_alpha = 1.0
+		_draw_alpha = _drawer_ui_alpha
 		move_draw(Vector2(screen_margin().x, 0))
-		match _side:
+		match active_side:
 			"pause": _pause(g)
 			"pilots": _pilots()
 			"won", "lost": _result(g)
+		_draw_alpha = 1.0
 		move_draw(Vector2.ZERO)
 	if _session.modal not in HudLayout.DIALOGS:
 		return
@@ -273,15 +307,17 @@ func _toggle(rect: Rect2, enabled: bool) -> void:
 		draw_glyph("check", knob, 0.75)
 
 func _side_header(title: String, wallet := true) -> void:
+	var active_side := _side if not _side.is_empty() else _exiting_side
 	_hud_side_panel()
 	draw_label(title, 1342, 57, 34, HUD_INK, true, 280 if wallet else 456)
 	if wallet:
 		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
-	if _side not in ["won", "lost"] or _session.services_unlocked:
-		_hud_close(HudLayout.PANEL_CLOSE, "city" if _side in ["won", "lost"] else "back")
+	if active_side not in ["won", "lost"] or _session.services_unlocked:
+		_hud_close(HudLayout.PANEL_CLOSE, "city" if active_side in ["won", "lost"] else "back")
 
 func _side_button(action: String, caption: String, primary := false, disabled := false, icon := "") -> void:
-	var rect: Rect2 = _layout.menu_buttons(_side)[action]
+	var active_side := _side if not _side.is_empty() else _exiting_side
+	var rect: Rect2 = _layout.menu_buttons(active_side)[action]
 	rect.position.x += glide * (15.0 + rect.position.y * 0.035)
 	_hud_card(rect, action, false, primary, disabled, HudLayout.NAV_RADIUS)
 	var c := rect.get_center()
@@ -323,12 +359,12 @@ func _pilots() -> void:
 		var outfit := _session.collection.pilot_outfit(id)
 		_hud_card(rect, id, selected)
 		var portrait := center + Vector2(14 * glide, 0)
-		draw_circle(portrait, 91, Color("102754"), true, -1, true)
+		draw_circle(portrait, 91, _alpha(Color("102754")), true, -1, true)
 		_pilot_image(skin.pilot_texture(outfit), portrait, 181)
 		draw_label(SkinCollection.PILOTS[id], center.x, rect.end.y - 30, 26, HUD_INK)
 		if selected:
 			var badge := rect.end - Vector2(26, rect.size.y - 26)
-			draw_circle(badge, 16, HUD_SKY, true, -1, true)
+			draw_circle(badge, 16, _alpha(HUD_SKY), true, -1, true)
 			_symbol("oui", badge.x - 12, badge.y - 12, 24)
 	_side_button("apply_pilot", ("Garder " if choice == active else "Choisir ") + SkinCollection.PILOTS[choice], true)
 

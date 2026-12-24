@@ -28,7 +28,6 @@ func _initialize() -> void:
 	_achats(CHOIX)
 	_achats(SUITE)
 	_achats({"railgun": [TowerRank.WALL_BOUNCE, TowerRank.GUIDED_SHOT]})
-	_lance_acide()
 	_comete()
 	_cercle_de_feu()
 	_sniper()
@@ -173,39 +172,6 @@ func _guidage() -> void:
 	var entree := _cible(8, 40)
 	combat.resolve(0, 1, [entree], [t])
 	_verifier(t.rail.points[-1] == plateau.route.sample(0).origin, "Arrêt au portail s’il est à portée")
-
-func _lance_acide() -> void:
-	var s := _session()
-	var jeu := s.game
-	var modele := JARDIN.tower("acide")
-	var achats := s.city.factory.duplicate(true)
-	achats.acide = {"cap": 2}
-	s.city.restore(s.city.built, null, achats)
-	_verifier(modele and s.city.owns_model("acide") and s.city.upgrade_level("acide", "cap") == 2,
-			"Ressources et anciens achats du Lance-acide conservés")
-	_verifier(modele not in jeu.catalog and not jeu.build(0, "acide") and not jeu.can_build(modele),
-			"Le Lance-acide reste inaccessible avec toutes les recherches")
-	_verifier(jeu.catalog[7].id == "iem" and jeu.catalog[8].id == "inhibitrice", "Ordre du bandeau sans trou")
-	jeu.wallet.admin = true
-	_verifier(not jeu.build(0, "acide"), "Aucune pose même avec la gratuité")
-	jeu.wallet.admin = false
-	# Reproduire un instantané antérieur au retrait, avec un projectile en vol.
-	var t := TowerState.new(0, Vector2.ZERO, modele, s.city)
-	jeu.towers[0] = t
-	t.level = 1
-	t.paid += t.rank.cost
-	jeu._shop.spent = t.paid
-	jeu.wallet.withdraw(t.paid)
-	jeu.launch()
-	jeu.reinforce(Luma.campaign().species.pom, 20)
-	jeu.step(.01)
-	jeu.ground_zones.append({"point": Vector2.ZERO, "left": 2, "next": .4, "radius": 120.0, "damage": 17})
-	_verifier(jeu.projectiles.size() == 1, "Ancien tir en cours")
-	_verifier(Snapshot.resume(s, JARDIN, plateau, Snapshot.capture(s)), "Ancienne partie avec acide")
-	_verifier(not s.game.towers[0] and s.game.gold == 15000 and not s.game.tower_spending
-			and s.game.projectiles.is_empty() and s.game.ground_zones.is_empty(), "Socle libéré et or rendu")
-	_verifier(Snapshot.resume(s, JARDIN, plateau, Snapshot.capture(s)) and s.game.gold == 15000,
-			"Aucun remboursement en double")
 
 func _tour(modele: String, choix := "", position := Vector2.ZERO) -> TowerState:
 	var tour := TowerState.new(0, position, JARDIN.tower(modele), CityState.new(Luma.campaign()))

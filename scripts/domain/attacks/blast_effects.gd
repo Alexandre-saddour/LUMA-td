@@ -30,11 +30,10 @@ static func blast(combat: Combat, shot: Projectile) -> void:
 	for mob in combat.effects.targets:
 		if mob.targetable and combat.effects.route.distance(mob.position, point) <= shot.radius:
 			targets.append(mob)
-	if shot.blaze or shot.source.definition.id == "acide":
-		var ticks := TowerRank.BLAZE_TICKS if shot.blaze else 4
-		var share := TowerRank.BLAZE_PERCENT if shot.blaze else 28
-		combat.effects.ground_zones.append({"point": point, "radius": shot.radius, "next": combat.time + .5, "left": ticks,
-				"damage": roundi(shot.damage * share * .01), "fire": shot.blaze, "start": combat.time})
+	if shot.blaze:
+		combat.effects.ground_zones.append({"point": point, "radius": shot.radius, "next": combat.time + .5,
+				"left": TowerRank.BLAZE_TICKS, "damage": roundi(shot.damage * TowerRank.BLAZE_PERCENT * .01),
+				"fire": true, "start": combat.time})
 	_detonate(combat, shot.source, shot.target, targets, shot)
 
 static func _detonate(combat: Combat, tower: TowerState, first: MobState, targets: Array[MobState],
@@ -46,8 +45,6 @@ static func _detonate(combat: Combat, tower: TowerState, first: MobState, target
 	var count := targets.size()
 	if cycle and "M030" in mods:
 		tower.counters.width = 1.0 + clampi(count - 1, 0, 4) * .09
-	if cycle and "M031" in mods:
-		combat.effects.return_wave(point, radius, damage, targets)
 	for mob in targets:
 		var multiplier := 1.0
 		var primary := mob == first

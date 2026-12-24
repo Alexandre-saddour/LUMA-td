@@ -108,7 +108,9 @@ func _jouer() -> void:
 	_clic(vue._bouton_fiche().get_center(), true)
 	_verifier(s.can_open_skin_shop and s.game.gold == avant_reparation - 180 and _relire().can_open_skin_shop, "Boutique reconstruite et sauvegardée")
 	_clic(vue.SKINS.get_center())
-	_verifier(s.modal == "skins" and jardin.hud.layout.shows_buildings, "Boutique depuis la ville")
+	_verifier(s.modal == "skins" and jardin.hud.layout.shows_towers, "Boutique ouverte depuis la ville sur son onglet courant")
+	_boutique("tab_3")
+	_verifier(jardin.hud.layout.shows_buildings, "Passage sur l’onglet Ville dans la boutique")
 	for theme in CityView.COLLECTIONS:
 		for i in HudLayout.CITY_TABS.size():
 			var categorie: String = HudLayout.CITY_TABS[i]
@@ -138,9 +140,21 @@ func _jouer() -> void:
 			_verifier(s.research("ARM_01"), "Préparation de l’Usine")
 		_touche(KEY_C)
 		_touche(KEY_S)
-		_verifier(jardin.hud.layout.building_tab == i, "Accès direct à la bonne catégorie")
+		_boutique("building_%d" % i)
+		_verifier(jardin.hud.layout.building_tab == i, "Sélection de la catégorie de bâtiment")
 		_touche(KEY_1 + i)
 		_touche(KEY_S)
+	_touche(KEY_S)
+	_boutique("tab_0")
+	_boutique("collection_1")
+	_touche(KEY_ESCAPE)
+	_clic(vue._raccourci(1).get_center(), true)
+	_touche(KEY_ESCAPE)
+	_touche(KEY_S)
+	_verifier(jardin.hud.layout.shows_towers and jardin.hud.layout.tower_tab == 1, "Réouverture depuis la ville conserve l’onglet et la famille")
+	_boutique("tab_3")
+	_boutique("building_3")
+	_touche(KEY_ESCAPE)
 	_verifier(s.game.gold == 0 and s.collection.current("technologie") == "technologie"
 			and s.collection.current("usine") == "usine_lagon" and s.collection.current("genetique") == "genetique_canopee"
 			and s.collection.current("atelier") == "atelier_eclipse", "Mélange gratuit et classique")

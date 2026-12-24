@@ -6,7 +6,7 @@ const CASE := 192
 const SORTIE := "res://assets/boutique/bleu_nuit/tours.webp"
 const MODELES := {
 	"T01": "luciole", "T02": "canon", "T03": "sniper", "T04": "comete",
-	"T05": "railgun", "T06": "artillerie", "T07": "acide", "T08": "givre",
+	"T05": "railgun", "T06": "artillerie", "T08": "givre",
 	"T10": "iem", "T11": "inhibitrice",
 }
 

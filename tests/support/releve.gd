@@ -23,7 +23,7 @@ func historique(ville: CityState) -> Dictionary:
 		if id != "luciole":
 			suivis.modeles[titre] = CityState.MODEL_COST[id]
 		for bonus in ville.factory[id]:
-			var libelle = {"speed":"Cadence", "range":"Portée", "cap":"Niveau max."}[bonus]
+			var libelle = {"speed":"Cadence", "range":"Portée", "cap":"Niveau max.", "modules":"Modules"}[bonus]
 			for i in ville.factory[id][bonus]:
 				suivis.usine["%s · %s %d" % [titre, libelle, i + 1]] = CityState.UPGRADE_COST[bonus][i]
 	return suivis

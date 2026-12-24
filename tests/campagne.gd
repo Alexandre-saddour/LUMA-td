@@ -66,18 +66,20 @@ func _debloquer_tours() -> void:
 	_touche(KEY_C)
 	# Le phare, reconstruit gratuitement après la première victoire, est déjà actif.
 	_verifier("port-1" in s.city.built, "Le phare finance la suite de la campagne")
-	_toucher(89, 395)
+	var centre: Vector2 = current_scene.hud.city._raccourci(0).get_center()
+	_toucher(roundi(centre.x), roundi(centre.y))
 	_toucher(1437, 988)
-	_toucher(89, 395)
+	_toucher(roundi(centre.x), roundi(centre.y))
 	for action in ["tech_study", "tech_select_ARM_03", "tech_study", "tech_tab_CHI", "tech_select_CHI_01", "tech_study",
 			"tech_select_CHI_02", "tech_study", "tech_select_CHI_04", "tech_study"]:
 		var rect: Rect2 = current_scene.hud.layout.menu_buttons("tech")[action]
 		_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
 	_verifier(s.modal == "tech" and s.city.research.completed() == ["luciole", "comete", "givre"], "Deux études terminées au Centre")
 	_touche(KEY_ESCAPE)
-	_toucher(89, 517)
+	var usine: Vector2 = current_scene.hud.city._raccourci(1).get_center()
+	_toucher(roundi(usine.x), roundi(usine.y))
 	_toucher(1437, 988)
-	_toucher(89, 517)
+	_toucher(roundi(usine.x), roundi(usine.y))
 	for id in ["comete", "givre"]:
 		var choix: Rect2 = current_scene.hud.layout.menu_buttons("factory")["tech_model_" + id]
 		_toucher(roundi(choix.get_center().x), roundi(choix.get_center().y))

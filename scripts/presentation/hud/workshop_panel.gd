@@ -10,12 +10,27 @@ func _init(view: ResearchCanvas) -> void:
 	canvas = view.canvas
 
 const GROUPS := [
-	[[4,3,1,2]], [[7,5,9],[8,11,6,13]], [[15,16,17,24],[20,18,22]],
-	[[25,29,30,32,33],[27,26,34,31]], [[41,40,43],[35,39,44]], [[56,55]],
-	[[67,69,71,68],[72,74,70,73]], [[75,80,83,77,81],[78,82,79,76,84]],
+	[[4,3,1,2]], [[7,5,9],[8,11,6,13]], [[15,16,17],[20,22,24]],
+	[[25,29,30],[26,32,33]], [[41,40,35],[44,55]],
+	[[68,71,73]], [[75,80,83,77,81],[78,79,82,76]],
 	[[85,88,91,94],[89,93,90,87,92]], [[100,102,101,103]]
 ]
+const FAMILY_ICONS := {
+	"Fondamentaux": "cat0",
+	"Rythme de tir": "cat1",
+	"Santé et vulnérabilité": "cat2",
+	"Foules et projectiles": "cat3",
+	"Tracé et placement": "cat4",
+	"Mouvement et poursuite": "cat6",
+	"Combinaisons de tours": "cat7",
+	"Soutien et neutralisation": "cat8",
+	"Construction": "cat9",
+}
 const FILTERS := ["Tous", "Fabricables", "Acquis"]
+const LIST_WIDTH := 324.0
+const LIST_GAP := 26.0
+# Bord gauche de l’icône de l’Atelier dans l’en-tête (centre 144, largeur 49).
+const ICON_LEFT := 120.0
 ## Montage, filtres et schéma des prérequis des modules.
 var _listed: Array = []
 var families: Array = []
@@ -34,6 +49,15 @@ func matches(id: String) -> bool:
 func members(group: String) -> Array:
 	return _listed.filter(func(id): return Research.MODULES[id].family == group)
 
+func _list_left() -> float:
+	return ICON_LEFT - canvas.screen_margin().x
+
+func _stage_left() -> float:
+	return _list_left() + LIST_WIDTH + LIST_GAP
+
+func _stage_right() -> float:
+	return ui.stage_width() - ResearchCanvas.STAGE_MARGIN
+
 func arrange() -> void:
 	_listed = Research.MODULES.keys().filter(ui.research.discovered)
 	_filter_counts = [_listed.size(), _listed.filter(ui.research.can_learn).size(), _listed.filter(ui.research.owns).size()]
@@ -41,16 +65,20 @@ func arrange() -> void:
 	for info in Research.MODULES.values():
 		if info.family not in families:
 			families.append(info.family)
+	var list_x := _list_left()
 	var y := 136
 	for i in families.size():
 		var parts := members(families[i])
 		if not parts:
 			continue
 		if parts.any(matches):
-			ui.buttons["tech_family_%d" % i] = Rect2(42, y, 306, 77)
+			ui.buttons["tech_family_%d" % i] = Rect2(list_x + 10.0, y, LIST_WIDTH - 20.0, 77)
 		y += 90
+	var stage_x := _stage_left()
+	var pill_gap := 8.0
+	var pill_w := (_stage_right() - stage_x - 12.0 - pill_gap * 2.0) / 3.0
 	for i in 3:
-		ui.buttons["tech_filter_%d" % i] = Rect2(392 + (ui.stage_width() - 430) / 3 * i, 972, (ui.stage_width() - 430) / 3 - 8, 66)
+		ui.buttons["tech_filter_%d" % i] = Rect2(stage_x + 6.0 + (pill_w + pill_gap) * i, 972, pill_w, 66)
 	var options := members(family).filter(matches)
 	if not options:
 		options = _listed.filter(matches)
@@ -109,9 +137,11 @@ func _full_tree() -> void:
 			_connect_row(levels[i], levels[i - 1])
 
 func _place_row(ids: Array, y: float, size: float, caption: bool) -> void:
-	var step := minf(292 if not ui.expanded else 395, (ui.stage_width() - 424) / maxi(1, ids.size()))
+	var left := _stage_left() + 4.0
+	var span_w := _stage_right() - left
+	var step := minf(292.0 if not ui.expanded else 395.0, span_w / maxi(1, ids.size()))
 	for i in ids.size():
-		var p := Vector2(390 + (ui.stage_width() - 424) * .5 + (i - (ids.size() - 1) * .5) * step, y)
+		var p := Vector2(left + span_w * .5 + (i - (ids.size() - 1) * .5) * step, y)
 		var key := "tech_pin_%d" % diagram.size()
 		var width := step - 6 if caption else minf(step, size)
 		var span := minf(size, width)
@@ -127,7 +157,16 @@ func _connect_row(row: Array, inputs: Array) -> void:
 				_edges.append([nodes[nodes.size() - row.size() - inputs.size() + index], nodes[nodes.size() - row.size() + i]])
 
 func render() -> void:
-	canvas.draw_rounded(Rect2(36, 126, 324, 918), 27, Color("071e45bd"))
+	var list_x := _list_left()
+	var stage_x := _stage_left()
+	var stage_right := _stage_right()
+	var stage_w := stage_right - stage_x
+	var visible_rows := 0
+	for group in families:
+		if not members(group).is_empty():
+			visible_rows += 1
+	if visible_rows > 0:
+		canvas.draw_rounded(Rect2(list_x, 126, LIST_WIDTH, visible_rows * 90 + 7), 27, Color("071e45bd"))
 	var y := 136
 	for i in families.size():
 		var parts := members(families[i])
@@ -136,35 +175,37 @@ func render() -> void:
 		var key := "tech_family_%d" % i
 		var chosen: bool = family == families[i] and not selected_module.is_empty()
 		if chosen or canvas.hover == key:
-			ui.box(Rect2(42, y, 306, 77), key, Color("12517e"), HudCanvas.CYAN, 17)
-		ui.art("cat%d" % i, Vector2(77, y + 38), 43, 1.0 if key in ui.buttons else .5)
-		var lines := ui.lines(families[i], 21, 184)
+			ui.box(Rect2(list_x + 10.0, y, LIST_WIDTH - 20.0, 77), key, Color("12517e"), HudCanvas.CYAN, 17)
+		ui.art(FAMILY_ICONS[families[i]], Vector2(list_x + 43.0, y + 38), 43, 1.0 if key in ui.buttons else .5)
+		var lines := ui.lines(families[i], 21, 180)
 		for j in lines.size():
-			canvas.draw_label(lines[j], 111, y + 38 + (j - (lines.size() - 1) * .5) * 23, 21, HudCanvas.PAPER if key in ui.buttons else ResearchCanvas.LIGHT, true, 184)
+			canvas.draw_label(lines[j], list_x + 77.0, y + 38 + (j - (lines.size() - 1) * .5) * 23, 21, HudCanvas.PAPER if key in ui.buttons else ResearchCanvas.LIGHT, true, 180)
 		var count := "%d/%d" % [parts.filter(ui.research.owns).size(), parts.size()]
-		canvas.draw_label(count, 325, y + 38, 21, Color("9be4e9"), false, 52)
+		canvas.draw_label(count, list_x + 291.0, y + 38, 21, Color("9be4e9"), false, 52)
 		y += 90
-	canvas.draw_rounded(Rect2(386, 966, ui.stage_width() - 422, 78), 27, Color("091f47df"))
+	canvas.draw_rounded(Rect2(stage_x, 966, stage_w, 78), 27, Color("091f47df"))
 	for i in 3:
 		var key := "tech_filter_%d" % i
 		var r: Rect2 = ui.buttons[key]
 		if i == scope or canvas.hover == key:
 			canvas.draw_rounded(r, 20, Color("164f7e"))
 		ui.art(["plan", "disponible", "acquis"][i], r.position + Vector2(37, 33), 31)
-		canvas.draw_label("%s  %d" % [FILTERS[i], _filter_counts[i]], r.get_center().x + 14, 1005, 23, HudCanvas.CYAN if i == scope else HudCanvas.PAPER, false, 214)
+		canvas.draw_label("%s  %d" % [FILTERS[i], _filter_counts[i]], r.get_center().x + 14, 1005, 23, HudCanvas.CYAN if i == scope else HudCanvas.PAPER, false, r.size.x - 64)
 	if not selected_module:
-		ui.art("ARM_07", Vector2(390 + (ui.stage_width() - 424) * .5, 460), 165)
-		canvas.draw_label("Aucun module à fabriquer" if scope == 1 else "Aucun module acquis", 390 + (ui.stage_width() - 424) * .5, 615, 33)
+		var stage_center := stage_x + stage_w * .5
+		ui.art("ARM_07", Vector2(stage_center, 460), 165)
+		canvas.draw_label("Aucun module à fabriquer" if scope == 1 else "Aucun module acquis", stage_center, 615, 33)
 		return
-	ui.art("cat%d" % families.find(family), Vector2(408, 160), 43)
-	canvas.draw_label(Research.MODULES[selected_module].name if detail else family, 449, 160, 30, HudCanvas.PAPER, true, 490 if detail else 650)
+	ui.art(FAMILY_ICONS[family], Vector2(stage_x + 22.0, 160), 43)
+	var title_limit: float = (ui.buttons.tech_prev.position.x if detail else ui.buttons.tech_detail.position.x) - (stage_x + 79.0)
+	canvas.draw_label(Research.MODULES[selected_module].name if detail else family, stage_x + 63.0, 160, 30, HudCanvas.PAPER, true, title_limit)
 	ui.box(ui.buttons.tech_detail, "tech_detail", Color("143f77"), Color("38709c"), 19)
 	canvas.draw_label("Arbre" if detail else "Détail", ui.buttons.tech_detail.get_center().x, 160, 25, ResearchCanvas.LIGHT)
 	if detail:
 		canvas.draw_arrow(ui.buttons.tech_prev, "tech_prev", -1, true)
 		canvas.draw_arrow(ui.buttons.tech_next_item, "tech_next_item", 1, true)
 	if _split_tree:
-		canvas.draw_dashed_line(Vector2(400, 559), Vector2(ui.stage_width() - 45, 559), Color("b6d6ff42"), 1.5, 5)
+		canvas.draw_dashed_line(Vector2(stage_x + 14.0, 559), Vector2(stage_right - 9.0, 559), Color("b6d6ff42"), 1.5, 5)
 	var focus_id: String = diagram[canvas.hover].id if canvas.hover in diagram else selected_module
 	for edge in _edges:
 		var a: Vector2 = edge[0].p + Vector2(0, edge[0].size * .5 + (48 if edge[0].caption else 0))
@@ -197,5 +238,5 @@ func render() -> void:
 				canvas.draw_label(lines[i], p.x, rect.get_center().y + (i - (lines.size() - 1) * .5) * (px + 1), px, HudCanvas.NAVY if active else HudCanvas.PAPER, false, w - 10)
 	if canvas.hover in diagram and not diagram[canvas.hover].caption:
 		var node: Dictionary = diagram[canvas.hover]
-		var x := clampf(node.p.x, 560, ui.stage_width() - 206)
+		var x := clampf(node.p.x, stage_x + 170.0, stage_right - 170.0)
 		ui.pill_count(Research.entry(node.id).name, Rect2(x - 170, node.p.y - 77, 340, 37), HudCanvas.NAVY, HudCanvas.PAPER, 21)

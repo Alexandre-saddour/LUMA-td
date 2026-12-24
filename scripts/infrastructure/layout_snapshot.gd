@@ -46,7 +46,7 @@ func restore_marks(marks: Dictionary) -> void:
 			var i: int = marks[key]
 			if i >= 0 and i < slots.size():
 				marks[key] = slots[i]
-		elif key is String and (key.begins_with("print_") or key.begins_with("sector_")):
+		elif key is String and key.begins_with("sector_"):
 			var suffix: String = key.get_slice("_", 1)
 			if not suffix.is_valid_int():
 				continue

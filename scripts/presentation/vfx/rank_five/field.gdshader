@@ -105,34 +105,6 @@ vec4 magma(vec2 p, float r, float a, float t, float seed) {
 	return vec4(rgb, mask(d) * (0.50 + lava + edge));
 }
 
-// Les parois des bulles se déplacent dans le tourbillon. La marée suit les quatre pulsations.
-vec4 whirlpool(vec2 p, float r, float a, float t, float seed) {
-	float u = fract(4.0 * t);
-	float angle = 2.0 * t + 0.38 * sin(7.0 * r + 8.0 * t + seed);
-	vec2 q = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle))) * p * 3.4;
-	float first = 8.0;
-	float second = 8.0;
-	for (int i = -1; i <= 1; i++) {
-		for (int j = -1; j <= 1; j++) {
-			vec2 cell_id = vec2(float(i), float(j));
-			float h = hash21(floor(q) + cell_id) * TAU + t * 4.0;
-			vec2 delta = cell_id - fract(q) + 0.5 + 0.35 * vec2(cos(h), sin(h * 1.4));
-			float dist = dot(delta, delta);
-			second = min(second, max(first, dist));
-			first = min(first, dist);
-		}
-	}
-	float walls = glow(second - first, 9.0);
-	float tide = r - 0.91 * sqrt(u);
-	float froth = glow(tide, 24.0) * (1.0 - u * u);
-	float swirl = glow(sin(a * 3.0 + r * 8.0 + t * 12.0), 6.0);
-	float edge = r - 0.89 - 0.022 * sin(a * 8.0 + seed + 9.0 * t);
-	float life = smoothstep(0.0, 0.11, t) * (1.0 - smoothstep(0.84, 1.0, t));
-	vec3 rgb = mix(vec3(0.0, 0.28, 0.18), vec3(0.60, 1.0, 0.04), 0.79 * walls + swirl * 0.65);
-	rgb += vec3(0.59, 0.92, 0.12) * (froth + glow(edge, 46.0));
-	return vec4(rgb, life * mask(edge) * (0.58 + 0.57 * walls + froth));
-}
-
 void fragment() {
 	int kind = int(floor(UV.x * 0.5));
 	vec2 p = (UV - vec2(float(kind) * 2.0, 0.0)) * 2.0 - 1.0;
@@ -151,10 +123,8 @@ void fragment() {
 		}
 	} else if (kind == 2) {
 		c = dome(p, r, a, t, seed);
-	} else if (kind == 3) {
-		c = magma(p, r, a, t, seed);
 	} else {
-		c = whirlpool(p, r, a, t, seed);
+		c = magma(p, r, a, t, seed);
 	}
 	float edge = 1.0 - smoothstep(0.956, 1.0, r);
 	COLOR = vec4(clamp(c.rgb, vec3(0.0), vec3(1.0)), clamp(c.a, 0.0, 1.0) * edge * params.a);

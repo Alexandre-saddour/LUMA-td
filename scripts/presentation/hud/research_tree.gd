@@ -262,13 +262,24 @@ func activate(action: String) -> void:
 				_announce("Étude validée   •   " + Research.GEN[ui.selected_id].name)
 		"tech_active": _select(ui.research.active_study)
 		"tech_mounts": sheet.mount_page = (sheet.mount_page + 1) % sheet.mount_pages
+		_ when action.begins_with("tech_slot_"):
+			var model := action.get_slice("_", 2)
+			if model == "local":
+				model = ui.session.selected.definition.id
+			if GameSession.CITY_MENUS.factory in ui.session.city.built:
+				factory.stats[model] = "modules"
+			_select(model)
 		_ when action.begins_with("tech_fit_"):
 			var model := action.get_slice("_", 2)
 			var local := model == "local"
 			if local:
 				model = ui.session.selected.definition.id
-			if not ui.session.equip_module(model, action.get_slice("_", 3).to_int(), ui.selected_id, local):
-				_announce("Ce module occupe déjà l’autre emplacement.")
+			var slot := action.get_slice("_", 3).to_int()
+			if not ui.session.equip_module(model, slot, ui.selected_id, local):
+				if slot >= ui.session.city.module_slots(model):
+					_announce("Débloque cet emplacement à l’usine.")
+				else:
+					_announce("Ce module occupe déjà l’autre emplacement.")
 		"tech_more": _dialog = "related"
 		"tech_zoom": _dialog = "zoom"
 		"tech_detail": workshop.detail = not workshop.detail

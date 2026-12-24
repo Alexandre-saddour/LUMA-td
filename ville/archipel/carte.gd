@@ -24,6 +24,8 @@ var centre := Vector2.ZERO
 var zoom := 1.0
 var cadre := PORT
 var zone_visible := ZONE
+var draw_sky := true
+var draw_planet := true
 var _ville: CityState
 var _collection: SkinCollection
 var _commandes := []
@@ -105,6 +107,18 @@ func cle_batiment(id: String, apercu := false) -> String:
 # Seuls les portraits sont recadrés. La carte et ses masques conservent les marges du pack.
 func portrait(cle: String) -> Texture2D:
 	return pinceau.base(cle + "#portrait")
+
+func sky_texture() -> Texture2D:
+	return pinceau.base("decor/ciel")
+
+func planet_texture() -> Texture2D:
+	return pinceau.base(palier.cle) if not palier.is_empty() else null
+
+func planet_screen_rect(origin_xform: Transform2D) -> Rect2:
+	if _commandes.is_empty():
+		return Rect2()
+	var r: Rect2 = _commandes[0].cadre
+	return Rect2(origin_xform * r.position, origin_xform.basis_xform(r.size).abs())
 
 func zone_interface(zone: Rect2) -> void:
 	if zone_visible == zone:
@@ -294,10 +308,14 @@ func _draw() -> void:
 	pinceau.prevoir(_commandes, finale, minf(10.0, densite * cible / scale.x))
 	set_process(pinceau.en_cours() or _temps_roue < DUREE_ROUE)
 	pinceau.debut(vue, minf(10.0, densite))
-	pinceau.ciel(self, vue)
+	if draw_sky:
+		pinceau.ciel(self, vue)
 	_routes()
 	_navettes.rafraichir()
-	for d in _commandes:
+	for i in _commandes.size():
+		if i == 0 and not draw_planet:
+			continue
+		var d: Dictionary = _commandes[i]
 		if d.has("largeur_mobile"):
 			continue
 		var r: Rect2 = d.cadre
@@ -323,7 +341,7 @@ func _rapport(zone: Rect2) -> float:
 func depuis_apercu(point: Vector2, zone: Rect2) -> Vector2:
 	return cadre.get_center() + (point - zone.get_center()) / _rapport(zone)
 
-func apercu(canvas: CanvasItem, zone: Rect2) -> void:
+func apercu(canvas: CanvasItem, zone: Rect2, alpha := 1.0) -> void:
 	var k := _rapport(zone)
 	var depart := zone.get_center() - cadre.get_center() * k
 	for d in _commandes:
@@ -332,9 +350,9 @@ func apercu(canvas: CanvasItem, zone: Rect2) -> void:
 			if cle.begins_with("decor/") or cle.begins_with("details/"):
 				continue
 		var r: Rect2 = d.cadre
-		canvas.draw_texture_rect(pinceau.base(cle), Rect2(depart + r.position * k, r.size * k), false, Color(1, 1, 1, d.opacity))
+		canvas.draw_texture_rect(pinceau.base(cle), Rect2(depart + r.position * k, r.size * k), false, Color(1, 1, 1, d.opacity * alpha))
 	var vue := Rect2(monde(zone_visible.position), zone_visible.size / scale).intersection(cadre)
 	var rect := Rect2(depart + vue.position * k, vue.size * k)
-	canvas.draw_rect(rect, Color("ffdf4922"))
-	canvas.draw_rect(rect, Color("260e4e"), false, 5)
-	canvas.draw_rect(rect, Color("ffe145"), false, 3)
+	canvas.draw_rect(rect, Color(Color("ffdf4922"), 0.133 * alpha))
+	canvas.draw_rect(rect, Color(Color("260e4e"), alpha), false, 5)
+	canvas.draw_rect(rect, Color(Color("ffe145"), alpha), false, 3)

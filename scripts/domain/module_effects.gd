@@ -12,12 +12,10 @@ var route: GroundPath
 var targets: Array[MobState]
 var defenses: Array[TowerState]
 var _now := 0.0
-var _echoes: Array[Dictionary] = []
 var _acid: Array[Dictionary] = []
 var ground_zones: Array[Dictionary] = []
 
 func start_wave() -> void:
-	_echoes.clear()
 	_acid.clear()
 	ground_zones.clear()
 
@@ -26,26 +24,11 @@ func advance(combat: Combat, path: GroundPath, mobs: Array[MobState], towers: Ar
 	targets = mobs
 	defenses = towers
 	_now = combat.time
-	var track_passes := false
-	for tower in towers:
-		if tower and "M069" in tower.fitted:
-			track_passes = true
-			break
 	for mob in mobs:
 		if not mob.targetable:
 			continue
-		if track_passes:
-			for other in mobs:
-				if other.hp > 0 and mob.remaining <= other.remaining and mob.shares_lane(other) \
-						and mob.previous_remaining > other.previous_remaining:
-					mob.marks.pass_time = _now + 1.0
 		if not mob.marks.is_empty():
 			_tick(combat, mob)
-	while _echoes and _echoes.front().at <= _now:
-		var echo: Dictionary = _echoes.pop_front()
-		for mob in mobs:
-			if mob.targetable and mob.id not in echo.exclude and route.distance(mob.position, echo.point) <= echo.radius:
-				combat.hit(mob, echo.damage)
 	for i in range(_acid.size() - 1, -1, -1):
 		if _acid[i].until <= _now:
 			_acid.remove_at(i)
@@ -132,12 +115,6 @@ func _tick(combat: Combat, mob: MobState) -> void:
 			m.burn_next += .5
 		else:
 			m.erase("burn")
-	if _now < m.get("trap", 0.0) and m.steps > 0:
-		m.walked += clampf(mob.distance - mob.previous_distance, 0, 5)
-		if m.walked >= 60:
-			m.walked -= 60
-			m.steps -= 1
-			combat.hit(mob, m.trap_damage, false, owner(m, "trap_owner"))
 	if _now < m.get("relay", 0.0):
 		for tower in defenses:
 			if tower and tower.slot != m.origin and route.distance(mob.position, tower.position) <= tower.radius:
@@ -204,13 +181,7 @@ func next_target(nearby: Array[MobState], first: MobState, min_gap := 0.0) -> Mo
 func area(combat: Combat, point: Vector2, radius: float, damage: int, skip: MobState = null, source: TowerState = null) -> void:
 	for mob in targets:
 		if mob != skip and mob.targetable and route.distance(point, mob.position) <= radius:
-			combat.hit(mob, damage, false, source)
-
-func return_wave(point: Vector2, radius: float, damage: int, victims: Array[MobState]) -> void:
-	var ids := PackedInt32Array()
-	for target in victims:
-		ids.append(target.id)
-	_echoes.append({"at": _now + .65, "point": point, "radius": radius, "damage": roundi(damage * .43), "exclude": ids})
+			combat.hit(mob, damage, false, source, false, true)
 
 func fragments(combat: Combat, tower: TowerState, first: MobState, point: Vector2, aim: Vector2, damage: int) -> void:
 	var direction := aim.normalized()
@@ -219,9 +190,9 @@ func fragments(combat: Combat, tower: TowerState, first: MobState, point: Vector
 			continue
 		var delta := route.ground_delta(point, other.position)
 		if "M026" in tower.fitted and delta.length() <= 200 and direction.dot(delta.normalized()) >= .819:
-			combat.hit(other, roundi(damage * .32), false, tower)
+			combat.hit(other, roundi(damage * .32), false, tower, false, true)
 		if "M044" in tower.fitted and absf(direction.dot(delta)) < 45 and delta.length() <= 220:
-			combat.hit(other, roundi(damage * .28), false, tower)
+			combat.hit(other, roundi(damage * .28), false, tower, false, true)
 
 func react(combat: Combat, point: Vector2, damage: int) -> void:
 	for pool in _acid:
@@ -238,20 +209,6 @@ func boundary(tower: TowerState, mob: MobState, inside: bool) -> void:
 		mob.marks[key] = 1
 	elif not inside and state == 1:
 		mob.marks[key] = 2
-		if "M056" in tower.fitted and _now < mob.marks.get("print_%d" % tower.slot, 0.0):
-			tower.counters.print = {"until": _now + 2.2, "position": mob.position, "source": mob.id}
-	if tower.counters.has("print"):
-		var track: Dictionary = tower.counters.print
-		if track.until < _now:
-			tower.counters.erase("print")
-		elif track.source != mob.id and route.distance(track.position, mob.position) <= 60:
-			mob.slow_down(.48, _now + 1)
-			tower.counters.erase("print")
-
-func passenger(parent: MobState, child: MobState, now: float) -> void:
-	if now < parent.marks.get("inherit", 0.0):
-		child.inherit_slow(parent, now)
-		child.slow_down(.40, now + 1.5)
 
 func owner(marks: Dictionary, key: String) -> TowerState:
 	var id: int = marks.get(key, 0)
@@ -262,14 +219,13 @@ func owner(marks: Dictionary, key: String) -> TowerState:
 
 func capture_state() -> Dictionary:
 	return {
-		"_echoes": _echoes.duplicate(true), "_acid": _acid.duplicate(true),
+		"_acid": _acid.duplicate(true),
 		"_pools": ground_zones.duplicate(true),
 	}
 
 func restore_state(data: Variant) -> bool:
 	if not StateFields.accepts(data, capture_state()):
 		return false
-	_echoes = data._echoes.duplicate(true)
 	_acid = data._acid.duplicate(true)
 	ground_zones = data._pools.duplicate(true)
 	return true

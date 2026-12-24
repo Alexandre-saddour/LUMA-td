@@ -132,7 +132,7 @@ static func update(game: Simulation, mob: MobState) -> void:
 			if progress >= 0.5:
 				game.retire(mob)
 				for i in 3:
-					game.receive_passenger(mob, game.reinforce(game.species_by_id.pepin, mob.distance + (i - 1) * 38.0, mob))
+					game.reinforce(game.species_by_id.pepin, mob.distance + (i - 1) * 38.0, mob)
 			elif progress >= 0.47:
 				mob.phase = "opening"
 		"ruchou":
@@ -171,4 +171,3 @@ static func passengers(game: Simulation, mob: MobState, arrived: bool) -> void:
 		passenger.ready_at = game.time + 0.32 * i
 		if arrived:
 			steal(game, passenger)
-		game.receive_passenger(mob, passenger)

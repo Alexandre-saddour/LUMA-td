@@ -130,21 +130,21 @@ func _invest(s: GameSession, reserve: int) -> void:
 	if study:
 		route.append(study)
 	if mode in ["parfait", "fortune", "mixte", "tactique", "quatuor"]:
-		route += ["luciole cap 1", "comete cap 1", "ARM_05", "M003"]
+		route += ["luciole cap 1", "comete cap 1", "ARM_05", "luciole modules 1", "M003"]
 	if mode not in ["sans", "prodigue"]:
-		route += ["ARM_05", "M003"]
+		route += ["ARM_05", "luciole modules 1", "M003"]
 		if city.research.owns("GEN_01"):
-			route.append("M029")
+			route += ["comete modules 1", "M029"]
 	if mode != "sans":
 		route += ["luciole cap 1", "comete cap 1", "givre range 1"]
 	if target > 14:
-		route += sites.slice(14, mini(26, target))
+		route += sites.slice(14, mini(22, target))
 	if mode != "sans":
 		route += ["comete range 2", "luciole range 2", "luciole speed 2", "comete speed 2"]
 	if mode not in ["sans", "prodigue"]:
-		route += TECH + ["M007", "M089"]
-	if target > 26:
-		route += sites.slice(26, target)
+		route += TECH + ["luciole modules 2", "M007", "comete modules 2", "givre modules 1", "M089"]
+	if target > 22:
+		route += sites.slice(22, target)
 	if mode != "sans":
 		for stat in ["cap 2", "range 3", "speed 3"]:
 			for model in ["luciole", "comete"]:
@@ -152,23 +152,23 @@ func _invest(s: GameSession, reserve: int) -> void:
 		if mode != "tactique":
 			route += ["givre cap 1", "givre range 2", "givre speed 1", "givre cap 2", "givre speed 2", "givre range 3", "givre speed 3"]
 	if mode not in ["sans", "prodigue"]:
-		route += ["ARM_02", "canon", "canon range 1", "canon speed 1", "canon cap 1", "canon cap 2", "canon range 2", "canon speed 2", "canon range 3", "canon speed 3"]
+		route += ["ARM_02", "canon", "canon range 1", "canon speed 1", "canon cap 1", "canon cap 2", "canon range 2", "canon speed 2", "canon range 3", "canon speed 3", "canon modules 1", "canon modules 2"]
 		route += ["CHI_05", "inhibitrice", "inhibitrice range 1", "inhibitrice speed 1", "inhibitrice cap 1", "iem", "iem range 1", "iem speed 1"]
 		if mode in ["mixte", "quatuor"]:
 			route.append("M022")
-		route += ["M013", "M025", "ENE_03", "M094", "inhibitrice range 2", "inhibitrice speed 2", "inhibitrice cap 2", "inhibitrice range 3", "inhibitrice speed 3"]
+		route += ["M013", "M025", "ENE_03", "M094", "inhibitrice range 2", "inhibitrice speed 2", "inhibitrice cap 2", "inhibitrice range 3", "inhibitrice speed 3", "inhibitrice modules 1", "inhibitrice modules 2", "iem modules 1", "iem modules 2"]
 		if mode in ["parfait", "fortune","mixte"]:
 			route += ["CHI_03", "railgun", "ARM_04", "sniper", "artillerie"]
 		if mode == "mixte":
-			route += ["M067", "M030"]
+			route += ["givre modules 2", "M073", "artillerie modules 1", "artillerie modules 2", "M030"]
 		if mode == "fortune":
-			route += ["M013", "M025", "M041", "ENE_03", "M094", "M030", "M002"]
+			route += ["givre modules 2", "M013", "M025", "M041", "ENE_03", "M094", "M030", "M002"]
 			for model in CityState.PLAYABLE_TOWERS.slice(3):
 				for stat in CityState.UPGRADE_LIMITS:
 					for tier in range(1, CityState.UPGRADE_LIMITS[stat] + 1):
 						route.append("%s %s %d" % [model, stat, tier])
 		if mode == "tactique":
-			route += ["givre cap 1", "givre range 2", "givre speed 1", "givre cap 2", "givre speed 2", "givre range 3", "givre speed 3"]
+			route += ["givre cap 1", "givre range 2", "givre speed 1", "givre cap 2", "givre speed 2", "givre range 3", "givre speed 3", "givre modules 2"]
 	for item in route:
 		if not _buy(s, item, reserve):
 			break
@@ -178,7 +178,7 @@ func _invest(s: GameSession, reserve: int) -> void:
 				continue
 			if not _buy(s, item, reserve):
 				break
-		for model in CityState.PLAYABLE_TOWERS.slice(3):
+		for model in CityState.PLAYABLE_TOWERS:
 			if not city.owns_model(model):
 				break
 			for stat in CityState.UPGRADE_LIMITS:
@@ -203,7 +203,7 @@ func _invest(s: GameSession, reserve: int) -> void:
 					if model == "comete" and i == 1:
 						id = "M032"
 					if model == "givre":
-						id = "M067" if i == 0 else "M088"
+						id = "M073" if i == 0 else "M088"
 				if city.research.owns(id) and id not in city.research.loadout(model):
 					s.equip_module(model, i, id)
 		s.back()

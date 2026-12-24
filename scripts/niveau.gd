@@ -30,6 +30,7 @@ var _bouton_depart: HudLayout.ButtonShape
 var session: GameSession
 var controls: LevelControls
 var _extended_sky: ExtendedSky
+var _clouds: BattleClouds
 var preferences := true
 var _storage: Preferences
 var _board: BoardLayout
@@ -95,6 +96,13 @@ func _ready() -> void:
 		get_window().size = Vector2i(HudLayout.REFERENCE_SIZE)
 	_extended_sky = ExtendedSky.new(carte)
 	add_child(_extended_sky)
+	_clouds = BattleClouds.new()
+	add_child(_clouds)
+	hud.clouds = _clouds
+	hud.extended_sky = _extended_sky
+	var map_planet := carte.get_node_or_null("Decor/Planete") as Sprite2D
+	if map_planet:
+		hud.shop.art.planet_texture = map_planet.texture
 	_prologue = Prologue.new(session, hud, carte, audio)
 	$Interface.add_child(_prologue)
 	if DisplayServer.get_name() != "headless":
@@ -141,6 +149,8 @@ func _resize_display() -> void:
 	controls.reset()
 	hud.resize_display()
 	_extended_sky.resize(hud.layout.visible_area)
+	if _clouds:
+		_clouds.resize(hud.layout.margin, hud.layout.visible_area)
 	if session.game:
 		actualiser(0.0)
 

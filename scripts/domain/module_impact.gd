@@ -10,18 +10,13 @@ static func apply(combat: Combat, tower: TowerState, mob: MobState, base: int, p
 	var mods := tower.fitted
 	var m := mob.marks
 	var direct_hit := tower.definition.attack.is_direct()
-	var comet := tower.definition.id == "comete"
+	var area_hit := tower.definition.attack.is_area() or tower.definition.id == "railgun"
 	var amount := base
 	var bonus := TowerRank.TEAMWORK_PERCENT * .01 if teamwork else 0.0
 	if "M080" in mods and mob.slow > 0:
 		bonus += .18
 	if "M029" in mods and tower.definition.id == "railgun":
 		bonus += mini(5, tower.counters.aligned) * .065
-	if tower.definition.id == "acide":
-		if "M085" in mods and not mob.slow:
-			mob.slow_down(.13, combat.time + 1.32)
-		if "M056" in mods:
-			m["print_%d" % tower.slot] = combat.time + 2.0
 	var siege: bool = primary and "M002" in mods and combat.time >= m.get("rest", 0.0)
 	if siege:
 		amount += mini(roundi(mob.max_hp * .032), roundi(base * (.38 if mob.species.boss else .75)))
@@ -52,9 +47,9 @@ static func apply(combat: Combat, tower: TowerState, mob: MobState, base: int, p
 		for key in MobState.DEBUFF_MARKS:
 			count += int(combat.time < m.get(key, 0.0))
 		bonus += .1 * mini(3, count)
-	if comet and combat.time < m.get("beacon", 0.0):
+	if area_hit and combat.time < m.get("beacon", 0.0):
 		bonus += .27
-	var retort: bool = "M082" in mods and combat.time < m.get("heavy", 0.0)
+	var retort: bool = "M082" in mods and combat.time < m.get("heavy", 0.0) and tower.build_id != m.get("heavy_owner", 0)
 	if retort:
 		bonus += .54
 	if "M083" in mods and combat.time < m.get("burn", 0.0):
@@ -74,16 +69,14 @@ static func apply(combat: Combat, tower: TowerState, mob: MobState, base: int, p
 		hit = combat.hit(mob, power, direct_hit, tower, crushing)
 	if hit == 0:
 		return 0
-	if "M084" in mods and mob.species.id in ["figue", "transporteur", "fourgon"]:
-		m.inherit = combat.time + 3.0
-		mob.slow_down(.40, combat.time + 2.0)
 	if direct_hit:
 		m.erase("window")
 	if retort:
 		m.erase("heavy")
+		m.erase("heavy_owner")
 		tower.cooldown += tower.period * .15
-	if comet:
-		m.heavy = combat.time + 1.5
+	if area_hit:
+		combat.mark_area_hit(mob, tower.build_id)
 	if siege:
 		m.rest = combat.time + 2
 	if "M035" in mods and m.get("sector_%d" % tower.slot, 0) == 2:
@@ -96,8 +89,6 @@ static func apply(combat: Combat, tower: TowerState, mob: MobState, base: int, p
 			m.burn_next = combat.time + .5
 		m.burn = maxf(m.get("burn", 0.0), combat.time + 2)
 		m.heat = maxi(1, roundi(base * .074))
-	if "M018" in mods:
-		m.rivet = maxf(m.get("rivet", 0.0), combat.time + 1.6)
 	if "M022" in mods:
 		m.wound = maxf(m.get("wound", 0.0), combat.time + 3.0)
 	_shatter(combat, tower, mob, before, base)
@@ -119,12 +110,12 @@ static func apply(combat: Combat, tower: TowerState, mob: MobState, base: int, p
 	if "M079" in mods:
 		m.beacon = combat.time + 2.5
 	if "M080" in mods and mob.slow > 0 and not m.has("extended"):
-		for key in ["burn", "rivet", "wound"]:
+		for key in ["burn", "beacon", "wound"]:
 			if combat.time < m.get(key, 0.0):
 				m[key] += 2
 				m.extended = true
 	if mob.hp > 0:
-		_control(combat, tower, mob, primary, base)
+		_control(combat, tower, mob, primary)
 	else:
 		_on_kill(combat, tower, mob, primary)
 	return hit
@@ -150,43 +141,18 @@ static func _on_kill(combat: Combat, tower: TowerState, mob: MobState, primary: 
 			freezer.counters.refund += gain
 			freezer.cooldown = maxf(0.0, freezer.cooldown - freezer.period * gain)
 
-static func _control(combat: Combat, tower: TowerState, mob: MobState, primary: bool, base: int) -> void:
+static func _control(combat: Combat, tower: TowerState, mob: MobState, primary: bool) -> void:
 	var mods := tower.fitted
 	var m := mob.marks
-	if "M039" in mods or "M071" in mods:
+	if primary and "M071" in mods and combat.time >= m.get("push", 0.0):
 		var path := mob.route if mob.route else combat.effects.route
 		var bend := absf(angle_difference(path.sample(mob.distance - 35).get_rotation(), path.sample(mob.distance + 60).get_rotation()))
 		if bend >= .22:
-			if "M039" in mods and combat.time >= m.get("turn", 0.0):
-				mob.slow_down(.55, combat.time + .8)
-				m.turn = combat.time + 2
-			if primary and "M071" in mods and combat.time >= m.get("push", 0.0):
-				m.push = combat.time + 3
-				if mob.returning or mob.species.boss or mob.leader or mob.phase != "" or mob.is_frozen(combat.time):
-					mob.slow_down(.6, combat.time + .9)
-				else:
-					mob.place(path, mob.distance - 52)
-	if "M043" in mods and not m.has("stopped") and combat.effects.route.distance(tower.position, mob.position) >= tower.radius * .85:
-		mob.slow_down(1, combat.time + .6)
-		m.stopped = true
-	if "M067" in mods:
-		mob.cap_speed(combat.time + 2.2)
-	if "M069" in mods and combat.time < m.get("pass_time", 0.0):
-		mob.slow_down(.6, combat.time + 1.0)
-		m.erase("pass_time")
-	if "M070" in mods:
-		var gap := INF
-		for other in combat.effects.targets:
-			if other.hp > 0 and other.remaining > mob.remaining and mob.shares_lane(other):
-				gap = minf(gap, other.remaining - mob.remaining)
-		if gap >= 90 and gap <= 210:
-			mob.slow_down(.45, combat.time + 1)
-	if "M072" in mods and combat.time >= m.get("trap", 0.0):
-		m.trap = combat.time + 2
-		m.walked = 0.0
-		m.steps = 4
-		m.trap_damage = maxi(1, roundi(base * .087))
-		m.trap_owner = tower.build_id
+			m.push = combat.time + 3
+			if mob.returning or mob.species.boss or mob.leader or mob.phase != "" or mob.is_frozen(combat.time):
+				mob.slow_down(.6, combat.time + .9)
+			else:
+				mob.place(path, mob.distance - 52)
 	if "M073" in mods:
 		m.relay = combat.time + 3
 		m.origin = tower.slot

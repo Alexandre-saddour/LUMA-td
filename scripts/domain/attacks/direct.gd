@@ -25,10 +25,6 @@ func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobS
 	var second_target := tower.second_target
 	var second_damage := damage
 	var teamwork := tower.teamwork_active(first, combat.time)
-	var split := combat.effects.next_target(nearby, first, 120) if "M034" in mods else null
-	if split:
-		damage = roundi(damage * .68)
-		combat.hit(split, damage, true, tower)
 	for i in (2 if "M006" in mods else 1):
 		if second_target and second_target.targetable:
 			ModuleImpact.apply(combat, tower, second_target, second_damage, false)
@@ -42,7 +38,7 @@ func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobS
 			var second := combat.effects.next_target(nearby, first)
 			if second:
 				combat.hit(second, roundi((dealt - before) * .7), true, tower)
-		if "M025" in mods or "M027" in mods:
+		if "M025" in mods:
 			_bounce(combat, tower, first, damage)
 	for other in reflected:
 		ModuleImpact.apply(combat, tower, other, roundi(tower.damage * .75), false)
@@ -88,21 +84,13 @@ func _beam(combat: Combat, tower: TowerState, first: MobState, nearby: Array[Mob
 
 func _bounce(combat: Combat, tower: TowerState, first: MobState, damage: int) -> void:
 	var closest: MobState
-	var aligned: MobState
 	var nearest := 125.0
-	var through := 170.0
 	for other in combat.effects.targets:
 		if other == first or not other.targetable:
 			continue
-		var delta := combat.effects.route.ground_delta(first.position, other.position)
-		var d := delta.length()
+		var d := combat.effects.route.ground_delta(first.position, other.position).length()
 		if d < nearest:
 			closest = other
 			nearest = d
-		if d < through and tower.aim.normalized().dot(delta.normalized()) > .97:
-			aligned = other
-			through = d
-	if closest and "M025" in tower.fitted:
+	if closest:
 		combat.hit(closest, roundi(damage * .37), true, tower)
-	if aligned and "M027" in tower.fitted:
-		combat.hit(aligned, roundi(damage * .65), true, tower)

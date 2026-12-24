@@ -26,9 +26,14 @@ const ASSEMBLY_ENTRIES := {
 	"mobile": Vector2(135, -72), "avant": Vector2(-115, 24),
 	"detail": Vector2(0, -115),
 }
-const FACTORY_STAT_LABELS := {"range": "Portée", "speed": "Vitesse de tir", "cap": "Niveau max."}
-const FACTORY_STAT_ICONS := {"range": "ARM_05", "speed": "cat1", "cap": "rank_up"}
-const FACTORY_STAT_ACTIONS := {"range": "Améliorer la portée", "speed": "Améliorer la vitesse de tir", "cap": "Augmenter le niveau max."}
+const FACTORY_STAT_LABELS := {
+	"range": "Portée", "speed": "Vitesse de tir", "cap": "Niveau max.", "modules": "Modules",
+}
+const FACTORY_STAT_ICONS := {"range": "ARM_05", "speed": "cat1", "cap": "rank_up", "modules": "ARM_07"}
+const FACTORY_STAT_ACTIONS := {
+	"range": "Améliorer la portée", "speed": "Améliorer la vitesse de tir",
+	"cap": "Augmenter le niveau max.", "modules": "Débloquer un emplacement",
+}
 var model := "luciole"
 var stats := {}
 var _factory_rows := {}
@@ -69,16 +74,16 @@ func arrange(layout: HudLayout) -> void:
 	sheet.description = ui.lines(info.desc, sheet.description_px, width, ResearchCanvas.BODY_FONT)
 	_factory_rows.clear()
 	sheet.first_link = ""
-	var y := maxf(420, 342 + sheet.description.size() * 30 + 18)
+	var y := maxf(406, 332 + sheet.description.size() * 30 + 12)
 	var city := ui.session.city
 	if owns_model():
 		for stat in CityState.UPGRADE_LIMITS:
 			var action := "tech_stat_" + stat
-			var rect := Rect2(x, y, width, 112)
+			var rect := Rect2(x, y, width, 88)
 			_factory_rows[stat] = rect
 			ui.buttons[action] = rect
-			y += 124
-		_factory_preview_y = y + 24
+			y += 98
+		_factory_preview_y = minf(y + 16, 838.0)
 		var stat := stat_key()
 		var price := city.upgrade_price(model, stat)
 		if price > 0 and ui.session.wallet.can_afford(price) and ui.session.game.level.tower(model):
@@ -316,27 +321,34 @@ func _factory_upgrade_card(stat: String) -> void:
 	var city := ui.session.city
 	var rect: Rect2 = _factory_rows[stat]
 	var selected := stat_key() == stat
-	ui.box(rect, "tech_stat_" + stat, Color("114b75") if selected else Color("1a3b6b"), HudCanvas.CYAN if selected else Color("1a3b6b"), 23)
-	var x := rect.position.x + 110
+	ui.box(rect, "tech_stat_" + stat, Color("114b75") if selected else Color("1a3b6b"), HudCanvas.CYAN if selected else Color("1a3b6b"), 20)
+	var x := rect.position.x + 104
 	var y := rect.position.y
-	ui.art(FACTORY_STAT_ICONS[stat], rect.position + Vector2(55, 56), 62)
-	canvas.draw_label(FACTORY_STAT_LABELS[stat], x, y + 36, 26, HudCanvas.PAPER, true)
+	var mid := y + rect.size.y * 0.5
+	ui.art(FACTORY_STAT_ICONS[stat], rect.position + Vector2(52, rect.size.y * 0.5), 54)
+	canvas.draw_label(FACTORY_STAT_LABELS[stat], x, y + 29, 25, HudCanvas.PAPER, true)
 	var n := city.upgrade_level(model, stat)
 	var limit: int = CityState.UPGRADE_LIMITS[stat]
 	for i in limit:
 		var step := 126.0 / limit
-		canvas.draw_rounded(Rect2(x + i * step, y + 73, step - 6, 10), 5, ResearchCanvas.MINT if i < n else Color("071d40"))
-	var value := "%d / %d" % [CityState.BASE_CAP + n, CityState.BASE_CAP + limit] if stat == "cap" else "+%d %%" % city.bonus_percent(model, stat)
-	canvas.draw_label(value, x + 141, y + 78, 22, ResearchCanvas.LIGHT, true)
+		canvas.draw_rounded(Rect2(x + i * step, y + 57, step - 6, 10), 5, ResearchCanvas.MINT if i < n else Color("071d40"))
+	var value := "%d / %d" % [CityState.BASE_CAP + n, CityState.BASE_CAP + limit] if stat == "cap" else ("%d / %d" % [n, limit] if stat == "modules" else "+%d %%" % city.bonus_percent(model, stat))
+	canvas.draw_label(value, x + 141, y + 62, 22, ResearchCanvas.LIGHT, true)
 	if n >= limit:
-		ui.art("ok", Vector2(rect.end.x - 107, y + 56), 26)
-		canvas.draw_label("Max.", rect.end.x - 61, y + 56, 23, ResearchCanvas.MINT)
+		ui.art("ok", Vector2(rect.end.x - 107, mid), 26)
+		canvas.draw_label("Max.", rect.end.x - 61, mid, 23, ResearchCanvas.MINT)
 	else:
 		var price := ui.session.wallet.price(city.upgrade_price(model, stat))
-		canvas.draw_coin(Vector2(rect.end.x - 102, y + 56), 31)
-		canvas.draw_label(canvas.format_money(price), rect.end.x - 52, y + 56, 26, Color("ffe184") if ui.session.wallet.can_afford(price) else ResearchCanvas.LIGHT, false, 82)
+		canvas.draw_coin(Vector2(rect.end.x - 102, mid), 31)
+		canvas.draw_label(canvas.format_money(price), rect.end.x - 52, mid, 26, Color("ffe184") if ui.session.wallet.can_afford(price) else ResearchCanvas.LIGHT, false, 82)
 
 func _factory_upgrade_text(stat: String, n: int, limit: int) -> String:
+	if stat == "modules":
+		if n == limit:
+			return "Les %d emplacements de modules sont débloqués pour cette tour à l’atelier." % limit
+		if n == 0:
+			return "Débloque un premier emplacement de module pour cette tour à l’atelier."
+		return "Débloque un second emplacement de module pour cette tour à l’atelier."
 	var bonus: int = CityState.BONUS_PERCENT[stat]
 	var next := mini(n + 1, limit) * bonus
 	if stat == "cap":
@@ -356,24 +368,28 @@ func _factory_upgrade_text(stat: String, n: int, limit: int) -> String:
 func render_sheet() -> void:
 	var city := ui.session.city
 	var info: Dictionary = Research.TOWERS[model]
-	canvas.draw_label("Améliorations" if owns_model() else "Déblocage", sheet.button_rect.position.x, 291, 39, HudCanvas.PAPER, true)
-	_factory_body(info.desc, 342)
+	canvas.draw_label("Améliorations" if owns_model() else "Déblocage", sheet.button_rect.position.x, 285, 39, HudCanvas.PAPER, true)
+	_factory_body(info.desc, 332)
 	if owns_model():
 		for stat in CityState.UPGRADE_LIMITS:
 			_factory_upgrade_card(stat)
 		var stat := stat_key()
 		var n := city.upgrade_level(model, stat)
 		var limit: int = CityState.UPGRADE_LIMITS[stat]
-		var current := city.bonus_percent(model, stat)
-		var after := current + int(CityState.BONUS_PERCENT[stat])
 		var full := n == limit
-		var delta := ("Dégâts  " if stat == "cap" else "") + "+%d %%" % current
-		if not full:
-			delta += "  ›  +%d %%" % after
+		var delta: String
+		if stat == "modules":
+			delta = "%d / %d" % [n, limit] if full else "%d / %d  ›  %d / %d" % [n, limit, n + 1, limit]
+		else:
+			var current := city.bonus_percent(model, stat)
+			var after := current + int(CityState.BONUS_PERCENT[stat])
+			delta = ("Dégâts  " if stat == "cap" else "") + "+%d %%" % current
+			if not full:
+				delta += "  ›  +%d %%" % after
 		var delta_width := ui.width(delta, 22) + 10
 		sheet.section("Maximum atteint" if full else "Prochain palier", _factory_preview_y, delta_width + 5)
 		canvas.draw_label(delta, sheet.button_rect.end.x - delta_width * .5, _factory_preview_y + 15, 22, ResearchCanvas.MINT)
-		_factory_body(_factory_upgrade_text(stat, n, limit), _factory_preview_y + 56)
+		_factory_body(_factory_upgrade_text(stat, n, limit), _factory_preview_y + 48)
 		var price := ui.session.wallet.price(city.upgrade_price(model, stat))
 		if full:
 			_factory_cta("Palier maximum", "", -1, true)

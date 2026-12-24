@@ -8,6 +8,9 @@ uniform vec4 field = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec2 extent = vec2(1920.0, 1080.0);
 uniform vec2 sky_region = vec2(1.0);
 uniform bool fixed_arrival = false;
+uniform bool hide_interior = false;
+uniform float top_feather = 0.0;
+uniform float side_feather = 0.0;
 uniform sampler2D island_mask : filter_linear, repeat_disable;
 uniform sampler2D sky_fill : source_color, filter_linear, repeat_disable;
 
@@ -43,5 +46,19 @@ void fragment() {
 		vec4 light = texture(stars, (UV * extent + vec2(105.0, 10.0) * depth) / vec2(1920.0, 1080.0));
 		color += light.rgb * light.a * depth * smoothstep(0.0, 64.0, distance_px);
 	}
-	COLOR = vec4(color, 1.0);
+	float alpha = 1.0;
+	if (hide_interior) {
+		if (distance_px <= 0.0) {
+			alpha = 0.0;
+		} else if (top_feather > 0.0 || side_feather > 0.0) {
+			float top = top_feather > 0.0 ? smoothstep(0.0, max(0.0001, 0.11 * top_feather), uv.y) : 1.0;
+			float bottom = top_feather > 0.0 ? smoothstep(0.0, max(0.0001, 0.08 * top_feather), 1.0 - uv.y) : 1.0;
+			float side = side_feather > 0.0
+				? smoothstep(0.0, max(0.0001, 0.08 * side_feather), UV.x)
+					* smoothstep(0.0, max(0.0001, 0.08 * side_feather), 1.0 - UV.x)
+				: 1.0;
+			alpha = mix(1.0, top * bottom, clamp(top_feather, 0.0, 1.0)) * mix(1.0, side, clamp(side_feather, 0.0, 1.0));
+		}
+	}
+	COLOR = vec4(color, COLOR.a * alpha);
 }

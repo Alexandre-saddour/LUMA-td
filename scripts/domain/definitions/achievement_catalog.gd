@@ -205,13 +205,13 @@ const CATALOG: Dictionary[String, Dictionary] = {
 	},
 	"tour_elite": {
 		"name": "Tour d’élite",
-		"desc": "Améliorer au maximum portée, cadence et niveau max. d’un même modèle à l’Usine.",
-		"category": "arsenal", "tier": "argent", "goal": 8, "hidden": false,
+		"desc": "Améliorer au maximum portée, cadence, niveau max. et modules d’un même modèle à l’Usine.",
+		"category": "arsenal", "tier": "argent", "goal": 10, "hidden": false,
 	},
 	"usine_maximale": {
 		"name": "Usine à plein régime",
 		"desc": "Acheter toutes les améliorations d’Usine pour les 9 modèles jouables.",
-		"category": "arsenal", "tier": "or", "goal": 72, "hidden": false,
+		"category": "arsenal", "tier": "or", "goal": 90, "hidden": false,
 	},
 	"premiere_spec": {
 		"name": "Spécialiste",

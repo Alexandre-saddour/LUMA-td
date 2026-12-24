@@ -21,6 +21,11 @@ uniform vec2 embouchure;
 
 #include "bruit.gdshaderinc"
 
+varying float modulate_a;
+void vertex() {
+	modulate_a = COLOR.a;
+}
+
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 p = UV / px + origine;
@@ -74,5 +79,5 @@ void fragment() {
 	}
 	float interieur = 1.0 - smoothstep(0.99 - aa, 0.99 + aa, bordure);
 	float raccord = (fluide == 1 || fluide == 2) ? smoothstep(0.0, 1.48, bout) : 1.0;
-	COLOR = vec4(mix(colline, sol, interieur), mix(intensite, 1.0, interieur) * raccord);
+	COLOR = vec4(mix(colline, sol, interieur), mix(intensite, 1.0, interieur) * raccord * modulate_a);
 }

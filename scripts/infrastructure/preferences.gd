@@ -107,7 +107,7 @@ func read(session: GameSession, level_id: String) -> void:
 		config.get_value("collection", "genetique", PackedStringArray()),
 		config.get_value("collection", "modules", PackedStringArray()),
 		config.get_value("collection", "etude_active", ""))
-	profile.city.research.restore_equipment(config.get_value("collection", "montage", {}))
+	profile.city.research.restore_equipment(config.get_value("collection", "montage", {}), profile.city.module_slots)
 	profile.collection.restore(
 		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
 		config.get_value("collection", "equipes", PackedStringArray()),

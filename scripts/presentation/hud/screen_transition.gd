@@ -4,15 +4,34 @@ extends ColorRect
 
 const COMPOSITOR := preload("res://scripts/presentation/hud/screen_transition.gdshader")
 const PAUSE_FILTER := preload("res://scripts/presentation/hud/pause_filter.gdshader")
+const ARENA_EDGE_CODE := """shader_type canvas_item;
+render_mode unshaded;
+uniform float feather = 0.0;
+uniform float side_feather = 0.0;
+void fragment() {
+	float top = smoothstep(0.0, max(0.0001, 0.11 * feather), UV.y);
+	float bottom = smoothstep(0.0, max(0.0001, 0.08 * feather), 1.0 - UV.y);
+	float side = side_feather > 0.0
+		? smoothstep(0.0, max(0.0001, 0.08 * side_feather), UV.x)
+			* smoothstep(0.0, max(0.0001, 0.08 * side_feather), 1.0 - UV.x)
+		: 1.0;
+	COLOR.a *= mix(1.0, top * bottom, clamp(feather, 0.0, 1.0)) * mix(1.0, side, clamp(side_feather, 0.0, 1.0));
+}
+"""
 const CENTER := HudLayout.REFERENCE_SIZE * 0.5
 const BUTTON_HOLD := 0.085
-enum { FADE, BUTTON, ATLAS, DRAWER, DIALOG, PAGE, FOCUS, SHOWCASE }
+enum { FADE, BUTTON, ATLAS, DRAWER, DIALOG, PAGE, FOCUS, SHOWCASE, NUEES, CITY }
 
 var field_depth := 0.0
 var _depth_from := 0.0
 var _depth_to := 0.0
 var _hud: GameHud
 var _terrain: MapView
+var _terrain_sprite: Sprite2D
+var _planet: Sprite2D
+var _arena_edge_material: ShaderMaterial
+var _saved_ile_material: Material
+var _has_saved_ile_material := false
 var _base_scale: float
 var _capture: SubViewport
 var _shader := ShaderMaterial.new()
@@ -34,11 +53,31 @@ var _from: Transform2D
 var _to: Transform2D
 var _panel_start := 0.0
 var _panel_visible := 0.0
+var _drawer_city := false
+var _drawer_clouds: Array[float] = [1.0, 1.0, 1.0, 1.0]
+var _drawer_clouds_from: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _dialog_box := Rect2()
+var _nuees_from: NueesScenery.State
+var _nuees_state: NueesScenery.State
+var _nuees_from_city := false
+var _nuees_arena_origin := Vector2.ZERO
+var _nuees_planet_rect := Rect2()
+var _nuees_clock := 0.0
+var _city_from: NueesScenery.CityTravelState
+var _city_state: NueesScenery.CityTravelState
+var _battle_origin := Transform2D.IDENTITY
+var _city_origin := Transform2D.IDENTITY
+var _city_planet_rect := Rect2()
 
 func _init(hud: GameHud, terrain: MapView) -> void:
 	_hud = hud
 	_terrain = terrain
+	_terrain_sprite = terrain.get_node_or_null("Decor/Ile") as Sprite2D
+	_planet = terrain.get_node_or_null("Decor/Planete") as Sprite2D
+	var edge_shader := Shader.new()
+	edge_shader.code = ARENA_EDGE_CODE
+	_arena_edge_material = ShaderMaterial.new()
+	_arena_edge_material.shader = edge_shader
 	_last_field = terrain.transform
 	_base_scale = terrain.scale.x
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,6 +120,8 @@ func _snapshot() -> void:
 func _begin(effect: int, duration: float, returning := false) -> void:
 	if visible and _effect == effect and _returning != returning:
 		duration *= clampf(_time / _duration, 0.36, 1.0)
+	material = _shader
+	color = Color.WHITE
 	_snapshot()
 	_effect = effect
 	_duration = duration
@@ -95,6 +136,159 @@ func _begin(effect: int, duration: float, returning := false) -> void:
 	_shader.set_shader_parameter("previous_frame", Vector3(0, 0, 1))
 	show()
 
+func _nuees(returning: bool, from_city := false) -> void:
+	var reversing := visible and _effect == NUEES and _nuees_from_city == from_city and _returning != returning and _nuees_state != null
+	if reversing:
+		_nuees_from = _nuees_state.copy()
+	else:
+		_nuees_from = NueesScenery.State.shop() if returning else NueesScenery.State.battle()
+		_nuees_from_city = from_city
+		_nuees_clock = _hud.shop.scenery_clock
+		if from_city:
+			_hud.city.carte.interrompre_roue()
+			_city_origin = _hud.city.carte.transform
+			_city_planet_rect = _hud.city.carte.planet_screen_rect(_city_origin)
+		else:
+			_battle_origin = _terrain.transform
+			_nuees_arena_origin = _terrain.position
+			_nuees_planet_rect = _planet_screen_rect(_battle_origin)
+	if _capture:
+		_shader.set_shader_parameter("previous", null)
+		_capture.queue_free()
+		_capture = null
+	_effect = NUEES
+	_returning = returning
+	_time = 0.0
+	_duration = NueesScenery.EXIT_DURATION if returning else NueesScenery.ENTER_DURATION
+	if reversing:
+		_duration = maxf(0.45, _duration)
+	material = null
+	color = Color.TRANSPARENT
+	position = -_hud.layout.margin
+	size = _hud.layout.visible_area.size
+	if from_city:
+		_terrain.visible = false
+		if _hud.extended_sky:
+			_hud.extended_sky.visible = false
+		_hud.city.carte.draw_sky = false
+		_hud.city.carte.draw_planet = false
+	else:
+		if _hud.extended_sky:
+			_hud.extended_sky.set_nuees_transition(true)
+		if _terrain_sprite and not _has_saved_ile_material:
+			_saved_ile_material = _terrain_sprite.material
+			_has_saved_ile_material = true
+			_terrain_sprite.material = _arena_edge_material
+		if _planet:
+			_planet.visible = false
+	_nuees_state = _nuees_from.copy()
+	_apply_nuees(_nuees_state)
+	show()
+
+func _city_travel(returning: bool) -> void:
+	var reversing := visible and _effect == CITY and _returning != returning and _city_state != null
+	if reversing:
+		_city_from = _city_state.copy()
+	else:
+		_city_from = NueesScenery.CityTravelState.city() if returning else NueesScenery.CityTravelState.battle()
+		_battle_origin = _terrain.transform
+		_hud.city.carte.interrompre_roue()
+		_city_origin = _hud.city.carte.transform
+		_nuees_planet_rect = _planet_screen_rect(_battle_origin)
+		_city_planet_rect = _hud.city.carte.planet_screen_rect(_city_origin)
+	if _capture:
+		_shader.set_shader_parameter("previous", null)
+		_capture.queue_free()
+		_capture = null
+	_effect = CITY
+	_returning = returning
+	_time = 0.0
+	_duration = NueesScenery.CITY_DURATION
+	if reversing:
+		_duration = maxf(0.45, _duration)
+	material = null
+	color = Color.TRANSPARENT
+	position = -_hud.layout.margin
+	size = _hud.layout.visible_area.size
+	if _hud.extended_sky:
+		_hud.extended_sky.set_nuees_transition(true)
+	if _terrain_sprite and not _has_saved_ile_material:
+		_saved_ile_material = _terrain_sprite.material
+		_has_saved_ile_material = true
+		_terrain_sprite.material = _arena_edge_material
+	if _planet:
+		_planet.visible = false
+	_hud.city.carte.draw_sky = false
+	_hud.city.carte.draw_planet = false
+	_city_state = _city_from.copy()
+	_apply_city(_city_state)
+	show()
+
+func _planet_screen_rect(origin_xform: Transform2D) -> Rect2:
+	if not _planet or not _planet.texture:
+		return Rect2()
+	var local_to_terrain := _terrain.global_transform.affine_inverse() * _planet.global_transform
+	var xform := origin_xform * local_to_terrain
+	var rect := _planet.get_rect()
+	return Rect2(xform * rect.position, xform.basis_xform(rect.size).abs())
+
+func _apply_nuees(state: NueesScenery.State) -> void:
+	_nuees_state = state
+	var drop := 112.0 * state.arena_move
+	if _nuees_from_city:
+		_hud.city.carte.transform = _city_origin
+		_hud.city.carte.position = _city_origin.origin + Vector2(0.0, drop)
+		_hud.city.carte.modulate.a = 1.0 - state.arena_alpha
+		_hud.city.carte.queue_redraw()
+		_hud.city.set_transition(1.0 - state.hud_move, 1.0 - state.hud_alpha, false)
+	else:
+		var feather := clampf(state.arena_move * 2.5, 0.0, 1.0)
+		_terrain.position = _nuees_arena_origin + Vector2(0.0, drop)
+		_terrain.modulate.a = 1.0 - state.arena_alpha
+		if _arena_edge_material:
+			_arena_edge_material.set_shader_parameter("feather", feather)
+			_arena_edge_material.set_shader_parameter("side_feather", 0.0)
+		if _hud.extended_sky:
+			_hud.extended_sky.set_nuees_motion(drop, 1.0 - state.arena_alpha, feather)
+		_hud.set_shop_transition(state)
+	_hud.shop.scenery_clock = _nuees_clock
+	_hud.shop.set_transition(state, _returning)
+	if _hud.clouds:
+		var shop_planet := _hud.shop.art.planet_texture if _hud.shop.art.planet_texture else (_planet.texture if _planet else null)
+		if _nuees_from_city:
+			_hud.clouds.set_transition(state, shop_planet, _city_planet_rect, _nuees_clock,
+					_hud.city.carte.planet_texture(), _hud.city.carte.sky_texture())
+		else:
+			_nuees_planet_rect = _planet_screen_rect(_battle_origin)
+			_hud.clouds.set_transition(state, shop_planet, _nuees_planet_rect, _nuees_clock)
+
+func _apply_city(state: NueesScenery.CityTravelState) -> void:
+	_city_state = state
+	var arena_offset := Vector2(-180.0, -1060.0) * state.arena_move
+	var arena_scale := lerpf(1.0, 0.7, state.arena_move)
+	var feather := clampf(state.arena_move * 3.0, 0.0, 1.0)
+	_terrain.transform = NueesScenery.around_center(_battle_origin, arena_offset, arena_scale)
+	_terrain.modulate.a = 1.0 - state.arena_alpha
+	if _arena_edge_material:
+		_arena_edge_material.set_shader_parameter("feather", feather)
+		var island_side := 0.0 if (_hud.extended_sky and _hud.extended_sky.has_background()) else feather
+		_arena_edge_material.set_shader_parameter("side_feather", island_side)
+	if _hud.extended_sky:
+		_hud.extended_sky.set_city_transform(NueesScenery.around_center(Transform2D.IDENTITY, arena_offset, arena_scale),
+				1.0 - state.arena_alpha, feather)
+	var city_offset := Vector2(80.0, 830.0) * (1.0 - state.city_move)
+	var city_scale := lerpf(0.65, 1.0, state.city_move)
+	_hud.city.carte.transform = NueesScenery.around_center(_city_origin, city_offset, city_scale)
+	_hud.city.carte.modulate.a = state.city_alpha
+	_hud.city.carte.queue_redraw()
+	_hud.set_city_transition(state)
+	_hud.city.set_transition(state.city_hud_move, state.city_hud_alpha, _returning)
+	if _hud.clouds:
+		var battle_planet := _planet.texture if _planet else null
+		_nuees_planet_rect = _planet_screen_rect(_battle_origin)
+		_hud.clouds.set_city_transition(state, _hud.city.carte.sky_texture(), battle_planet,
+				_hud.city.carte.planet_texture(), _nuees_planet_rect, _city_planet_rect)
+
 func _source(screen: String) -> HudLayout.ButtonShape:
 	if screen == "lab" and _modal.is_empty():
 		return HudLayout.ButtonShape.new(HudLayout.STUDY, HudLayout.NAV_RADIUS, -Vector2.ONE)
@@ -102,7 +296,7 @@ func _source(screen: String) -> HudLayout.ButtonShape:
 		var panel: String = _detail[0] if _modal == "city" else ""
 		return _hud.city.building_shape(GameSession.CITY_MENUS[screen], _click, panel)
 	if _modal == "city" and screen == "skins":
-		var shortcut := HudLayout.ButtonShape.new(CityView.SKINS, HudLayout.NAV_RADIUS, -Vector2.ONE)
+		var shortcut := HudLayout.ButtonShape.new(CityView.SKINS, HudLayout.NAV_RADIUS, Vector2.LEFT)
 		if not _click.is_finite() or shortcut.bounds(_hud.layout.margin).has_point(_click):
 			return shortcut
 		return _hud.city.building_shape(CityState.SKIN_SHOP, _click, _detail[0])
@@ -181,16 +375,33 @@ func _travel(node: Node2D, start: Transform2D) -> void:
 	_to = node.transform
 
 func _drawer(returning: bool, city: bool) -> void:
-	_panel_start = 1.0 if returning else 0.0
-	if visible and _effect == DRAWER and _returning != returning:
-		_panel_start = _panel_visible
-	var duration := 0.32 if returning else 0.40
+	var reversing := visible and _effect == DRAWER and _drawer_city == city and _returning != returning
+	_panel_start = _panel_visible if reversing else (1.0 if returning else 0.0)
+	if reversing:
+		_drawer_clouds_from = _drawer_clouds.duplicate()
+	elif returning:
+		_drawer_clouds_from = [1.0, 1.0, 1.0, 1.0]
+	else:
+		_drawer_clouds_from = [0.0, 0.0, 0.0, 0.0]
+	_drawer_clouds = _drawer_clouds_from.duplicate()
+	_drawer_city = city
+	var duration := 0.36 if returning else 0.44
 	var layered := _depth_from != _depth_to
 	if layered:
 		duration += 0.08
 	_begin(DRAWER, duration, returning)
 	_shader.set_shader_parameter("layered", layered)
-	_shader.set_shader_parameter("panel_width", HudLayout.SIDE_PANEL.size.x * _panel_start)
+	_shader.set_shader_parameter("panel_width", 0.0)
+	if returning:
+		if city:
+			_hud.city.start_drawer_exit()
+		else:
+			_hud.get_node("Menus").start_drawer_exit()
+	else:
+		if city:
+			_hud.city._exiting_panel = ""
+		else:
+			_hud.get_node("Menus")._exiting_side = ""
 	if city:
 		_travel(_hud.city.carte, _last_city)
 	elif _hud.camera:
@@ -206,6 +417,12 @@ func _navigate(before: String, after: String, level: int) -> void:
 		_dialog()
 	elif before == "atlas" or after == "atlas":
 		_atlas(_hud.atlas.picture_rect(level), after == "atlas")
+	elif (before == "" and after == "city") or (before == "city" and after == ""):
+		_city_travel(before == "city")
+	elif (before == "" and after == "skins") or (before == "skins" and after == ""):
+		_nuees(before == "skins", false)
+	elif (before == "city" and after == "skins") or (before == "skins" and after == "city"):
+		_nuees(before == "skins", true)
 	elif before == "skins" or after == "skins":
 		_button("skins", before == "skins")
 	elif before in GameSession.CITY_MENUS and after in GameSession.CITY_MENUS:
@@ -240,7 +457,7 @@ func _browse(next: Array) -> void:
 		if _last_city != _hud.city.carte.transform:
 			_travel(_hud.city.carte, _last_city)
 			_begin(FOCUS, 0.43)
-			_shader.set_shader_parameter("panel_width", HudLayout.SIDE_PANEL.size.x if next[0] else 0.0)
+			_shader.set_shader_parameter("panel_width", 770.0 if next[0] else 0.0)
 			return
 	elif _modal == "skins" or _modal in GameSession.CITY_MENUS:
 		if _detail[0] != next[0]:
@@ -277,7 +494,16 @@ func refresh(session: GameSession, delta: float) -> void:
 	if modal != _modal or detail != _detail:
 		_depth_from = field_depth
 		_depth_to = 1.0 if MenuNavigation.backdrop(session.flow) in ["pilots", "pause"] else 0.0
-		if visible:
+		var nuees_reverse := visible and _effect == NUEES and (
+			((_modal == "" and modal == "skins") or (_modal == "skins" and modal == "")) and not _nuees_from_city
+			or ((_modal == "city" and modal == "skins") or (_modal == "skins" and modal == "city")) and _nuees_from_city
+		)
+		var city_reverse := visible and _effect == CITY and ((_modal == "" and modal == "city") or (_modal == "city" and modal == ""))
+		var drawer_reverse: bool = visible and _effect == DRAWER and (
+			(_modal == "city" and modal == "city" and _drawer_city and _detail[0].is_empty() != detail[0].is_empty())
+			or (not _drawer_city and ((_modal == "" and modal in HudLayout.SIDE_MENUS) or (_modal in HudLayout.SIDE_MENUS and modal == "")))
+		)
+		if visible and not nuees_reverse and not city_reverse and not drawer_reverse:
 			_reset_nodes()
 		if modal != _modal:
 			_navigate(_modal, modal, session.game.level.number)
@@ -286,7 +512,10 @@ func refresh(session: GameSession, delta: float) -> void:
 		_modal = modal
 		_detail = detail
 	elif visible:
-		_time += minf(delta, 0.04)
+		var step := minf(delta, 0.04)
+		_time += step
+		if _effect == NUEES:
+			_nuees_clock += step
 		if _time >= _duration:
 			finish()
 	if visible:
@@ -312,6 +541,12 @@ func _update_veil() -> void:
 	_veil.material.set_shader_parameter("panel_width", HudLayout.SIDE_PANEL.size.x * fraction)
 
 func _animate(t: float) -> void:
+	if _effect == NUEES:
+		_apply_nuees(NueesScenery.State.at(_time, _returning, _nuees_from))
+		return
+	if _effect == CITY:
+		_apply_city(NueesScenery.CityTravelState.at(_time, _returning, _city_from))
+		return
 	_shader.set_shader_parameter("progress", t)
 	if _effect == BUTTON:
 		# L’éclat suit le contour à taille réelle au départ et à la fin du retour.
@@ -341,22 +576,24 @@ func _animate(t: float) -> void:
 		var depth_time := maxf(0.0, (t - 0.10) / 0.90)
 		field_depth = lerpf(_depth_from, _depth_to, _slide(depth_time, 4.0 * accent))
 		_panel_visible = lerpf(_panel_start, 0.0 if _returning else 1.0, ease)
-		var offset := HudLayout.SIDE_PANEL.size.x * (1.0 - _panel_visible)
-		_shader.set_shader_parameter("panel_offset", HudLayout.SIDE_PANEL.size.x * (_panel_start - _panel_visible))
-		if not _returning:
-			if _modal == "city":
-				_hud.city.panel_offset = offset
+		_drawer_clouds = NueesScenery.side_cloud_state(t, _returning, _drawer_clouds_from)
+		var offset := (NueesScenery.SIDE_CLOUD_OFFSETS[3] * (1.0 - _drawer_clouds[3])) if _returning else (HudLayout.SIDE_PANEL.size.x * (1.0 - _panel_visible))
+		var ui_alpha := (1.0 - smoothstep(0.0, 0.38, t)) if _returning else smoothstep(0.12, 0.65, _panel_visible)
+		if _drawer_city:
+			if _returning:
+				_hud.city.set_drawer_state(offset, _drawer_clouds, ui_alpha, smoothstep(0.16, 0.88, t))
 			else:
-				var menus := _hud.get_node("Menus")
-				menus.position.x = offset
-				if depth_motion:
-					menus.glide = 4.0 * _panel_visible * (1.0 - _panel_visible)
-				_hud.self_modulate.a = smoothstep(0.13, 0.51, t)
-		elif _modal == "city":
-			_hud.city.self_modulate.a = smoothstep(0.16, 0.88, t)
+				_hud.city.set_drawer_state(offset, _drawer_clouds, ui_alpha, 1.0)
 		else:
-			var start := 0.32 if depth_motion else 0.16
-			_combat_alpha(smoothstep(start, 0.88, t))
+			var menus := _hud.get_node("Menus")
+			menus.set_drawer_state(offset, _drawer_clouds, ui_alpha)
+			if not _returning and depth_motion:
+				menus.glide = 4.0 * _panel_visible * (1.0 - _panel_visible)
+			if not _returning:
+				_hud.self_modulate.a = smoothstep(0.13, 0.51, t)
+			else:
+				var start := 0.32 if depth_motion else 0.16
+				_combat_alpha(smoothstep(start, 0.88, t))
 	elif _effect == ATLAS and _modal.is_empty():
 		_combat_alpha(smoothstep(0.60, 0.97, t))
 
@@ -382,10 +619,57 @@ func settle_camera() -> void:
 
 func _reset_nodes() -> void:
 	settle_camera()
+	if _effect == NUEES:
+		if _nuees_from_city:
+			_terrain.visible = true
+			if _hud.extended_sky:
+				_hud.extended_sky.visible = true
+			_hud.city.carte.transform = _city_origin
+			_hud.city.clear_transition(_hud._session != null and MenuNavigation.visiting_city(_hud._session.flow))
+		else:
+			_terrain.transform = _battle_origin
+			_terrain.modulate.a = 1.0
+			if _terrain_sprite and _has_saved_ile_material:
+				_terrain_sprite.material = _saved_ile_material
+				_saved_ile_material = null
+				_has_saved_ile_material = false
+			if _planet:
+				_planet.visible = true
+			if _hud.extended_sky:
+				_hud.extended_sky.set_nuees_transition(false)
+			_hud.set_shop_transition(null)
+		_hud.shop.scenery_clock = _nuees_clock
+		_hud.shop.set_transition(null, false)
+		if _hud.clouds:
+			_hud.clouds.set_battle_mode(_hud._battle_clouds_visible())
+		_nuees_state = null
+		_nuees_from = null
+		_nuees_from_city = false
+		material = _shader
+		color = Color.WHITE
+	elif _effect == CITY:
+		_terrain.transform = _battle_origin
+		_terrain.modulate.a = 1.0
+		if _terrain_sprite and _has_saved_ile_material:
+			_terrain_sprite.material = _saved_ile_material
+			_saved_ile_material = null
+			_has_saved_ile_material = false
+		if _planet:
+			_planet.visible = true
+		if _hud.extended_sky:
+			_hud.extended_sky.set_nuees_transition(false)
+		_hud.set_city_transition(null)
+		_hud.city.carte.transform = _city_origin
+		_hud.city.clear_transition(_hud._session != null and MenuNavigation.visiting_city(_hud._session.flow))
+		if _hud.clouds:
+			_hud.clouds.set_battle_mode(_hud._battle_clouds_visible())
+		_city_state = null
+		_city_from = null
+		material = _shader
+		color = Color.WHITE
 	if _effect == DRAWER:
-		_hud.get_node("Menus").position.x = 0.0
-		_hud.get_node("Menus").glide = 0.0
-		_hud.city.panel_offset = 0.0
+		_hud.get_node("Menus").clear_drawer_state()
+		_hud.city.clear_drawer_state()
 		_hud.city.self_modulate.a = 1.0
 	_combat_alpha(1.0)
 
@@ -396,9 +680,10 @@ func finish() -> void:
 	_reset_nodes()
 	hide()
 	_update_veil()
-	_shader.set_shader_parameter("previous", null)
-	_capture.queue_free()
-	_capture = null
+	if _capture:
+		_shader.set_shader_parameter("previous", null)
+		_capture.queue_free()
+		_capture = null
 
 func intercept(event: InputEvent) -> bool:
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and not event.pressed:

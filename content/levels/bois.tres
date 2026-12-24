@@ -10,7 +10,6 @@
 [ext_resource type="Resource" path="res://content/towers/sniper.tres" id="sniper"]
 [ext_resource type="Resource" path="res://content/towers/railgun.tres" id="railgun"]
 [ext_resource type="Resource" path="res://content/towers/artillerie.tres" id="artillerie"]
-[ext_resource type="Resource" path="res://content/towers/acide.tres" id="acide"]
 [ext_resource type="Resource" path="res://content/towers/iem.tres" id="iem"]
 [ext_resource type="Resource" path="res://content/towers/inhibitrice.tres" id="inhibitrice"]
 [ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
@@ -26,7 +25,7 @@ biome = "Nuit des lucioles"
 start_life = 12
 start_gold = 150
 resale_factor = 0.75
-towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("acide"), ExtResource("iem"), ExtResource("inhibitrice")])
+towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 10.5
 visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("carapace")])

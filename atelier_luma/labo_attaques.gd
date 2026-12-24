@@ -31,7 +31,7 @@ class Mannequin extends MobState:
 @onready var commandes := $Commandes
 var jeu: Simulation
 var tour: TowerState
-var modeles := JARDIN.playable_towers()
+var modeles := JARDIN.towers
 var index := 2
 var rang := RANG_CINQ
 var famille := 0
@@ -247,7 +247,7 @@ func _configurer(debut := 0.0, cible_imposee := 0) -> void:
 	jeu.events.inverted.connect(_inversion)
 	jeu.events.exploded.connect(_impact)
 	carte.bind(jeu)
-	duree = maxf(tour.period, 2.32 if modele.id == "acide" else 0.45)
+	duree = maxf(tour.period, 0.45)
 	if tour.specialization == TowerRank.ICE_PRISON:
 		duree = TowerRank.AUTO_COOLDOWNS[TowerRank.ICE_PRISON]
 	elif tour.specialization == TowerRank.BLAZE:

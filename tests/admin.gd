@@ -70,9 +70,8 @@ func _deblocages(s: GameSession) -> void:
 		_verifier(s.city.can_build_tower(model), "Modèle débloqué • " + model)
 		for stat in CityState.UPGRADE_LIMITS:
 			_verifier(s.city.upgrade_level(model, stat) == CityState.UPGRADE_LIMITS[stat], "Amélioration maximale • %s / %s" % [model, stat])
-	_verifier(not s.city.owns_model("acide") and "acide" not in s.city.research.completed(), "Le déblocage ignore le Lance-acide")
 	for id in SkinCollection.PRICES:
-		_verifier((id in s.collection.owned) == SkinCollection.is_visible(id), "Déblocage des skins visibles • " + id)
+		_verifier(id in s.collection.owned, "Déblocage des skins • " + id)
 	for id in SkinCollection.CITY_REWARDS:
 		_verifier(id in s.collection.owned, "Récompense de la ville complète • " + id)
 

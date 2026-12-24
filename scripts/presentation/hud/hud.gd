@@ -12,6 +12,8 @@ const INTRO_HUD_DURATION := 1.10
 
 var layout := HudLayout.new()
 var camera: TerrainCamera
+var clouds: BattleClouds
+var extended_sky: ExtendedSky
 var in_full := false
 var notices: Notices
 var _session: GameSession
@@ -19,6 +21,8 @@ var _level: LevelDefinition
 var _revision := []
 var _last_modal := ""
 var _intro_time := -1.0
+var _shop_state: NueesScenery.State
+var _city_state: NueesScenery.CityTravelState
 @onready var towers: TowerList = $Tours/Cartes
 @onready var atlas: MapAtlas = $Atlas
 @onready var city: CityView = $Ville
@@ -56,12 +60,14 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	if not notices or notices.game != session.game:
 		notices = Notices.new(session)
 		layout.set_destinations(session.defeat_levels, session.next_level)
+	var first_bind := _session == null
 	_session = session
 	_level = session.game.level
 	skin = theme_data
 	city.bind(session, theme_data)
 	research_tree.sheet.city_view = city
-	layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
+	if first_bind:
+		layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
 	shop.bind(session, skin, layout, city)
 	towers.setup(layout, _level, skin, _session)
 	_place_cards()
@@ -69,14 +75,55 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	_revision.clear()
 
 func _place_cards() -> void:
-	towers.get_parent().position = layout.tower_row_area().position + Vector2(0, _cards_shift())
+	var move := _shop_state.hud_move if _shop_state else (_city_state.battle_hud_move if _city_state else 0.0)
+	var dock_shift := _cards_shift() + 225.0 * move
+	towers.get_parent().position = layout.tower_row_area().position + Vector2(0, dock_shift)
+
+func _sync_cards_transition() -> void:
+	if not _session:
+		return
+	var show_cards := _session.selected == null and (not _session.story_active or _intro_time >= 0.0)
+	if _shop_state or _city_state:
+		var a := 1.0 - (_shop_state.hud_alpha if _shop_state else _city_state.battle_hud_alpha)
+		towers.visible = show_cards and (not MenuNavigation.visiting_city(_session.flow) or _city_state != null) and a > 0.004
+		towers.modulate.a = a
+	else:
+		var side_panel := MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS
+		var in_shop := _session.modal in ["skins", "purchase"]
+		towers.visible = show_cards and not side_panel and not in_shop and not MenuNavigation.visiting_city(_session.flow)
+		towers.modulate.a = 1.0
+
+func set_shop_transition(state: NueesScenery.State) -> void:
+	_shop_state = state
+	_place_cards()
+	_sync_cards_transition()
+	queue_redraw()
+
+func set_city_transition(state: NueesScenery.CityTravelState) -> void:
+	_city_state = state
+	_place_cards()
+	_sync_cards_transition()
+	queue_redraw()
 
 func intro_arrival(time: float) -> void:
 	if is_equal_approx(_intro_time, time):
 		return
 	_intro_time = time
 	_place_cards()
+	if clouds and not _shop_state:
+		clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, 244.0))
 	queue_redraw()
+
+func _battle_clouds_visible() -> bool:
+	if not _session:
+		return false
+	if MenuNavigation.visiting_city(_session.flow):
+		return false
+	if MenuNavigation.backdrop(_session.flow) == "atlas":
+		return false
+	if _session.modal in ["skins", "purchase"]:
+		return false
+	return not _session.story_active or _intro_time >= 0.0
 
 func _intro_shift(start: float, duration: float, distance: float) -> float:
 	if _intro_time < 0.0:
@@ -114,7 +161,7 @@ func refresh() -> void:
 		layout.pilot_choice = SkinCollection.pilot_id(_session.collection.current("pilote"))
 	_last_modal = _session.modal
 	var signature := [
-		g.state, g.gold, g.needs_gold, g.life, g.wave, g.defeated, g.mobs.size(), camera.zoom if camera else 1.0,
+		g.state, g.gold, g.needs_gold, g.life, g.wave, g.defeated, g.mobs.size(),
 		_wave_icon() if g.state == "wave" else null,
 		_session.modal, layout.pilot_choice, g.current_wave.resolved if g.current_wave else 0, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
 		_session.speed, _session.sound, _session.music, _session.wallet.admin, _session.skip_story, _session.one_wave_victory,
@@ -127,13 +174,14 @@ func refresh() -> void:
 	]
 	if signature != _revision:
 		_revision = signature
-		towers.visible = t == null and not side_panel and not MenuNavigation.visiting_city(_session.flow) and (not _session.story_active or _intro_time >= 0.0)
+		var in_shop := _session.modal in ["skins", "purchase"]
+		_sync_cards_transition()
 		towers.hover = hover
 		towers.queue_redraw()
 		$Menus.refresh(_session, skin, layout, hover, in_full)
-		if _session.modal in ["skins", "purchase"]:
+		if in_shop:
 			shop.refresh(hover)
-		else:
+		elif not shop.transitioning_out:
 			shop.hide()
 		if _session.modal in GameSession.CITY_MENUS:
 			research_tree.refresh(_session, skin, layout, hover)
@@ -143,10 +191,12 @@ func refresh() -> void:
 		if atlas.visible:
 			atlas.hover = hover
 			atlas.queue_redraw()
-		city.visible = MenuNavigation.visiting_city(_session.flow)
+		city.visible = MenuNavigation.visiting_city(_session.flow) or city.transitioning_out
 		if city.visible:
 			city.hover = hover if _session.modal == "city" else ""
 			city.actualiser()
+		if clouds and not _shop_state and not _city_state:
+			clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, 244.0))
 		queue_redraw()
 
 func over_study(point: Vector2) -> bool:
@@ -164,10 +214,6 @@ func hit(point: Vector2) -> String:
 		return research_tree.hit(point)
 	if over_study(point):
 		return "lab" if _session.can_open_study else ""
-	if camera and _session.modal == "":
-		for id in HudLayout.ZOOM:
-			if HudLayout.ZOOM[id].has_point(point - layout.margin):
-				return id
 	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
 	if action in HudLayout.SPECIALIZATION_ACTIONS and _session.selected.specialization:
 		return ""
@@ -191,11 +237,6 @@ func combat_actions() -> Array:
 		actions.erase("city")
 	if not _session.services_unlocked:
 		actions.erase("skins")
-	if camera:
-		if camera.zoom < TerrainCamera.MAXIMUM:
-			actions.append("zoom_in")
-		if camera.zoom > 1:
-			actions.append_array(["overview", "zoom_out"])
 	actions.append("pilots")
 	if _session.selected:
 		actions.append_array(HudLayout.MANAGE.keys())
@@ -231,7 +272,9 @@ func _draw() -> void:
 		_tower_arrows()
 		_launch(1, _level.waves[0].groups[0].species)
 		return
-	if MenuNavigation.visiting_city(_session.flow) or (_session.story_active and _intro_time < 0.0):
+	if (MenuNavigation.visiting_city(_session.flow) and not _city_state) or (_session.story_active and _intro_time < 0.0):
+		return
+	if _session.modal in ["skins", "purchase"] and not _shop_state:
 		return
 	var margin := layout.margin
 	if MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS:
@@ -246,64 +289,76 @@ func _draw() -> void:
 	var g := _session.game
 	var n := clampi(g.wave + int(g.state == "ready"), 1, g.waves.size())
 	var wave := g.waves[n - 1]
+	var hud_a := 1.0 - (_shop_state.hud_alpha if _shop_state else (_city_state.battle_hud_alpha if _city_state else 0.0))
+	var hud_m := _shop_state.hud_move if _shop_state else (_city_state.battle_hud_move if _city_state else 0.0)
+	var dock_shift := 225.0 * hud_m
 	_header(n, g.gold, g.life, g.state, _session.sound, _session.speed)
-	if camera:
-		move_draw(margin + Vector2(_intro_shift(0.34, 0.60, 120.0), 0))
-		_camera_buttons()
-	move_draw(Vector2(-margin.x, margin.y + _intro_shift(0.14, 0.64, 160.0)))
-	_guide(wave)
-	move_draw(Vector2(0, margin.y + _cards_shift()))
-	if _session.selected:
-		_management(_session.selected)
-	else:
-		_tower_arrows()
-	move_draw(margin + Vector2(0, _intro_shift(0.48, 0.62, 160.0)))
-	if g.state == "wave":
-		_wave_status(wave)
-	else:
-		_launch(n, wave.boss if wave.boss else wave.next_species)
-	move_draw(Vector2(0, -margin.y))
-	if notices.label:
-		_toast()
+	_draw_alpha = hud_a
+	if hud_a > 0.004:
+		move_draw(Vector2(-margin.x, margin.y + _intro_shift(0.14, 0.64, 160.0) + dock_shift))
+		_guide(wave)
+		move_draw(Vector2(0, margin.y + _cards_shift() + dock_shift))
+		if _session.selected:
+			_management(_session.selected)
+		else:
+			_tower_arrows()
+		move_draw(margin + Vector2(0, _intro_shift(0.48, 0.62, 160.0) + dock_shift))
+		if g.state == "wave":
+			_wave_status(wave)
+		else:
+			_launch(n, wave.boss if wave.boss else wave.next_species)
+		move_draw(Vector2(0, -margin.y))
+		if notices.label:
+			_toast()
+	_draw_alpha = 1.0
 	move_draw(Vector2.ZERO)
-
-func _camera_buttons() -> void:
-	_hud_zooms(Rect2(1806, 674, 78, 222), HudLayout.ZOOM, camera.zoom, TerrainCamera.MAXIMUM)
 
 func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: int) -> void:
 	var top := -_intro_shift(0.01, 0.66, 180.0)
 	var bottom := _intro_shift(0.07, 0.72, 244.0)
-	_hud_fades(true, -1.0, top, bottom)
+	var hud_a := 1.0 - (_shop_state.hud_alpha if _shop_state else (_city_state.battle_hud_alpha if _city_state else 0.0))
+	var hud_m := _shop_state.hud_move if _shop_state else (_city_state.battle_hud_move if _city_state else 0.0)
+	var wallet_a := 1.0 - (_shop_state.hud_wallet_alpha if _shop_state else (_city_state.battle_hud_alpha if _city_state else 0.0))
+	var wallet_y := -90.0 * hud_m if _city_state else 0.0
+	_draw_alpha = hud_a
+	_hud_fades(true, -1.0, top - 134.0 * hud_m, bottom + 225.0 * hud_m)
 	var margin := layout.margin
-	move_draw(-margin + Vector2(0, top))
-	_hud_balance(gold)
-	_symbol("vie", 309, 40, 42)
-	draw_text_at(life, 365, 72, 36, Color("ffacaf") if life <= 3 else HUD_INK, 95)
-	if _session and _session.city.research.active_study:
-		_study_progress(_session.city.research)
-	move_draw(Vector2(0, -margin.y + top))
-	var count := _level.waves.size()
-	draw_label("NIV. %d" % _level.number, 808, 54, 20, HUD_SKY)
-	draw_label("Victoire !" if state == "won" else "Vague %d / %d" % [n, count], 978, 54, 31, HUD_INK, false, 252)
-	_symbol("drapeau", 1111, 37, 31)
-	var first := clampi(n - 7, 0, maxi(0, count - 15))
-	var visible_count := mini(count, 15)
-	for i in visible_count:
-		var step := 381.0 / visible_count
-		var number := first + i + 1
-		var color := HUD_GOLD if number == n and state != "won" else HUD_SKY
-		draw_rounded(Rect2(770 + step * i, 80, step - 7, 6), 3, color if number <= n else Color("496291"))
-	move_draw(Vector2(margin.x, -margin.y + top))
-	if not _session or _session.services_unlocked:
-		_hud_nav(HudLayout.HEADER.city, "city", "ville", "Ma ville", state != "wave")
-		_skins_button(HudLayout.HEADER.skins, not _session or _session.can_open_skin_shop)
-		draw_rect(Rect2(1660, 43, 1, 36), HUD_LINE)
-	_hud_nav(HudLayout.HEADER.sound, "sound", "son" if sound else "muet", "")
-	if hover == "speed":
-		draw_rounded(HudLayout.HEADER.speed, 33, Color("2b5687a3"))
-	draw_label("×%d" % speed, HudLayout.HEADER.speed.get_center().x, 57, 27, HUD_INK)
-	_hud_card(HudLayout.HEADER.pause, "pause", false, false, false, 33)
-	_hud_nav(HudLayout.HEADER.pause, "pause", "pause", "")
+	if wallet_a > 0.004:
+		_draw_alpha = wallet_a
+		move_draw(-margin + Vector2(0, top + wallet_y))
+		_hud_balance(gold, false)
+	if hud_a > 0.004:
+		_draw_alpha = hud_a
+		move_draw(-margin + Vector2(0, top - 90.0 * hud_m))
+		draw_rect(Rect2(284, 43, 1, 36), _alpha(HUD_LINE))
+		_symbol("vie", 309, 40, 42)
+		draw_text_at(life, 365, 72, 36, Color("ffacaf") if life <= 3 else HUD_INK, 95)
+		if _session and _session.city.research.active_study:
+			_study_progress(_session.city.research)
+		move_draw(Vector2(0, -margin.y + top - 134.0 * hud_m))
+		var count := _level.waves.size()
+		draw_label("NIV. %d" % _level.number, 808, 54, 20, HUD_SKY)
+		draw_label("Victoire !" if state == "won" else "Vague %d / %d" % [n, count], 978, 54, 31, HUD_INK, false, 252)
+		_symbol("drapeau", 1111, 37, 31)
+		var first := clampi(n - 7, 0, maxi(0, count - 15))
+		var visible_count := mini(count, 15)
+		for i in visible_count:
+			var step := 381.0 / visible_count
+			var number := first + i + 1
+			var color := HUD_GOLD if number == n and state != "won" else HUD_SKY
+			draw_rounded(Rect2(770 + step * i, 80, step - 7, 6), 3, color if number <= n else Color("496291"))
+		move_draw(Vector2(margin.x, -margin.y + top - 105.0 * hud_m))
+		if not _session or _session.services_unlocked:
+			_hud_nav(HudLayout.HEADER.city, "city", "ville", "Ma ville", state != "wave")
+			_skins_button(HudLayout.HEADER.skins, not _session or _session.can_open_skin_shop)
+			draw_rect(Rect2(1660, 43, 1, 36), _alpha(HUD_LINE))
+		_hud_nav(HudLayout.HEADER.sound, "sound", "son" if sound else "muet", "")
+		if hover == "speed":
+			draw_rounded(HudLayout.HEADER.speed, 33, Color("2b5687a3"))
+		draw_label("×%d" % speed, HudLayout.HEADER.speed.get_center().x, 57, 27, HUD_INK)
+		_hud_card(HudLayout.HEADER.pause, "pause", false, false, false, 33)
+		_hud_nav(HudLayout.HEADER.pause, "pause", "pause", "")
+	_draw_alpha = 1.0
 	move_draw(Vector2.ZERO)
 
 func _study_progress(research: Research) -> void:
@@ -392,8 +447,8 @@ func _guide(wave: WaveRun = null) -> void:
 	if hover == "pilots":
 		draw_rounded(box, 28, Color("2b5687a3"))
 	var center := box.position + Vector2(63, 60)
-	draw_circle(center, 52, Color("153d75"), true, -1, true)
-	draw_arc(center, 52, 0, TAU, 96, HUD_SKY if hover == "pilots" else HUD_MUTED, 3, true)
+	draw_circle(center, 52, _alpha(Color("153d75")), true, -1, true)
+	draw_arc(center, 52, 0, TAU, 96, _alpha(HUD_SKY if hover == "pilots" else HUD_MUTED), 3, true)
 	_pilot_image(tex, center, 100.0 * minf(1, float(tex.get_width()) / tex.get_height()))
 	draw_frame(Rect2(126, 1000, 38, 38), 19, NAVY, HUD_SKY)
 	_symbol("changer", 133, 1007, 24)
@@ -459,12 +514,27 @@ func _management(tower: TowerState) -> void:
 	if _session.city.research.modules:
 		var module_bar := Rect2(406, 862, 1092, 50)
 		draw_pill(module_bar, 18, "card")
+		var slots := _session.city.module_slots(tower.definition.id)
 		var labels := PackedStringArray()
-		for id in tower.modules:
-			labels.append(Research.MODULES[id].name if id else "Libre")
-		var modules := "Modules    ·    " + "    /    ".join(labels)
-		if _session.can_visit_city:
-			modules += "     ·     Ma ville → Atelier"
+		var equipped := false
+		for i in tower.modules.size():
+			var id := tower.modules[i]
+			if id:
+				equipped = true
+				labels.append(Research.MODULES[id].name)
+			elif i < slots:
+				labels.append("Libre")
+			else:
+				labels.append("Verrouillé")
+		var modules := "Modules    ·    "
+		if slots == 0 and not equipped:
+			modules += "Aucun emplacement"
+			if _session.can_visit_city:
+				modules += "     ·     Ma ville → Usine"
+		else:
+			modules += "    /    ".join(labels)
+			if _session.can_visit_city:
+				modules += "     ·     Ma ville → Atelier"
 		var center := module_bar.get_center()
 		draw_label(modules, center.x, center.y, 22, CYAN, false, 962)
 	_target_button(tower)

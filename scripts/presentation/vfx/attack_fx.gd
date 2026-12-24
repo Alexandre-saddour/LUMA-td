@@ -88,8 +88,7 @@ func actualiser(jeu: Simulation, skin: GameSkin, effets: Array, projectiles: Com
 		for autre in projectiles.impacts:
 			if vol != autre:
 				var distance := vol.sol.distance_to(autre.sol) / (vol.rayon + autre.rayon)
-				var fin := 2.0 if autre.id == "acide" else Comete.PERSISTANCE
-				cumul += (1 - smoothstep(0.1, 0.8, distance)) * (1 - smoothstep(0.2, fin, temps - autre.impact))
+				cumul += (1 - smoothstep(0.1, 0.8, distance)) * (1 - smoothstep(0.2, Comete.PERSISTANCE, temps - autre.impact))
 		plan.exposition(maxf(0.43, 1.0 / sqrt(1 + cumul)))
 		Projectiles.impact(plan, vol, temps - vol.impact)
 

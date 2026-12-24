@@ -9,21 +9,19 @@ const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
 }
 const LEGACY_TECHNOLOGIES: Dictionary[String, String] = {"explosif": "comete", "givre": "givre"}
-# Garder l’ordre des colonnes de la planche et les identifiants des anciennes sauvegardes.
 const ALL_TOWERS := [
-	"luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "acide", "iem", "inhibitrice",
+	"luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice",
 ]
-const HIDDEN_TOWERS := ["acide"]
-static var PLAYABLE_TOWERS := visible_towers(ALL_TOWERS)
-static var FACTORY_TOWERS := PLAYABLE_TOWERS
+const PLAYABLE_TOWERS := ALL_TOWERS
+const FACTORY_TOWERS := ALL_TOWERS
 const MODEL_COST: Dictionary[String, int] = {
 	"givre": 360, "comete": 485, "canon": 180, "sniper": 210, "railgun": 270,
-	"artillerie": 250, "acide": 185, "iem": 205, "inhibitrice": 225,
+	"artillerie": 250, "iem": 205, "inhibitrice": 225,
 }
 const UPGRADE_COST := {
-	"range": [135, 320, 535], "speed": [120, 310, 520], "cap": [385, 750],
+	"range": [135, 320, 535], "speed": [120, 310, 520], "cap": [385, 750], "modules": [180, 360],
 }
-const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "cap": 2}
+const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "cap": 2, "modules": 2}
 const BONUS_PERCENT := {"range": 6, "speed": 10, "cap": 12}
 const BASE_CAP := 3
 const HAPPINESS_THRESHOLDS := [25, 50, 75, 100]
@@ -47,11 +45,6 @@ var targeting_unlocked: bool:
 
 # Une entrée par modèle acheté, avec ses paliers. Luciole est disponible d’office.
 var factory: Dictionary[String, Dictionary] = {}
-
-static func visible_towers(models: Array) -> Array:
-	var visible := models.filter(func(id): return id not in HIDDEN_TOWERS)
-	visible.make_read_only()
-	return visible
 
 func _init(campaign: CampaignData) -> void:
 	_islands = campaign.islands
@@ -187,7 +180,7 @@ func needs_research(tower: String) -> bool:
 
 func can_build_tower(tower: String) -> bool:
 	# Les tours propres à une carte personnalisée restent indépendantes du catalogue.
-	return tower not in Research.TOWERS or (tower in PLAYABLE_TOWERS and owns_model(tower))
+	return tower not in Research.TOWERS or owns_model(tower)
 
 func buy_model(tower: String, wallet: GoldWallet) -> bool:
 	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or owns_model(tower):
@@ -240,3 +233,8 @@ func level_cap(definition: TowerDefinition) -> int:
 	if definition.id not in ALL_TOWERS:
 		return definition.ranks.size()
 	return mini(definition.ranks.size(), BASE_CAP + upgrade_level(definition.id, "cap"))
+
+func module_slots(tower: String) -> int:
+	if tower not in FACTORY_TOWERS:
+		return Research.SLOTS
+	return upgrade_level(tower, "modules")

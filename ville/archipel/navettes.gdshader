@@ -28,7 +28,7 @@ void fragment() {
 		float lumiere = clamp(-0.4 * vitre.x - 0.55 * vitre.y, 0.0, 1.0);
 		verre = mix(verre * (0.8 + lumiere * 0.5), vec3(1.0), lumiere * lumiere * 0.5);
 		coque.rgb = mix(coque.rgb, verre, masque * (1.0 - coque.a));
-		coque.a = max(coque.a, masque);
+		coque.a = max(coque.a, masque) * tint.a;
 		COLOR = coque;
 	}
 }

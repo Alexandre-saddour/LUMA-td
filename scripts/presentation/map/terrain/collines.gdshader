@@ -9,8 +9,10 @@ uniform float facettes;
 #include "bruit.gdshaderinc"
 
 varying vec2 position_carte;
+varying float modulate_a;
 void vertex() {
 	position_carte = VERTEX;
+	modulate_a = COLOR.a;
 }
 
 float altitude(vec2 p) {
@@ -31,5 +33,5 @@ void fragment() {
 	float ombrage = 1.0 - smoothstep(-0.74, 0.31, incidence);
 	float contour = 1.0 - smoothstep(0.64, 1.0, length(UV*2.0 - 1.0) + (haut - 0.8)*0.12);
 	vec3 teinte = mix(mix(herbe.rgb, soleil.rgb, eclat), ombre.rgb, ombrage);
-	COLOR = vec4(teinte, intensite * contour * (0.18 + 0.44*eclat + 0.47*ombrage));
+	COLOR = vec4(teinte, intensite * contour * (0.18 + 0.44*eclat + 0.47*ombrage) * modulate_a);
 }

@@ -172,11 +172,7 @@ func _jouer() -> void:
 	_activer("tech_study")
 	_verifier(arbre.completed() == ["luciole", "iem"], "Tour IEM étudiée après les deux recherches")
 	_activer("tech_catalog")
-	_verifier(boutons.size() == 10 and "tech_study" not in boutons and "tech_tower_acide" not in boutons, "Neuf fiches et une fermeture sans clic à travers la fenêtre")
-	var acide: TowerSkin = niveau.hud.research_tree.tower_skin("acide")
-	_verifier(acide != null and acide.is_valid() and acide.origins.size() == 8 and acide.code == "D07" \
-		and acide.icon is AtlasTexture and acide.icon.atlas == preload("res://assets/boutique/bleu_nuit/tours.webp"), "Illustration de base du Lance-acide")
-	_verifier(s.game.level.tower("acide") != null and not s.game.build(0, "acide"), "Lance-acide verrouillé")
+	_verifier(boutons.size() == 10 and "tech_study" not in boutons, "Neuf fiches et une fermeture sans clic à travers la fenêtre")
 	for id in Research.CATALOG:
 		_activer("tech_tower_" + id)
 		_verifier(("req" in niveau.hud.research_tree.sheet.sections) == not Research.TOWERS[id].req.is_empty(), "Section des prérequis de la tour • " + id)
@@ -195,12 +191,9 @@ func _jouer() -> void:
 		if id not in arbre.learned:
 			_activer("tech_tab_" + id.get_slice("_", 0))
 			_activer("tech_select_" + id)
-			if id in ["CHI_02", "CHI_03"]:
-				_verifier("tech_tower_acide" not in boutons, "Aucun lien vers le Lance-acide • " + id)
 			_liens_requis(id, boutons)
 			var avant := s.game.gold
 			_activer("tech_study", true)
-			_verifier("acide" not in niveau.hud.research_tree._new_models, "Aucune annonce du Lance-acide • " + id)
 			_verifier(s.game.gold == avant - Research.TECH[id].gold, "Prix unitaire • " + id)
 	_verifier(arbre.learned.size() == 21 and arbre.completed() == Research.CATALOG and arbre.completed().size() == 9, "Catalogue complet")
 	_verifier(_relire().city.research.completed() == arbre.completed(), "Enregistrement immédiat du catalogue")
@@ -223,8 +216,8 @@ func _jouer() -> void:
 	s.menu("factory")
 	niveau.actualiser(0)
 	_verifier(niveau.hud.layout.factory_cards.keys() == CityState.FACTORY_TOWERS and niveau.hud.layout.factory_cards.size() == 9, "Neuf modèles à l’usine")
-	_verifier(s.buy_model("givre") and s.buy_model("iem") and not s.buy_model("acide"), "Deux achats et un modèle masqué après les études")
-	_verifier(not s.buy_model("iem") and s.city.can_build_tower("iem") and not s.game.build(0, "acide") and s.game.build(0, "iem") and s.game.sell(0), "Double achat refusé et modèle utilisable")
+	_verifier(s.buy_model("givre") and s.buy_model("iem"), "Deux achats après les études")
+	_verifier(not s.buy_model("iem") and s.city.can_build_tower("iem") and s.game.build(0, "iem") and s.game.sell(0), "Double achat refusé et modèle utilisable")
 	s.back()
 	s.menu("tech")
 	niveau.actualiser(0)
@@ -235,7 +228,7 @@ func _jouer() -> void:
 	_activer("tech_confirm")
 	var relu := _relire()
 	_verifier(relu.city.research.learned.is_empty() and s.city.can_build_tower("givre") and s.game.gold == 2175, "Réinitialisation sans remboursement")
-	_verifier(relu.city.owns_model("iem") and not relu.city.owns_model("acide") and not relu.city.can_build_tower("acide"), "Seuls les modèles achetés sont conservés")
+	_verifier(relu.city.owns_model("iem") and not relu.city.owns_model("comete"), "Seuls les modèles achetés sont conservés")
 	_verifier(relu.city.can_build_tower("givre") and relu.city.needs_research("comete"), "Givre payé reste acquis, Comète est de nouveau verrouillée")
 	_verifier(s.game.gold == 2175 and "tech_study" in boutons, "Mécanique disponible après réinitialisation")
 	_touche(KEY_C)

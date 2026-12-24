@@ -35,13 +35,13 @@ func migration() -> void:
 	var old := ConfigFile.new()
 	old.set_value("collection", "eliminations", {"pom": 20, "filou": 10, "carapace": 2, "inconnu": 7})
 	old.set_value("collection", "genetique", PackedStringArray(["GEN_02"]))
-	old.set_value("collection", "modules", PackedStringArray(["M067"]))
+	old.set_value("collection", "modules", PackedStringArray(["M073", "M067"]))
 	check(old.save(profile) == OK, "Profil antérieur")
 	var s := Luma.new_session()
 	storage.read(s, "jardin")
 	var r := s.city.research
 	check(r.kills == {"pom": 0, "filou": 10, "carapace": 0} and not r.active_study, "Anciennes rencontres sans progression gratuite")
-	check(r.owns("GEN_02") and r.owns("M067") and not r.can_validate("GEN_01"), "Études et modules acquis conservés")
+	check(r.owns("GEN_02") and r.owns("M073") and not r.owns("M067") and not r.can_validate("GEN_01"), "Études et modules acquis conservés")
 	check(not r.learn("GEN_01", s.wallet) and not r.active_study, "Aucune étude sans or")
 	s.wallet.credit(85)
 	check(r.learn("GEN_01", s.wallet) and s.wallet.balance == 0, "Solde exact accepté")
@@ -79,7 +79,7 @@ func run() -> void:
 	var tree: ResearchTree = level.hud.research_tree
 	var badge := HudLayout.STUDY.get_center()
 	check(level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Aucun raccourci sans étude")
-	check(not research.discovered("pom") and not research.discovered("M070") and not research.learn("GEN_01", s.wallet), "Le Pom reste inconnu")
+	check(not research.discovered("pom") and not research.discovered("M020") and not research.learn("GEN_01", s.wallet), "Le Pom reste inconnu")
 	s.launch()
 	var game := s.game
 	game.reinforce(preload("res://content/species/sautille.tres"), 0)
@@ -92,7 +92,7 @@ func run() -> void:
 		check(s.build_in_city(id), "Construction • " + id)
 	s.menu("workshop")
 	level.actualiser(0)
-	check(not s.research("M070") and not s.research("GEN_01"), "Étude obligatoire au laboratoire")
+	check(not s.research("M020") and not s.research("GEN_01"), "Étude obligatoire au laboratoire")
 	click("tech_page_tech")
 	click("tech_page_lab")
 	check(level.hud.layout.menu_buttons("lab").back == Rect2(36, 36, 66, 66) and level.hud.hit(Vector2(1851, 69)).is_empty(), "Fermeture unique du laboratoire par la flèche à gauche")
@@ -114,7 +114,7 @@ func run() -> void:
 	click("tech_study")
 	check(research.active_study == "GEN_01" and not research.owns("GEN_01") and research.kills.pom == 0, "Démarrage à zéro")
 	check(not s.research("GEN_01") and not s.research("GEN_02") and not s.validate_study("GEN_01"), "Ni double paiement, ni cumul, ni validation anticipée")
-	check(s.wallet.balance == before - Research.GEN.GEN_01.gold and not research.can_learn("M070"), "Un seul débit, module bloqué")
+	check(s.wallet.balance == before - Research.GEN.GEN_01.gold and not research.can_learn("M020"), "Un seul débit, module bloqué")
 	click("tech_next_item")
 	check(tree.ui.selected_id == "GEN_02" and "tech_study" not in tree._areas, "Autre étude bloquée")
 	click("tech_active")
@@ -143,7 +143,7 @@ func run() -> void:
 	check(s.modal.is_empty() and level.hud.hit(badge).is_empty() and "lab" not in level.hud.combat_actions(), "Étude terminée pendant une vague sans accès au laboratoire")
 	level.recommencer()
 	storage.read(partial, "jardin")
-	check(progress.can_validate("GEN_01") and not progress.can_learn("GEN_02") and not progress.can_learn("M070"), "Validation en attente après relecture")
+	check(progress.can_validate("GEN_01") and not progress.can_learn("GEN_02") and not progress.can_learn("M020"), "Validation en attente après relecture")
 	var tower_price := s.game.build_cost(s.game.level.tower("luciole"))
 	check(s.game.build(0, "luciole"), "Luciole du premier socle")
 	before -= tower_price
@@ -158,18 +158,40 @@ func run() -> void:
 	check(tree.ui.selected_id == "GEN_01" and not s.validate_study("GEN_02") and not s.research("GEN_02"), "Seule l’étude terminée peut être validée")
 	click("tech_validate")
 	check(research.owns("GEN_01") and not s.validate_study("GEN_01") and not s.research("GEN_01"), "Étude unique")
-	click("tech_link_M070")
-	check(s.modal == "workshop" and tree.ui.selected_id == "M070", "Lien vers le module")
+	click("tech_link_M020")
+	check(s.modal == "workshop" and tree.ui.selected_id == "M020", "Lien vers le module")
 	click("tech_study")
-	check(not s.research("M070") and s.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Un débit par achat")
+	check(not s.research("M020") and s.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M020.gold, "Un débit par achat")
+	check("tech_fit_luciole_0" not in tree._areas and "tech_slot_luciole_0" in tree._areas and "tech_fit_local_0" not in tree._areas and not s.equip_module("luciole", 0, "M020"), "Emplacements verrouillés avant l’usine")
+	click("tech_slot_luciole_0")
+	check(s.modal == "workshop", "Usine requise avant le déblocage des emplacements")
+	click("tech_page_tech")
+	check(s.research("ARM_01"), "Déblocage de l’Usine")
+	click("back")
+	s.menu("city")
+	check(s.build_in_city("usine"), "Construction de l’Usine")
+	s.menu("workshop")
+	level.actualiser(0)
+	click("tech_slot_luciole_0")
+	check(s.modal == "factory" and tree.factory.model == "luciole" and tree.factory.stat_key() == "modules", "Accès direct à la ligne Modules de l’Usine")
+	click("improve_luciole_modules")
+	check(s.city.module_slots("luciole") == 1, "Premier emplacement de Luciole débloqué")
+	click("tech_page_workshop")
+	check("tech_fit_luciole_0" in tree._areas and "tech_slot_luciole_1" in tree._areas and "tech_fit_luciole_1" not in tree._areas, "Seul le premier emplacement est disponible")
 	click("tech_fit_luciole_0")
-	check(research.loadout("luciole")[0] == "M070", "Montage au toucher")
+	check(research.loadout("luciole")[0] == "M020", "Montage au toucher")
 	click("tech_fit_local_0")
-	check(s.selected.modules[0].is_empty() and research.loadout("luciole")[0] == "M070", "Retrait sur ce seul socle")
+	check(s.selected.modules[0].is_empty() and research.loadout("luciole")[0] == "M020", "Retrait sur ce seul socle")
+	click("tech_slot_local_1")
+	check(s.modal == "factory" and tree.factory.model == "luciole" and tree.factory.stat_key() == "modules", "Accès depuis la deuxième case verrouillée")
+	click("improve_luciole_modules")
+	check(s.city.module_slots("luciole") == 2, "Second emplacement de Luciole débloqué")
+	click("tech_page_workshop")
 	click("tech_fit_local_1")
-	check(s.selected.modules[1] == "M070", "Équipement individuel dans la deuxième case")
+	check(s.selected.modules[1] == "M020", "Équipement individuel dans la deuxième case")
+	var extra_factory: int = Research.TECH.ARM_01.gold + int(s.city.sites[CityState.STRATEGIC.usine].coutOr) + CityState.UPGRADE_COST.modules[0] + CityState.UPGRADE_COST.modules[1]
 	click("tech_filter_2")
-	check(tree.ui.selected_id == "M070" and tree.workshop.diagram.size() == 2, "Filtre des modules fabriqués")
+	check(tree.ui.selected_id == "M020" and tree.workshop.diagram.size() == 2, "Filtre des modules fabriqués")
 	click("tech_detail")
 	click("tech_zoom")
 	click("tech_close")
@@ -184,11 +206,12 @@ func run() -> void:
 	var loaded := Luma.new_session()
 	storage.read(loaded, "jardin")
 	var saved := loaded.city.research
-	check(saved.owns("GEN_01") and saved.owns("M070") and saved.kills.pom == 20 and loaded.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M070.gold, "Profil relu")
-	check(saved.loadout("luciole")[0] == "M070", "Montage sauvegardé")
+	check(saved.owns("GEN_01") and saved.owns("M020") and saved.kills.pom == 20 and loaded.wallet.balance == before - Research.GEN.GEN_01.gold - Research.MODULES.M020.gold - extra_factory, "Profil relu")
+	check(saved.loadout("luciole")[0] == "M020", "Montage sauvegardé")
 	var checkpoint := LevelCheckpoint.new(s.wallet, s.city, s.collection)
 	for id in Research.TECH:
-		check(s.research(id), "Étude • " + id)
+		if not research.owns(id):
+			check(s.research(id), "Étude • " + id)
 	for id in Research.GEN:
 		research.observe(Research.GEN[id].mob_id)
 	click("tech_page_lab")
@@ -218,12 +241,12 @@ func run() -> void:
 	var module_hero: Rect2 = tree.sheet.hero
 	click("tech_filter_0")
 	var seen := {}
-	for i in 10:
+	for i in tree.workshop.families.size():
 		click("tech_family_%d" % i)
 		for node in tree.workshop.diagram.values():
 			if node.id in Research.MODULES:
 				seen[node.id] = true
-	check(seen.size() == Research.MODULES.size(), "Les dix familles présentent tous les modules")
+	check(seen.size() == Research.MODULES.size(), "Les neuf familles présentent tous les modules")
 	var digit := RegEx.create_from_string("[0-9]")
 	var pixel := RegEx.create_from_string("(?i)(\\bpx\\b|pixel)")
 	for id in Research.MODULES:
@@ -249,20 +272,17 @@ func run() -> void:
 		if id == Research.HARMONY:
 			check(not research.owns(id) and not research.can_learn(id) and "tech_study" not in tree._areas and not s.research(id), "Harmonie réservée à la ville complète")
 			continue
-		if id != "M070":
+		if id != "M020":
 			click("tech_study")
 		check(tree.sheet.hero == module_hero, "Illustration stable après fabrication • " + id)
 		for model in Research.MODULES[id].towers:
-			if model in CityState.HIDDEN_TOWERS:
-				check("tech_tower_" + model not in tree.ui.buttons and model not in tree.sheet.mounts, "Modèle masqué dans l’atelier • " + id)
-				continue
 			var tower_card: Rect2 = tree.ui.buttons["tech_tower_" + model]
 			check(tower_card.end.y <= (908 if tree.sheet.mounts else tree.sheet.button_rect.position.y), "Espace pour l’équipement • " + id)
 		if id == "M004":
 			click("tech_fit_luciole_1")
 		check(research.owns(id) and not s.research(id), "Achat unique • " + id)
 	check(research.modules.size() == Research.MODULES.size() - 1, "Tous les modules fabricables")
-	check(research.loadout("luciole") == PackedStringArray(["M070", "M004"]), "Deux emplacements accessibles")
+	check(research.loadout("luciole") == PackedStringArray(["M020", "M004"]), "Deux emplacements accessibles")
 	checkpoint.restore(s.wallet, s.city, s.collection)
 	check(research.loadout("luciole") == saved.loadout("luciole"), "Montage restauré")
 	check(research.modules == saved.modules and research.studies == saved.studies and research.kills.size() == 11, "Retour au point de départ")

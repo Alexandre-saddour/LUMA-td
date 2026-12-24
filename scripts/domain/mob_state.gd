@@ -9,7 +9,7 @@ signal inhibited(mob: MobState, healing: int, now: float)
 const FIELD_RADIUS := 163.0
 const JUMP_DURATION := 0.94
 const WOUND_HEAL_FACTOR := .25
-const DEBUFF_MARKS := ["burn", "rivet", "wound", "beacon", "trap", "charge"]
+const DEBUFF_MARKS := ["burn", "wound", "beacon", "charge"]
 
 var id: int
 var species: Species
@@ -31,9 +31,6 @@ var route: GroundPath
 var remaining: float:
 	get:
 		return (route.length if route else 0.0) - distance
-var previous_remaining: float:
-	get:
-		return (route.length if route else 0.0) - previous_distance
 var distance := 0.0
 var position: Vector2
 var angle := 0.0
@@ -67,21 +64,17 @@ var marks := {}
 var speed_now := 0.0
 var injured := false
 var previous_distance := 0.0
-var _speed_limit_until := 0.0
 
 ## Le blindage lié à l’élan disparaît sous 150 % de la vitesse de base.
-## Un freinage ou un plafond de vitesse suffit, quelle que soit sa source.
+## Un freinage suffit, quelle que soit sa source.
 func impact_armor() -> int:
 	if momentum_armor <= 0:
 		return armor
 	var ratio := speed_now / float(species.speed)
 	return armor + roundi(momentum_armor * clampf((ratio - 1.5) / 1.5, 0.0, 1.0))
 
-func cap_speed(until: float) -> void:
-	_speed_limit_until = maxf(until, _speed_limit_until)
-
 func is_weakened(now: float) -> bool:
-	if wind_slow > 0 or is_disabled(now) or now < disabled_until or now < inhibited_until or now < _speed_limit_until:
+	if wind_slow > 0 or is_disabled(now) or now < disabled_until or now < inhibited_until:
 		return true
 	if is_blocking(now) or now < marks.get("pulled", 0.0):
 		return true
@@ -103,11 +96,6 @@ func is_weakened(now: float) -> bool:
 func thaw() -> void:
 	_slows.clear()
 	slow = 0
-
-func inherit_slow(parent: MobState, now: float) -> void:
-	for strength in parent._slows:
-		if parent._slows[strength] > now:
-			slow_down(strength, parent._slows[strength])
 
 var glide := 0.0
 var jump_height := 0.0
@@ -334,8 +322,6 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 	if phase == "signal" or species.id == "bourgeon":
 		return
 	speed_now = _speed(dt)
-	if now < _speed_limit_until:
-		speed_now = minf(speed_now, 145 if species.boss else 110)
 	var next := distance + speed_now * dt * (-1.0 if returning else 1.0)
 	if shortcut != Vector2.ZERO and next >= shortcut.x:
 		phase = "jump"
@@ -361,7 +347,7 @@ func capture_state() -> Dictionary:
 		"inhibited_until": inhibited_until, "armor": armor, "momentum_armor": momentum_armor,
 		"haste": haste, "regen": regen, "next_regen": next_regen, "healed_at": healed_at,
 		"marks": marks.duplicate(true), "speed_now": speed_now, "injured": injured,
-		"previous_distance": previous_distance, "_speed_limit_until": _speed_limit_until,
+		"previous_distance": previous_distance,
 		"glide": glide, "jump_height": jump_height, "shortcut": shortcut, "_buried_hp": _buried_hp,
 		"_heading": _heading, "_slows": _slows.duplicate(true), "spacing": spacing,
 		"link_position": link_position, "summoned": summoned,
@@ -397,7 +383,6 @@ func restore_state(data: Variant) -> bool:
 	speed_now = data.speed_now
 	injured = data.injured
 	previous_distance = data.previous_distance
-	_speed_limit_until = data._speed_limit_until
 	glide = data.glide
 	jump_height = data.jump_height
 	shortcut = data.shortcut

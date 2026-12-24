@@ -24,9 +24,11 @@ func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN,
 
 ## Résultat avant écrêtage aux PV restants. Une protection qui absorbe
 ## l’impact renvoie zéro et ne déclenche aucun bonus offensif.
-func hit(mob: MobState, amount: int, direct := false, source: TowerState = null, crushing := false) -> int:
+func hit(mob: MobState, amount: int, direct := false, source: TowerState = null, crushing := false, area := false) -> int:
 	if not mob.targetable or amount <= 0:
 		return 0
+	if area and time < mob.marks.get("beacon", 0.0):
+		amount = roundi(amount * 1.27)
 	if crushing:
 		mob.marks.crushed = time + TowerRank.WOUND_DURATION
 		mob.marks.wound = maxf(mob.marks.get("wound", 0.0), mob.marks.crushed)
@@ -34,8 +36,6 @@ func hit(mob: MobState, amount: int, direct := false, source: TowerState = null,
 		amount = _protected_amount(mob, amount, direct)
 		if not amount:
 			return 0
-	if time < mob.marks.get("rivet", 0.0):
-		amount = roundi(amount * 1.16)
 	if direct and source:
 		var body := mob.leader if mob.twin else mob
 		if source.specialization == TowerRank.IMPALE:
@@ -43,7 +43,18 @@ func hit(mob: MobState, amount: int, direct := false, source: TowerState = null,
 		elif source.specialization == TowerRank.ROADBLOCK and not body.is_blocking(time):
 			body.marks.block = time + TowerRank.BLOCK_DURATION
 			body.speed_now = 0.0
-	return _damage(mob, amount, source, time)
+	var dealt := _damage(mob, amount, source, time)
+	if area and dealt > 0:
+		mark_area_hit(mob)
+	return dealt
+
+func mark_area_hit(mob: MobState, source_id := 0) -> void:
+	var m := mob.marks
+	if time < m.get("heavy", 0.0) and m.get("heavy_owner", 0) != source_id:
+		m.heavy_owner = 0
+	else:
+		m.heavy_owner = source_id
+	m.heavy = maxf(m.get("heavy", 0.0), time + 1.5)
 
 func _plant_shell(mob: MobState, amount: int) -> int:
 	# La victime conserve les obus, même si les Canons changent de cible.
@@ -88,8 +99,6 @@ func burn(mob: MobState, power: int, tower: TowerState, share: float, contact: D
 		if mob.charges < charges:
 			contact.absorbed = tower.last_shot
 		return 0
-	if time < mob.marks.get("rivet", 0.0):
-		amount = roundi(amount * 1.16)
 	var due: float = contact.get("remainder", 0.0) + amount * share
 	amount = roundi(due)
 	contact.remainder = due - amount
@@ -250,7 +259,7 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 			if not mob.targetable:
 				continue
 		var distance := _route.distance(tower.position, mob.position)
-		if "M035" in tower.fitted or "M056" in tower.fitted:
+		if "M035" in tower.fitted:
 			effects.boundary(tower, mob, distance <= radius)
 		if distance > radius:
 			continue

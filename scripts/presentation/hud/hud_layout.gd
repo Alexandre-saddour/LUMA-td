@@ -18,10 +18,6 @@ const PILOT_PORTRAIT := Rect2(36, 924, 356, 120)
 const PILOT_COLUMNS := 2
 const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
 const CITY_TABS := ["technologie", "usine", "genetique", "atelier"]
-const ZOOM := {
-	"zoom_in": Rect2(1812, 680, 66, 66), "overview": Rect2(1812, 752, 66, 66),
-	"zoom_out": Rect2(1812, 824, 66, 66),
-}
 const STUDY := Rect2(460, 24, 276, 72)
 const HEADER := {
 	"city": Rect2(1328, 24, 176, 66), "skins": Rect2(1510, 24, 148, 66),

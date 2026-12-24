@@ -66,14 +66,10 @@ func tower(id_to_find: String) -> TowerDefinition:
 			return definition
 	return null
 
-## Les ressources restent adressables par identifiant (usine, anciennes sauvegardes).
-func playable_towers() -> Array[TowerDefinition]:
-	return towers.filter(func(t: TowerDefinition) -> bool: return t.id not in CityState.HIDDEN_TOWERS)
-
 func cheapest_tower(city: CityState = null) -> TowerDefinition:
 	var cheapest: TowerDefinition
 	for definition in towers:
-		if definition.id in CityState.HIDDEN_TOWERS or (city and not city.can_build_tower(definition.id)):
+		if city and not city.can_build_tower(definition.id):
 			continue
 		if not cheapest or definition.ranks[0].cost < cheapest.ranks[0].cost:
 			cheapest = definition

@@ -61,13 +61,8 @@ func _economie() -> void:
 	var collection := SkinCollection.new()
 	var wallet := GoldWallet.new(8220)
 	for id in SkinCollection.PRICES:
-		if id.begins_with("acide_"):
-			_verifier(not collection.purchase(id, wallet), "Vente suspendue • " + id)
-			continue
 		_verifier(collection.purchase(id, wallet) and not collection.purchase(id, wallet), "Achat unique • " + id)
 	_verifier(wallet.balance == 0 and collection.owned.size() == 87 and collection.equipped.size() == 15, "87 skins pour quinze emplacements")
-	collection.restore(PackedStringArray(["acide_A"]), PackedStringArray(["acide_A"]))
-	_verifier("acide_A" in collection.owned, "Un ancien achat reste dans la sauvegarde")
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 

@@ -87,7 +87,7 @@ func _jouer() -> void:
 	s.back()
 	s.menu("city")
 	s.menu("workshop")
-	_verifier(s.research("M070") and audio._last.has("unlock"), "Module fabriqué avec confirmation sonore")
+	_verifier(s.research("M020") and audio._last.has("unlock"), "Module fabriqué avec confirmation sonore")
 	s.back()
 	s.back()
 	s.menu("skins")

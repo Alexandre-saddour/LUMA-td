@@ -71,7 +71,7 @@ func resolve(combat: Combat, mobs: Array[MobState], path: GroundPath, events: Ma
 			events.detonation.emit(cast.kind, point, cast.radius)
 			for mob in mobs:
 				if mob.targetable and path.distance(point, mob.position) <= cast.radius:
-					combat.hit(mob, cast.damage)
+					combat.hit(mob, cast.damage, false, null, false, true)
 			cast.index += 1
 			cast.next += TowerRank.CARPET_INTERVAL
 		if cast.index == points.size():

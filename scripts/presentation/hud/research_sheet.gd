@@ -79,7 +79,7 @@ func arrange() -> void:
 	if lab and info.is_empty():
 		return
 	_requirements = info.get("req", [])
-	_suggested = CityState.visible_towers(info.towers) if module else []
+	_suggested = info.towers if module else []
 	var left := ui.research.missing(path(ui.tower) if ui.tower else _requirements)
 	first_link = left[0] if left else ""
 	if ui.tower:
@@ -108,7 +108,8 @@ func arrange() -> void:
 		for model in CityState.PLAYABLE_TOWERS:
 			if ui.research.can_fit(model, ui.selected_id) and ui.session.city.can_build_tower(model):
 				mounts[model] = Research.TOWERS[model].name
-				if ui.session.selected and ui.session.selected.definition.id == model and ui.session.game.ongoing:
+				if ui.session.selected and ui.session.selected.definition.id == model and ui.session.game.ongoing \
+						and ui.session.city.module_slots(model) > 0:
 					mounts["local"] = "Socle %d" % (ui.session.selected.slot + 1)
 		mount_pages = maxi(1, ceili(mounts.size() / 4.0))
 		mount_page %= mount_pages
@@ -117,8 +118,11 @@ func arrange() -> void:
 		var visible_models := mounts.keys().slice(mount_page * 4, mount_page * 4 + 4)
 		for index in visible_models.size():
 			var spacing := width / visible_models.size()
+			var entry_model: String = visible_models[index]
+			var tower_model := ui.session.selected.definition.id if entry_model == "local" else entry_model
+			var unlocked := ui.session.city.module_slots(tower_model)
 			for i in Research.SLOTS:
-				var key := "tech_fit_%s_%d" % [visible_models[index], i]
+				var key := "%s%s_%d" % ["tech_fit_" if i < unlocked else "tech_slot_", entry_model, i]
 				ui.buttons[key] = Rect2(x + (index + .5) * spacing + i * 57 - 55, 985, 53, 53)
 	if ui.active_page == "workshop":
 		ui.buttons.tech_zoom = hero
@@ -206,14 +210,32 @@ func _equipment() -> void:
 	if not mounts:
 		canvas.draw_label("Achète une tour compatible à l’usine", 1610, 1005, 24, HudCanvas.CYAN, false, 484)
 		return
-	var title := "Équiper ou retirer · 2 modules par tour"
-	for model in mounts.keys().slice(mount_page * 4, mount_page * 4 + 4):
+	var visible_models := mounts.keys().slice(mount_page * 4, mount_page * 4 + 4)
+	var any_unlocked := false
+	for model: String in visible_models:
+		var tower_model := ui.session.selected.definition.id if model == "local" else model
+		if ui.session.city.module_slots(tower_model) > 0:
+			any_unlocked = true
+			break
+	var title := "Équiper ou retirer · 2 modules max." if any_unlocked else "Débloque un emplacement à l’usine"
+	var title_ink := ResearchCanvas.MINT if any_unlocked else Color("ffe184")
+	for model: String in visible_models:
+		var tower_model := ui.session.selected.definition.id if model == "local" else model
+		var unlocked := ui.session.city.module_slots(tower_model)
 		var pair := ui.session.selected.modules if model == "local" else ui.research.loadout(model)
 		for i in Research.SLOTS:
-			var key := "tech_fit_%s_%d" % [model, i]
+			var open := i < unlocked
+			var key := "%s%s_%d" % ["tech_fit_" if open else "tech_slot_", model, i]
 			var r: Rect2 = ui.buttons[key]
 			if i == 0:
 				canvas.draw_label(mounts[model], r.end.x + 2, 964, 21, HudCanvas.PAPER, false, 118)
+			if not open:
+				ui.box(r, key, Color("0b254a"), Color("284870"), 13)
+				canvas.draw_glyph("lock", r.get_center(), 0.72)
+				if canvas.hover == key:
+					title = "Débloquer à l’usine · " + Research.TOWERS[tower_model].name
+					title_ink = Color("ffe184")
+				continue
 			var active := pair[i] == ui.selected_id
 			ui.box(r, key, Color("105080"), ResearchCanvas.MINT if active else HudCanvas.CYAN, 13)
 			if pair[i]:
@@ -222,14 +244,15 @@ func _equipment() -> void:
 					ui.art("ok", r.end - Vector2(6, 6), 24)
 				if canvas.hover == key:
 					title = ("Retirer · " if active else "Remplacer · ") + Research.MODULES[pair[i]].name
+					title_ink = ResearchCanvas.MINT
 			else:
 				canvas.draw_label("+", r.get_center().x, r.get_center().y, 32, HudCanvas.CYAN)
 	if mount_pages > 1:
 		ui.box(ui.buttons.tech_mounts, "tech_mounts")
 		canvas.draw_label("%d / %d   ›" % [mount_page+1, mount_pages], ui.buttons.tech_mounts.get_center().x, 930, 21)
-		canvas.draw_label(title, 1547, 930, 22, ResearchCanvas.MINT, false, 370)
+		canvas.draw_label(title, 1547, 930, 22, title_ink, false, 370)
 	else:
-		canvas.draw_label(title, 1610, 930, 23, ResearchCanvas.MINT, false, 490)
+		canvas.draw_label(title, 1610, 930, 23, title_ink, false, 490)
 
 func _action_button() -> void:
 	var c := button_rect.get_center()

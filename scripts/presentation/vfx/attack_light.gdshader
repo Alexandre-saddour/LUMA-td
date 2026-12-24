@@ -65,13 +65,13 @@ void fragment() {
 		hue = mix(vec3(0.18, 0.37, 1.0), vec3(0.22, 1.0, 1.0), 0.5 + 0.5 * cos(a * 3.0 + seed));
 		float spike = pow(abs(cos(a * 3.0 + r * 2.0)), 12.0) * exp(-3.5 * r);
 		light += 0.52 * spike + 0.23 * halo;
-	} else if (kind == 4 || kind == 6) {
-		// Noyaux liquides : ménisque brillant et caustiques internes.
+	} else if (kind == 4) {
+		// Noyau de lave : ménisque brillant et caustiques internes.
 		float wave = sin(a * 3.0 - age * 13.0 + seed) * 0.035 + sin(a * 7.0 + age * 9.0) * 0.018;
 		float rim = exp(-square((r - 0.43 - wave) * 18.0));
 		float body = 1.0 - smoothstep(0.32, 0.49, r - wave);
 		float caustic = 0.5 + 0.5 * sin(r * 19.0 + 4.0 * sin(a * 3.0 + age * 10.0));
-		hue = kind == 6 ? vec3(0.43, 1.0, 0.09) : vec3(1.0, 0.46, 0.10);
+		hue = vec3(1.0, 0.46, 0.10);
 		light = 0.35 * halo + 0.46 * body + 0.65 * rim + body * caustic * 0.19;
 		white = 0.65 * exp(-30.0 * dot(p + vec2(0.10, 0.14), p + vec2(0.10, 0.14))) + 0.50 * rim;
 	} else if (kind == 5 || kind == 9) {

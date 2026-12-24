@@ -147,7 +147,6 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 	if game.state == "wave":
 		_recover_interrupted_kill(game)
 	game.refund_removed_slots(layout.refund)
-	_retire_hidden_towers(game)
 	session.achievements.restore_run(data.get("run_stats"), game)
 	session.start(level, board, game, checkpoint, clampi(data.get("speed", 1), 1, GameSession.MAX_SPEED))
 	return true
@@ -163,17 +162,6 @@ static func _recover_interrupted_kill(game: Simulation) -> void:
 			outstanding -= 1
 	if outstanding == 1:
 		wave.resolved += 1
-
-## Retirer également les tirs en vol des modèles remboursés.
-static func _retire_hidden_towers(game: Simulation) -> void:
-	for i in range(game.projectiles.size() - 1, -1, -1):
-		if game.projectiles[i].source.definition.id in CityState.HIDDEN_TOWERS:
-			game.projectiles.remove_at(i)
-	if "acide" in CityState.HIDDEN_TOWERS:
-		# Les anciennes flaques acides ne comportaient aucun attribut « fire ».
-		for i in range(game.ground_zones.size() - 1, -1, -1):
-			if not game.ground_zones[i].get("fire", false):
-				game.ground_zones.remove_at(i)
 
 ## Les sauvegardes à douze vagues utilisaient les formations 0 à 10 puis la finale.
 ## Conserver les dépenses, les gains réels et les ennemis déjà présents sur la piste.
@@ -313,7 +301,7 @@ static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSn
 			layout.refund += tower.paid
 	# Les marques différées retrouvent la tour d’origine, même entre deux tirs.
 	for mob: MobState in mobs.values():
-		for key in ["freezer", "trap_owner", "burst_owner", "charge_owner"]:
+		for key in ["freezer", "trap_owner", "burst_owner", "charge_owner", "heavy_owner"]:
 			if mob.marks.has(key):
 				var owner: TowerState = towers.get(mob.marks[key])
 				mob.marks[key] = owner.build_id if owner else 0

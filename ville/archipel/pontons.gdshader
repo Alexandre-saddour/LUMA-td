@@ -7,7 +7,7 @@ varying float restauration;
 
 void vertex() {
 	restauration = COLOR.r;
-	COLOR = vec4(1.0);
+	COLOR = vec4(1.0, 1.0, 1.0, COLOR.a);
 }
 
 void fragment() {

@@ -97,7 +97,7 @@ func _catalogue() -> void:
 				_verifier(hud.shop.gallery.preview == id, "Retour par le clavier • " + id)
 				_bouton("close")
 				_verifier(hud.layout.menu_buttons("skins")["skin_" + id] == zone, "Même fiche au retour • " + id)
-	_verifier(vus.size() == 113 and SkinCollection.PRICES.size() == 93 and not vus.has("acide_D"), "113 fiches visibles et anciens tarifs conservés")
+	_verifier(vus.size() == 113 and SkinCollection.PRICES.size() == 87, "113 fiches visibles et 87 tarifs")
 	for id in ["serre", "serre_lagon", "serre_canopee", "serre_eclipse"]:
 		_verifier(vus.has(id) and hud.skin.outfits[id].get_size() == Vector2(1312, 1104), "Serre HD • " + id)
 		_verifier(id == "serre" or SkinCollection.PRICES[id] == 160, "Prix de la serre")

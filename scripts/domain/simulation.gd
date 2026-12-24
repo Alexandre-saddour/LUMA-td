@@ -66,7 +66,7 @@ var active_abilities: Array[Dictionary]:
 func _init(definition: LevelDefinition, layout: BoardLayout, campaign: CampaignData,
 		funds: GoldWallet = null, city: CityState = null) -> void:
 	level = definition
-	catalog = level.playable_towers()
+	catalog = level.towers
 	species_by_id = campaign.species
 	board = layout
 	life = level.start_life
@@ -102,7 +102,7 @@ func sell(index: int) -> bool:
 ## Les modules sont figés pour une vague. Une paire identique au modèle
 ## retire la personnalisation du socle, quel que soit le montage modifié.
 func equip_module(model: String, slot: int, id: String, local: TowerState = null) -> bool:
-	if state == "wave" or slot < 0 or slot >= Research.SLOTS:
+	if state == "wave" or slot < 0 or slot >= _city.module_slots(model):
 		return false
 	var research := _city.research
 	if not _city.can_build_tower(model) or not research.can_fit(model, id):
@@ -165,9 +165,6 @@ func reinforce(species: Species, distance: float, source: MobState = null, spaci
 		current_wave.reinforcements += 1
 	events.spawned.emit(mob)
 	return mob
-
-func receive_passenger(parent: MobState, child: MobState) -> void:
-	_combat.effects.passenger(parent, child, time)
 
 func _on_killed(mob: MobState) -> void:
 	var payout := mob.loot + mob.stolen
@@ -329,6 +326,3 @@ func refund_removed_slots(amount: int) -> void:
 	if amount > 0:
 		wallet.credit(amount)
 		_shop.spent -= amount
-	for tower in towers:
-		if tower and tower.definition.id in CityState.HIDDEN_TOWERS:
-			_shop.sell(tower.slot, false)

@@ -63,7 +63,7 @@ func _ville(marge: Vector2) -> void:
 	_clic(HudLayout.HEADER.city.get_center() + Vector2(marge.x, -marge.y))
 	_verifier(jeu.session.modal == "city", "Ville accessible")
 	var vue: CityView = jeu.hud.city
-	_clic(CityView.SKINS.get_center() - marge)
+	_clic(CityView.SKINS.get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "skins", "Boutique accessible depuis la gauche de la ville")
 	_clic(jeu.hud.layout.menu_buttons("skins").close.get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "city", "Retour de la boutique vers la ville")

@@ -54,7 +54,6 @@ Pour le tracé et les portées, le facteur vertical de 0,8 s’applique au plan 
 
 - **Tour orientable.** Le [modèle de Luciole](../../content/styles/luciole.tres) associe au socle huit vues du canon et leurs éclats. Suis l’ordre horaire E, SE, S, SO, O, NO, N, NE. Pour SO, O et NO, retourne la cellule entière autour de x = 256. Garde le pied au même endroit dans les huit vues.
 - **Tour fixe.** [Givre des petits pilotes](References/givre_pilote.jpg) assemble les calques de la pose fixe de la [planche D08](../../assets/skins/tours_modulaires/D08.png). Le jeu dessine le flocon et la neige. Les tours IEM et inhibitrice ajoutent chacune une couche lumineuse.
-- **Lance-acide.** Le [skin de base](../../content/styles/acide.tres) utilise la [planche D07](../../assets/skins/tours_modulaires/D07.png). Le catalogue et la fiche emploient le [portrait HD](../../assets/skins/tours_hd/1024/D07.png) et sa vignette.
 - **Créature.** Le [bestiaire](../../assets/bestiaire) utilise des WebP orientés vers la droite. Donne aux variantes le même canevas et le même pivot. Le jeu retourne le corps dans les virages et ajoute séparément l’ombre, les effets et la barre de vie.
 - **Décor.** Prépare une version basse, une silhouette haute et une retombée de falaise. Réutilise des groupes de deux ou trois éléments de tailles différentes.
 - **Interface.** Garde Nunito, les fonds prune et les textes crème. Conserve les prix, les chiffres et les libellés dans Godot pour les actualiser sans redessiner les boutons.

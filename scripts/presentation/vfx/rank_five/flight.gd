@@ -3,8 +3,6 @@ extends RefCounted
 const Plans := preload("res://scripts/presentation/vfx/fx_canvas.gd")
 const Lot := Plans.Lot
 const Vol := preload("res://scripts/presentation/map/comete.gd").Vol
-const SOUFRE := Color("e6ff4b")
-const JADE := Color("27ff90")
 const AMBRE := Color("ff9f18")
 const OR := Color("ffea7c")
 
@@ -13,33 +11,29 @@ static func voler(plan: Plans, vol: Vol, p: Vector2, angle: float, f: float) -> 
 		_verrouiller(plan, vol, p, angle, f)
 	else:
 		_satellites(plan, vol, 0)
-		if vol.id == "comete":
-			var r := 62 * smoothstep(0.0, 0.19, f)
-			plan.signature(Plans.SOLEIL, p, Vector2.ONE * r, f, vol.variation, 0.91)
-			plan.flash(Plans.LAVE, p, 43, f, vol.variation, 0.71)
-		else:
-			plan.anneau(p, 30, Color(JADE, 0.84), 0.52, angle + f * 5)
+		var r := 62 * smoothstep(0.0, 0.19, f)
+		plan.signature(Plans.SOLEIL, p, Vector2.ONE * r, f, vol.variation, 0.91)
+		plan.flash(Plans.LAVE, p, 43, f, vol.variation, 0.71)
 
 # Deux noyaux sur des hélices opposées. Chaque échantillon reste attaché à
 # sa date dans la trajectoire, y compris si la cible fait un virage serré.
 static func _satellites(plan: Plans, vol: Vol, apres: float) -> void:
-	var feu := vol.id == "comete"
-	var vie := 0.16 if feu else 0.107
+	var vie := 0.16
 	if apres >= vie:
 		return
-	var n := 24 if feu else 18
+	var n := 24
 	var normale := vol.normale
 	var fil_a := PackedVector2Array()
 	var fil_b := PackedVector2Array()
-	var c1 := OR if feu else SOUFRE
-	var c2 := Color("ff5433") if feu else JADE
+	var c1 := OR
+	var c2 := Color("ff5433")
 	var reste := 1.0 - apres / vie
 	for i in range(n + 1):
 		var retard := vie * i / n
 		var instant := maxf(0, vol.age - retard)
 		var f := instant / vol.duree
-		var a := f * (7.5 if feu else 9.5) + 0.34 + vol.variation
-		var ecart := sin(PI * f) * (67 if feu else 42)
+		var a := f * 7.5 + 0.34 + vol.variation
+		var ecart := sin(PI * f) * 67
 		var delta := (normale * cos(a) + normale.orthogonal() * sin(a) * 0.40) * ecart
 		var centre := vol.point(instant)
 		var droite := centre + delta
@@ -47,11 +41,11 @@ static func _satellites(plan: Plans, vol: Vol, apres: float) -> void:
 		fil_a.append(droite)
 		fil_b.append(gauche)
 		if i == 0:
-			var taille := (13 if feu else 11) * sin(PI * f)
+			var taille := 13 * sin(PI * f)
 			for cote in [droite, gauche]:
 				var teinte := c1 if cote == droite else c2
 				plan.grains.quad(cote, Vector2.ONE * taille, teinte, 0, Lot.PERLE)
-				plan.flash(Plans.LAVE if feu else Plans.ACIDE, cote, 2.45 * taille, f, vol.variation, 0.92)
+				plan.flash(Plans.LAVE, cote, 2.45 * taille, f, vol.variation, 0.92)
 		if instant == 0 or retard + apres >= vie:
 			break
 	var pas := 1.0 / (n * reste)
@@ -87,7 +81,6 @@ static func impact(plan: Plans, vol: Vol, age: float) -> void:
 	match vol.id:
 		"comete": _supernova(plan, vol, age / 0.78)
 		"artillerie": _mortier(plan, vol, age / 0.78)
-		"acide": _acide(plan, vol, age)
 
 static func _supernova(plan: Plans, vol: Vol, f: float) -> void:
 	var phase := vol.variation
@@ -137,36 +130,3 @@ static func _mortier(plan: Plans, vol: Vol, f: float) -> void:
 		var queue := pointe - v * 0.112 * sin(PI * u)
 		plan.fond.segment(queue, pointe, 6 * (1 - u), Color(AMBRE, 1 - u), Lot.TRAIT)
 		plan.etoile(pointe, 17 * sin(PI * u), OR, u * 3)
-
-static func _acide(plan: Plans, vol: Vol, age: float) -> void:
-	var r := vol.rayon
-	var phase := vol.variation
-	plan.surface(Plans.REMOUS, vol.sol, r, age * 0.5, phase, 1)
-	# Au premier contact la couronne monte et se replie. Le liquide repart
-	# du bord à chaque tic pendant les deux secondes de corrosion.
-	if age < 0.53:
-		var f := age / 0.53
-		var h := r * 0.61 * sin(PI * pow(f, 0.65))
-		var taille := Vector2(r * (0.45 + 0.78 * (1 - pow(1 - f, 4))), h)
-		var p := vol.sol + Vector2.UP * (0.82 * h + 8)
-		plan.signature(Plans.ECLABOUSSURE, p, taille, f, phase, 1 - smoothstep(0.53, 1.0, f))
-		for i in 12:
-			var s := fposmod(phase + 0.618 * i, 1)
-			var dir := Vector2.from_angle(i * TAU / 12 + phase) * plan.terrain
-			var pos := vol.sol + dir * r * (0.28 + 0.81 * sqrt(f))
-			pos.y -= 4 * f * (1 - f) * (67 + 85 * s)
-			var rayon := (6 + s * 9) * sin(PI * f)
-			plan.grains.quad(pos, Vector2(0.86, 1.26) * rayon, JADE if i % 2 else SOUFRE, dir.x * 0.51, Lot.PERLE)
-	var u := fposmod(age * 2.0, 1)
-	var n := floori(age * 2.0)
-	for i in 6:
-		var a := i * TAU / 6 + n * 2.4 + phase
-		var dir := Vector2.from_angle(a) * plan.terrain
-		var pos := vol.sol + dir * (0.87 - u * 0.42) * r - Vector2(0, 58 * u * u)
-		var rayon := (12 + 6 * sin(i * 5 + phase)) * sin(PI * u)
-		if u < 0.7:
-			plan.grains.quad(pos, Vector2.ONE * rayon, JADE, 0, Lot.PERLE)
-		else:
-			var v := (u - 0.7) / 0.30
-			plan.anneau(pos, 14 + 14 * v, Color(SOUFRE, 1 - v))
-			plan.gerbe(pos, v, phase, SOUFRE, 4, 33)

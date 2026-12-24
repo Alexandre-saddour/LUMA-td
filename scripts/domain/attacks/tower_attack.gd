@@ -7,6 +7,10 @@ extends Resource
 func is_direct() -> bool:
 	return false
 
+## Les synergies de zone reconnaissent les attaques qui frappent une aire.
+func is_area() -> bool:
+	return false
+
 func supports(_rank: TowerRank) -> bool:
 	return true
 

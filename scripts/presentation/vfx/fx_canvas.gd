@@ -6,10 +6,10 @@ const PARTICULE := preload("res://scripts/presentation/vfx/particle.gdshader")
 const RANG_CINQ := 4 # Indice du cinquième rang, indépendant du plafond débloqué.
 const TIR_ROUGE := -1 # UV négatifs pour teinter un seul faisceau et ses lumières dans les lots partagés.
 const SOL_V := preload("res://scripts/presentation/vfx/rank_five/field.gdshader")
-enum { POLLEN, CANON, LENTILLE, RAIL, LAVE, FEU, ACIDE, FOUDRE, ROSE, FOURNAISE }
-enum { FLAQUE, IEM, FLEUR, CHOC, VISEUR }
-enum { AURORE, LOTUS, DOME, MAGMA, REMOUS, LOTUS_VERT }
-enum { RUPTURE = 1, PORTE = 3, SOLEIL, COLONNE, ECLABOUSSURE, ECLAIR, ORBITE }
+enum { POLLEN, CANON, LENTILLE, RAIL, LAVE, FEU, FOUDRE = 7, ROSE, FOURNAISE }
+enum { IEM = 1, FLEUR, CHOC, VISEUR }
+enum { AURORE, LOTUS, DOME, MAGMA, LOTUS_VERT = 5 }
+enum { RUPTURE = 1, PORTE = 3, SOLEIL, COLONNE, ECLAIR = 7, ORBITE }
 
 var terrain := Vector2.ONE
 var sol: Lot

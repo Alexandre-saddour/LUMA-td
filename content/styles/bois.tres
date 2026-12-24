@@ -12,7 +12,6 @@
 [ext_resource type="Resource" path="res://content/styles/artillerie.tres" id="artillerie"]
 [ext_resource type="Resource" path="res://content/styles/iem.tres" id="iem"]
 [ext_resource type="Resource" path="res://content/styles/inhibitrice.tres" id="inhibitrice"]
-[ext_resource type="Resource" path="res://content/styles/acide.tres" id="acide"]
 [ext_resource type="Resource" path="res://content/styles/pom.tres" id="pom"]
 [ext_resource type="Resource" path="res://content/styles/filou.tres" id="filou"]
 [ext_resource type="Resource" path="res://content/styles/carapace.tres" id="carapace"]
@@ -83,8 +82,7 @@ towers = Dictionary[String, ExtResource("tower")]({
 "railgun": ExtResource("railgun"),
 "artillerie": ExtResource("artillerie"),
 "iem": ExtResource("iem"),
-"inhibitrice": ExtResource("inhibitrice"),
-"acide": ExtResource("acide")
+"inhibitrice": ExtResource("inhibitrice")
 })
 outfits = Dictionary[String, Texture2D]({
 "pilote": ExtResource("pilote"),

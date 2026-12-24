@@ -127,27 +127,23 @@ float panel(vec2 p) {
 	if (panel_width <= 0.0) {
 		return 0.0;
 	}
-	vec2 mid = vec2(extent.x - panel_width * 0.5 + 24.0, extent.y * 0.5);
-	float d = rounded_box(p - mid, vec2(panel_width + 48.0, extent.y) * 0.5, 48.0);
-	return 1.0 - smoothstep(-1.0, 1.0, d);
+	return smoothstep(-16.0, 16.0, p.x - (extent.x - panel_width));
 }
 
 vec3 drawer(vec2 p) {
 	vec3 rgb = texture(destination, p / extent).rgb;
+	if (effect == DRAWER && returning) {
+		return rgb;
+	}
 	vec2 start = (p - previous_frame.xy) / previous_frame.z;
 	float fade = 1.0 - smoothstep(0.0, effect == DRAWER && layered ? 0.21 : 0.33, progress);
 	float border = rounded_box(start - extent * 0.5, extent * 0.5, 0.0);
 	fade *= 1.0 - smoothstep(0.0, 1.0, border);
-	if (returning || effect == FOCUS) {
+	if (effect == FOCUS) {
 		fade *= 1.0 - panel(start);
 	}
 	rgb = mix(rgb, texture(previous, start / extent).rgb, fade);
-	// À l’ouverture le panneau est un vrai Control. À la fermeture on fait
-	// sortir le dernier panneau dessiné, même après une réinitialisation.
-	if (returning) {
-		vec2 q = p - vec2(panel_offset, 0.0);
-		rgb = mix(rgb, texture(previous, q / extent).rgb, panel(q));
-	} else if (effect == FOCUS) {
+	if (effect == FOCUS) {
 		// La fiche change sur place, indépendamment du zoom de la ville.
 		vec3 sheet = mix(texture(previous, p / extent).rgb, texture(destination, p / extent).rgb,
 				smoothstep(0.0, 0.45, progress));

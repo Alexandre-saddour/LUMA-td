@@ -36,8 +36,6 @@ func _init(level: LevelDefinition, board: BoardLayout, events: MatchEvents, wall
 	towers.resize(board.slots.size())
 	_last_id = towers.size()
 	for i in board.starters:
-		if board.starters[i] in CityState.HIDDEN_TOWERS:
-			continue
 		towers[i] = TowerState.new(i, board.slots[i], level.tower(board.starters[i]), _city)
 		# Une tour offerte réapparaît à chaque relance. Seules ses améliorations sont payées.
 		towers[i].paid = 0

@@ -474,7 +474,7 @@ func _test_ville_science_usine_collection() -> void:
 	_verifier(s.build_in_city("usine") and s.build_in_city("genetique") and s.build_in_city("atelier"), "4 bâtiments stratégiques")
 	_verifier(a.is_unlocked("coeur_battant"), "Cœur battant débloqué")
 
-	# Usine : premier modèle, 9 modèles, tour élite, 72 améliorations
+	# Usine : premier modèle, 9 modèles, tour élite, 90 améliorations
 	s.menu("factory")
 	_verifier(s.buy_model("givre"), "Achat Givre")
 	_verifier(a.is_unlocked("premier_modele") and not a.is_unlocked("arsenal_complet"), "Première commande")
@@ -485,14 +485,14 @@ func _test_ville_science_usine_collection() -> void:
 	for stat in CityState.UPGRADE_LIMITS:
 		for i in CityState.UPGRADE_LIMITS[stat]:
 			_verifier(s.upgrade_model("luciole", stat), "Amélioration luciole " + stat)
-	_verifier(a.is_unlocked("tour_elite") and not a.is_unlocked("usine_maximale"), "Tour d’élite (8/8)")
+	_verifier(a.is_unlocked("tour_elite") and not a.is_unlocked("usine_maximale"), "Tour d’élite (10/10)")
 	for model in CityState.PLAYABLE_TOWERS:
 		if model == "luciole":
 			continue
 		for stat in CityState.UPGRADE_LIMITS:
 			for i in CityState.UPGRADE_LIMITS[stat]:
 				_verifier(s.upgrade_model(model, stat), "Amélioration %s %s" % [model, stat])
-	_verifier(a.is_unlocked("usine_maximale"), "Usine à plein régime (72/72)")
+	_verifier(a.is_unlocked("usine_maximale"), "Usine à plein régime (90/90)")
 	s.back()
 
 	# Réparer le reste des 44 lieux -> 5 îles, 50 bonheur, 100 bonheur + Harmonie gratuite

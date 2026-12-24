@@ -93,6 +93,8 @@ func _regles() -> void:
 	_verifier(skins.owned.is_empty() and skins.current("pilote") == "pilote", "Le retour au checkpoint retire aussi Émerveillement")
 
 func _gestes() -> void:
+	for y in [465.0, 537.0, 609.0]:
+		_verifier(vue.hit(Vector2(1845.0, y)) not in ["agrandir", "ensemble", "reduire"], "Boutons de zoom absents sur la carte de la ville")
 	var p := Vector2(955, 548)
 	var avant := vue.carte.monde(p)
 	var roue := InputEventMouseButton.new()
@@ -135,6 +137,8 @@ func _navigation_lieux() -> void:
 	var zoom := vue.carte.zoom
 	_clic(CityView.LIEUX.get_center())
 	_verifier(vue.panneau == "lieux" and vue.carte.zone_visible.end.x < HudCanvas.HUD_PANEL.position.x, "La liste laisse la carte visible")
+	for y in [465.0, 537.0, 609.0]:
+		_verifier(vue.hit(Vector2(1231.0, y)).is_empty(), "Boutons de zoom absents devant les panneaux de la ville")
 	_clic(CityView.PAGE_NEXT.get_center(), true)
 	_verifier(vue.hit(vue._ligne_lieu(0).get_center()) == "liste_port-9", "Deuxième page du port")
 	_touche(KEY_PAGEUP)
@@ -235,12 +239,20 @@ func _atelier() -> void:
 	_clic(vue._raccourci(3).get_center(), true)
 	_verifier(vue.selection == id and s.modal == "workshop" and "tech_filter_0" in boutons and "tech_find" not in boutons and "tech_family_0" in boutons and "back" in boutons, "Atelier avec familles et retour en ville")
 	var arbre: ResearchTree = current_scene.hud.research_tree
-	_clic(boutons["tech_family_9"].get_center())
+	_clic(boutons["tech_family_%d" % arbre.workshop.families.find("Construction")].get_center())
 	for touche in arbre.workshop.diagram:
 		if arbre.workshop.diagram[touche].id == Research.HARMONY:
 			_clic(boutons[touche].get_center())
 			break
-	_verifier(arbre.ui.selected_id == Research.HARMONY and "tech_fit_luciole_0" in boutons, "Harmonie accessible dans la famille Construction après la restauration")
+	_verifier(arbre.ui.selected_id == Research.HARMONY and "tech_slot_luciole_0" in boutons and "tech_fit_luciole_0" not in boutons, "Harmonie accessible mais emplacement verrouillé avant l’usine")
+	_clic(boutons["tech_slot_luciole_0"].get_center())
+	_verifier(s.modal == "factory" and arbre.factory.model == "luciole" and arbre.factory.stat_key() == "modules", "Raccourci vers les emplacements de Luciole à l’usine")
+	s.wallet.credit(CityState.UPGRADE_COST.modules[0])
+	current_scene.actualiser(0.0)
+	_clic(disposition.menu_buttons("factory")["improve_luciole_modules"].get_center())
+	_clic(disposition.menu_buttons("factory")["tech_page_workshop"].get_center())
+	boutons = disposition.menu_buttons("workshop")
+	_verifier(arbre.ui.selected_id == Research.HARMONY and "tech_fit_luciole_0" in boutons and "tech_slot_luciole_1" in boutons, "Premier emplacement de Luciole débloqué pour Harmonie")
 	_clic(boutons["tech_fit_luciole_0"].get_center())
 	_verifier(_relire().city.research.loadout("luciole")[0] == Research.HARMONY, "Montage de la récompense sauvegardé")
 	_clic(boutons["tech_fit_luciole_0"].get_center())
@@ -252,8 +264,17 @@ func _atelier() -> void:
 	_verifier(s.modal == "workshop", "Ouverture de l’atelier au clavier")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
-	_verifier(s.modal == "skins" and disposition.shows_buildings and disposition.building_tab == HudLayout.CITY_TABS.find("atelier")
-			and disposition.offers.keys() == ["atelier", "atelier_lagon", "atelier_canopee", "atelier_eclipse"], "Accès direct aux apparences de l’atelier")
+	_verifier(s.modal == "skins" and disposition.shows_towers, "La boutique conserve son onglet précédent depuis la ville")
+	_clic(disposition.menu_buttons("skins")["tab_3"].get_center(), true)
+	_clic(disposition.menu_buttons("skins")["building_%d" % HudLayout.CITY_TABS.find("atelier")].get_center(), true)
+	_verifier(disposition.shows_buildings and disposition.building_tab == HudLayout.CITY_TABS.find("atelier")
+			and disposition.offers.keys() == ["atelier", "atelier_lagon", "atelier_canopee", "atelier_eclipse"], "Sélection des apparences de l’atelier")
+	_touche(KEY_ESCAPE)
+	_clic(vue._raccourci(1).get_center())
+	_touche(KEY_ESCAPE)
+	_touche(KEY_S)
+	_verifier(s.modal == "skins" and disposition.shows_buildings and disposition.building_tab == HudLayout.CITY_TABS.find("atelier"),
+			"La réouverture depuis la ville avec l’usine sélectionnée conserve l’onglet ouvert avant fermeture")
 	_touche(KEY_ESCAPE)
 
 func _jouer() -> void:

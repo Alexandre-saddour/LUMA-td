@@ -29,6 +29,37 @@ var _arrival := false
 var _arrival_settle := 0.0
 var _fixed_field := Rect2()
 var _terrain_material: Material
+var transition_locked := false
+
+func has_background() -> bool:
+	return _background.visible
+
+func set_nuees_transition(active: bool) -> void:
+	transition_locked = active
+	if _background.material:
+		_background.material.set_shader_parameter("hide_interior", active)
+		if not active:
+			_background.material.set_shader_parameter("top_feather", 0.0)
+			_background.material.set_shader_parameter("side_feather", 0.0)
+	if not active:
+		transform = Transform2D.IDENTITY
+		modulate.a = 1.0
+		_last_field = Rect2()
+		refresh(_depth, _arrival, _arrival_settle)
+
+func set_nuees_motion(offset_y: float, alpha: float, feather: float) -> void:
+	transform = Transform2D(0.0, Vector2(0.0, offset_y))
+	modulate.a = alpha
+	if _background.material:
+		_background.material.set_shader_parameter("top_feather", feather)
+		_background.material.set_shader_parameter("side_feather", 0.0)
+
+func set_city_transform(xform: Transform2D, alpha: float, feather: float) -> void:
+	transform = xform
+	modulate.a = alpha
+	if _background.material:
+		_background.material.set_shader_parameter("top_feather", feather)
+		_background.material.set_shader_parameter("side_feather", feather)
 
 func _init(view: MapView) -> void:
 	_terrain = view.get_node_or_null("Decor/Ile") as Sprite2D
@@ -69,7 +100,7 @@ func resize(area: Rect2) -> void:
 	refresh(_depth, _arrival, _arrival_settle)
 
 func refresh(depth := 0.0, arriving := false, settled := 0.0) -> void:
-	if not _background.material:
+	if not _background.material or transition_locked:
 		return
 	var fixed := arriving and _terrain.texture.resource_path == NACRE
 	if fixed != _arrival:

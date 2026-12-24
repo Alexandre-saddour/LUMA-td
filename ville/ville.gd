@@ -7,10 +7,10 @@ signal batiment_clique(identifiant: String)
 const COLLECTIONS := {"lagon": "Lagon", "canopee": "Canopée", "eclipse": "Éclipse"}
 const RACCOURCIS := {"technologie": "Centre", "usine": "Usine", "genetique": "Labo", "atelier": "Atelier"}
 const PAS_RACCOURCI := 120
-const HAUTEUR_RACCOURCIS := PAS_RACCOURCI * len(RACCOURCIS) + 12
+const HAUTEUR_RACCOURCIS := PAS_RACCOURCI * (len(RACCOURCIS) + 1) + 12
 const VOLET := Rect2(36, 540 - HAUTEUR_RACCOURCIS * 0.5, 120, HAUTEUR_RACCOURCIS)
 const RETOUR := Rect2(36, 24, 173, 66)
-const SKINS := Rect2(221, 24, 148, 66)
+const SKINS := Rect2(VOLET.position + Vector2(6, 10 + len(RACCOURCIS) * PAS_RACCOURCI), Vector2(108, 108))
 const BILAN := Rect2(652, 20, 418, 84)
 const LIEUX := Rect2(1096, 24, 244, 66)
 const ILES := Rect2(36, 972, 345, 72)
@@ -29,18 +29,22 @@ const LISTE_ILE := Rect2(1342, 116, 542, 76)
 const PAGE_PREV := Rect2(1342, 972, 136, 72)
 const PAGE_NEXT := Rect2(1748, 972, 136, 72)
 const SITES_PAR_PAGE := 8
-const ZOOM := {
-	"agrandir": Rect2(1812, 432, 66, 66), "ensemble": Rect2(1812, 504, 66, 66),
-	"reduire": Rect2(1812, 576, 66, 66),
-}
-const ZOOM_PANNEAU := {
-	"agrandir": Rect2(1198, 432, 66, 66), "recentrer_panneau": Rect2(1198, 504, 66, 66),
-	"reduire": Rect2(1198, 576, 66, 66),
-}
 const CARTE := preload("res://ville/archipel/carte.gd")
 @onready var carte: CARTE = $Archipel
 
 var selection := ""
+var transitioning_out := false
+var _map_layer: CanvasLayer
+var _in_transition := false
+var _hud_move := 1.0
+var _hud_alpha := 1.0
+var _pending_reset := false
+var _exiting_panel := ""
+var _exiting_selection := ""
+var _last_panel := ""
+var _last_panel_selection := ""
+var _drawer_ui_alpha := 1.0
+var _drawer_hud_alpha := 1.0
 var panel_offset := 0.0:
 	set(value):
 		panel_offset = value
@@ -50,7 +54,12 @@ var panneau := "":
 		if value == panneau:
 			return
 		var precedent := panneau
+		if not precedent.is_empty():
+			_last_panel = precedent
+			_last_panel_selection = selection
 		panneau = value
+		if not panneau.is_empty():
+			_exiting_panel = ""
 		if not is_node_ready() or not _ville:
 			return
 		if precedent.is_empty():
@@ -97,25 +106,111 @@ func mini_area() -> Rect2:
 	return Rect2(MINI.position + Vector2(screen_margin().x, -screen_margin().y), MINI.size)
 
 func resize_display() -> void:
+	if _map_layer:
+		_map_layer.offset = screen_margin()
 	carte.zone_interface(_full_zone() if panneau.is_empty() else _panel_zone())
 	carte.queue_redraw()
 	queue_redraw()
 
 func _ready() -> void:
+	_map_layer = CanvasLayer.new()
+	_map_layer.layer = 2
+	_map_layer.offset = screen_margin()
+	_map_layer.visible = visible
+	add_child(_map_layer)
+	carte.reparent(_map_layer, false)
+	carte.visible = visible
 	set_process(false)
 	visibility_changed.connect(_visibilite)
 	carte.zoom_modifie.connect(queue_redraw)
 
 func _visibilite() -> void:
+	if _map_layer:
+		_map_layer.visible = visible
+	carte.visible = visible
 	if not visible:
-		selection = ""
-		_marque = ""
-		panneau = ""
-		_retour_lieux = false
-		_temps = 0
-		set_process(false)
-		carte.ensemble()
-		carte.pinceau.suspendre()
+		if _session and _session.modal.is_empty() and not _session.story_active:
+			_pending_reset = true
+			_reset_if_hidden.call_deferred()
+		else:
+			_reset_state()
+	elif _pending_reset and not _in_transition:
+		_reset_state()
+
+func _reset_if_hidden() -> void:
+	if not visible and _pending_reset and not _in_transition:
+		_reset_state()
+
+func _reset_state() -> void:
+	_pending_reset = false
+	_exiting_panel = ""
+	_exiting_selection = ""
+	_last_panel = ""
+	_last_panel_selection = ""
+	_drawer_ui_alpha = 1.0
+	_drawer_hud_alpha = 1.0
+	side_cloud_layers = [1.0, 1.0, 1.0, 1.0]
+	selection = ""
+	_marque = ""
+	panneau = ""
+	_retour_lieux = false
+	_temps = 0
+	set_process(false)
+	carte.ensemble()
+	carte.pinceau.suspendre()
+
+func start_drawer_exit() -> void:
+	if panneau.is_empty() and not _last_panel.is_empty():
+		_exiting_panel = _last_panel
+		_exiting_selection = _last_panel_selection
+		queue_redraw()
+
+func set_drawer_state(offset: float, clouds: Array[float], ui_alpha := 1.0, hud_alpha := 1.0) -> void:
+	panel_offset = offset
+	side_cloud_layers = clouds
+	_drawer_ui_alpha = ui_alpha
+	_drawer_hud_alpha = hud_alpha
+	queue_redraw()
+
+func clear_drawer_state() -> void:
+	_exiting_panel = ""
+	_exiting_selection = ""
+	panel_offset = 0.0
+	side_cloud_layers = [1.0, 1.0, 1.0, 1.0]
+	_drawer_ui_alpha = 1.0
+	_drawer_hud_alpha = 1.0
+	queue_redraw()
+
+func set_transition(move: float, alpha: float, exiting: bool) -> void:
+	_in_transition = true
+	_pending_reset = false
+	transitioning_out = exiting
+	_hud_move = move
+	_hud_alpha = alpha
+	if not visible:
+		show()
+	if _map_layer:
+		_map_layer.visible = true
+	carte.visible = true
+	queue_redraw()
+
+func clear_transition(keep_visible: bool) -> void:
+	_in_transition = false
+	transitioning_out = false
+	_hud_move = 1.0
+	_hud_alpha = 1.0
+	carte.draw_sky = true
+	carte.draw_planet = true
+	carte.modulate.a = 1.0
+	if not keep_visible:
+		hide()
+		_reset_state()
+	else:
+		if _map_layer:
+			_map_layer.visible = true
+		carte.visible = true
+		carte.queue_redraw()
+		queue_redraw()
 
 func bind(session: GameSession, theme_data: GameSkin) -> void:
 	_session = session
@@ -157,6 +252,8 @@ func _service() -> bool:
 	return selection == CityState.SKIN_SHOP or not categorie().is_empty()
 
 func reperer_boutique() -> void:
+	if _pending_reset:
+		_reset_state()
 	_choisir(CityState.SKIN_SHOP, false)
 	_retour_lieux = false
 	panneau = "fiche"
@@ -214,10 +311,6 @@ func hit(point: Vector2) -> String:
 	if panneau != "":
 		if _croix().has_point(right):
 			return "fiche" if panneau == "details" else "fermer"
-		if panneau not in ["fiche", "details"]:
-			for id in ZOOM_PANNEAU:
-				if ZOOM_PANNEAU[id].has_point(right):
-					return id
 		if panneau in ["fiche", "details"]:
 			if CENTRER.has_point(bottom_left):
 				return "centrer_fiche"
@@ -250,8 +343,6 @@ func hit(point: Vector2) -> String:
 		return ""
 	if RETOUR.has_point(top_left):
 		return "back"
-	if SKINS.has_point(top_left):
-		return "skins"
 	if BILAN.has_point(top_center):
 		return "bilan"
 	if LIEUX.has_point(top_center):
@@ -260,12 +351,12 @@ func hit(point: Vector2) -> String:
 		return "iles"
 	if carte.zoom > 1 and mini_area().has_point(point):
 		return "mini"
-	for id in ZOOM:
-		if ZOOM[id].has_point(right):
-			return id
+	var left_rail := point + Vector2(margin.x, 0)
 	for i in RACCOURCIS.size():
-		if _raccourci(i).has_point(point + Vector2(margin.x, 0)):
+		if _raccourci(i).has_point(left_rail):
 			return "lieu_" + CityState.STRATEGIC[RACCOURCIS.keys()[i]]
+	if SKINS.has_point(left_rail):
+		return "skins"
 	if selection.is_empty():
 		if OBJECTIF.has_point(dock):
 			return "objectif"
@@ -378,8 +469,6 @@ func activer(id: String) -> void:
 			_retour_lieux = false
 			_marque = ""
 			carte.ensemble()
-		"recentrer_panneau":
-			carte.ensemble()
 		"agrandir", "reduire":
 			var point := carte.zone_visible.get_center()
 			var cible := carte.centre
@@ -485,38 +574,37 @@ func _jauge_bonheur(rect: Rect2) -> void:
 	for seuil in CityState.HAPPINESS_THRESHOLDS:
 		if seuil < 100:
 			var x := roundf(rect.position.x + rect.size.x * seuil / 100.0)
-			draw_rect(Rect2(x - 1, rect.position.y, 3, rect.size.y), EDGE)
+			draw_rect(Rect2(x - 1, rect.position.y, 3, rect.size.y), _alpha(EDGE))
 
-func _bandeau() -> void:
-	_hud_fades(false)
+func _bandeau(top_shift := 0.0, bottom_shift := 0.0) -> void:
+	_hud_fades(false, -1.0, top_shift, bottom_shift)
 	var margin := screen_margin()
-	move_draw(-margin)
+	move_draw(-margin + Vector2(0, top_shift))
 	_hud_nav(RETOUR, "back", "retour", "Retour")
-	_skins_button(SKINS, _session.can_open_skin_shop)
-	move_draw(Vector2(0, -margin.y))
+	move_draw(Vector2(0, -margin.y + top_shift))
 	var b := _ville.happiness
 	_illustration(carte.palier.cle, Vector2(700, 61), 84, 76)
 	draw_text_at("Bonheur", 756, 55, 25, HUD_INK, 139)
 	draw_text_at("%d / 100" % b.total, 1040, 55, 25, HUD_SKY, 121, HORIZONTAL_ALIGNMENT_RIGHT)
 	_jauge_bonheur(Rect2(756, 70, 284, 9))
-	draw_rect(Rect2(1082, 36, 1, 42), HUD_LINE)
+	draw_rect(Rect2(1082, 36, 1, 42), _alpha(HUD_LINE))
 	_symbol("flot", 1105, 40, 35)
 	draw_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 1152, 59, 25, HUD_INK, true, 144)
 	_symbol("chevron", 1305, 43, 26)
 	_highlight(BILAN, "bilan", 20)
 	_highlight(LIEUX, "lieux", 20)
-	move_draw(Vector2(margin.x, -margin.y))
+	move_draw(Vector2(margin.x, -margin.y + top_shift))
 	_symbol("fleche", 1380, 40, 34)
 	draw_text_at("+%d" % _ville.income_per_wave, 1422, 68, 31, YELLOW, 69)
 	draw_text_at("or / vague", 1499, 65, 23, PALE, 116)
-	draw_rect(Rect2(1625, 43, 1, 36), HUD_LINE)
-	move_draw(Vector2(1615 + margin.x, -margin.y))
+	draw_rect(Rect2(1625, 43, 1, 36), _alpha(HUD_LINE))
+	move_draw(Vector2(1615 + margin.x, -margin.y + top_shift))
 	_hud_balance(_session.wallet.balance, false)
 	move_draw(Vector2.ZERO)
 
-func _navigation() -> void:
+func _navigation(left_shift := 0.0, right_shift := 0.0, bottom_shift := 0.0) -> void:
 	var margin := screen_margin()
-	move_draw(Vector2(-margin.x, 0))
+	move_draw(Vector2(-margin.x + left_shift, 0))
 	_hud_glass(VOLET, 32)
 	for i in RACCOURCIS.size():
 		var categorie_id: String = RACCOURCIS.keys()[i]
@@ -527,14 +615,21 @@ func _navigation() -> void:
 			draw_rounded(bouton, HudLayout.NAV_RADIUS, Color("265586"))
 		_illustration(carte.cle_batiment(id), c - Vector2(0, 17), 68, 64)
 		draw_label(RACCOURCIS[categorie_id], c.x, c.y + 35, 22, HUD_INK, false, 100)
-	move_draw(Vector2(margin.x, 0))
-	_hud_zooms(Rect2(1806, 426, 78, 222), ZOOM, carte.zoom, carte.plan.zoomMax)
-	move_draw(Vector2(margin.x, -margin.y))
+	draw_rect(Rect2(VOLET.position.x + 18, SKINS.position.y - 6, VOLET.size.x - 36, 1), _alpha(HUD_LINE))
+	var c_skins := SKINS.get_center()
+	if selection == CityState.SKIN_SHOP or hover == "skins":
+		draw_rounded(SKINS, HudLayout.NAV_RADIUS, Color("265586"))
+	_illustration(carte.cle_batiment(CityState.SKIN_SHOP), c_skins - Vector2(0, 17), 68, 64)
+	if _session.can_open_skin_shop:
+		draw_label("Skins", c_skins.x, c_skins.y + 35, 22, HUD_INK, false, 100)
+	else:
+		draw_label("À réparer", c_skins.x, c_skins.y + 35, 20, HUD_GOLD, false, 100)
+	move_draw(Vector2(margin.x + right_shift, -margin.y))
 	if carte.zoom > 1:
 		_hud_glass(MINI, 22)
-		carte.apercu(self, MINI.grow(-12))
+		carte.apercu(self, MINI.grow(-12), _draw_alpha)
 		_highlight(MINI, "mini", 18)
-	move_draw(Vector2(-margin.x, margin.y))
+	move_draw(Vector2(-margin.x, margin.y + bottom_shift))
 	if _ville.islands.size() > 1 and selection.is_empty():
 		_hud_glass(ILES, 24)
 		_symbol("flot", 54, 991, 34)
@@ -646,19 +741,21 @@ func _repere() -> void:
 func _bouton_fiche() -> Rect2:
 	return HudLayout.PANEL_PRIMARY
 
-func _entete_panneau(titre: String, solde := false) -> void:
+func _entete_panneau(titre: String, solde := false, panel_mode := "") -> void:
 	_hud_side_panel()
 	draw_label(titre, 1342, 57, 34, HUD_INK, true, 280 if solde else 456)
 	if solde:
 		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
-	_hud_close(_croix(), "fiche" if panneau == "details" else "fermer")
+	var mode := panneau if panel_mode.is_empty() else panel_mode
+	_hud_close(_croix(), "fiche" if mode == "details" else "fermer")
 
-func _fiche() -> void:
+func _fiche(panel_mode := "") -> void:
+	var mode := panneau if panel_mode.is_empty() else panel_mode
 	var s := carte.sites[selection]
 	var fini := selection in _repares
-	var avant := panneau == "details"
+	var avant := mode == "details"
 	var ile: Dictionary = _ville.happiness.islands[carte.lieux[selection].ile]
-	_entete_panneau(ile.name, true)
+	_entete_panneau(ile.name, true, mode)
 	_hud_orbit(Vector2(1613, 267), 368, 165)
 	_illustration(s.ruine if avant else carte.cle_batiment(selection, true), Vector2(1613, 261), 326, 273)
 	draw_rounded(Rect2(1424, 420, 378, 74), 26, Color("091c40"))
@@ -675,12 +772,12 @@ func _fiche() -> void:
 		var texte := navette + " débloquée" if fini else "Débloque la " + navette.to_lower()
 		y = _hud_wrap(texte, Vector2(1342, y), 542, 23, HUD_MINT)
 	y = maxf(732, y + 20)
-	draw_line(Vector2(1342, y), Vector2(1884, y), HUD_LINE, 1, true)
+	draw_line(Vector2(1342, y), Vector2(1884, y), _alpha(HUD_LINE), 1, true)
 	_symbol("astro", 1346, y + 18, 30)
 	draw_label("+%d bonheur" % s.bonheur, 1387, y + 33, 24, HUD_SKY, true, 200)
 	draw_coin(Vector2(1624, y + 33), 32)
 	draw_label("+%d or / vague" % s.orParVague, 1648, y + 33, 24, HUD_GOLD, true, 236)
-	draw_line(Vector2(1342, y + 67), Vector2(1884, y + 67), HUD_LINE, 1, true)
+	draw_line(Vector2(1342, y + 67), Vector2(1884, y + 67), _alpha(HUD_LINE), 1, true)
 	_hud_wrap(s.degat if avant else s.scene, Vector2(1342, y + 90), 542, 22, HUD_MUTED, 3)
 	if avant:
 		_bouton(_bouton_fiche(), "fiche", "Voir après", true)
@@ -777,42 +874,75 @@ func _draw() -> void:
 		return
 	if _session.modal == "rebuild":
 		return
+	if _in_transition and _hud_alpha <= 0.004:
+		return
+	_draw_alpha = _hud_alpha if _in_transition else 1.0
+	var inv := 1.0 - _hud_move if _in_transition else 0.0
+	var top_shift := -130.0 * inv
+	var left_shift := -204.0 * inv
+	var right_shift := 180.0 * inv
+	var bottom_shift := 225.0 * inv
+	var side_shift := 560.0 * inv
 	move_draw(Vector2.ZERO)
 	var margin := screen_margin()
-	if panneau and _session.modal == "city":
-		_hud_fades(false)
-		move_draw(-margin)
+	if panneau and (_session.modal == "city" or _in_transition):
+		_hud_fades(false, -1.0, top_shift, bottom_shift)
+		move_draw(-margin + Vector2(0, top_shift))
 		_symbol("flot", 36, 36, 34)
 		draw_label("Ma ville", 86, 54, 31, HUD_INK, true)
 		draw_label("%d / %d lieux" % [_repares.size(), _ville.sites.size()], 86, 96, 24, HUD_MUTED, true)
+		_side_cloud_anchor_x = margin.x + side_shift
+		_side_cloud_alpha = _hud_alpha if _in_transition else 1.0
 		if panneau in ["fiche", "details"]:
-			move_draw(Vector2(-margin.x, margin.y))
+			move_draw(Vector2(-margin.x, margin.y + bottom_shift))
 			_hud_glass(CENTRER, 24)
 			_symbol("cadrer", 54, 991, 32)
 			draw_label("Centrer", 98, 1008, 25, HUD_INK, true)
 			move_draw(Vector2.ZERO)
-			_repere()
-			move_draw(Vector2(margin.x + panel_offset, 0))
+			if not _in_transition:
+				_repere()
+			_draw_alpha = (_hud_alpha if _in_transition else 1.0) * _drawer_ui_alpha
+			move_draw(Vector2(margin.x + panel_offset + side_shift, 0))
 			_fiche()
 		else:
-			move_draw(Vector2(margin.x, 0))
-			_hud_zooms(Rect2(1192, 426, 78, 222), ZOOM_PANNEAU, carte.zoom, carte.plan.zoomMax)
-			move_draw(Vector2(margin.x + panel_offset, 0))
+			_draw_alpha = (_hud_alpha if _in_transition else 1.0) * _drawer_ui_alpha
+			move_draw(Vector2(margin.x + panel_offset + side_shift, 0))
 			match panneau:
 				"bilan": _bilan()
 				"iles": _iles()
 				"lieux": _lieux()
+		_draw_alpha = 1.0
 		move_draw(Vector2.ZERO)
 		return
-	_bandeau()
-	_navigation()
-	move_draw(Vector2(0, margin.y))
+	if not _in_transition and not _exiting_panel.is_empty():
+		_draw_alpha = _drawer_hud_alpha
+	_bandeau(top_shift, bottom_shift)
+	_navigation(left_shift, right_shift, bottom_shift)
+	move_draw(Vector2(0, margin.y + bottom_shift))
 	if selection.is_empty():
 		_objectif()
 	else:
 		_selection()
+	if not _in_transition and not _exiting_panel.is_empty():
+		_side_cloud_anchor_x = margin.x
+		_side_cloud_alpha = 1.0
+		_draw_alpha = _drawer_ui_alpha
+		move_draw(Vector2(margin.x + panel_offset, 0))
+		if _exiting_panel in ["fiche", "details"]:
+			var prev_sel := selection
+			if selection.is_empty() and _exiting_selection in carte.sites:
+				selection = _exiting_selection
+			if selection in carte.sites:
+				_fiche(_exiting_panel)
+			selection = prev_sel
+		else:
+			match _exiting_panel:
+				"bilan": _bilan()
+				"iles": _iles()
+				"lieux": _lieux()
+	_draw_alpha = 1.0
 	move_draw(Vector2.ZERO)
-	if _session.modal != "city":
+	if _session.modal != "city" or _in_transition or not _exiting_panel.is_empty():
 		return
 	_repere()
 	if _temps > 0:

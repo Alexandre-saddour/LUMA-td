@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_prix()
 	_coup_de_grace()
 	_mines_de_passage()
+	_synergies_zone()
 	_combinaisons()
 	quit(int(erreurs > 0))
 
@@ -36,6 +37,7 @@ func _montage() -> void:
 	plateau.add_slot(Vector2(200, 0))
 	plateau.add_slot(Vector2(300, 0))
 	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(2000)
 	s.profile.city = ville
 	s.start(JARDIN, plateau)
 	var recherche := ville.research
@@ -43,9 +45,22 @@ func _montage() -> void:
 	s.select_slot(0)
 	s.menu("city")
 	s.menu("workshop")
+	_verifier(not s.equip_module("luciole", 0, "M004") and not s.equip_module("luciole", 0, "M004", true), "Aucun emplacement avant déblocage à l’usine")
+	s.back()
+	s.menu("factory")
+	_verifier(s.upgrade_model("luciole", "modules") and ville.module_slots("luciole") == 1 and ville.module_slots("givre") == 0, "Premier emplacement acheté pour Luciole")
+	s.back()
+	s.menu("workshop")
+	_verifier(not s.equip_module("givre", 0, "M085"), "Les emplacements sont propres à chaque tour")
+	_verifier(s.equip_module("luciole", 0, "M004") and not s.equip_module("luciole", 1, "M003"), "Deuxième emplacement encore verrouillé")
+	s.back()
+	s.menu("factory")
+	_verifier(s.upgrade_model("luciole", "modules") and not s.upgrade_model("luciole", "modules") and ville.module_slots("luciole") == 2, "Deuxième emplacement au maximum")
+	s.back()
+	s.menu("workshop")
 	_verifier(not s.equip_module("luciole", -1, "M004") and not s.equip_module("luciole", 2, "M004"), "Deux emplacements exactement")
 	_verifier(not s.equip_module("luciole", 0, "M029") and not s.equip_module("luciole", 0, "inconnu"), "Compatibilité et possession")
-	_verifier(s.equip_module("luciole", 0, "M004") and not s.equip_module("luciole", 1, "M004"), "Une seule copie par tour")
+	_verifier(not s.equip_module("luciole", 1, "M004"), "Une seule copie par tour")
 	_verifier(s.equip_module("luciole", 1, "M003"), "Deuxième emplacement")
 	_verifier(s.equip_module("luciole", 1, "M006", true), "Modification locale")
 	_verifier(s.game.build(1, "luciole") and s.game.towers[1].modules[1] == "M003" and s.selected.modules[1] == "M006", "Le socle ne modifie pas le modèle")
@@ -66,8 +81,8 @@ func _montage() -> void:
 	s.back()
 	s.launch()
 	_verifier(s.selected == null and s.game.towers[0].fitted == paire and not s.equip_module("luciole", 0, "M004"), "Montage figé pendant la vague")
-	recherche.restore_equipment({"luciole": PackedStringArray(["M004", "M004", "M006"]), "givre": PackedStringArray(["M004"])})
-	_verifier(recherche.loadout("luciole") == PackedStringArray(["M004",""]) and recherche.loadout("givre") == PackedStringArray(Research.EMPTY), "Données invalides filtrées")
+	recherche.restore_equipment({"luciole": PackedStringArray(["M004", "M004", "M006"]), "givre": PackedStringArray(["M085"])}, ville.module_slots)
+	_verifier(recherche.loadout("luciole") == PackedStringArray(["M004",""]) and recherche.loadout("givre") == PackedStringArray(Research.EMPTY), "Données invalides ou verrouillées filtrées")
 
 func _tour(modele: String, a: String, b: String) -> TowerState:
 	var tour := TowerState.new(0, Vector2(220, 0), JARDIN.tower(modele), ville)
@@ -133,20 +148,9 @@ func _synergies() -> void:
 	var porteur := _cible(2, "boreole", 700)
 	var protege := _cible(3, "pom", 415)
 	protege.shield = porteur
-	givre = _tour("givre", "M092", "M031")
+	givre = _tour("givre", "M092", "")
 	jeu.resolve(0, 4, [porteur, protege], [givre])
 	_verifier(not porteur.field_active(5) and protege.hp == protege.max_hp - 6, "Champ coupé à distance avant les dégâts")
-	var retardataire := _cible(4, "pom", 235)
-	jeu.resolve(0, 4.7, [protege, retardataire], [givre])
-	_verifier(retardataire.hp == retardataire.max_hp - 3 and protege.hp == protege.max_hp - 6, "Onde de retour sur les nouveaux arrivants")
-
-	var arrivant := _cible(5, "filou", 200)
-	var coque := _cible(6, "transporteur", 200)
-	givre = _tour("givre", "M084", "")
-	jeu.resolve(0, 6, [coque], [givre])
-	jeu.effects.passenger(coque, arrivant, 6.1)
-	arrivant.advance(route, GameSession.STEP, 6.2)
-	_verifier(is_equal_approx(arrivant.slow, .40) and arrivant.hp == arrivant.max_hp, "Le passager hérite du freinage sans dégâts supplémentaires")
 
 func _specialistes() -> void:
 	var jeu := Combat.new(route, MatchEvents.new())
@@ -215,13 +219,6 @@ func _roles() -> void:
 	var ligne: Array[MobState] = [_cible(5, "pom", 260), _cible(6, "pom", 340)]
 	combat.resolve(0, .5, ligne, [_tour("railgun", "", "")])
 	_verifier(ligne.all(func(m): return m.hp < m.max_hp), "Railgun traverse les cibles alignées")
-	var acide := _tour("acide", "", "")
-	cible = _cible(7, "pom", 265)
-	combat.resolve(0, 1, [cible], [acide])
-	combat.resolve(1, 2, [cible], [])
-	vie = cible.hp
-	combat.resolve(.6, 2.6, [cible], [])
-	_verifier(vie < cible.max_hp and cible.hp < vie, "La flaque reste active après l’impact")
 	var rapide := _cible(8, "pom", 200)
 	rapide.haste = 3.05
 	rapide.slow_down(.5, 5)
@@ -234,9 +231,6 @@ func _roles() -> void:
 	rapide.thaw()
 	rapide.advance(route, .1, 1.1)
 	_verifier(rapide.impact_armor() == 300, "Le blindage revient à pleine vitesse")
-	rapide.cap_speed(2)
-	rapide.advance(route, .1, 1.2)
-	_verifier(rapide.impact_armor() < 300, "Le Limiteur agit aussi sur le blindage")
 
 func _detonateur() -> void:
 	var plateau := BoardLayout.new(route)
@@ -434,6 +428,137 @@ func _mines_de_passage() -> void:
 	_verifier(mines.size() == 2, "Mine de passage · repart à 5 s après le départ des ennemis")
 	jeu.resolve(0, 38.0, [], [tour])
 	_verifier(mines.size() == 3, "Mine de passage · recharge une mine après 5 s d’accalmie")
+
+func _synergies_zone() -> void:
+	var jeu := Combat.new(route, MatchEvents.new())
+	var cible := _cible(1, "carapace", 260)
+	var baliseur := _tour("luciole", "M079", "")
+	baliseur.build_id = 1
+	jeu.resolve(0, 0.0, [cible], [baliseur])
+	_verifier(is_equal_approx(cible.marks.get("beacon", 0.0), 2.5), "Balise de tir · marque posée pour 2,5 s")
+
+	var sniper := _tour("sniper", "", "")
+	sniper.build_id = 2
+	var avant := cible.hp
+	jeu.resolve(0, 0.1, [cible], [sniper])
+	_verifier(avant - cible.hp == sniper.damage, "Balise de tir · ne renforce pas un tir monocible")
+
+	var artillerie := _tour("artillerie", "", "")
+	artillerie.build_id = 3
+	avant = cible.hp
+	jeu.time = 0.2
+	jeu.effects.advance(jeu, route, [cible], [artillerie])
+	BlastEffects.blast(jeu, Projectile.new(artillerie, cible, .2))
+	_verifier(avant - cible.hp == roundi(artillerie.damage * 1.27), "Balise de tir · renforce Artillerie de 27 %")
+
+	var railgun := _tour("railgun", "", "")
+	railgun.build_id = 4
+	avant = cible.hp
+	jeu.resolve(0, 0.3, [cible], [railgun])
+	_verifier(avant - cible.hp == roundi(railgun.damage * 1.27), "Balise de tir · renforce Railgun de 27 %")
+
+	var iem := _tour("iem", "", "")
+	iem.build_id = 5
+	avant = cible.hp
+	jeu.resolve(0, 0.4, [cible], [iem])
+	_verifier(avant - cible.hp == roundi(iem.damage * 1.27), "Balise de tir · renforce une impulsion (Tour IEM) de 27 %")
+
+	avant = cible.hp
+	jeu.effects.ground_zones.append({"point": cible.position, "radius": 80.0, "next": 0.5, "left": 1, "damage": 20, "fire": true, "start": 0.0})
+	jeu.resolve(0, 0.5, [cible], [])
+	_verifier(avant - cible.hp == roundi(20 * 1.27), "Balise de tir · renforce les zones au sol")
+
+	avant = cible.hp
+	jeu.effects.area(jeu, cible.position, 90.0, 30)
+	_verifier(avant - cible.hp == roundi(30 * 1.27), "Balise de tir · renforce les explosions de modules et mines")
+
+	var devant := _cible(2, "carapace", 280)
+	var derriere := _cible(3, "carapace", 360)
+	derriere.marks.beacon = 3.0
+	var sniper_cone := _tour("sniper", "M026", "")
+	sniper_cone.build_id = 6
+	sniper_cone.priority = TowerState.NEAREST
+	avant = derriere.hp
+	jeu.resolve(0, 1.4, [devant, derriere], [sniper_cone])
+	_verifier(avant - derriere.hp == roundi(roundi(sniper_cone.damage * .32) * 1.27), "Balise de tir · renforce Éventail")
+
+	avant = cible.hp
+	jeu.abilities.casts.append({"kind": TowerRank.CARPET, "origin": Vector2.ZERO, "points": PackedVector2Array([cible.position]),
+			"start": 1.0, "portal": 0, "distance": cible.distance, "damage": 40, "radius": 80.0, "index": 0, "next": 1.5})
+	jeu.resolve(0, 1.5, [cible], [])
+	_verifier(avant - cible.hp == roundi(40 * 1.27), "Balise de tir · renforce Tapis de bombes")
+
+	# Tir combiné (M082) sur toutes les sources de dégâts de zone, sans auto-déclenchement.
+	var c2 := _cible(10, "carapace", 260)
+	var luciole_simple := _tour("luciole", "", "")
+	luciole_simple.build_id = 10
+	jeu.resolve(0, 5.0, [c2], [luciole_simple])
+	_verifier(not c2.marks.has("heavy"), "Tir combiné · un tir monocible ne pose pas la marque")
+
+	var combinee := _tour("luciole", "M082", "")
+	combinee.build_id = 11
+	jeu.time = 5.5
+	jeu.effects.advance(jeu, route, [c2], [artillerie])
+	BlastEffects.blast(jeu, Projectile.new(artillerie, c2, .2))
+	avant = c2.hp
+	jeu.resolve(0, 5.6, [c2], [combinee])
+	_verifier(avant - c2.hp == roundi(combinee.damage * 1.54) and is_equal_approx(combinee.cooldown, combinee.period * 1.15)
+			and not c2.marks.has("heavy"), "Tir combiné · déclenché par Artillerie et consommé une fois")
+
+	var givre := _tour("givre", "", "")
+	givre.build_id = 12
+	jeu.resolve(0, 6.0, [c2], [givre])
+	combinee.cooldown = 0
+	avant = c2.hp
+	jeu.resolve(0, 6.1, [c2], [combinee])
+	_verifier(avant - c2.hp == roundi(combinee.damage * 1.54), "Tir combiné · déclenché par une impulsion (Givre)")
+
+	var sniper_m082 := _tour("sniper", "M082", "")
+	sniper_m082.build_id = 13
+	railgun.cooldown = 0
+	jeu.resolve(0, 7.0, [c2], [railgun])
+	avant = c2.hp
+	jeu.resolve(0, 7.1, [c2], [sniper_m082])
+	_verifier(avant - c2.hp == roundi(sniper_m082.damage * 1.54), "Tir combiné · déclenché par Railgun")
+
+	var railgun_solo := _tour("railgun", "M082", "")
+	railgun_solo.build_id = 14
+	var c3 := _cible(11, "carapace", 260)
+	avant = c3.hp
+	jeu.resolve(0, 8.0, [c3], [railgun_solo])
+	_verifier(avant - c3.hp == railgun_solo.damage, "Tir combiné · premier tir normal d’un Railgun seul")
+	railgun_solo.cooldown = 0
+	avant = c3.hp
+	jeu.resolve(0, 8.5, [c3], [railgun_solo])
+	_verifier(avant - c3.hp == railgun_solo.damage and is_equal_approx(railgun_solo.cooldown, railgun_solo.period),
+			"Tir combiné · un Railgun seul ne s’auto-déclenche pas")
+
+	jeu.effects.ground_zones.append({"point": c3.position, "radius": 80.0, "next": 9.0, "left": 1, "damage": 20, "fire": true, "start": 8.5})
+	jeu.resolve(0, 9.0, [c3], [])
+	railgun_solo.cooldown = 0
+	avant = c3.hp
+	jeu.resolve(0, 9.1, [c3], [railgun_solo])
+	_verifier(avant - c3.hp == roundi(railgun_solo.damage * 1.54) and is_equal_approx(railgun_solo.cooldown, railgun_solo.period * 1.15),
+			"Tir combiné · déclenché par une zone au sol")
+
+	jeu.abilities.casts.append({"kind": TowerRank.CARPET, "origin": Vector2.ZERO, "points": PackedVector2Array([c3.position]),
+			"start": 9.5, "portal": 0, "distance": c3.distance, "damage": 25, "radius": 80.0, "index": 0, "next": 10.0})
+	jeu.resolve(0, 10.0, [c3], [])
+	combinee.cooldown = 0
+	avant = c3.hp
+	jeu.resolve(0, 10.1, [c3], [combinee])
+	_verifier(avant - c3.hp == roundi(combinee.damage * 1.54), "Tir combiné · déclenché par Tapis de bombes")
+
+	jeu.effects.area(jeu, c3.position, 90.0, 20)
+	combinee.cooldown = 0
+	avant = c3.hp
+	jeu.resolve(0, 10.2, [c3], [combinee])
+	_verifier(avant - c3.hp == roundi(combinee.damage * 1.54), "Tir combiné · déclenché par une explosion de module ou mine")
+
+	var perle := _cible(12, "perline", 260)
+	jeu.effects.advance(jeu, route, [perle], [])
+	jeu.effects.area(jeu, perle.position, 90.0, 20)
+	_verifier(not perle.marks.has("heavy"), "Tir combiné · un dégât de zone absorbé ne pose pas la marque")
 
 func _combinaisons() -> void:
 	var nombre := 0

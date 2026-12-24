@@ -6,13 +6,24 @@ signal feedback(cue: String)
 
 var art := ShopArt.new(self)
 var gallery := ShopGallery.new(art)
+var scenery_clock := 0.0
+var transitioning_out := false
 
 var _remaining := 0.0
 var _modal := ""
+var _transition_state: NueesScenery.State
+var _item_anim := 1.0
+var _list_anim := 1.0
+var _last_group_sig := ""
+var _last_preview := ""
 
 func _ready() -> void:
 	set_process(false)
-	hidden.connect(art.release_towers)
+	hidden.connect(_on_hidden, CONNECT_DEFERRED)
+
+func _on_hidden() -> void:
+	if not visible:
+		art.release_towers()
 
 func bind(session: GameSession, theme_data: GameSkin, boxes: HudLayout, city: CityView) -> void:
 	gallery.session = session
@@ -24,25 +35,63 @@ func bind(session: GameSession, theme_data: GameSkin, boxes: HudLayout, city: Ci
 func navigation() -> Array:
 	return [gallery.layer, gallery.layout.skin_tab, gallery.preview, gallery.bag_tab, gallery.bag_page]
 
+func set_transition(state: NueesScenery.State, exiting: bool) -> void:
+	_transition_state = state
+	transitioning_out = state != null and exiting
+	gallery.transition_state = state
+	gallery.clock = scenery_clock
+	if state != null:
+		if not visible:
+			show()
+		set_process(false)
+		queue_redraw()
+	else:
+		if gallery.session and gallery.session.modal in ["skins", "purchase"]:
+			set_process(true)
+			queue_redraw()
+		else:
+			set_process(false)
+			hide()
+
 func refresh(target: String) -> void:
 	hover = target
 	if not visible:
 		gallery.layer = ""
 		gallery.notice = ""
-		set_process(false)
+		_remaining = 0.0
+		_item_anim = 1.0
+		_list_anim = 1.0
+		gallery.item_anim = 1.0
+		gallery.list_anim = 1.0
+		_last_group_sig = ""
+		_last_preview = ""
 		show()
 		_arrange()
+		set_process(_transition_state == null)
 	elif _modal != gallery.session.modal:
 		_arrange()
 	else:
 		queue_redraw()
 
 func _process(delta: float) -> void:
-	_remaining -= delta
-	if _remaining <= 0 or not visible:
-		gallery.notice = ""
+	if not visible:
 		set_process(false)
-		queue_redraw()
+		return
+	var step := minf(delta, 0.05)
+	if _transition_state == null:
+		scenery_clock += step
+		gallery.clock = scenery_clock
+	if _remaining > 0.0:
+		_remaining -= delta
+		if _remaining <= 0.0:
+			gallery.notice = ""
+	if _item_anim < 1.0:
+		_item_anim = minf(1.0, _item_anim + step / 0.45)
+		gallery.item_anim = _item_anim
+	if _list_anim < 1.0:
+		_list_anim = minf(1.0, _list_anim + step / 0.65)
+		gallery.list_anim = _list_anim
+	queue_redraw()
 
 func _announce(message: String) -> void:
 	gallery.layer = ""
@@ -79,6 +128,16 @@ func _arrange() -> void:
 			if gallery.status(id) in ["selected", "done"]:
 				gallery.preview = id
 				break
+	var group_sig := "%d:%d" % [gallery.layout.skin_tab, gallery.selected()]
+	if visible and _transition_state == null:
+		if not _last_group_sig.is_empty() and group_sig != _last_group_sig:
+			_list_anim = 0.0
+			gallery.list_anim = 0.0
+		if not _last_preview.is_empty() and gallery.preview != _last_preview:
+			_item_anim = 0.0
+			gallery.item_anim = 0.0
+	_last_group_sig = group_sig
+	_last_preview = gallery.preview
 	var w := clampf(art.text_width(format_money(gallery.session.wallet.balance), 29) + 108, 167, 320)
 	gallery.base = {
 		"close": Rect2(36, 40, 66, 66),
@@ -86,39 +145,33 @@ func _arrange() -> void:
 		"wardrobe": Rect2(1176, 43, 210, 60),
 	}
 	for i in 4:
-		gallery.base["tab_%d" % i] = Rect2(1179 + 171.25 * i, 145, 171.25, 139)
+		gallery.base["tab_%d" % i] = Rect2(1179 + 171.25 * i, 134, 171.25, 132)
 	var count := gallery.groups().size()
 	for i in count:
 		if gallery.layout.shows_towers:
-			var start := ShopGallery.FAMILY_PANEL.position + Vector2(16, 103 + i * 109)
-			gallery.base[gallery.group_key(i)] = Rect2(start, Vector2(ShopGallery.FAMILY_PANEL.size.x - 32, 96))
-			continue
-		var step := 689.0 / count
-		var h := 132 if gallery.layout.shows_pilots else 108
-		var center := 376 if gallery.layout.shows_pilots else 363
-		gallery.base[gallery.group_key(i)] = Rect2(1183 + i * step, center - h * .5, step - 12, h)
-	var y: float = [378, 468, 402, 442][gallery.layout.skin_tab]
-	var height: float = [98, 105, 122, 111][gallery.layout.skin_tab]
-	if gallery.layout.shows_pilots:
-		height = minf(height, (910.0 - y - 5 * (ids.size() - 1)) / ids.size())
+			gallery.base[gallery.group_key(i)] = Rect2(36, 184 + i * 102, 384, 94)
+		elif gallery.layout.shows_pilots:
+			gallery.base[gallery.group_key(i)] = Rect2(36, 208 + i * 112, 360, 102)
+		elif gallery.layout.shows_buildings:
+			gallery.base[gallery.group_key(i)] = Rect2(36, 208 + i * 114, 376, 104)
 	for i in ids.size():
-		var r := Rect2(1183, y + i * (height + 5), 677, height)
-		if gallery.layout.shows_towers:
-			r = Rect2(1183 + i % 2 * 344, y + floori(i / 2.0) * (height + 10), 333, height)
+		var r := Rect2(1182 + (i % 2) * 345, 352 + floori(i / 2.0) * 110, 333, 98)
 		gallery.layout.offers[ids[i]] = r
 		gallery.base["pick_" + ids[i]] = r
 	if gallery.preview:
-		gallery.base["preview_" + gallery.preview] = [Rect2(ShopGallery.TOWER_CENTER - 254, 248, 508, 448), Rect2(273, 171, 584, 584),
-			Rect2(244, 205, 650, 560), Rect2(268, 139, 601, 601)][gallery.layout.skin_tab]
-		if gallery.layout.shows_towers:
-			gallery.base.previous = Rect2(ShopGallery.TOWER_CENTER - 196, 921, 72, 72)
-			gallery.base.next = Rect2(ShopGallery.TOWER_CENTER + 124, 921, 72, 72)
-		else:
-			gallery.base.previous = Rect2(802 - (ids.size() - 3) * 22, 943, 65, 65)
-			gallery.base.next = Rect2(989, 943, 65, 65)
+		gallery.base["preview_" + gallery.preview] = [
+			Rect2(530, 196, 510, 480),
+			Rect2(585, 232, 400, 400),
+			Rect2(545, 226, 480, 470),
+			Rect2(550, 211, 470, 475),
+		][gallery.layout.skin_tab]
+		var dots_w := maxi(0, ids.size() - 1) * 22.0 + 33.0
+		var btn_offset := dots_w * 0.5 + 35.0
+		gallery.base.previous = Rect2(ShopGallery.SHOWCASE_CENTER - btn_offset - 62.0, 923, 62, 62)
+		gallery.base.next = Rect2(ShopGallery.SHOWCASE_CENTER + btn_offset, 923, 62, 62)
 		var worn := gallery.status(gallery.preview) in ["done", "selected"]
-		gallery.base["enlarge" if worn else "compare"] = Rect2(1183, 952, 264, 81)
-		gallery.base["skin_" + gallery.preview] = Rect2(1464, 952, 396, 81)
+		gallery.base["enlarge" if worn else "compare"] = Rect2(1182, 950, 264, 82)
+		gallery.base["skin_" + gallery.preview] = Rect2(1464, 950, 396, 82)
 	_arrange_dialog()
 	var compared := gallery.session.collection.current(gallery.preview.get_slice("_", 0)) if gallery.layer == "compare" else ""
 	art.retain_portraits(gallery.preview, compared)
@@ -189,7 +242,7 @@ func hit(point: Vector2) -> String:
 		var margin := screen_margin()
 		for id in gallery.base:
 			var rect: Rect2 = gallery.base[id]
-			if id == "close" or id.begins_with("collection_"):
+			if id == "close" or id.begins_with("collection_") or id.begins_with("pilot_") or id.begins_with("building_"):
 				rect.position.x -= margin.x
 			elif rect.position.x >= ShopArt.SHOP_DIVIDER:
 				rect.position.x += margin.x

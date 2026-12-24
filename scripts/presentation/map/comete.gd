@@ -1,5 +1,5 @@
 extends Node2D
-## Les trois projectiles partagent le même historique de vol. Le ruban de feu
+## Les deux projectiles partagent le même historique de vol. Le ruban de feu
 ## et ses braises restent ici, les autres rendus sont dans projectile_fx.gd.
 
 const PERSISTANCE := 0.78
@@ -43,11 +43,8 @@ class Vol:
 		var cote := Vector2(axe.y * (-1.0 if axe.x < 0 else 1.0), -absf(axe.x))
 		var courbe := Vector2.UP.lerp(cote, 0.85 * (1.0 - smoothstep(0.1, 0.72, absf(axe.x))))
 		fleche = courbe.normalized() * clampf(12.0 + 0.27 * delta.length(), 18.0, 110.0)
-		match id:
-			"artillerie":
-				fleche = courbe.normalized() * clampf(108.0 + delta.length() * 0.16, 120, 310)
-			"acide":
-				fleche *= 0.40
+		if id == "artillerie":
+			fleche = courbe.normalized() * clampf(108.0 + delta.length() * 0.16, 120, 310)
 		points.append(depart)
 		dates.append(0.0)
 		distances.append(0.0)
@@ -55,7 +52,7 @@ class Vol:
 		rayon = boule.radius
 		taille = clampf(1.0 + (rayon - 112.0) / 230.0, 0.9, 1.3)
 		if ultime:
-			taille *= 1.15 if id == "acide" else 1.37
+			taille *= 1.37
 		variation = fposmod(tour.slot * 0.618 + boule.target.id * 0.37 + tour.last_shot, 1.0)
 
 	func suivre(boule: Projectile) -> void:
@@ -149,8 +146,7 @@ func actualiser(jeu: Simulation) -> void:
 			vols[boule] = Vol.new(boule, _skin, _projection)
 		vols[boule].suivre(boule)
 	for i in range(impacts.size() - 1, -1, -1):
-		var vie := 2.0 if impacts[i].id == "acide" else PERSISTANCE
-		if _temps - impacts[i].impact >= vie:
+		if _temps - impacts[i].impact >= PERSISTANCE:
 			impacts.remove_at(i)
 	_redessiner()
 

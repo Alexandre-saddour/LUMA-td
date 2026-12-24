@@ -16,8 +16,8 @@ const GEN := Definitions.GEN
 const MODULES := Definitions.MODULES
 const TOWERS := Definitions.TOWERS
 
-# Le catalogue garde son ordre par catégorie. TOWERS reste complet pour relire les anciens montages.
-static var CATALOG := CityState.visible_towers(TOWERS.keys())
+# Le catalogue garde son ordre par catégorie.
+static var CATALOG := TOWERS.keys()
 var learned := PackedStringArray()
 # Chaque clé ouvre une fiche du bestiaire. Seule l’étude payée progresse.
 var kills := {}
@@ -116,14 +116,17 @@ func can_fit(tower: String, id: String) -> bool:
 func loadout(tower: String) -> PackedStringArray:
 	return equipment[tower] if tower in equipment else PackedStringArray(EMPTY)
 
-func restore_equipment(saved: Variant) -> void:
+func restore_equipment(saved: Variant, slots_for := Callable()) -> void:
 	equipment.clear()
 	if saved is Dictionary:
 		for tower in saved:
 			if tower not in TOWERS or not saved[tower] is PackedStringArray:
 				continue
+			var limit := mini(SLOTS, int(slots_for.call(tower))) if slots_for.is_valid() else SLOTS
+			if limit <= 0:
+				continue
 			var pair := PackedStringArray(EMPTY)
-			for i in mini(SLOTS, saved[tower].size()):
+			for i in mini(limit, saved[tower].size()):
 				var id: String = saved[tower][i]
 				if can_fit(tower, id) and id not in pair:
 					pair[i] = id

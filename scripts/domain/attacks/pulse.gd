@@ -3,6 +3,9 @@ extends TowerAttack
 
 @export var duration: float = 1.38
 
+func is_area() -> bool:
+	return true
+
 func supports(_rank: TowerRank) -> bool:
 	return duration > 0.0
 
@@ -58,17 +61,12 @@ func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobS
 	state.refund = 0.0
 	if "M008" in mods and nearby.size() > 1:
 		multiplier += .32
-	if "M031" in mods:
-		combat.effects.return_wave(tower.position, tower.radius, tower.damage, nearby)
-	var split := combat.effects.next_target(nearby, first, 120) if "M034" in mods else null
 	for mob in nearby:
 		if not mob.targetable:
 			continue
 		var end := combat.time + duration
 		var distance := combat.effects.route.distance(tower.position, mob.position)
 		var power := multiplier
-		if split and mob in [split, first]:
-			power *= 1.68
 		if "M032" in mods and distance <= tower.radius * .55:
 			power += .50
 		if "M041" in mods and distance < tower.radius * .65:
@@ -106,8 +104,6 @@ func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobS
 		if "M089" in mods:
 			mob.marks.refund = end
 			mob.marks.freezer = tower.build_id
-		if "M056" in mods:
-			mob.marks["print_%d" % tower.slot] = end
 		ModuleImpact.apply(combat, tower, mob, roundi(tower.damage * power), mob == first)
 
 static func neutralize(mob: MobState, now: float) -> void:

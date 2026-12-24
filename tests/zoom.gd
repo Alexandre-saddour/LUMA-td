@@ -94,10 +94,13 @@ func _verifier_carte() -> void:
 	_exiger(jeu.hud.camera.zoom > 1 and terrain.to_global(socles[libre]).distance_to(repere) < 0.1, "Ancre de molette")
 	_bouton(repere, MOUSE_BUTTON_WHEEL_DOWN, true)
 	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Dézoom à la molette")
-	_tactile(HudLayout.ZOOM.zoom_in.get_center(), HudLayout.ZOOM.zoom_in.get_center())
-	_exiger(jeu.hud.camera.zoom > 1, "Bouton +")
-	_tactile(HudLayout.ZOOM.zoom_out.get_center(), HudLayout.ZOOM.zoom_out.get_center())
-	_exiger(jeu.hud.camera.zoom == 1, "Bouton −")
+	for y in [713.0, 785.0, 857.0]:
+		_exiger(jeu.hud.hit(Vector2(1845.0, y)) not in ["zoom_in", "overview", "zoom_out"], "Boutons de zoom absents sur la carte de combat")
+	for action in ["zoom_in", "overview", "zoom_out"]:
+		_exiger(action not in jeu.hud.combat_actions(), "Commande de zoom absente du HUD • " + action)
+	_tactile(Vector2(1845.0, 713.0), Vector2(1845.0, 713.0))
+	_exiger(jeu.hud.camera.zoom == 1, "Ancien bouton + inactif")
+	jeu.hud.hover = ""
 	_touche(KEY_PLUS)
 	_touche(KEY_KP_ADD)
 	_exiger(jeu.hud.camera.zoom == 1.5, "Touches de zoom")
@@ -112,8 +115,8 @@ func _verifier_carte() -> void:
 	_exiger(terrain.position.is_zero_approx(), "Limite haute et gauche")
 	_souris(Vector2(1760, 830), Vector2(160, 165))
 	_exiger(terrain.position.is_equal_approx(VUE.ECRAN * (1.0 - jeu.hud.camera.zoom)), "Limite basse et droite")
-	_tactile(HudLayout.ZOOM.overview.get_center(), HudLayout.ZOOM.overview.get_center())
-	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Bouton de vue d’ensemble")
+	_touche(KEY_0)
+	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Retour à la vue d’ensemble au clavier")
 	_doigt(0, centre - Vector2(100, 0), true)
 	_doigt(1, centre + Vector2(100, 0), true)
 	_glisser(1, centre + Vector2(300, 0))

@@ -30,9 +30,9 @@ func _achats() -> void:
 	_verifier(not ville.upgrade_model("givre", "range", solde) and solde.balance == 319, "Pas de découvert")
 	solde.credit(1)
 	_verifier(ville.upgrade_model("givre", "range", solde) and solde.balance == 0, "Achat avec le solde exact")
-	var donnees := {"givre": {"range": 7, "speed": -3, "cap": "5"}, "comete": {}, "inconnu": {}}
+	var donnees := {"givre": {"range": 7, "speed": -3, "cap": "5", "modules": 4}, "comete": {}, "inconnu": {}}
 	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]), donnees)
-	_verifier(ville.factory == {"givre": {"range": 3}}, "Filtrage des valeurs incorrectes et des modèles sans technologie")
+	_verifier(ville.factory == {"givre": {"range": 3, "modules": 2}} and ville.module_slots("givre") == 2 and ville.module_slots("luciole") == 0, "Filtrage des valeurs incorrectes et des modèles sans technologie")
 	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]))
 	_verifier(ville.factory.is_empty() and not ville.can_build_tower("givre"), "Sauvegarde antérieure à l’usine")
 
@@ -69,6 +69,13 @@ func _combat(carte: BoardLayout) -> void:
 			_verifier(jeu.gold == avant - CityState.UPGRADE_COST.cap[plafond - 4] - prix and jeu.towers[2].max_level == plafond, "Prix et plafond partagés par modèle")
 		_verifier(not ville.upgrade_model(id, "cap", jeu.wallet) and not tour.next_rank, "Aucun niveau 6")
 		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075, "Les paliers d’usine sont exclus du prix de revente")
+		_verifier(ville.module_slots(id) == 0, "Aucun emplacement de module au départ • " + id)
+		var avant_modules := jeu.gold
+		for emplacement in [1, 2]:
+			_verifier(ville.upgrade_model(id, "modules", jeu.wallet) and ville.module_slots(id) == emplacement, "Emplacement %d de %s" % [emplacement, id])
+		_verifier(not ville.upgrade_model(id, "modules", jeu.wallet) and ville.module_slots(id) == 2, "Deux emplacements au maximum • " + id)
+		_verifier(jeu.gold == avant_modules - CityState.UPGRADE_COST.modules[0] - CityState.UPGRADE_COST.modules[1], "Coût des emplacements de modules • " + id)
+		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075 - CityState.UPGRADE_COST.modules[0] - CityState.UPGRADE_COST.modules[1], "Les emplacements de modules sont exclus de la revente")
 		var autre_ville := EQUILIBRE.ville_equipee()
 		autre_ville.factory[id] = {}
 		var autre := Simulation.new(EQUILIBRE.LEVEL, carte, Luma.campaign(), GoldWallet.new(200), autre_ville)
@@ -170,11 +177,9 @@ func _catalogue(stockage: Preferences) -> void:
 	niveau.actualiser(0)
 	var layout: HudLayout = niveau.hud.layout
 	_verifier(layout.factory_cards.size() == Research.CATALOG.size() and layout.factory_cards.has_all(Research.CATALOG), "Tout le catalogue visible à l’usine")
-	_verifier("tech_model_acide" not in layout.menu_buttons("factory") and not s.buy_model("acide"), "Aucun accès au Lance-acide après les recherches")
 	_clic("tech_model_artillerie")
 	_clic("tech_next_item")
 	_verifier(niveau.hud.research_tree.factory.model == "iem", "Navigation directe de l’Artillerie à la Tour IEM")
-	_verifier(niveau.hud.research_tree.tower_skin("acide") == niveau.hud.skin.towers.get("acide"), "Apparence actuelle du Lance-acide")
 	for id in nouveaux:
 		_clic("tech_model_" + id)
 		var commande: String = "model_" + id
@@ -211,7 +216,8 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	var s: GameSession = jardin.session
-	s.profile.wallet = GoldWallet.new(6000)
+	var cout_modules: int = CityState.UPGRADE_COST.modules[0] + CityState.UPGRADE_COST.modules[1]
+	s.profile.wallet = GoldWallet.new(6000 + cout_modules)
 	s.sound = false
 	s.profile.city = EQUILIBRE.ville_equipee()
 	root.add_child(jardin)
@@ -241,7 +247,13 @@ func _jouer() -> void:
 	_clic("improve_luciole_cap")
 	_clic("improve_luciole_cap")
 	_verifier(not jardin.hud.layout.menu_buttons("factory").has("improve_luciole_cap"), "Bouton retiré au maximum")
-	_verifier(s.game.towers[2].max_level == 3 and s.game.towers[2].period == s.game.towers[2].rank.period, "Givre reste indépendant")
+	_clic("tech_stat_modules")
+	_verifier(s.city.module_slots("luciole") == 0 and s.city.module_slots("givre") == 0, "Emplacements verrouillés avant achat")
+	_clic("improve_luciole_modules")
+	_verifier(s.city.module_slots("luciole") == 1 and s.city.module_slots("givre") == 0, "Premier emplacement de Luciole seul")
+	_clic("improve_luciole_modules")
+	_verifier(s.city.module_slots("luciole") == 2 and not jardin.hud.layout.menu_buttons("factory").has("improve_luciole_modules"), "Deuxième emplacement de Luciole au maximum")
+	_verifier(s.game.towers[2].max_level == 3 and s.game.towers[2].period == s.game.towers[2].rank.period and s.city.module_slots("givre") == 0, "Givre reste indépendant")
 	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == 4200, "Sauvegarde après chaque achat")
@@ -288,5 +300,5 @@ func _jouer() -> void:
 	await process_frame
 	await _catalogue(stockage)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Usine • 9 modèles, 72 paliers, cinq rangs • %d erreur(s)" % erreurs)
+	print("Usine • 9 modèles, 90 paliers, cinq rangs • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

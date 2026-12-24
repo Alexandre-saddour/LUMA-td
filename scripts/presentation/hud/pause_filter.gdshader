@@ -11,11 +11,9 @@ void fragment() {
 	float gray = dot(scene, vec3(0.2126, 0.7152, 0.0722));
 	vec3 paused = mix(vec3(gray), scene, 0.09) * 0.74 + vec3(0.012, 0.025, 0.050);
 
-	// L’ombre suit les deux coins arrondis pendant toute la course du volet.
-	vec2 p = (vec2(1.0) - UV) * extent;
-	vec2 corner = vec2(p.x - panel_width, -min(p.y, extent.y - p.y)) + 48.0;
-	float distance_px = max(0.0, length(max(corner, vec2(0.0))) - 48.0);
-	float shadow = 1.0 - smoothstep(0.0, 72.0, distance_px);
-	paused *= 1.0 - 0.28 * shadow * shadow;
+	// Douce ombre atmosphérique derrière les nuages du volet droit.
+	float from_right = (1.0 - UV.x) * extent.x;
+	float shadow = 1.0 - smoothstep(0.0, 260.0, max(0.0, from_right - panel_width));
+	paused *= 1.0 - 0.24 * shadow * shadow * step(0.001, panel_width);
 	COLOR = vec4(mix(scene, paused, strength), 1.0);
 }

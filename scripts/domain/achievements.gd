@@ -600,7 +600,7 @@ func _evaluate_factory(city: CityState, silent: bool, grant: bool) -> void:
 func _evaluate_skins(collection: SkinCollection, silent: bool, grant: bool) -> void:
 	var paid_count := 0
 	for id in collection.owned:
-		if SkinCollection.PRICES.has(id) and SkinCollection.is_visible(id):
+		if SkinCollection.PRICES.has(id):
 			paid_count += 1
 	var best_family := 0
 	for family in SkinCollection.FAMILIES:

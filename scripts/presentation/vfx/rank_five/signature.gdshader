@@ -75,26 +75,6 @@ vec4 strike(vec2 p, float t, float seed) {
 	return vec4(rgb, alpha * (1.0 - smoothstep(0.4, 1.0, h)) * smoothstep(0.0, 0.070, h));
 }
 
-// Coupe d'une couronne de liquide. La lèvre étirée se fragmente en perles.
-vec4 splash(vec2 p, float t, float seed) {
-	float h = 0.5 - 0.5 * p.y;
-	float x = p.x / (0.69 + 0.38 * h);
-	float a = asin(clamp(x, -1.0, 1.0));
-	float crest = 0.50 + 0.12 * sin(a * 9.0 + seed + t * 2.2)
-		+ 0.25 * pow(0.5 + 0.5 * cos(a * 17.0 - seed), 3.0) + 0.14 * x * x;
-	float edge = h - crest;
-	float foot = h - 0.11 + 0.072 * cos(a);
-	float side = abs(x) - 0.95;
-	float d = max(edge, max(side, -foot));
-	float glass = 0.5 + 0.5 * cos(13.0 * a + 0.79 * sin(21.0 * a - h * 6.0));
-	float rim = glow(edge, 26.0) + glow(side, 31.0);
-	float reflection = stroke(edge + 0.066, 0.009) * smoothstep(0.2, 0.7, glass);
-	float wall = mask(d) * (0.32 + glass * 0.57) * smoothstep(0.12, 0.64, abs(x) + 0.31 * h);
-	vec3 rgb = mix(vec3(0.013, 0.77, 0.35), vec3(0.75, 1.0, 0.02), 0.52 * glass + rim * 0.65);
-	rgb += vec3(0.51, 0.42, 0.69) * (rim + reflection);
-	return vec4(rgb, (wall + mask(d - 0.008) * (rim + reflection)) * smoothstep(0.0, 0.14, foot));
-}
-
 // Tronc ramifié d'un éclair dirigé vers un point, continu d'une image à l'autre.
 vec4 lightning(vec2 p, float t, float seed) {
 	float h = 0.5 - 0.5 * p.y;
@@ -143,8 +123,6 @@ void fragment() {
 		c = solar(p, r, a, t, seed);
 	} else if (kind == 5) {
 		c = strike(p, t, seed);
-	} else if (kind == 6) {
-		c = splash(p, t, seed);
 	} else if (kind == 7) {
 		c = lightning(p, t, seed);
 	} else {

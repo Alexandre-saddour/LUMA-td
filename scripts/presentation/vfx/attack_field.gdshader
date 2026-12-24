@@ -35,23 +35,7 @@ void fragment() {
 	vec3 glow = vec3(0.74, 1.0, 0.23);
 	float fill = 0.0;
 	float bright = 0.0;
-	if (kind == 0) {
-		// La flaque se stabilise, bouillonne et s’évapore à sa vraie portée.
-		float grow = 0.28 + 0.67 * (1.0 - pow(1.0 - min(1.0, f * 9.0), 3.0));
-		float w = 0.018 * sin(a * 7.0 + seed + f * 9.0) + 0.012 * sin(a * 11.0 - f * 7.0);
-		float d = r - grow - w;
-		float inside = 1.0 - smoothstep(-0.02, 0.01, d);
-		float flow = noise(p * 7.0 + vec2(f * 2.0, sin(f * 3.0)));
-		float caustic = line(sin(flow * 16.0 + f * 5.0), 0.25);
-		float eddy = line(sin(29.0 * r - a * 2.0 - f * 14.0 + flow * 3.0), 0.15);
-		float pulse = fract(f * 4.0);
-		float tide = line(r - pulse * 0.94, 0.039) * (1.0 - pulse);
-		fill = inside * (0.54 + 0.20 * flow);
-		bright = line(d + 0.016, 0.028) * 0.85 + inside * (0.22 * caustic + 0.25 * eddy +
-			0.27 * tide + 0.39 * exp(-12.0 * abs(d + 0.07)));
-		base = mix(vec3(0.02, 0.38, 0.16), vec3(0.41, 0.75, 0.04), flow);
-		glow = vec3(0.85, 1.0, 0.32);
-	} else if (kind == 1) {
+	if (kind == 1) {
 		// IEM : front d’onde, grille hexagonale et segments de circuit.
 		float wave = 0.96 * (1.0 - pow(1.0 - min(1.0, f * 3.4), 2.8));
 		float field = (1.0 - smoothstep(wave - 0.07, wave + 0.015, r));
