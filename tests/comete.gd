@@ -2,6 +2,7 @@ extends SceneTree
 ## La présentation suit les projectiles de la simulation, y compris à vitesse maximale.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
+const SOCLE_ENTREE := 10
 const Comete := preload("res://scripts/presentation/map/comete.gd")
 var erreurs := 0
 
@@ -65,7 +66,7 @@ func _jouer() -> void:
 		var variante := skin.tower_variant("givre_" + famille)
 		_verifier(variante and variante.effect == "frost" and skin.tower_variant("comete_" + famille).effect == "comet", "Givre et Comète • " + famille)
 	var g := s.game
-	_verifier(g.build(7, "comete"), "Construction de Comète")
+	_verifier(g.build(SOCLE_ENTREE, "comete"), "Construction de Comète")
 	s.launch()
 	for i in 150:
 		_avancer()
@@ -76,7 +77,7 @@ func _jouer() -> void:
 		var projectile: Projectile = g.projectiles[0]
 		_trajectoires(projectile, skin, g.board.route.y_scale)
 		var vol = effets.vols[projectile]
-		var canon := projectile.source.position + skin.towers.comete.shot_origin(0, projectile.aim)
+		var canon: Vector2 = projectile.source.position + skin.towers.comete.shot_origin(0, projectile.aim) * niveau.carte.taille_tours
 		_verifier(vol.point(0.0).is_equal_approx(canon), "Départ depuis le canon")
 		_avancer(0.12)
 		var age: float = vol.age
@@ -86,7 +87,7 @@ func _jouer() -> void:
 		_avancer(1.0)
 		_verifier(vol.age == age and vol.point(vol.age) == point and vol.points == trace, "Traînée figée en pause")
 		s.back()
-		_verifier(g.sell(7), "Source retirée en plein vol")
+		_verifier(g._shop.sell(SOCLE_ENTREE, true), "Source retirée en plein vol")
 		for i in 30:
 			_avancer()
 			if effets.impacts:

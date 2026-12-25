@@ -12,11 +12,10 @@ func piece(view: int, layer: String) -> AtlasTexture:
 	return null
 
 func draw(canvas: CanvasItem, view: int, cell: Rect2, tint: Color) -> void:
+	# Retourner la cellule centrée sur le pied sans écraser l'échelle du socle.
 	if mirrors[view]:
-		canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
+		cell.size.x *= -1
 	for image: AtlasTexture in poses[view]:
 		if image.resource_name == "emission":
 			continue
 		canvas.draw_texture_rect(image, cell, false, tint)
-	if mirrors[view]:
-		canvas.draw_set_transform(Vector2.ZERO)

@@ -54,16 +54,16 @@ func _rayon() -> void:
 				continue
 			var visee := tour.shot_aim
 			var tete: Sprite2D = carte._tours[1].tete
-			var depart := tour.position + style.shot_origin(tour.level, visee)
+			var depart := tour.position + style.shot_origin(tour.level, visee) * carte.taille_tours
 			_verifier(visee != Vector2.ZERO and effet.p.is_equal_approx(depart), "Départ du rayon à vitesse ×5")
 			var rig := style.combat_rig()
 			var vue := style.direction(visee)
 			var lentille := style.origins[vue] - TowerSkin.CELL * .5
 			if rig.mirrors[vue]:
 				lentille.x *= -1
-			var point := tete.transform * lentille
+			var point := carte.to_local(tete.to_global(lentille))
 			var recul: Vector2 = effet.recul * (TowerSkin.FLASH_TIME - (s.game.time - effet.debut))
-			_verifier((effet.p + recul).is_equal_approx(tour.position + point), "Le rayon suit le recul")
+			_verifier((effet.p + recul).is_equal_approx(point), "Le rayon suit le recul")
 			tour.aim = -visee
 			current_scene.actualiser(0.0)
 			_verifier(carte._tours[1]._vue == vue and tete.texture == rig.piece(vue, "mobile"), "Maintien de la pose pendant le rayon")

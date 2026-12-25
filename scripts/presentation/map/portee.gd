@@ -25,9 +25,12 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 	rang = 0
 	if index >= 0:
 		var tour := partie.towers[index]
+		var ruine := partie.broken_tower(index)
 		if tour:
 			type = tour.definition.id
 			rang = tour.level
+		elif ruine:
+			type = ruine.id
 		elif achat:
 			type = achat
 		elif choix >= 0 and surligner_passages and g.level.tower("luciole"):

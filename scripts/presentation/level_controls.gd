@@ -43,6 +43,7 @@ func _on_building_clicked(id: String) -> void:
 
 func reset() -> void:
 	_hud.atlas.stop_scroll()
+	_hud.achievements_panel.stop_scroll()
 	_hud.towers.stop_scroll()
 	_pressed = {}
 	_finger = -1
@@ -59,7 +60,7 @@ func leave() -> void:
 
 func focus_lost() -> void:
 	reset()
-	if _session.game.state == "wave" and _session.modal == "":
+	if not _session.run_in_background and _session.game.state == "wave" and _session.modal == "":
 		_session.menu("pause")
 
 func handle(event: InputEvent) -> void:
@@ -95,6 +96,10 @@ func handle(event: InputEvent) -> void:
 	elif event is InputEventMagnifyGesture and _can_zoom(event.position):
 		_zoom_at(event.position, _zoom() * event.factor)
 	elif event is InputEventPanGesture and not _pressed:
+		if _session.modal == "achievements":
+			_hud.hover = ""
+			_hud.achievements_panel.pan(event.delta.y * 28.0)
+			return
 		if _session.modal == "city" and _terrain(event.position):
 			var city_map := _hud.city.carte
 			city_map.placer(city_map.centre + event.delta * 25.0 / city_map.scale, city_map.zoom)
@@ -114,6 +119,11 @@ func handle(event: InputEvent) -> void:
 			match event.button_index:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT: _wheel_row(row, -1, event.factor)
 				MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT: _wheel_row(row, 1, event.factor)
+		elif event.pressed and not _pressed and _session.modal == "achievements":
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_hud.achievements_panel.scroll(-140.0 * maxf(event.factor, 0.25))
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_hud.achievements_panel.scroll(140.0 * maxf(event.factor, 0.25))
 		elif event.pressed and not _pressed and _session.modal == "city" and _hud.city.panneau == "lieux" and _hud.city.panel_area().has_point(event.position):
 			if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]:
 				_action("page_prev")
@@ -146,7 +156,7 @@ func _row_at(point: Vector2, dragging := false):
 			return _hud.atlas if not dragging or _hud.atlas.can_drag(point) else null
 		"":
 			# Un balayage horizontal ne doit jamais poser une tour, même si toutes sont visibles.
-			if not _session.selected and _hud.layout.tower_row_area().has_point(point) and (dragging or _hud.layout.scrollable):
+			if not _session.selected and not _session.selected_broken and _hud.layout.tower_row_area().has_point(point) and (dragging or _hud.layout.scrollable):
 				return _hud.towers
 	return null
 
@@ -211,9 +221,9 @@ func _target(point: Vector2) -> String:
 func _hover(point: Vector2, touch: bool) -> void:
 	if _pressed and _session.modal == "factory" and point.distance_to(_pressed.point) > 22:
 		_pressed["cancelled"] = true
-	if _pressed and not _pressed.drag and (_pressed.movable or _pressed.row):
+	if _pressed and not _pressed.drag and (_pressed.movable or _pressed.row or _pressed.get("ach_drag", false)):
 		var delta: Vector2 = point - _pressed.point
-		var distance := delta.length() if _pressed.movable else absf(delta.x)
+		var distance := absf(delta.y) if _pressed.get("ach_drag", false) else (delta.length() if _pressed.movable else absf(delta.x))
 		var scrolling := distance > (18.0 if touch else 10.0)
 		if _pressed.row == _hud.towers:
 			# Un geste vers le terrain emporte la tour. Une fois le défilement
@@ -222,7 +232,9 @@ func _hover(point: Vector2, touch: bool) -> void:
 		if _pressed.pan or scrolling:
 			_pressed.pan = true
 			_hud.hover = ""
-			if _pressed.row:
+			if _pressed.get("ach_drag", false):
+				_hud.achievements_panel.drag(_pressed.ach_start, delta.y, _pressed.ach_bar)
+			elif _pressed.row:
 				_pressed.row.drag(_pressed.start, delta.x, _pressed.scrollbar)
 			elif _session.modal == "city":
 				var city_map := _hud.city.carte
@@ -266,17 +278,23 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 		if _hud.hover.is_empty() and _hud.over_study(point):
 			return
 		# Un clic sur le cadenas ou « Toute la zone » conserve la sélection.
-		if _session.modal == "" and _session.selected and not _session.selected.can_configure_targeting and HudLayout.MANAGE.targeting.has_point(point - Vector2(0, _hud.layout.margin.y)):
+		if _session.modal == "" and _session.selected and (
+				(not _session.selected.can_configure_targeting and HudLayout.MANAGE.targeting.has_point(point - Vector2(0, _hud.layout.margin.y)))
+				or (not _session.game.can_sell and HudLayout.MANAGE.sell.has_point(point - Vector2(0, _hud.layout.margin.y)))):
 			return
 		# Une flèche grisée ne doit pas annuler le socle ou la tour sélectionnés.
-		if _hud.hover.is_empty() and _session.modal == "" and not _session.selected and _hud.layout.tower_arrow_at(point) != "":
+		if _hud.hover.is_empty() and _session.modal == "" and not _session.selected and not _session.selected_broken and _hud.layout.tower_arrow_at(point) != "":
 			return
 		var scrollbar := _hud.hover == "atlas_scroll"
+		var ach_drag := _session.modal == "achievements" and _hud.achievements_panel.can_drag(point)
+		var ach_bar := ach_drag and _hud.achievements_panel.is_scrollbar(point)
 		_pressed = {
 			"point": point, "latest": point, "id": _hud.hover, "drag": false,
 			"origin": _hud.city.carte.centre if city else _map.position, "movable": movable, "middle": middle,
-			"pan": middle or scrollbar or mini, "scrollbar": scrollbar, "row": row,
+			"pan": middle or scrollbar or mini or ach_bar, "scrollbar": scrollbar, "row": row,
 			"start": row.begin_drag(point) if row else 0.0,
+			"ach_drag": ach_drag, "ach_bar": ach_bar,
+			"ach_start": _hud.achievements_panel.begin_drag(point) if ach_drag else 0.0,
 		}
 		return
 	if _pressed:
@@ -289,7 +307,7 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 				_pressed = {}
 				_hover(point, touch)
 		elif _pressed.drag:
-			if hover_slot >= 0 and not _session.game.towers[hover_slot]:
+			if hover_slot >= 0 and not _session.game.towers[hover_slot] and not _session.game.is_broken(hover_slot):
 				_session.select_slot(hover_slot)
 			else:
 				_session.cancel()
@@ -332,8 +350,16 @@ func _key(key: int, shift: bool) -> void:
 	if key == KEY_B and _session.modal in ["", "pause", "won", "lost", "atlas"]:
 		_action("back" if _session.modal == "atlas" else "atlas")
 		return
+	if key == KEY_H and _session.modal in ["", "pause", "won", "lost", "achievements"]:
+		_action("back" if _session.modal == "achievements" else "achievements")
+		return
 	if _session.modal == "atlas":
 		var action := _hud.atlas.key_action(key, shift)
+		if action:
+			_action(action)
+		return
+	if _session.modal == "achievements":
+		var action := _hud.achievements_panel.key_action(key, shift)
 		if action:
 			_action(action)
 		return
@@ -342,7 +368,7 @@ func _key(key: int, shift: bool) -> void:
 		return
 	if key == KEY_TAB and _session.modal == "":
 		# Sur les niveaux à plus de trois tours, Tab fait défiler la rangée.
-		if _hud.layout.scrollable and not _session.selected:
+		if _hud.layout.scrollable and not _session.selected and not _session.selected_broken:
 			var possible := _hud.layout.can_scroll_left if shift else _hud.layout.can_scroll_right
 			if possible:
 				_hud.hover = ""
@@ -380,7 +406,7 @@ func _key(key: int, shift: bool) -> void:
 		KEY_P: _action("pause")
 		KEY_SPACE: _action("pause" if _session.game.state == "wave" else "start")
 		KEY_V: _action("speed")
-		KEY_A: _action("upgrade")
+		KEY_A: _action("repair" if _session.selected_broken else "upgrade")
 		KEY_T:
 			if not _pressed and _session.selected and _session.selected.can_configure_targeting:
 				_action("targeting")
@@ -409,11 +435,14 @@ func _action(id: String) -> void:
 	if _session.modal == "atlas" and _hud.atlas.activate(id):
 		feedback.emit("ui")
 		return
+	if _session.modal == "achievements" and _hud.achievements_panel.activate(id):
+		feedback.emit("ui")
+		return
 	if _menus.activate(id):
 		return
 	match id:
 		"full": fullscreen_requested.emit()
-		"pause", "settings", "admin", "atlas", "new_game", "city", "pilots", "targeting": _session.menu(id)
+		"pause", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting": _session.menu(id)
 		_ when id in GameSession.CITY_MENUS: _session.menu(id)
 		_ when _session.modal in GameSession.CITY_MENUS and (id.begins_with("tech_") or id.begins_with("model_") or id.begins_with("improve_")):
 			_hud.research_tree.activate(id)
@@ -479,6 +508,8 @@ func _action(id: String) -> void:
 				_session.select_card(id.substr(3).to_int())
 			elif id == "upgrade":
 				_session.improve()
+			elif id == "repair":
+				_session.repair()
 			elif id == "sell":
 				_session.sell()
 			elif id == "start":

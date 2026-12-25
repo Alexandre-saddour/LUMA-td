@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://atelier_luma/labo_modules.gd" id="lab"]
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Shader" path="res://atelier_luma/labo_fond.gdshader" id="sky"]
+[ext_resource type="Texture2D" path="res://assets/ciel.webp" id="stars"]
+[ext_resource type="Script" path="res://atelier_luma/commandes_modules.gd" id="hud"]
+
+[sub_resource type="ShaderMaterial" id="night"]
+shader = ExtResource("sky")
+
+[node name="LaboModules" type="Node2D"]
+script = ExtResource("lab")
+
+[node name="Ciel" type="Sprite2D" parent="."]
+material = SubResource("night")
+texture = ExtResource("stars")
+position = Vector2(960, 540)
+
+[node name="Plateau" type="Node2D" parent="."]
+
+[node name="Carte" parent="." instance=ExtResource("map")]
+texture_filter = 4
+skin = ExtResource("skin")
+
+[node name="Commandes" type="Control" parent="."]
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("hud")

@@ -92,7 +92,8 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.profile.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110 + 180)
+	jardin.session.profile.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110 + 180 + Research.TECH.ARM_07.gold)
+	jardin.session.profile.restore_module_access(true)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -100,14 +101,14 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var vue: CityView = jardin.hud.city
 	_touche(KEY_C)
-	_clic(vue.SKINS.get_center())
+	_clic(vue.skins_button.get_center())
 	_verifier(s.modal == "city" and vue.panneau == "fiche" and vue.selection == CityState.SKIN_SHOP, "Le raccourci indique la boutique à reconstruire")
 	var maison := vue.carte.sites[CityState.SKIN_SHOP]
 	_verifier(maison.name == "Maison du marché" and maison.fonction == "Reloge les commerçants à quelques pas de leurs étals.", "La fiche avant réparation conserve la surprise")
 	var avant_reparation := s.game.gold
 	_clic(vue._bouton_fiche().get_center(), true)
 	_verifier(s.can_open_skin_shop and s.game.gold == avant_reparation - 180 and _relire().can_open_skin_shop, "Boutique reconstruite et sauvegardée")
-	_clic(vue.SKINS.get_center())
+	_clic(vue.skins_button.get_center())
 	_verifier(s.modal == "skins" and jardin.hud.layout.shows_towers, "Boutique ouverte depuis la ville sur son onglet courant")
 	_boutique("tab_3")
 	_verifier(jardin.hud.layout.shows_buildings, "Passage sur l’onglet Ville dans la boutique")
@@ -128,7 +129,7 @@ func _jouer() -> void:
 			_verifier(vue.carte.cle_batiment(lieu) == vue.carte.sites[lieu].ruine, "Ruine conservée • " + id)
 			_verifier(vue.carte.cle_batiment(lieu, true) == vue.carte.sites[lieu].skins[theme], "Aperçu • " + id)
 	_touche(KEY_ESCAPE)
-	_verifier(s.game.gold == 1110 and s.collection.owned.size() == 12, "Douze skins de ville")
+	_verifier(s.game.gold == 1110 + Research.TECH.ARM_07.gold and s.collection.owned.size() == 12, "Douze skins de ville")
 	for i in HudLayout.CITY_TABS.size():
 		var id := CityState.STRATEGIC[HudLayout.CITY_TABS[i]]
 		_clic(vue._raccourci(i).get_center(), true)
@@ -137,7 +138,7 @@ func _jouer() -> void:
 		_clic(vue.ACTION.get_center(), true)
 		_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Ouverture du lieu réparé")
 		if s.modal == "tech":
-			_verifier(s.research("ARM_01"), "Préparation de l’Usine")
+			_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation de l’Usine et de l’Atelier")
 		_touche(KEY_C)
 		_touche(KEY_S)
 		_boutique("building_%d" % i)

@@ -34,10 +34,13 @@ var _city: CityView
 var _audio: Node
 var _modal := ""
 var _elapsed := 0.0
+var _focus_elapsed := 0.0
 var _line_index := -1
 var _explosion := 0
 var _pressed := ""
 var _restored := false
+var _repair_center := Vector2.ZERO
+var _repair_zoom := 1.0
 var _field_end := Transform2D.IDENTITY
 var _slots: Array[Dictionary] = []
 
@@ -53,12 +56,15 @@ func _init(session: GameSession, hud: GameHud, terrain: MapView, audio: Node) ->
 
 func refresh(delta: float) -> void:
 	if _modal != _session.modal:
+		if _modal == "rebuild" and _city.carte.chantier:
+			_city.carte.terminer_reparation()
 		if arriving and not _slots.is_empty():
 			_reset_arrival()
 		if _modal in GameSession.STORY_MENUS and _session.skip_story:
 			_audio.stop_story()
 		_modal = _session.modal
 		_elapsed = 0.0
+		_focus_elapsed = 0.0
 		_line_index = -1
 		_explosion = 0
 		_pressed = ""
@@ -84,18 +90,28 @@ func refresh(delta: float) -> void:
 	elif arriving:
 		_arrive()
 	elif _modal == "rebuild":
+		if not _session.services_unlocked and not is_equal_approx(_city.carte.zoom, 1.55):
+			_focus_elapsed += minf(delta, 0.1)
+			var progress := smoothstep(0.0, 1.1, _focus_elapsed)
+			var centre := _city.carte.cadre.get_center().lerp(_city.carte.foyer(CityState.LIGHTHOUSE), progress)
+			_city.carte.placer(centre, lerpf(1.0, 1.55, progress))
 		if _session.services_unlocked:
 			if not _restored:
 				_restored = true
 				_elapsed = 0.0
-			_city.carte.modulate = NIGHT.lerp(Color.WHITE, smoothstep(0.0, 1.25, _elapsed))
+				_repair_center = _city.carte.centre
+				_repair_zoom = _city.carte.zoom
+			var approach := smoothstep(0.0, 0.44, _elapsed)
+			var retreat := smoothstep(1.38, 1.8, _elapsed)
+			var zoom := lerpf(lerpf(_repair_zoom, 1.92, approach), 1.55, retreat)
+			var target := _city.carte.foyer(CityState.LIGHTHOUSE) - Vector2(0, 20 * (1.0 - retreat))
+			_city.carte.placer(_repair_center.lerp(target, approach), zoom)
+			_city.carte.modulate = NIGHT.lerp(Color.WHITE, smoothstep(0.90, 1.56, _elapsed))
 			if _elapsed >= 1.8:
 				_city.carte.modulate = Color.WHITE
 				_session.finish_reconstruction()
-		elif not is_equal_approx(_city.carte.zoom, 1.55):
-			var progress := smoothstep(0.0, 1.1, _elapsed)
-			var centre := _city.carte.cadre.get_center().lerp(_city.carte.foyer(CityState.LIGHTHOUSE), progress)
-			_city.carte.placer(centre, lerpf(1.0, 1.55, progress))
+				refresh(0.0)
+				return
 	queue_redraw()
 
 func _lines() -> Array:
@@ -109,8 +125,12 @@ func _next_line() -> void:
 	elif _modal == "intro":
 		_begin_arrival()
 
-func _begin_arrival() -> void:
+func resize_arrival() -> void:
+	# La caméra vient de recalculer la destination pour la nouvelle fenêtre.
 	_field_end = _terrain.transform
+
+func _begin_arrival() -> void:
+	resize_arrival()
 	_slots.clear()
 	var markers := _terrain.get_node("Socles").get_children()
 	markers.sort_custom(func(a, b): return a.position.x < b.position.x)
@@ -157,7 +177,9 @@ func _repair_hit(point: Vector2) -> bool:
 
 func _activate() -> void:
 	if _repair_ready():
-		_session.rebuild_lighthouse()
+		if not _session.skip_story and _session.rebuild_lighthouse():
+			_city.actualiser()
+			_city.carte.animer_reparation(CityState.LIGHTHOUSE, true)
 	elif _line_index >= 0 and _line_index < _lines().size() and _elapsed >= 0.25:
 		_next_line()
 
@@ -238,7 +260,10 @@ func _draw() -> void:
 		draw_label("Clic ou Espace pour avancer", 960, y + 88, 23, Color(HUD_MUTED, opacity * 0.8))
 	elif _modal == "rebuild":
 		if _session.services_unlocked:
-			draw_label("Le phare est rallumé.", 960, 957 + screen_margin().y, 42, PAPER)
+			var opacity := smoothstep(0.92, 1.13, _elapsed)
+			var y := 957 + screen_margin().y
+			draw_rounded(Rect2(706, y - 40, 508, 80), 24, Color(NAVY, opacity * 0.9))
+			draw_label("Le phare est rallumé.", 960, y, 42, Color(PAPER, opacity))
 			return
 		var point := _city.carte.ecran(_city.carte.foyer(CityState.LIGHTHOUSE))
 		draw_arc(point, 58.0 + 4.0 * sin(_elapsed * 3.0), 0.0, TAU, 64, HUD_GOLD, 3.0, true)

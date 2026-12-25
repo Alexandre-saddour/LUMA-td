@@ -29,6 +29,6 @@ start_gold = 150
 resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
-final_power = 19.0
+final_power = 23.5
 visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("vifollet"), ExtResource("figue"), ExtResource("perline")])
 defeat_hint = "Les deux pétales se rejoignent à la serre.\nDéfends les boucles de part et d’autre."

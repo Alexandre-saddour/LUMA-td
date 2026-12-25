@@ -37,6 +37,8 @@ func reinitialiser(ouvert: bool) -> void:
 
 func _activer(ouvert: bool) -> void:
 	_ouvert = ouvert
+	# Le numéro de vague reste lisible devant les canons des tours voisines.
+	z_index = 0 if ouvert else 1
 	_surface.set_shader_parameter("ouvert", ouvert)
 	$"../../Halo".visible = ouvert
 	queue_redraw()
@@ -75,7 +77,7 @@ func _etincelle(p: Vector2, r: float, intensite: float, etoile: bool) -> void:
 func _draw() -> void:
 	if not _ouvert:
 		# L’étiquette reste lisible sur une entrée orientée vers la gauche.
-		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if global_transform.x.x < 0 else 1, 1))
+		draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if global_transform.x.x < 0 else 1, 1) * 1.22)
 		for rayon in [47, 42]:
 			var couleur := Color("95deff") if rayon == 47 else Color("09234b")
 			draw_line(Vector2(-56, 0), Vector2(56, 0), couleur, 2 * rayon, true)

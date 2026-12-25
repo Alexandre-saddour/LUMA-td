@@ -126,9 +126,10 @@ func activate(id: String) -> bool:
 	match id:
 		"sound": _session.toggle_sound()
 		"music": _session.toggle_music()
+		"background": _session.toggle_run_in_background()
 		"free_purchases": _session.toggle_admin()
 		"skip_story": _session.toggle_skip_story()
-		"one_wave_victory": _session.toggle_one_wave_victory()
+		"auto_victory": _session.toggle_auto_victory()
 		"unlock_all":
 			_session.unlock_all_purchases()
 			return true

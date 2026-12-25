@@ -43,8 +43,8 @@ func _geometrie(n: int, carte: MapView, jeu: Simulation) -> void:
 	var route := jeu.board.route
 	var socles := jeu.board.slots
 	var murs := jeu.board.bounds
-	_verifier((carte.scale * murs.size).is_equal_approx(BoardLayout.TERRAIN.size)
-			and (carte.scale * murs.position).is_equal_approx(BoardLayout.TERRAIN.position),
+	var decor := carte.get_node("Decor") as Node2D
+	_verifier(murs.is_equal_approx(decor.transform * BoardLayout.TERRAIN),
 			"Murs du Railgun dans le repère du terrain • %d" % n)
 	var longueurs := jeu.board.routes.map(func(voie: GroundPath): return roundi(voie.length))
 	_verifier(longueurs == DISTANCES[n - 1], "Longueurs de la carte %d" % n)

@@ -63,7 +63,7 @@ func _ville(marge: Vector2) -> void:
 	_clic(HudLayout.HEADER.city.get_center() + Vector2(marge.x, -marge.y))
 	_verifier(jeu.session.modal == "city", "Ville accessible")
 	var vue: CityView = jeu.hud.city
-	_clic(CityView.SKINS.get_center() - Vector2(marge.x, 0))
+	_clic(vue.skins_button.get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "skins", "Boutique accessible depuis la gauche de la ville")
 	_clic(jeu.hud.layout.menu_buttons("skins").close.get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "city", "Retour de la boutique vers la ville")
@@ -100,7 +100,16 @@ func _format(taille: Vector2i) -> void:
 	_verifier(absf(viewport.x / viewport.y - float(taille.x) / taille.y) <= 1.0 / viewport.y, "Le viewport occupe tout le format")
 	_verifier(root.canvas_transform.origin.is_equal_approx(marge), "Carte centrée")
 	_verifier(jeu.get_node("Interface").offset.is_equal_approx(marge), "HUD centré")
-	_verifier(jeu.controls._target(jeu.carte.to_global(jeu.session.game.board.slots[2])) == "pad2", "Socles cliquables")
+	var terrain: Rect2 = jeu.hud.camera.terrain_area()
+	var decor: Node2D = jeu.carte.get_node("Decor")
+	var zone := decor.global_transform * TerrainCamera.CADRE_ILE
+	_verifier(zone.get_center().is_equal_approx(terrain.get_center()), "Île centrée entre les commandes")
+	_verifier(terrain.grow(0.01).encloses(zone)
+			and (is_equal_approx(zone.size.x, terrain.size.x) or is_equal_approx(zone.size.y, terrain.size.y)),
+			"Le cadrage exploite toute la largeur ou la hauteur disponible")
+	for i in jeu.session.game.board.slots.size():
+		var point: Vector2 = jeu.carte.to_global(jeu.session.game.board.slots[i])
+		_verifier(terrain.grow(-42).has_point(point) and jeu.controls._target(point) == "pad%d" % i, "Socle %d accessible" % i)
 	_boutique(marge)
 	_ville(marge)
 	var cadre: Transform2D = jeu.carte.transform
@@ -108,10 +117,10 @@ func _format(taille: Vector2i) -> void:
 	_verifier(jeu.session.modal == "pause", "Pause au bord droit")
 	_clic(jeu.hud.layout.menu_buttons("pause").admin.get_center() + Vector2(marge.x, 0), true)
 	_verifier(jeu.session.modal == "admin" and MenuNavigation.backdrop(jeu.session.flow) == "pause", "Panneau Admin centré sur la pause")
-	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center())
-	_verifier(jeu.session.one_wave_victory, "Victoire en une vague cliquable")
-	_clic(HudLayout.MENUS.admin.one_wave_victory.get_center(), true)
-	_verifier(not jeu.session.one_wave_victory, "Désactivation au toucher")
+	_clic(HudLayout.MENUS.admin.auto_victory.get_center())
+	_verifier(jeu.session.auto_victory, "Victoire automatique cliquable")
+	_clic(HudLayout.MENUS.admin.auto_victory.get_center(), true)
+	_verifier(not jeu.session.auto_victory, "Désactivation au toucher")
 	_clic(HudLayout.MENUS.admin.close.get_center())
 	_clic(jeu.hud.layout.menu_buttons("pause").resume.get_center() + Vector2(marge.x, 0), true)
 	_verifier(jeu.session.modal.is_empty() and jeu.carte.transform.is_equal_approx(cadre), "Reprise avec le cadrage d’origine")
@@ -130,8 +139,13 @@ func _jouer() -> void:
 	await process_frame
 	for taille in [Vector2i(1600, 720), Vector2i(2560, 1257), Vector2i(3440, 1440), Vector2i(3840, 1080), Vector2i(1920, 1200), Vector2i(1280, 720)]:
 		await _format(taille)
+	var centre := TerrainCamera.ECRAN * 0.5
+	var point: Vector2 = jeu.carte.to_local(centre + Vector2(150, -45))
+	jeu.hud.camera.agrandir(2.0, centre, point)
 	root.size = Vector2i(1600, 720)
 	await process_frame
+	_verifier(jeu.hud.camera.zoom == 2.0 and jeu.carte.to_global(point).is_equal_approx(centre), "Zoom et centre conservés au redimensionnement")
+	jeu.hud.camera.ensemble()
 	_clic(jeu.hud.layout.cards[0].get_center())
 	_clic(jeu.carte.to_global(jeu.session.game.board.slots[1]), true)
 	_verifier(jeu.session.game.towers[1] != null, "Construction tactile sur grand écran")

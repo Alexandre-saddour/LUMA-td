@@ -5,6 +5,7 @@ extends RefCounted
 
 const JUMP_VARIATION_SECONDS := 1.0
 const MAX_LANDING_FRACTION := 0.85
+const CARILLON_DELAY := 0.6
 
 static func _shortcut(game: Simulation, mob: MobState) -> Vector2:
 	var length := mob.route.length
@@ -78,7 +79,7 @@ static func _carillon(game: Simulation, source: MobState) -> void:
 		if mob.hp < mob.max_hp and not mob.twin and mob.species.id != "carillon" and _near(game, source, mob):
 			if not rings:
 				source.phase = "ring"
-				source.phase_end = game.time + 0.6
+				source.phase_end = game.time + CARILLON_DELAY
 				return
 			mob.heal(ceili(mob.max_hp * 0.24), game.time)
 	if rings:

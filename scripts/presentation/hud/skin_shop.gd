@@ -105,7 +105,7 @@ func select_tab(index: int) -> void:
 
 func _select_group(index: int) -> void:
 	if gallery.layout.shows_buildings:
-		gallery.layout.building_tab = posmod(index, HudLayout.CITY_TABS.size())
+		gallery.layout.building_tab = posmod(index, gallery.city_tabs().size())
 	elif gallery.layout.shows_pilots:
 		gallery.layout.pilot_tab = posmod(index, SkinCollection.PILOTS.size())
 	elif gallery.layout.shows_towers and gallery.layout.tower_tabs:
@@ -119,6 +119,7 @@ func _group_id() -> Vector2i:
 
 func _arrange() -> void:
 	_modal = gallery.session.modal
+	gallery.layout.building_tab = mini(gallery.layout.building_tab, gallery.city_tabs().size() - 1)
 	gallery.layout.arrange_skins(gallery.session.game.level, skin)
 	var ids := gallery.layout.offers.keys()
 	gallery.preview = gallery.chosen.get(_group_id(), "")
@@ -204,7 +205,7 @@ func _arrange_bag() -> void:
 		gallery.dialog["bag_%d" % i] = Rect2(210 + i * 300, 186, 300, 76)
 	gallery.items.clear()
 	match gallery.bag_tab:
-		0: gallery.items.assign(ShopGallery.SLOTS)
+		0: gallery.items.assign(ShopGallery.SLOTS.slice(0, -HudLayout.CITY_TABS.size()) + gallery.city_tabs())
 		1:
 			for family in SkinCollection.FAMILIES:
 				for tower: String in CityState.PLAYABLE_TOWERS:
@@ -219,7 +220,7 @@ func _arrange_bag() -> void:
 					if id in gallery.session.collection.owned:
 						gallery.items.append(id)
 		_:
-			for slot in (["serre"] if gallery.bag_tab == 3 else HudLayout.CITY_TABS):
+			for slot in (["serre"] if gallery.bag_tab == 3 else gallery.city_tabs()):
 				gallery.items.append(slot)
 				for id in SkinCollection.VARIANTS[slot]:
 					if id in gallery.session.collection.owned:
@@ -268,7 +269,7 @@ func _jump(id: String) -> void:
 		gallery.layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(id))
 	elif slot == "serre":
 		gallery.layout.skin_tab = 2
-	elif slot in HudLayout.CITY_TABS:
+	elif slot in gallery.city_tabs():
 		gallery.layout.skin_tab = 3
 		gallery.layout.building_tab = HudLayout.CITY_TABS.find(slot)
 	else:

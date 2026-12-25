@@ -302,8 +302,8 @@ func _jouer() -> void:
 	if erreurs:
 		_terminer()
 		return
-	# Vendre la tour en vol : son projectile doit encore produire son impact.
-	_verifier(s.game.sell(8), "Vente de Comète pendant le tir")
+	# Retirer la tour en vol : son projectile doit encore produire son impact.
+	_verifier(not s.game.sell(8) and s.game._shop.sell(8, true), "Retrait de Comète pendant le tir")
 	s.game.projectiles[0].target.slow_down(0.35, s.game.time + 1.5)
 	s.menu("pause")
 	var reference := s.game

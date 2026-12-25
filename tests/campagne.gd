@@ -6,16 +6,17 @@ const CRATERES := preload("res://scenes/niveau_03.tscn")
 # Temps de combat en secondes du parcours précédent avec ce même plan.
 const DUREES_JARDIN := [10.85, 18.65, 20.33, 18.70, 19.70, 16.40, 20.30, 22.77]
 const PLAN_JARDIN := [
-	[[1, "luciole"]], [[7, "luciole"]], [[1]], [[6, "luciole"]], [[7]], [[1]],
-	[[6]], [[7]],
+	[[2, "luciole"]], [[4, "luciole"]], [[2]], [[2]], [[4], [4]],
+	[[11, "luciole"], [11]], [], [],
 ]
 const PLAN_OPALE := [
-	[[6, "luciole"], [8, "luciole"], [6]], [[6], [8]], [[7, "luciole"], [8]], [[7]],
-	[[7]], [], [], [],
+	[[9, "luciole"], [9], [9], [14, "luciole"]], [[14]], [[14]],
+	[[10, "luciole"], [10]], [[10]], [], [], [],
 ]
 const PLAN_CRATERES := [
-	[[0, "luciole"], [1, "luciole"], [0], [1]], [[0], [1]], [], [],
-	[], [], [], [], [[2, "comete"], [2], [2], [3, "comete"], [3], [3]], [[4, "givre"]], [], [],
+	[[6, "luciole"], [7, "luciole"], [6], [7]], [[6], [7]], [], [],
+	[[24, "luciole"], [24], [24]], [], [], [], [[8, "comete"], [8], [8]],
+	[[9, "comete"], [9], [9]], [[18, "givre"]], [],
 ]
 var erreurs := 0
 var fichier := "user://campagne_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -161,6 +162,8 @@ func _phare() -> void:
 	var avant := s.game.gold
 	_toucher(960, 942)
 	_verifier(s.city.built == PackedStringArray([CityState.LIGHTHOUSE]) and s.services_unlocked and s.game.gold == avant, "Phare reconstruit gratuitement")
+	var chantier = current_scene.hud.city.carte.chantier
+	_verifier(chantier != null and chantier.id == CityState.LIGHTHOUSE, "Montage du phare après la validation du prologue")
 	_verifier(not s.rebuild_lighthouse(), "Achat unique")
 	var restaure := Luma.new_session()
 	stockage.read(restaure, s.game.level.id)
@@ -168,7 +171,12 @@ func _phare() -> void:
 	_verifier(restaure.modal == "won" and restaure.services_unlocked and restaure.city.built == s.city.built and restaure.wallet.balance == avant, "Phare et déblocage durables")
 	for i in 25:
 		current_scene.actualiser(0.1)
-	_verifier(s.modal == "won" and s.city.income_per_wave == 1, "Retour à la victoire avec les services accessibles")
+	var carte_ville = current_scene.hud.city.carte
+	_verifier(not carte_ville.chantier, "La reconstruction est terminée au retour en ville")
+	_verifier(s.modal == "city" and current_scene.hud.city.visible and not current_scene._prologue.visible and s.city.income_per_wave == 1, "Le joueur reste en ville devant le phare reconstruit")
+	_verifier(is_equal_approx(carte_ville.zoom, 1.55) and Rect2(300, 180, 1320, 720).has_point(carte_ville.ecran(carte_ville.foyer(CityState.LIGHTHOUSE))), "Caméra maintenue sur le phare")
+	_touche(KEY_ESCAPE)
+	_verifier(s.modal == "won", "Retour à la victoire avec les services accessibles")
 
 func _victoire(plan: Array, solde: int) -> void:
 	var s: GameSession = current_scene.session
@@ -191,6 +199,7 @@ func _victoire(plan: Array, solde: int) -> void:
 	if s.profile.prologue == "rebuild":
 		_phare()
 	_verifier(s.modal == "won", "Bilan de victoire")
+	_verifier(not s.city.modules_revealed, "Les victoires seules ne révèlent pas les modules")
 	_solde(solde)
 	print("%s • %d or" % [s.game.level.title, s.game.gold])
 
@@ -283,7 +292,7 @@ func _jouer() -> void:
 	_apparence("pilote_amanite", "serre_lagon")
 	# Les quatre apparences ont coûté 800. Rejouer le sillon permet
 	# de financer les deux modèles dès la troisième carte.
-	_victoire(PLAN_CRATERES, 1738)
+	_victoire(PLAN_CRATERES, 1476)
 	_verifier(not current_scene.hud.layout.menu_buttons("won").has("new_game"), "Nouvelle partie absente de la victoire")
 	_verifier(stockage.records().size() == 3, "Les trois records sont conservés")
 	var retour := CRATERES.instantiate()
@@ -292,8 +301,9 @@ func _jouer() -> void:
 	await process_frame
 	await process_frame
 	_apparence("pilote_amanite", "serre_lagon")
-	_solde(1738)
+	_solde(1476)
 	_verifier(retour.session.city.research.completed() == ["luciole", "comete", "givre"], "Technologies rechargées")
+	_verifier(not retour.session.city.modules_revealed, "Arbre sans modules après réouverture")
 	_verifier(retour.session.collection.owned.size() == 4 and retour.session.collection.equipped.size() == 2, "Quatre achats, deux skins actifs")
 	retour.set_process(false)
 	_verifier(retour.session.game.state == "won" and retour.session.modal == "won", "Victoire restaurée à la réouverture")
@@ -323,6 +333,7 @@ func _jouer() -> void:
 	_verifier(s.game.level.number == 1 and s.game.wave == 0 and s.game.life == 12 and s.speed == 1, "Retour au jardin et réinitialisation de la partie")
 	_verifier(s.game.towers.count(null) == 15 and s.best == 0 and stockage.records().is_empty(), "Quinze socles libres et aucun record")
 	_verifier(s.city.research.learned.is_empty() and s.city.factory.is_empty() and s.city.built.is_empty(), "Ville et achats effacés")
+	_verifier(not s.city.modules_revealed, "Retour à l’arbre compact en nouvelle partie")
 	_verifier(s.collection.equipped.is_empty() and s.collection.owned.is_empty() and not s.sound, "Inventaire effacé et réglage sonore conservé")
 	_solde(0)
 	_apparence("pilote", "serre")
@@ -339,9 +350,9 @@ func _jouer() -> void:
 	_intro()
 	_touche(KEY_1)
 	_verifier(relance.session.buy == "luciole" and relance.session.game.towers.count(null) == 15, "Choix avant placement")
-	var socle: Vector2 = relance.carte.to_global(relance.session.game.board.slots[1])
+	var socle: Vector2 = relance.carte.to_global(relance.session.game.board.slots[2])
 	_toucher(roundi(socle.x), roundi(socle.y))
-	_verifier(relance.session.game.towers[1] != null and relance.session.game.towers.count(null) == 14, "Première Luciole placée à la main")
+	_verifier(relance.session.game.towers[2] != null and relance.session.game.towers.count(null) == 14, "Première Luciole placée à la main")
 	_solde(0)
 	# La première Luciole vient d’être placée à la main.
 	_victoire([[]] + PLAN_JARDIN.slice(1), 1101)

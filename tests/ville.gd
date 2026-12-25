@@ -45,6 +45,20 @@ func _relire() -> GameSession:
 	return profil
 
 func _regles() -> void:
+	var debut := CityState.new(Luma.campaign(), false)
+	var fonds := GoldWallet.new(694)
+	_verifier(not debut.site_visible("port-14") and not debut.build("genetique", fonds)
+			and fonds.balance == 694, "Laboratoire masqué au départ, sans débit")
+	_verifier(debut.build("technologie", fonds) and debut.research.learn("ARM_01", fonds)
+			and debut.research.learn("ARM_07", fonds), "Assemblage modulaire sans Usine")
+	_verifier(not debut.repair_locked("genetique") and not debut.build("port-14", fonds)
+			and fonds.balance == 234, "Laboratoire débloqué, sans découvert")
+	fonds.credit(1)
+	_verifier(debut.build("genetique", fonds) and fonds.balance == 0
+			and debut.built == PackedStringArray(["port-13", "port-14"]), "Laboratoire sans Usine ni Atelier avec le solde exact")
+	debut.restore(PackedStringArray(["port-14"]))
+	_verifier(debut.site_visible("port-14") and not debut.repair_locked("genetique"),
+			"Ancien Laboratoire conservé même sans Assemblage modulaire")
 	var ville := CityState.new(Luma.campaign())
 	var or_dispo := GoldWallet.new(105)
 	_verifier(not ville.build("inconnu", or_dispo) and not ville.build("ecume-1", or_dispo), "Pas d’achat hors carte")
@@ -164,16 +178,29 @@ func _point(id: String) -> Vector2:
 	_verifier(false, "Silhouette inaccessible • " + id)
 	return centre
 
+func _reparations_verrouillees() -> void:
+	var solde := s.game.gold
+	for id in [CityState.STRATEGIC.atelier, CityState.STRATEGIC.genetique, CityState.STRATEGIC.usine]:
+		_clic(_point(id))
+		_verifier(vue.selection == id and vue.hit(vue.ACTION.get_center()).is_empty(), "Réparation désactivée • " + id)
+		_clic(vue.FICHE.get_center())
+		_verifier(vue.hit(vue._bouton_fiche().get_center()).is_empty(), "Bouton inactif sur la fiche • " + id)
+		_touche(KEY_ENTER)
+		_verifier(vue.panneau == "fiche" and id not in s.city.built and s.game.gold == solde, "Aucun achat au clavier • " + id)
+		_touche(KEY_ESCAPE)
+
 func _parcours() -> void:
 	var carte := vue.carte
 	var nombre := 0
-	var reste := 18795
+	var reste := 23085
 	var production := 0
 	var iles := 1
 	var navettes := 0
 	var ordre := s.city.sites.keys()
-	ordre.erase(CityState.STRATEGIC.usine)
-	ordre.append(CityState.STRATEGIC.usine)
+	ordre.erase(CityState.STRATEGIC.technologie)
+	ordre.push_front(CityState.STRATEGIC.technologie)
+	ordre.erase(CityState.STRATEGIC.genetique)
+	ordre.insert(1, CityState.STRATEGIC.genetique)
 	for id in ordre:
 		var site := carte.sites[id]
 		_verifier(vue.carte.cle_batiment(id) == site.ruine, "Ruine • " + id)
@@ -213,15 +240,22 @@ func _parcours() -> void:
 		_verifier(carte._commandes[0].cle == CityView.CARTE.expression_bonheur(s.city.happiness.total).cle and carte.cle_batiment(id) == site.construit, "Apparence • " + id)
 		_verifier(carte._commandes.filter(func(d): return d.id == id and d.cle.begins_with("details/")).size() == 1, "Accessoire unique • " + id)
 		_verifier(carte._commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Habitants • " + id)
+		if id == CityState.STRATEGIC.technologie:
+			_verifier(vue.hit(vue._raccourci(1).get_center()) == "lieu_port-10", "Usine visible dès la réparation du Centre")
+			_reparations_verrouillees()
 		_clic(_point(id), nombre % 2 == 1)
 		if id == CityState.SKIN_SHOP:
 			_verifier(s.modal == "skins" and lu.can_open_skin_shop, "Boutique accessible par sa silhouette réparée")
 			_touche(KEY_ESCAPE)
 		elif id in GameSession.CITY_MENUS.values():
 			_verifier(s.modal == GameSession.CITY_MENUS.find_key(id), "Menu stratégique • " + id)
+			if s.modal == "lab":
+				_verifier(current_scene.hud.research_tree.ui.pages() == ["tech", "lab"]
+						and lu.city.built == PackedStringArray(["port-13", id]) and lu.city.research.owns("ARM_07"),
+						"Laboratoire ouvert et sauvegardé après Assemblage, avant l’Usine et l’Atelier")
 			if s.modal == "tech":
-				s.wallet.credit(Research.TECH.ARM_01.gold)
-				_verifier(s.research("ARM_01"), "Préparation de la reconstruction de l’Usine")
+				s.wallet.credit(Research.TECH.ARM_01.gold + Research.TECH.ARM_07.gold)
+				_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation de l’Usine et de l’Atelier")
 			_touche(KEY_C)
 		_verifier(s.modal == "city" and s.game.gold == reste, "Aucun nouvel achat")
 	_verifier(carte._commandes.filter(func(d): return d.cle.begins_with("decor/pilote-")).size() == 57, "57 habitants")
@@ -282,7 +316,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.profile.wallet = GoldWallet.new(18795)
+	jardin.session.profile.wallet = GoldWallet.new(23085)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -292,6 +326,13 @@ func _jouer() -> void:
 	var acces := HudLayout.HEADER.city.get_center()
 	_verifier(not s.build_in_city("port-1"), "Aucun achat depuis la carte")
 	_clic(acces)
+	_verifier(vue._raccourcis == ["technologie"] and vue.carte.lieux.size() == 18 and "port-14" not in vue.carte.lieux,
+			"Laboratoire et Atelier masqués avant la découverte des modules")
+	_verifier(vue.hit(vue._raccourci(1).get_center()) == "skins", "Boutique sous le Centre")
+	s.profile.restore_module_access(true)
+	jardin.actualiser(0.0)
+	_verifier(vue.hit(vue._raccourci(1).get_center()) == "lieu_port-14" and vue.hit(vue._raccourci(2).get_center()) == "lieu_port-8", "Labo et Atelier accessibles après la découverte")
+	_verifier(vue.hit(vue._raccourci(3).get_center()) == "skins", "Boutique en bas du volet sans Usine")
 	s.menu("tech")
 	s.menu("workshop")
 	s.menu("skins")

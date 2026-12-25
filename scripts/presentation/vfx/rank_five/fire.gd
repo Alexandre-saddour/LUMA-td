@@ -43,6 +43,19 @@ static func cercles(plan: Plans, jeu: Simulation) -> void:
 			var point := tour.position + taille * Vector2.from_angle(a) * (.93 + .07 * s)
 			var h := (40 + 46 * s) * (.94 + .12 * sin(a * 5 - t * 3))
 			_flamme(plan, point, h, t, s, .92)
+		# Les expositions supplémentaires ont chacune leur couronne de flammes.
+		var rings: Dictionary = tour.counters.get("rings", {})
+		var j := 0
+		for key in rings:
+			var ring: Dictionary = rings[key]
+			var centre: Vector2 = ring.get("point", tour.position)
+			var etendue: float = ring.get("radius", rayon * (.76 - .18 * j))
+			for i in 32:
+				var s := fposmod(phase + .618 * i + .37 * j, 1)
+				var a := TAU * (i / 32.0 + phase) - (.38 + .15 * j) * t
+				var point := centre + plan.terrain * etendue * Vector2.from_angle(a) * (.95 + .05 * s)
+				_flamme(plan, point, 35 + 35 * s, t, s, .84)
+			j += 1
 		# Des braises montent de chaque ennemi réellement exposé.
 		var contacts: Dictionary = tour.counters.get("contacts", {})
 		for mob in jeu.mobs:

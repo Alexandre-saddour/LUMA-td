@@ -131,7 +131,9 @@ func _jouer() -> void:
 	_fin_vague(s)
 	_verifier(s.modal == "lost" and s.game.gold == depart and s.game.current_wave.city_income == 0, "Retour au solde d’entrée après la défaite")
 	_profil(depart, 4)
-	_clic(current_scene.hud.layout.menu_buttons("lost").new_game.get_center())
+	_clic(current_scene.hud.layout.menu_buttons("lost").restart.get_center())
+	_touche(KEY_P)
+	_clic(current_scene.hud.layout.menu_buttons("pause").new_game.get_center())
 	_clic(HudLayout.MENUS.new_game.erase_progress.get_center())
 	await process_frame
 	await process_frame

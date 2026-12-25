@@ -27,6 +27,8 @@ var _prologue: Prologue
 var _arrivee := false
 var _vignette := Rect2()
 var _bouton_depart: HudLayout.ButtonShape
+var _voyage := {}
+var _voyage_cible := {}
 var session: GameSession
 var controls: LevelControls
 var _extended_sky: ExtendedSky
@@ -105,7 +107,7 @@ func _ready() -> void:
 		hud.shop.art.planet_texture = map_planet.texture
 	_prologue = Prologue.new(session, hud, carte, audio)
 	$Interface.add_child(_prologue)
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" or not _voyage.is_empty():
 		_transition = ScreenTransition.new(hud, carte)
 		$Interface.add_child(_transition)
 	get_viewport().size_changed.connect(_resize_display)
@@ -113,7 +115,13 @@ func _ready() -> void:
 	if run.is_empty() or not _storage.resume(session, level, _board, run):
 		recommencer()
 	if _transition and _arrivee and not session.story_active:
-		_transition.arrive(_vignette, _bouton_depart)
+		if not _voyage.is_empty():
+			_transition.arrive_upward(_voyage)
+			_voyage = {}
+		else:
+			_transition.arrive(_vignette, _bouton_depart)
+	elif not _voyage.is_empty():
+		_liberer_voyage()
 
 func _reprendre_carte(run: Dictionary) -> bool:
 	if scene_file_path != ProjectSettings.get_setting("application/run/main_scene") or run.get("id", "") in ["", level.id]:
@@ -148,7 +156,9 @@ func _resize_display() -> void:
 		_transition.finish()
 	controls.reset()
 	hud.resize_display()
-	_extended_sky.resize(hud.layout.visible_area)
+	_extended_sky.resize(hud.layout.visible_area, hud.camera.cadrage if hud.camera else Transform2D.IDENTITY)
+	if _prologue.arriving:
+		_prologue.resize_arrival()
 	if _clouds:
 		_clouds.resize(hud.layout.margin, hud.layout.visible_area)
 	if session.game:
@@ -195,7 +205,29 @@ func _write_profile() -> void:
 		if result != OK:
 			push_warning("Impossible de sauvegarder les préférences (%s)." % error_string(result))
 
+func _liberer_voyage() -> void:
+	for cle in ["carte", "sky", "menus"]:
+		var noeud: Node = _voyage.get(cle)
+		if is_instance_valid(noeud) and not noeud.is_inside_tree():
+			noeud.free()
+	_voyage = {}
+
 func _exit_tree() -> void:
+	if not _voyage_cible.is_empty():
+		if is_instance_valid(carte) and carte.get_parent():
+			carte.get_parent().remove_child(carte)
+			carte.owner = null
+			_voyage_cible["carte"] = carte
+		if is_instance_valid(_extended_sky) and _extended_sky.get_parent():
+			_extended_sky.get_parent().remove_child(_extended_sky)
+			_extended_sky.owner = null
+			_voyage_cible["sky"] = _extended_sky
+		var menus := hud.get_node_or_null("Menus") if is_instance_valid(hud) else null
+		if menus and menus.get_parent():
+			menus.get_parent().remove_child(menus)
+			menus.owner = null
+			_voyage_cible["menus"] = menus
+		_voyage_cible = {}
 	for chemin in _apercus_en_charge.values():
 		ResourceLoader.load_threaded_get(chemin)
 	_apercus_en_charge.clear()
@@ -205,7 +237,9 @@ func _exit_tree() -> void:
 		_write_profile()
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+	if what == NOTIFICATION_PREDELETE:
+		_liberer_voyage()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
 		_write_profile()
 
 func _toggle_fullscreen() -> void:
@@ -316,9 +350,21 @@ func _ouvrir_niveau(suivant: Node) -> void:
 	if MenuNavigation.backdrop(session.flow) == "atlas":
 		suivant._vignette = hud.atlas.picture_rect(suivant.level.number)
 	if _transition and not suivant._vignette.has_area():
-		var action: String = {"new_game": "erase_progress", "switch": "change", "atlas": "visit", "won": "continue"}.get(
-			session.modal, "level%d" % suivant.level.number)
-		suivant._bouton_depart = hud.layout.menu_shape(session.modal, action)
+		if session.modal == "won":
+			_transition.finish()
+			_extended_sky.refresh(0.0, false, 0.0)
+			var origin := carte.transform
+			var map_planet := carte.get_node_or_null("Decor/Planete") as Sprite2D
+			suivant._voyage = {
+				"origin": origin,
+				"planet_tex": map_planet.texture if map_planet else null,
+				"planet_rect": _transition._planet_screen_rect(origin),
+			}
+			_voyage_cible = suivant._voyage
+		else:
+			var action: String = {"new_game": "erase_progress", "switch": "change", "atlas": "visit"}.get(
+				session.modal, "level%d" % suivant.level.number)
+			suivant._bouton_depart = hud.layout.menu_shape(session.modal, action)
 	suivant.preferences = preferences
 	suivant._storage = _storage
 	suivant._windowed_mode = _windowed_mode
@@ -326,6 +372,7 @@ func _ouvrir_niveau(suivant: Node) -> void:
 	var result := get_tree().change_scene_to_node(suivant)
 	if result != OK:
 		_leaving = false
+		_voyage_cible = {}
 		suivant.free()
 		push_error("Changement de niveau impossible • %s" % error_string(result))
 
@@ -357,9 +404,12 @@ func _input(event: InputEvent) -> void:
 	controls.handle(event)
 
 func actualiser(dt: float) -> void:
+	if _leaving:
+		return
 	var delta := dt if session.modal == "" or _prologue.arriving else 0.0
 	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta)
 	_prologue.refresh(dt)
+	hud.achievement_toast.advance(dt)
 	hud.refresh()
 	if _transition:
 		_transition.refresh(session, dt)
@@ -370,7 +420,9 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	if session.modal.is_empty():
 		hud.notices.advance(dt)
-	session.advance(dt)
+	# Le décompte reprend lorsque le bilan est de nouveau visible.
+	if session.modal != "lost" or not _transition or not _transition.returning_from_city():
+		session.advance(dt)
 	if session.game.state == "wave" and session.modal.is_empty() and preferences:
 		_save_elapsed += delta
 	if _save_pending or _save_elapsed >= 5.0:

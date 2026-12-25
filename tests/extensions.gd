@@ -8,9 +8,9 @@ const LEVEL := preload("res://content/levels/jardin.tres")
 const SKIN := preload("res://content/styles/orbital.tres")
 
 class DoubleHit extends TowerAttack:
-	func fire(combat: Combat, tower: TowerState, first: MobState, _nearby: Array[MobState]) -> void:
-		combat.hit(first, tower.rank.damage)
-		combat.hit(first, tower.rank.damage)
+	func fire(combat: Combat, tower: TowerState, first: MobState, _nearby: Array[MobState], damage: int) -> void:
+		ModuleImpact.apply(combat, tower, first, damage, true)
+		ModuleImpact.apply(combat, tower, first, damage, true)
 
 var _failures := 0
 var _scene

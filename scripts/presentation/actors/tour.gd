@@ -1,18 +1,21 @@
 extends Node2D
 ## La pose de repos vient du socle. Le domaine fournit uniquement la visée sur le sol.
 
+const Montage := preload("res://scripts/presentation/vfx/pose/montage.gd")
 const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
 
 @onready var base: Sprite2D = $Base
 @onready var tete: Sprite2D = $Tete
 @onready var emission: Sprite2D = $Emission
 @onready var rang: Node2D = $Etoiles
+var _montage: Montage
 var _style: TowerSkin
 var _rig: TowerSkin.Rig
 var _sprites: Dictionary[String, Sprite2D]
 var _vue := -1
 var _niveau := -1
 var _orientation: int
+var _echelle := 1.0
 var _temps := 0.0
 var _eclat := 0.0
 var _specialisation := ""
@@ -33,8 +36,10 @@ func _ready() -> void:
 	for i in 5:
 		_harmonie.add_child(Sprite2D.new())
 
-func configure(style: TowerSkin, orientation: int, star: Texture2D) -> void:
+func configure(style: TowerSkin, orientation: int, star: Texture2D, echelle := 1.0) -> void:
+	_terminer_montage()
 	_style = style
+	_echelle = echelle
 	_orientation = orientation
 	_rig = style.combat_rig()
 	_vue = -1
@@ -50,26 +55,51 @@ func configure(style: TowerSkin, orientation: int, star: Texture2D) -> void:
 		sprite.scale = Vector2.ONE * (17.0 / star.get_size().x)
 	queue_redraw()
 
-func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0) -> void:
+func construire(id: String) -> void:
+	if _rig:
+		_montage = Montage.new(id, _style, _rig)
+		add_child(_montage)
+
+func _terminer_montage() -> void:
+	if _montage:
+		_montage.retablir()
+		_montage.hide()
+		_montage.queue_free()
+		_montage = null
+		queue_redraw()
+
+func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0, delta := 0.0) -> void:
+	if _montage:
+		if t.level > 0:
+			_terminer_montage()
+		else:
+			_montage.retablir()
 	position = t.position
 	modulate.a = 0.69 if masque else 1.0
 	_temps = temps
 	_eclat = 0.0 if t.specialization == TowerRank.FIRE_RING else maxf(0.0, TowerSkin.FLASH_TIME - (temps - t.last_shot))
 	var duree := 0.3 if t.level == 0 else 0.32
 	var entree := clampf((duree - (temps - t.changed_at)) / 0.32, 0.0, 1.0)
-	scale = Vector2(1.0 - 0.09 * entree, 1.0 + sin(entree * 5.0) * 0.24 * entree)
+	if _rig and t.level == 0:
+		scale = Vector2.ONE * _echelle
+	else:
+		scale = Vector2(1.0 - 0.09 * entree, 1.0 + sin(entree * 5.0) * 0.24 * entree) * _echelle
 	# La prochaine cible peut déjà avoir changé pendant l'éclat du tir.
 	var tir := _eclat > 0.0 and t.shot_aim != Vector2.ZERO
 	var direction := _style.direction(t.shot_aim if tir else t.aim, _orientation) if _style.tracks_target() else 0
 	if _rig:
 		if _vue != direction or _niveau != t.level:
 			_assembler(direction, t.level)
+			if _montage:
+				_montage.orienter(_sprites, direction)
 		if _eclat > 0.0 or emission.visible:
 			tete.transform = base.transform.translated(_style.recoil_vector(direction, t.level) * _eclat)
 			emission.visible = _eclat > 0.0 and emission.texture != null
 			if emission.visible:
 				emission.transform = tete.transform
 				emission.self_modulate.a = .83 * _eclat / TowerSkin.FLASH_TIME
+		if _montage and _montage.avancer(delta, t.last_shot > -INF):
+			_terminer_montage()
 	else:
 		_sprites_separes(direction, t.level)
 	rang.visible = t.level > 0
@@ -89,7 +119,7 @@ func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0) -> voi
 			var angle := temps * .8 + i * TAU / 5
 			etoile.position = Vector2(cos(angle) * largeur * .62, -26 + sin(angle) * 29)
 			etoile.modulate = Color("fff3b1") if i < harmonie else Color("7092b866")
-	if _style.sparkles or _specialisation:
+	if _montage or _style.sparkles or _specialisation:
 		queue_redraw()
 
 ## Réordonner uniquement lors des changements de pose. L'ordre entre tours
@@ -133,6 +163,8 @@ func _poser(sprite: Sprite2D, image: Texture2D, rect: Rect2) -> void:
 	sprite.position = rect.get_center()
 
 func _draw() -> void:
+	if _montage:
+		_montage.fixations(self)
 	if _specialisation:
 		SpecializationFX.aura(self, _specialisation, _temps, _eclat)
 	if not _style or not _style.sparkles:

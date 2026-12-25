@@ -33,7 +33,8 @@ class Vol:
 		ultime = tour.level == Plans.RANG_CINQ
 		var style := skin.towers[id]
 		sol = boule.position
-		depart = tour.position + style.shot_origin(tour.level, boule.aim)
+		# Les trois tirs de réglage quittent la même bouche de canon.
+		depart = tour.position + style.shot_origin(tour.level, boule.aim - boule.offset)
 		hauteur = skin.creatures[boule.target.species.id].projectile_height
 		cible = tour.position + boule.aim * Vector2(1, projection) - Vector2(0, hauteur)
 		var delta := cible - depart
@@ -43,8 +44,13 @@ class Vol:
 		var cote := Vector2(axe.y * (-1.0 if axe.x < 0 else 1.0), -absf(axe.x))
 		var courbe := Vector2.UP.lerp(cote, 0.85 * (1.0 - smoothstep(0.1, 0.72, absf(axe.x))))
 		fleche = courbe.normalized() * clampf(12.0 + 0.27 * delta.length(), 18.0, 110.0)
+		# La réserve peut converger sur la même cible qu'un des deux autres tirs.
+		if boule.module == "M005":
+			fleche *= .40
 		if id == "artillerie":
 			fleche = courbe.normalized() * clampf(108.0 + delta.length() * 0.16, 120, 310)
+			if boule.module == "M081":
+				fleche *= .65 if boule.offset.x < 0 else .82
 		points.append(depart)
 		dates.append(0.0)
 		distances.append(0.0)

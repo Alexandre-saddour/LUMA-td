@@ -28,6 +28,6 @@ start_gold = 150
 resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
-final_power = 19.0
+final_power = 23.0
 visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("meduse"), ExtResource("sablot")])
 defeat_hint = "Chaque cristal a sa propre voie. Une tour\ndans chaque losange couvre plusieurs virages."

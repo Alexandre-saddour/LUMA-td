@@ -126,7 +126,8 @@ func _parcourir() -> void:
 	niveau.preferences = false
 	session = niveau.session
 	session.profile.wallet = GoldWallet.new(239)
-	session.city.restore(PackedStringArray([CityState.SKIN_SHOP]))
+	session.city.restore(PackedStringArray([CityState.SKIN_SHOP, "technologie"]), null, null, PackedStringArray(["ARM_01", "ARM_07"]))
+	session.profile.restore_module_access(false)
 	session.sound = false
 	root.add_child(niveau)
 	current_scene = niveau

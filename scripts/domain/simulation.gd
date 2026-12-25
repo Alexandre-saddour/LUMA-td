@@ -14,7 +14,8 @@ var state := "ready"
 var life: int
 var time := 0.0
 var wave := 0
-var one_wave_victory := false
+var auto_victory := false
+var auto_won := false
 var defeated := 0
 var last_leak: Species
 var _serial := 0
@@ -36,7 +37,10 @@ var open_portals: int:
 ## Une vague de campagne sans élimination ne verse ni prime ni rente.
 var wave_defended: bool:
 	get:
-		return current_wave != null and (not level.roster or current_wave.kills > 0)
+		return not auto_won and current_wave != null and (not level.roster or current_wave.kills > 0)
+var full_victory: bool:
+	get:
+		return wave == waves.size() and not auto_won
 
 var gold: int:
 	get:
@@ -44,9 +48,15 @@ var gold: int:
 var towers: Array[TowerState]:
 	get:
 		return _shop.towers
+var wrecks: Dictionary[int, TowerDefinition]:
+	get:
+		return _shop.wrecks
 var needs_gold: bool:
 	get:
-		return _shop.needs_gold
+		return _shop.needs_gold(wave > 0)
+var opening_missing: int:
+	get:
+		return _shop.opening_missing(wave > 0)
 var fallback_tower: String:
 	get:
 		return _shop.fallback_tower
@@ -56,9 +66,15 @@ var tower_spending: int:
 var projectiles: Array[Projectile]:
 	get:
 		return _combat.projectiles
+var delayed_sources: Dictionary[int, TowerState]:
+	get:
+		return _combat.effects.sources
 var ground_zones: Array[Dictionary]:
 	get:
 		return _combat.effects.ground_zones
+var acid_zones: Array[Dictionary]:
+	get:
+		return _combat.effects.acid_zones
 var active_abilities: Array[Dictionary]:
 	get:
 		return _combat.abilities.casts
@@ -79,25 +95,47 @@ func _init(definition: LevelDefinition, layout: BoardLayout, campaign: CampaignD
 	events.killed.connect(_on_killed)
 
 func build_cost(definition: TowerDefinition) -> int:
-	return _shop.build_cost(definition)
+	return _shop.build_cost(definition, wave > 0)
 
 func can_build(definition: TowerDefinition) -> bool:
-	return ongoing and _shop.can_build(definition)
+	return ongoing and _shop.can_build(definition, wave > 0)
 
 func tower_radius(kind: String, rank: int) -> float:
 	return _city.tower_radius(level.tower(kind), rank)
 
 func build(index: int, kind: String) -> bool:
-	return ongoing and _shop.build(index, kind, time)
+	return ongoing and _shop.build(index, kind, time, wave > 0)
+
+func broken_tower(index: int) -> TowerDefinition:
+	return _shop.broken_tower(index)
+
+func is_broken(index: int) -> bool:
+	return _shop.broken_tower(index) != null
+
+func has_free_slot() -> bool:
+	return _shop.has_free_slot()
+
+func repair_cost(index: int) -> int:
+	return _shop.repair_cost(index)
+
+func can_repair(index: int) -> bool:
+	return ongoing and _shop.can_repair(index)
+
+func repair(index: int) -> bool:
+	return ongoing and _shop.repair(index, time)
 
 func improve(index: int, choice := "") -> bool:
 	return ongoing and _shop.improve(index, time, choice)
+
+var can_sell: bool:
+	get:
+		return state == "ready"
 
 func refund(index: int) -> int:
 	return _shop.refund(index, wave > 0)
 
 func sell(index: int) -> bool:
-	return ongoing and _shop.sell(index, wave > 0)
+	return can_sell and _shop.sell(index, wave > 0)
 
 ## Les modules sont figés pour une vague. Une paire identique au modèle
 ## retire la personnalisation du socle, quel que soit le montage modifié.
@@ -125,9 +163,16 @@ func equip_module(model: String, slot: int, id: String, local: TowerState = null
 func launch() -> bool:
 	if state != "ready" or wave >= waves.size() or board.route.length <= 0.0:
 		return false
+	if auto_victory:
+		wave += 1
+		auto_won = true
+		_shop.reset_discounts()
+		state = "won"
+		events.finished.emit(true)
+		return true
 	for tower in towers:
 		if tower:
-			tower.prepare_wave()
+			tower.prepare_wave(time)
 	_combat.effects.start_wave()
 	wave += 1
 	state = "wave"
@@ -207,6 +252,17 @@ func _arrive(mob: MobState) -> void:
 
 func _end_wave() -> void:
 	_shop.reset_discounts()
+	delayed_sources.clear()
+	for tower in towers:
+		if tower:
+			tower.counters.erase("ring_width")
+			tower.counters.erase("mines")
+			tower.counters.erase("isolated")
+			tower.counters.erase("burst")
+			tower.counters.erase("backup")
+			tower.counters.erase("combined")
+			tower.counters.erase("rings")
+	acid_zones.clear()
 	projectiles.clear()
 	active_abilities.clear()
 	# Sans défense, laisser passer la première vague puis relancer ne doit
@@ -217,7 +273,7 @@ func _end_wave() -> void:
 	var payout := reward + current_wave.city_income
 	wallet.credit(payout)
 	current_wave.income += payout
-	if wave == waves.size() or (one_wave_victory and wave == 1):
+	if wave == waves.size():
 		state = "won"
 		events.finished.emit(true)
 	else:
@@ -274,6 +330,8 @@ func step(dt: float) -> void:
 
 func capture_state() -> Dictionary:
 	var data := _progress()
+	if auto_won:
+		data.auto_won = true
 	data.shop = _shop.capture_state()
 	data.merge(_combat.capture_state())
 	return data
@@ -287,6 +345,11 @@ func _progress() -> Dictionary:
 func restore_state(data: Variant) -> bool:
 	if not StateFields.accepts(data, _progress()):
 		return false
+	if data.has("auto_won") and not data.auto_won is bool:
+		return false
+	var won_automatically: bool = data.get("auto_won", false)
+	if won_automatically and data.state != "won":
+		return false
 	if data.state not in ["ready", "wave", "won"] or data.life <= 0 or data.life > level.start_life:
 		return false
 	if not _shop.restore_state(data.get("shop")):
@@ -297,6 +360,7 @@ func restore_state(data: Variant) -> bool:
 	wave = data.wave
 	defeated = data.defeated
 	_serial = data._serial
+	auto_won = won_automatically
 	return true
 
 ## Le numéro ne prend son sens qu’après conversion des anciens calendriers.
@@ -304,11 +368,14 @@ func valid_wave() -> bool:
 	match state:
 		"ready": return wave >= 0 and wave < waves.size()
 		"wave": return wave > 0 and wave <= waves.size()
-		"won": return wave in [1, waves.size()]
+		"won": return (wave > 0 and wave <= waves.size()) if auto_won else wave in [1, waves.size()]
 	return false
 
 func restore_tower(slot: int, definition: TowerDefinition, build_id: int) -> TowerState:
 	return _shop.create_tower(slot, definition, build_id)
+
+func restore_wrecks(restored: Dictionary[int, TowerDefinition]) -> void:
+	_shop.wrecks = restored
 
 ## Réinstaller les liens du combat après avoir reconstruit les acteurs.
 func restore_combat(data: Dictionary, casts: Variant) -> bool:

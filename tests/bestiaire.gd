@@ -107,12 +107,15 @@ func _desert() -> void:
 	jeu._combat.hit(galeo, 12)
 	_verifier(galeo.hp == galeo.max_hp - 8, "Armure fixe sans annuler les petits impacts")
 	jeu._combat.hit(sablot, sablot.hp - 20)
+	var soins := {"total": 0}
+	sablot.healed.connect(func(gain: int, _reduit: bool, _temps: float): soins.total += gain)
 	var depart := sablot.distance
 	jeu._combat.hit(sablot, 500)
 	_avancer(jeu, 0.5)
 	_verifier(sablot.distance == depart and not sablot.targetable and sablot.hp > 20, "Sablot immobile et invulnérable pendant le soin")
 	_avancer(jeu, 1.6)
 	_verifier(sablot.targetable and sablot.hp == sablot.max_hp and sablot.distance > depart, "Reprise à pleine vie")
+	_verifier(soins.total == sablot.max_hp - 20, "Le soin affiché suit la récupération de Sablot")
 	jeu._combat.hit(sablot, sablot.hp - 15)
 	_verifier(sablot.targetable, "Pas de nouvel enfouissement pendant la recharge")
 	_avancer(jeu, 3.5)

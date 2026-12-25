@@ -86,14 +86,19 @@ func _verifier_carte() -> void:
 	var libre: int = jeu.session.game.towers.find(null)
 	var centre := VUE.ECRAN * 0.5
 	var repere: Vector2 = terrain.to_global(socles[libre])
-	_exiger(terrain.scale.is_equal_approx(Vector2.ONE / terrain.get_node("Decor").scale), "Échelle d’ensemble")
+	var cadre: Transform2D = terrain.transform
+	var coin_haut: Vector2 = terrain.to_local(Vector2.ZERO)
+	var coin_bas: Vector2 = terrain.to_local(VUE.ECRAN)
+	var echelle: Vector2 = terrain.get_node("Decor").global_scale
+	_exiger(echelle.x > 1.0 and is_equal_approx(echelle.x, echelle.y), "Île agrandie sans déformation")
 	for i in socles.size():
 		var p: Vector2 = terrain.to_global(socles[i])
+		_exiger(VUE.TERRAIN.grow(-42).has_point(p), "Marge tactile du socle %d" % (i + 1))
 		_exiger(jeu.controls._target(p) == "pad%d" % i, "Socle %d accessible en vue d’ensemble" % (i + 1))
 	_bouton(repere, MOUSE_BUTTON_WHEEL_UP, true)
 	_exiger(jeu.hud.camera.zoom > 1 and terrain.to_global(socles[libre]).distance_to(repere) < 0.1, "Ancre de molette")
 	_bouton(repere, MOUSE_BUTTON_WHEEL_DOWN, true)
-	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Dézoom à la molette")
+	_exiger(jeu.hud.camera.zoom == 1 and terrain.transform.is_equal_approx(cadre), "Dézoom à la molette")
 	for y in [713.0, 785.0, 857.0]:
 		_exiger(jeu.hud.hit(Vector2(1845.0, y)) not in ["zoom_in", "overview", "zoom_out"], "Boutons de zoom absents sur la carte de combat")
 	for action in ["zoom_in", "overview", "zoom_out"]:
@@ -112,11 +117,11 @@ func _verifier_carte() -> void:
 	_tactile(centre, centre + Vector2(-85, 61))
 	_exiger(terrain.position.is_equal_approx(avant + Vector2(-85, 61)), "Glisser au doigt")
 	_souris(Vector2(160, 165), Vector2(1760, 830))
-	_exiger(terrain.position.is_zero_approx(), "Limite haute et gauche")
+	_exiger(terrain.to_global(coin_haut).length() < 0.01, "Limite haute et gauche")
 	_souris(Vector2(1760, 830), Vector2(160, 165))
-	_exiger(terrain.position.is_equal_approx(VUE.ECRAN * (1.0 - jeu.hud.camera.zoom)), "Limite basse et droite")
+	_exiger(terrain.to_global(coin_bas).is_equal_approx(VUE.ECRAN), "Limite basse et droite")
 	_touche(KEY_0)
-	_exiger(jeu.hud.camera.zoom == 1 and terrain.position.is_zero_approx(), "Retour à la vue d’ensemble au clavier")
+	_exiger(jeu.hud.camera.zoom == 1 and terrain.transform.is_equal_approx(cadre), "Retour à la vue d’ensemble au clavier")
 	_doigt(0, centre - Vector2(100, 0), true)
 	_doigt(1, centre + Vector2(100, 0), true)
 	_glisser(1, centre + Vector2(300, 0))
@@ -133,11 +138,17 @@ func _verifier_carte() -> void:
 	_bouton(repere, MOUSE_BUTTON_WHEEL_UP, true)
 	_tactile(Vector2(600, 966), repere)
 	_exiger(jeu.session.game.towers[libre] != null, "Glisser une carte de tour sur le terrain agrandi")
+	jeu.session.advance(0.5)
+	jeu.actualiser(0.5)
+	var tour: Node2D = terrain._tours[libre]
+	_exiger(tour.scale.is_equal_approx(Vector2.ONE * terrain.taille_tours), "Taille de la tour après son animation de pose")
 	_souris(repere, repere)
 	_exiger(jeu.session.chosen == libre, "Sélection à la souris après construction")
 	for i in 12:
 		_touche(KEY_KP_ADD)
 	_exiger(jeu.hud.camera.zoom == VUE.MAXIMUM, "Zoom maximal")
+	var tete := tour.to_global(Vector2.UP * 100)
+	_exiger(terrain.slot_at(tete, jeu.session.game) == libre, "Sélection sur la tête de la tour agrandie")
 	_touche(KEY_ESCAPE)
 	for i in socles.size():
 		_touche(KEY_RIGHT)
@@ -149,7 +160,7 @@ func _verifier_carte() -> void:
 	_exiger(jeu.session.modal == "pause" and jeu.hud.camera.zoom == VUE.MAXIMUM, "Pause accessible et zoom bloqué")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_HOME)
-	_exiger(terrain.position.is_zero_approx() and jeu.hud.camera.zoom == 1, "Retour à l’ensemble au clavier")
+	_exiger(terrain.transform.is_equal_approx(cadre) and jeu.hud.camera.zoom == 1, "Retour à l’ensemble au clavier")
 	_exiger(socles == jeu.session.game.board.slots and longueur == jeu.session.game.board.route.length, "Géométrie de simulation inchangée")
 	jeu.actualiser(0.0)
 

@@ -1,12 +1,41 @@
 # LUMA · Guide d’équilibrage de la campagne
 
-**Document de reprise pour une session sans historique · 18 décembre 2026**
+**24 décembre 2026 · Deuxième passe** · [Bilan des dix profils](EQUILIBRAGE_2026-12-24.md) · [Rapport interactif par vague](EQUILIBRAGE_2026-12-24.html) · [Tier list des neuf tours](EQUILIBRAGE_2026-12-24.html#tiers) · [52 modules classés](EQUILIBRAGE_2026-12-24.html#modules)
+
+Le jeu actuel compte 330 vagues réparties en séries de 8, 8, 12, 12 et 15 par biome. Les mesures du 24 décembre portent sur les 30 scènes locales et les neuf modèles. Les dix profils avec erreurs sont rejoués avant et après réglage. Deux témoins optimisés et des essais isolés complètent le bilan. Les [commandes de reproduction](EQUILIBRAGE_2026-12-24.md#reproduire-les-mesures) utilisent les nouvelles règles de décision.
+
+**Réglages en jeu depuis le dernier rapport.** Le [tableau des neuf réglages](EQUILIBRAGE_2026-12-24.html#neuf) et la tier list décrivent les simulations précédentes. Les six valeurs suivantes et le retour à la finale d’origine de la carte 6 n’ont pas encore été évalués ensemble.
+
+| Module | Effet actuel |
+| --- | --- |
+| Pointe renforcée | +20 % sur l’impact principal avant les protections |
+| Batterie de secours | +25 % de dégâts et +10 % de temps de recharge dès deux ennemis à portée |
+| Alternateur | Tir lourd à 130 %, tir rapide à 75 %, délai après le tir lourd à 72 % du cycle |
+| Cœur dense | +40 % dans les 55 % centraux, sans réduction de rayon |
+| Duel | +150 % sur cible isolée, soit 250 dégâts pour un tir de 100 |
+| Mine de passage | 150 % des dégâts de la tour |
+
+Chambre de réserve répète l’attaque des neuf modèles à 200 % après 3 s de repos. Acharnement ajoute +10 % par tir après le premier, jusqu’à +60 %. Brise-glace inflige 80 % des dégâts de base aux voisins.
+
+**Effets répétés et économie.** Chaque sortie suivie d’un retour à portée prépare un nouvel impact à +70 % pour Déjà-vu. Chaque impact d’Hors saison sur une cible ralentie prolonge de 2 s ses marques actives de brûlure, de balise et de réduction des soins. Son bonus de dégâts reste à +45 %. Achats groupés réduit de 30 % chaque amélioration éligible des niveaux 2 à 5. La remise expire à la fin de la vague ou à la revente d’une tour.
+
+**Artillerie en jeu.** La portée est infinie dès la pose. Chaque niveau tire toutes les 1,8 s avant les paliers d’Usine et inflige respectivement 36, 58, 90, 125 ou 216 dégâts. Le rang 5 coûte toujours 1 255 or au total, avec un rayon de base de 132. Avec tous les paliers, on obtient 268 dégâts toutes les 1,38 s dans un rayon de 155,76 avant modules. Les paliers de portée élargissent les explosions de 6, 12 puis 18 %, y compris celles du Tapis de bombes. Longue course atteint son plafond à 3 000 unités. Le [banc d’Artillerie](EQUILIBRAGE_2026-12-24.html#artillerie) compare cinq réglages par spécialisation sur dix vagues.
+
+**La clairière étoilée.** La vague 8 retrouve sa puissance de 36 et ses 72 s de départs. Les 18 premiers Pom sont suivis de 27 Méduses, puis de 12 Pom, de 18 Méduses et enfin de 18 Filous. Les 93 ennemis totalisent 149 364 PV à +115 % de vitesse. La variante de 62 s du rapport reste identifiée dans les sauvegardes qui l’ont déjà commencée.
+
+Le [comparatif historique des 17 modules](EQUILIBRAGE_2026-12-24.html#renforts) conserve les essais du renfort initial de 35 %. Harmonie de l’archipel confère +8 % par modèle distinct, jusqu’à +40 %. Sur une salve, Alternateur avance le second tir après un tir lourd tout en maintenant un cycle de 1,75.
+
+**Luciole après la deuxième passe.** Au rang 4, ses dégâts de base sont de 49 et sa portée de 324. Au rang 5, ils sont de 65 et 335. Les trois premiers rangs sont inchangés. Les cinq socles déplacés, le calendrier des finales et les primes sont documentés dans le bilan. Les essais de paires sur la carte 6 sont reproductibles avec [duos.gd](tests/support/duos.gd). [classement.gd](tests/support/classement.gd) mesure les 51 modules de combat et la remise d’Achats groupés.
+
+Les objectifs de la section 1 demeurent les critères de lecture. Les chiffres, les parcours et les seuils historiques ci-dessous permettent de retrouver les comparaisons du 18 décembre. Pour les valeurs en jeu, consulter les réglages ci-dessus et [la liste des modules](MODULES.txt).
+
+**Document de reprise du 18 décembre 2026**
 
 LUMA est un jeu de défense de tours. Le joueur protège une serre sur 30 cartes. Il dépense le même or pour tenir la prochaine vague, restaurer sa ville et améliorer durablement ses tours. **La décision centrale est de savoir combien dépenser maintenant pour pouvoir investir dans la suite.**
 
 Pour reprendre le projet, lire d’abord les **intentions du créateur** (section 1). Les sections 2 à 5 expliquent les règles actuelles, la section 6 présente les sept campagnes de référence et les sections 7 et 8 indiquent quoi vérifier et comment. Les montants, seuils de test et compositions peuvent évoluer en respectant les intentions.
 
-> Le [rapport HTML interactif](EQUILIBRAGE.html) et les [tableaux détaillés](EQUILIBRAGE.md) précèdent les réductions de cadence de Comète et de portée de Givre ainsi que le changement du Laboratoire génétique. Les tableaux de ce guide conservent les mesures du 18 décembre. Les ressources du jeu donnent les valeurs en vigueur.
+> Le [rapport HTML interactif](EQUILIBRAGE.html) et les [tableaux détaillés](EQUILIBRAGE.md) précèdent les réductions de cadence de Comète et de portée de Givre ainsi que le changement du Laboratoire génétique. Les tableaux de ce guide conservent les mesures du 18 décembre, antérieures au retrait du Lance-acide, à la suppression de certains modules et à la révision des prérequis. La [liste actuelle des modules](MODULES.txt) détaille les 51 fabrications et la récompense de ville.
 
 ## 1. Les règles fixées par le créateur
 
@@ -33,7 +62,7 @@ Pour reprendre le projet, lire d’abord les **intentions du créateur** (sectio
 ### Ce qu’une prochaine passe doit couvrir
 
 1. Revoir ensemble les gains et coûts en or, les PV des ennemis et boss, les dégâts avec et sans Usine, les effets des modules et la composition des vagues de chaque carte.
-2. Partir avec **Luciole seule**. Respecter les déblocages réels et la liberté d’achat. Inclure les dix modèles dans l’évaluation, même si un joueur donné n’en utilise qu’une partie.
+2. Partir avec **Luciole seule**. Respecter les déblocages réels et la liberté d’achat. Inclure les neuf modèles dans l’évaluation, même si un joueur donné n’en utilise qu’une partie.
 3. Autoriser **jusqu’à deux modules distincts par tour**. Le module **Comité d’accueil** (`M074`) a été supprimé à la demande du créateur.
 4. Dès le deuxième biome, réutiliser les espèces des biomes précédents pour composer des menaces variées. Préserver le temps d’apprentissage de chaque nouveauté.
 5. Laisser normalement une **marge confortable après la défense d’une carte**. Engloutir tout le revenu local en poses et en rangs doit signaler une grosse erreur. Utiliser ensuite cette marge pour la ville ou l’Usine est un choix sain.
@@ -56,7 +85,9 @@ La campagne de référence traverse une seule fois les **6 planètes** de 5 cart
 | Obtenir Givre | Tronc commun → Dispersion des fluides 95 → Cryogénie 110 → modèle 360 | 1 130 depuis zéro |
 | Obtenir Comète | Tronc commun → Calcul balistique 135 → Explosifs 145 → modèle 485 | 1 330 depuis zéro |
 | Obtenir les deux | Payer le tronc commun une seule fois | 1 895 depuis zéro |
-| Préparer les modules | Laboratoire 235 pour la génétique et Atelier 310 pour la fabrication | 545 pour les deux bâtiments seuls |
+| Réparer le Laboratoire | Centre technologique 185 → Mécanique d’armement 95 → Assemblage modulaire 180 → Laboratoire 235 | 695 depuis zéro |
+| Réparer l’Atelier | Centre technologique 185 → Mécanique d’armement 95 → Assemblage modulaire 180 → Atelier 310 | 770 depuis zéro |
+| Équiper Poste isolé sur Luciole | Atelier compris 770 → Usine 285 → Poste isolé 245 → premier emplacement 180 | 1 480 depuis zéro |
 
 Le prix d’un modèle exclut sa pose. L’accès aux îles dépend des réparations préalables. Les technologies, études génétiques et modules ont leurs propres conditions.
 
@@ -83,7 +114,7 @@ Un seul portefeuille relie les cartes. **La durée de l’achat détermine sa ca
 - **Ville.** Les 44 lieux réparés produisent ensemble 369 par vague. Chaque seuil de bonheur atteint (25, 50, 75, 100) ajoute 25. Maximum de **469 par vague**, soit **5 628 par carte**. Le Marché couvert coûte 195 et rapporte 5 par vague. Il s’amortit en 39 vagues rémunérées, plus vite s’il débloque un seuil. Un investissement précoce a donc un effet durable.
 - **Revente.** Avant le premier lancement de la carte, remboursement intégral. Ensuite, 75 % du montant réellement payé, arrondi à l’entier inférieur. Revendre une pose gratuite rapporte zéro pour cette pose. Garder les remises dans la base de calcul.
 
-| Tout acheter | 44 lieux | 21 technologies | 10 études | 9 modèles payants | 80 paliers | 64 modules | Total hors jeu |
+| Tout acheter le 18 décembre | 44 lieux | 21 technologies | 10 études | 9 modèles payants | 80 paliers | 64 modules | Total hors jeu |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Or | 18 795 | 3 355 | 1 810 | 2 370 | 30 750 | 25 645 | **82 725** |
 
@@ -91,15 +122,18 @@ Dans la référence, la ville fournit 104 895 des 165 750 gagnés. Après 75
 
 ## 4. Tours, Usine et modules
 
-**L’Usine améliore les dix modèles, y compris dans les campagnes simulées.** Chaque palier s’achète séparément pour un modèle et profite à tous ses exemplaires. Le pilote de campagne paie ces achats via `GameSession.upgrade_model`. Les essais isolés peuvent précharger les paliers pour comparer deux défenses.
+**L’Usine améliore les neuf modèles, y compris dans les campagnes simulées.** Chaque palier s’achète séparément pour un modèle et profite à tous ses exemplaires. Le pilote de campagne paie ces achats via `GameSession.upgrade_model`. Les essais isolés peuvent précharger les paliers pour comparer deux défenses.
 
 | Branche permanente | Prix successifs | Effets totaux aux paliers successifs |
 | --- | --- | --- |
 | Portée | 135 / 320 / 535 | Rayon de base × 1,06 / 1,12 / 1,18 |
 | Cadence | 120 / 310 / 520 | Délai de base entre tirs ÷ 1,10 / 1,20 / 1,30 |
 | Plafond et dégâts | 385 / 750 | Rang maximal 4 puis 5, dégâts de tous les rangs +12 % puis +24 %, arrondis à l’entier le plus proche |
+| Modules | 180 / 360 | Un puis deux emplacements par modèle, après réparation de l’Atelier et déblocage d’un premier module |
 
-Améliorer complètement un modèle coûte **3 075** en paliers. Sans palier de plafond, une tour peut déjà monter au rang 3. Débloquer le rang 5 laisse les montées locales à payer. Une Luciole de rang 3 inflige 36 dégâts. Acheter les deux paliers de plafond porte ses dégâts à 45 au même rang. Atteindre le rang 5 sur la carte coûte encore 200 + 270 et porte les dégâts à 93.
+Les trois premières branches coûtent **3 075** par modèle, soit **3 615** avec les deux emplacements de modules. Sans palier de plafond, une tour peut déjà monter au rang 3. Débloquer le rang 5 laisse les montées locales à payer. Une Luciole de rang 3 inflige 36 dégâts. Acheter les deux paliers de plafond porte ses dégâts à 45 au même rang. Atteindre le rang 5 sur la carte coûte encore 200 + 270 et porte les dégâts à 93.
+
+**Comparatif historique du 18 décembre.** Le [rapport du 24 décembre](EQUILIBRAGE_2026-12-24.html#tiers) donne les résultats des neuf modèles actuels et les [cinq niveaux d’Artillerie](EQUILIBRAGE_2026-12-24.html#artillerie).
 
 | Modèle | Rôle | Modèle hors jeu | Pose en jeu | Cumul en jeu au rang 5 | Dégâts R3 sans Usine | R3 avec plafond 5 | R5 avec plafond 5 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -116,7 +150,7 @@ Améliorer complètement un modèle coûte **3 075** en paliers. Sans palier d
 
 Prix avant remises, cumul incluant la pose. Dégâts de la statistique de base avant effets d’attaque, protections et modules. Pour comparer deux tours, tenir compte aussi des cibles touchées, du temps à portée et du temps de tir gagné par les autres tours grâce au contrôle.
 
-**Atelier.** Un module fabriqué une fois est réutilisable sur tous les exemplaires compatibles. La paire choisie sur un socle remplace celle du modèle pour cette tour. Deux cases au total, sans doublon. Le montage est gratuit entre les vagues et figé au lancement. Parmi les 65 modules, 64 ont un effet de combat. **Harmonie de l’archipel** (`M103`) est offert à 100 points de bonheur et augmente la cadence de la tour équipée de 5 % par modèle différent posé, jusqu’à 25 %. Mesurer **Achats groupés** (`M102`) en or économisé. Après une première pose payante équipée, le rang 2 de l’exemplaire suivant du même modèle coûte 30 % de moins, arrondi au supérieur (95 → 67). La remise expire à la fin de la vague ou lors d’une revente.
+**Atelier.** Un module fabriqué une fois est réutilisable sur tous les exemplaires compatibles. La paire choisie sur un socle remplace celle du modèle pour cette tour. Deux cases au total, sans doublon. Le montage est gratuit entre les vagues et figé au lancement. Parmi les 52 modules, 51 ont un effet de combat. **Harmonie de l’archipel** (`M103`) est offert à 100 points de bonheur et augmente la cadence de la tour équipée de 8 % par modèle différent posé, jusqu’à 40 %. Mesurer **Achats groupés** (`M102`) en or économisé. Pour deux poses payantes du même modèle équipé, le second exemplaire bénéficie de 30 % de remise sur chaque amélioration du niveau 2 au niveau 5, avec un prix arrondi au supérieur. Monter la seconde Luciole au niveau 5 coûte 494 pièces au lieu de 705, hors pose. La remise expire à la fin de la vague ou lors d’une revente.
 
 ### Retouches appliquées depuis la dernière simulation
 
@@ -138,7 +172,7 @@ Les PV ordinaires valent `max(1, arrondi(PV de base × puissance))`. Pour la vag
 | Menace | Réglage en vigueur | Choix à préserver |
 | --- | --- | --- |
 | Vent arrière | Cartes 21, 26, 30, vague 10. Vitesse +25 %, +135 %, +80 %. | Couvrir plusieurs passages ou retenir les groupes dans les zones de tir. |
-| La déferlante | Carte 26, vague 9. Vitesse +205 %. Le blindage passe de 40 à 300 entre 1,5 et 3 fois la vitesse normale. | Ralentir diminue aussi le blindage. Givre avec Comète, ou deux Lance-acide avec Limiteur et Rang serré. Préparer aussi la vague rapide suivante. |
+| La déferlante | Carte 26, vague 9. Vitesse +205 %. Le blindage passe de 40 à 300 entre 1,5 et 3 fois la vitesse normale. | Ralentir diminue aussi le blindage. Associer Givre à Comète. Préparer aussi la vague rapide suivante. |
 | Plaques de grès | Cartes 24 et 28, vague 10. Réduction de 26 puis 350 par impact, minimum 1 dégât. Carte 28, puissance des ennemis × 0,86 avant calcul des PV. | Tirs lourds et ralentissement, ou plusieurs Snipers avec Givre. L’essai Économie passe sans Canon lourd sur cette carte. |
 | Floraison | Cartes 22, 27, 29, vague 10. Soins de 6 %, 12 %, 24 % des PV maximaux par seconde, par dixième de seconde. | Couper les soins, les réduire avec un module ou concentrer assez de dégâts. |
 
@@ -153,7 +187,7 @@ L’ancien taux de 74 % par seconde rendait la Tour inhibitrice trop déterminan
 | Même témoin avec Blessure profonde à la place d’Acharnement sur les Canons et Luciole | 3 920 | 12 |
 | Même témoin renforcé d’un Sniper et d’un Canon, sans anti-soin | 5 930 | 12 |
 
-**Blessure profonde** (`M022`) convient à Luciole, au Sniper, au Canon lourd et au Railgun. La cible blessée reçoit 75 % de soins en moins pendant 3 secondes. Les impacts renouvellent la durée sans cumuler la réduction. Sous marquage continu, 24 % devient 6 %. Prévoir Inhibiteurs cellulaires (140), Régénération cellulaire (165, cinq Moussus éliminés) et le module (490), en plus des bâtiments et prérequis antérieurs.
+**Blessure profonde** (`M022`) convient à Luciole, au Sniper, au Canon lourd et au Railgun. La cible blessée reçoit 75 % de soins en moins pendant 3 secondes. Les impacts renouvellent la durée sans cumuler la réduction. Sous marquage continu, 24 % devient 6 %. Prévoir Inhibiteurs cellulaires (140), Pulsations de soin (255) et le module (490), en plus des bâtiments. Carillon apparaît sur la carte 22. Après le lancement de l’étude, éliminer trois Carillons et valider au Laboratoire.
 
 Le joueur peut donc investir dans un équipement permanent ou engager 2 010 de plus sur cette défense. La [campagne Économie](EQUILIBRAGE.html#strategie) a aussi réussi la carte entière sans posséder la Tour inhibitrice ni Blessure profonde. Sur cette carte, les profils Mixte et Quatre modèles utilisent le module sans posséder la tour.
 
@@ -192,7 +226,7 @@ Les seuils suivants viennent des [tests de campagne](tests/equilibrage.gd) et de
 | --- | --- |
 | Cinq profils gagnants | 30 victoires, au moins quatre modèles ayant tiré, défense inférieure aux gains sur chaque carte et à 75 % des gains cumulés, solde final inférieur à 10 000 avant apparences. |
 | Quatre modèles | Exactement les quatre modèles attendus ont tiré. |
-| Tout acheter | Les dix modèles ont tiré. Aucun cœur perdu, achats fonctionnels complets et réserve suffisante pour les apparences. Le test des biomes impose aussi de conserver au moins 25 % des gains de **chaque** carte après défense. |
+| Tout acheter | Les neuf modèles ont tiré. Aucun cœur perdu, achats fonctionnels complets et réserve suffisante pour les apparences. Le test des biomes impose aussi de conserver au moins 25 % des gains de **chaque** carte après défense. |
 | Composition | Aucun ennemi avant sa découverte. Dès la carte 6, chaque biome précédent est représenté sur la carte et au moins 9 vagues sur 12 réunissent au moins trois espèces programmées. |
 | Deux profils en échec | Au moins cinq victoires et moins de trente. La défaite restaure l’or d’entrée. Les cartes 10 et 15 observées peuvent changer. |
 | Dépenses excessives | Au plus 500 après la carte 5, deux lieux réparés et moins de 1 000 au blocage. |

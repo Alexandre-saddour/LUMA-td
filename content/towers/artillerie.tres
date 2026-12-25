@@ -12,42 +12,42 @@ speed = 1900.0
 [sub_resource type="Resource" id="Rank_1"]
 script = ExtResource("rank")
 cost = 180
-radius = 3000
-period = 3.55
-damage = 30
+radius = inf
+period = 1.8
+damage = 36
 blast = 87
 
 [sub_resource type="Resource" id="Rank_2"]
 script = ExtResource("rank")
 cost = 160
-radius = 3000
-period = 3.35
-damage = 48
+radius = inf
+period = 1.8
+damage = 58
 blast = 93
 
 [sub_resource type="Resource" id="Rank_3"]
 script = ExtResource("rank")
 cost = 230
-radius = 3000
-period = 3.15
-damage = 75
+radius = inf
+period = 1.8
+damage = 90
 blast = 100
 
 [sub_resource type="Resource" id="Rank_4"]
 script = ExtResource("rank")
 cost = 295
-radius = 3000
-period = 3.0
-damage = 104
+radius = inf
+period = 1.8
+damage = 125
 blast = 107
 
 [sub_resource type="Resource" id="Rank_5"]
 script = ExtResource("rank")
 cost = 390
-radius = 3000
-period = 2.85
-damage = 142
-blast = 114
+radius = inf
+period = 1.8
+damage = 216
+blast = 132
 specializations = PackedStringArray("crusher", "carpet")
 
 [resource]

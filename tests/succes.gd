@@ -312,27 +312,37 @@ func _test_vagues_speciales_et_defis() -> void:
 	s3.game.events.finished.emit(true)
 	_verifier(s3.achievements.is_unlocked("quatre_horizons"), "3 étoiles sur 4 portails -> Quatre horizons")
 
-	# Victoire en une vague (Admin) sur une carte à 8 vagues ne donne pas les défis de carte complète
+	# Victoire automatique (Admin) ne donne pas les défis de carte complète, même sur la dernière vague
 	var s4 := Luma.new_session()
 	s4.profile.wallet = GoldWallet.new(5000)
-	s4.one_wave_victory = true
+	s4.auto_victory = true
 	var niveau := _mini_level(Luma.campaign().level_ids[20], 20, 8)
 	s4.start(niveau, _mini_board(4, 4))
 	s4.game.build(0, "luciole")
 	s4.game.launch()
-	s4.game.current_wave.kills = 1
-	s4.game.events.finished.emit(true)
-	_verifier(not s4.achievements.is_unlocked("premiere_victoire") and not s4.achievements.is_unlocked("sans_faute") \
-		and not s4.achievements.is_unlocked("tout_luciole") and not s4.achievements.is_unlocked("quatre_horizons"),
-		"Victoire anticipée (1 vague sur 8) ne débloque pas les succès de victoire de carte")
+	_verifier(s4.game.state == "won" and s4.game.auto_won and not s4.achievements.is_unlocked("premiere_victoire") \
+		and not s4.achievements.is_unlocked("sans_faute") and not s4.achievements.is_unlocked("tout_luciole") \
+		and not s4.achievements.is_unlocked("quatre_horizons") and s4.achievements.counters.waves == 0,
+		"Victoire automatique (vague 1 sur 8) ne débloque pas les succès de victoire de carte")
+	var s5 := Luma.new_session()
+	s5.profile.wallet = GoldWallet.new(5000)
+	s5.auto_victory = true
+	s5.start(niveau, _mini_board(4, 4))
+	s5.game.build(0, "luciole")
+	s5.game.wave = niveau.waves.size() - 1
+	s5.game.launch()
+	_verifier(s5.game.state == "won" and s5.game.wave == niveau.waves.size() and s5.game.auto_won \
+		and not s5.achievements.is_unlocked("premiere_victoire") and not s5.achievements.is_unlocked("sans_faute") \
+		and not s5.achievements.is_unlocked("quatre_horizons") and s5.achievements.counters.waves == 0,
+		"Victoire automatique sur la dernière vague ne débloque pas non plus les succès")
 	var pref := Preferences.new(fichier + ".rapide")
-	s4.toggle_one_wave_victory()
-	_verifier(pref.save(s4, niveau.id) == OK, "Sauvegarde après désactivation de la victoire rapide")
+	s4.toggle_auto_victory()
+	_verifier(pref.save(s4, niveau.id) == OK, "Sauvegarde après désactivation de la victoire automatique")
 	var relu := Luma.new_session()
 	pref.read(relu, niveau.id)
 	_verifier(relu.best == 3 and not relu.achievements.is_unlocked("premiere_victoire")
 		and not relu.achievements.is_unlocked("sans_faute") and not relu.achievements.is_unlocked("quatre_horizons")
-		and relu.achievements.progress("etoiles_30") == 0, "Les étoiles de victoire rapide restent réservées à l’atlas après relecture")
+		and relu.achievements.progress("etoiles_30") == 0, "Les étoiles de victoire automatique restent réservées à l’atlas après relecture")
 	relu.start(niveau, _mini_board(4, 4))
 	relu.game.wave = niveau.waves.size()
 	relu.game.life -= 1
@@ -459,6 +469,10 @@ func _test_ville_science_usine_collection() -> void:
 	s.menu("tech")
 	_verifier(s.research("ARM_01"), "Première recherche ARM_01")
 	_verifier(a.is_unlocked("premiere_recherche") and not a.is_unlocked("branche_complete"), "Première découverte")
+	_verifier(s.research("ARM_07"), "Assemblage modulaire")
+	s.back()
+	_verifier(s.build_in_city("usine") and s.build_in_city("genetique"), "Usine et Laboratoire")
+	s.menu("tech")
 	# Compléter toute la branche ENE (5 recherches)
 	for id in ["ENE_01", "ENE_02", "ENE_03", "ENE_04", "ENE_05"]:
 		_verifier(s.research(id), "Recherche " + id)
@@ -471,8 +485,19 @@ func _test_ville_science_usine_collection() -> void:
 	s.back()
 
 	# Finir les 4 bâtiments stratégiques
-	_verifier(s.build_in_city("usine") and s.build_in_city("genetique") and s.build_in_city("atelier"), "4 bâtiments stratégiques")
+	_verifier(s.build_in_city("atelier"), "4 bâtiments stratégiques")
 	_verifier(a.is_unlocked("coeur_battant"), "Cœur battant débloqué")
+
+	# Réparer le reste des 44 lieux -> 5 îles, 50 bonheur, 100 bonheur + Harmonie gratuite
+	for id in s.city.sites.keys():
+		if id not in s.city.built:
+			_verifier(s.build_in_city(id), "Réparation " + id)
+	_verifier(a.is_unlocked("explorateur_archipel"), "5 îles découvertes")
+	_verifier(a.is_unlocked("iles_souriantes"), "50 de bonheur atteints")
+	_verifier(a.is_unlocked("archipel_emerveille"), "44 lieux et 100 de bonheur")
+	# Vérifier que Harmonie (gratuite) ne débloque PAS premier_module et Émerveillement (gratuit) ne débloque PAS premier_skin !
+	_verifier(s.city.research.owns(Research.HARMONY) and not a.is_unlocked("premier_module"), "Harmonie gratuite ne débloque pas Premier atelier")
+	_verifier(not a.is_unlocked("premier_skin"), "Les tenues Émerveillement gratuites ne débloquent pas Premier style")
 
 	# Usine : premier modèle, 9 modèles, tour élite, 90 améliorations
 	s.menu("factory")
@@ -494,17 +519,6 @@ func _test_ville_science_usine_collection() -> void:
 				_verifier(s.upgrade_model(model, stat), "Amélioration %s %s" % [model, stat])
 	_verifier(a.is_unlocked("usine_maximale"), "Usine à plein régime (90/90)")
 	s.back()
-
-	# Réparer le reste des 44 lieux -> 5 îles, 50 bonheur, 100 bonheur + Harmonie gratuite
-	for id in s.city.sites.keys():
-		if id not in s.city.built:
-			_verifier(s.build_in_city(id), "Réparation " + id)
-	_verifier(a.is_unlocked("explorateur_archipel"), "5 îles découvertes")
-	_verifier(a.is_unlocked("iles_souriantes"), "50 de bonheur atteints")
-	_verifier(a.is_unlocked("archipel_emerveille"), "44 lieux et 100 de bonheur")
-	# Vérifier que Harmonie (gratuite) ne débloque PAS premier_module et Émerveillement (gratuit) ne débloque PAS premier_skin !
-	_verifier(s.city.research.owns(Research.HARMONY) and not a.is_unlocked("premier_module"), "Harmonie gratuite ne débloque pas Premier atelier")
-	_verifier(not a.is_unlocked("premier_skin"), "Les tenues Émerveillement gratuites ne débloquent pas Premier style")
 	s.back()
 
 	# Bestiaire : les 30 espèces principales (les renforts ne comptent pas)
@@ -534,7 +548,10 @@ func _test_ville_science_usine_collection() -> void:
 	_verifier(a.is_unlocked("toutes_etudes"), "Les 10 études génétiques validées")
 	s.back()
 
-	# Atelier : 1er module, 20 modules, 65 modules, et réglage sur-mesure sur un socle
+	# Harmonie compte dans la collection mais s'obtient sans fabrication.
+	var total_modules := Research.MODULES.size()
+	_verifier(a.goal("tous_modules") == total_modules and str(total_modules) in a.entry("tous_modules").desc,
+		"Objectif et description de Maître de l’Atelier à jour")
 	s.menu("workshop")
 	var bought_mods := 0
 	for id in Research.MODULES:
@@ -544,8 +561,10 @@ func _test_ville_science_usine_collection() -> void:
 		bought_mods += 1
 		if bought_mods == 1:
 			_verifier(a.is_unlocked("premier_module"), "Premier module fabriqué")
+		_verifier(a.progress("tous_modules") == bought_mods + 1, "Progression de l’Atelier avec Harmonie • " + id)
+		_verifier(a.is_unlocked("tous_modules") == (bought_mods + 1 == total_modules), "Dernier module requis • " + id)
 	_verifier(a.is_unlocked("vingt_modules"), "20 modules possédés")
-	_verifier(a.is_unlocked("tous_modules"), "Les 65 modules possédés")
+	_verifier(a.is_unlocked("tous_modules"), "Collection complète de l’Atelier")
 	s.back()
 	s.back()
 	# Réglage sur-mesure sur un socle particulier

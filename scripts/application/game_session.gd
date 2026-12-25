@@ -12,13 +12,14 @@ signal feedback(cue: String)
 ## Résultats des commandes. Chaque interface décide comment les présenter.
 enum Refusal {
 	MARKET_CLOSED, RESEARCH_REQUIRED, MODEL_REQUIRED, NO_FREE_SLOT,
-	SLOT_OCCUPIED, FACTORY_LIMIT, MAX_RANK, MISSING_GOLD,
+	SLOT_OCCUPIED, FACTORY_LIMIT, MAX_RANK, MISSING_GOLD, SELL_LOCKED,
 }
 signal refused(reason: Refusal, model: TowerDefinition, missing: int)
 signal notice_cleared
 signal empty_slot_selected
 signal model_selected(model: TowerDefinition, loan: int)
 signal tower_placed(model: TowerDefinition, loan: int)
+signal tower_repaired(tower: TowerState)
 signal tower_improved(tower: TowerState)
 signal tower_sold(refund: int)
 signal targeting_saved(model: TowerDefinition)
@@ -43,12 +44,13 @@ var modal: String:
 var speed := 1
 var sound := true
 var music := false
+var run_in_background := false
 var skip_story := false
-var one_wave_victory := false:
+var auto_victory := false:
 	set(value):
-		one_wave_victory = value
+		auto_victory = value
 		if game:
-			game.one_wave_victory = value
+			game.auto_victory = value
 var campaign: CampaignData
 var profile: PlayerProfile
 var _level_id := ""
@@ -71,9 +73,6 @@ var achievements: Achievements:
 var next_level: int:
 	get:
 		return progress.next_level
-var defeat_levels: Array[int]:
-	get:
-		return progress.defeat_levels
 var pending_level: int:
 	get:
 		return progress.pending_level
@@ -88,13 +87,17 @@ var selected: TowerState:
 	get:
 		return game.towers[chosen] if chosen >= 0 else null
 
+var selected_broken: TowerDefinition:
+	get:
+		return game.broken_tower(chosen) if game and chosen >= 0 else null
+
 var can_visit_city: bool:
 	get:
 		return services_unlocked and game != null and game.state in ["ready", "won", "lost"]
 
 var services_unlocked: bool:
 	get:
-		return skip_story or profile.prologue == "complete"
+		return profile.prologue == "complete"
 
 var can_continue: bool:
 	get:
@@ -129,8 +132,9 @@ func prepare_profile(level_id: String) -> void:
 func inherit_from(previous: GameSession, new_game := false) -> void:
 	sound = previous.sound
 	music = previous.music
+	run_in_background = previous.run_in_background
 	skip_story = previous.skip_story
-	one_wave_victory = previous.one_wave_victory
+	auto_victory = previous.auto_victory
 	if new_game:
 		profile.wallet = GoldWallet.new(0)
 		wallet.admin = previous.wallet.admin
@@ -180,7 +184,7 @@ func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = nu
 	_city_actions.changed.connect(_on_city_change)
 	_city_actions.purchased.connect(notice_cleared.emit)
 	_city_actions.refused.connect(_city_refused)
-	game.one_wave_victory = one_wave_victory
+	game.auto_victory = auto_victory
 	profile.wallet = game.wallet
 	collection.unlock_city_rewards(city.happiness.total)
 	_checkpoint = checkpoint if checkpoint else LevelCheckpoint.new(wallet, city, collection)
@@ -264,6 +268,13 @@ func back() -> void:
 func build_in_city(id: String) -> bool:
 	return can_visit_city and _city_actions.build_in_city(id)
 
+func take_chemistry_reveal() -> bool:
+	if modal != "tech" or not city.chemistry_pending:
+		return false
+	city.chemistry_pending = false
+	preferences_changed.emit()
+	return true
+
 func finish_intro() -> void:
 	if modal != "intro" or profile.prologue != "intro":
 		return
@@ -282,7 +293,7 @@ func rebuild_lighthouse() -> bool:
 
 func finish_reconstruction() -> void:
 	if modal == "rebuild" and services_unlocked:
-		flow.replace("won" if game.state == "won" else "")
+		flow.enter_over(self, "won" if game.state == "won" else "", "city")
 
 func research(id: String) -> bool:
 	return can_visit_city and _city_actions.research(id)
@@ -327,6 +338,8 @@ func select_skin(id: String) -> void:
 	if modal != "skins" or not can_open_skin_shop:
 		return
 	var category := id.get_slice("_", 0)
+	if category in CityState.STRATEGIC and not city.site_visible(CityState.STRATEGIC[category]):
+		return
 	if category in SkinCollection.VARIANTS:
 		if collection.current(category) == id:
 			return
@@ -367,6 +380,10 @@ func toggle_music() -> void:
 		sound = true
 	preferences_changed.emit()
 
+func toggle_run_in_background() -> void:
+	run_in_background = not run_in_background
+	preferences_changed.emit()
+
 func toggle_admin() -> void:
 	wallet.admin = not wallet.admin
 	preferences_changed.emit()
@@ -395,8 +412,8 @@ func toggle_skip_story() -> void:
 		flow.replace("won" if game.state == "won" else "")
 	preferences_changed.emit()
 
-func toggle_one_wave_victory() -> void:
-	one_wave_victory = not one_wave_victory
+func toggle_auto_victory() -> void:
+	auto_victory = not auto_victory
 	preferences_changed.emit()
 
 func cancel_sale() -> void:
@@ -417,13 +434,13 @@ func launch() -> void:
 func select_slot(i: int) -> void:
 	if modal != "" or i < 0 or i >= game.towers.size():
 		return
-	if buy != "" and not game.towers[i]:
+	if buy != "" and not game.towers[i] and not game.is_broken(i):
 		_purchase(i, game.level.tower(buy))
 		return
 	var next := -1 if chosen == i else i
 	cancel()
 	chosen = next
-	if chosen >= 0 and not selected:
+	if chosen >= 0 and not selected and not selected_broken:
 		empty_slot_selected.emit()
 	feedback.emit("select")
 
@@ -441,31 +458,42 @@ func select_card(index: int, drag := false) -> void:
 	if not game.can_build(tower):
 		_refuse(Refusal.MISSING_GOLD, tower, game.build_cost(tower) - game.gold)
 		return
-	if not drag and chosen >= 0 and not selected:
+	if not drag and chosen >= 0 and not selected and not selected_broken:
 		_purchase(chosen, tower)
 		return
 	var keep := drag or buy != tower.id
 	cancel()
 	if keep:
-		if not game.towers.has(null):
+		if not game.has_free_slot():
 			_refuse(Refusal.NO_FREE_SLOT)
 			return
 		buy = tower.id
 		if drag:
 			return
 		var cost := game.build_cost(tower)
-		model_selected.emit(tower, 0 if wallet.can_afford(cost) else cost - game.gold)
+		model_selected.emit(tower, 0 if wallet.can_afford(cost) else cost - wallet.available)
 	feedback.emit("select")
 
 func _purchase(index: int, tower: TowerDefinition) -> void:
 	var before := game.gold
 	if game.build(index, tower.id):
 		cancel()
-		tower_placed.emit(tower, -game.gold if before >= 0 and game.gold < 0 else 0)
-	elif game.towers[index]:
+		tower_placed.emit(tower, maxi(0, mini(before, 0) - game.gold))
+	elif game.towers[index] or game.is_broken(index):
 		_refuse(Refusal.SLOT_OCCUPIED)
 	else:
 		_refuse(Refusal.MISSING_GOLD, tower, game.build_cost(tower) - game.gold)
+
+func repair() -> void:
+	var broken := selected_broken
+	if modal != "" or not broken:
+		return
+	cancel_sale()
+	var slot := chosen
+	if game.repair(slot):
+		tower_repaired.emit(game.towers[slot])
+	else:
+		_refuse(Refusal.MISSING_GOLD, broken, game.repair_cost(slot) - game.gold)
 
 func improve() -> void:
 	var tower := selected
@@ -540,6 +568,10 @@ func apply_priority_to_model() -> void:
 
 func sell() -> void:
 	if modal != "" or not selected:
+		return
+	if not game.can_sell:
+		cancel_sale()
+		_refuse(Refusal.SELL_LOCKED)
 		return
 	if not confirm_sell:
 		confirm_sell = true

@@ -732,6 +732,8 @@ func _reperes_rail(sol: Vector2) -> void:
 	# Tracer seulement la partie du cercle visible dans l'arène de test.
 	var limites := MURS if tour.specialization == TowerRank.WALL_BOUNCE else jeu.board.bounds
 	var rayon := tour.radius
+	if is_inf(rayon):
+		return
 	for i in 120:
 		var a := Vector2.from_angle(i * TAU / 120) * PROJECTION * rayon
 		var b := Vector2.from_angle((i + .56) * TAU / 120) * PROJECTION * rayon

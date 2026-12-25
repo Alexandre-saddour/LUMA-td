@@ -69,7 +69,7 @@ Les six îles comptent **1 204 socles**. Sur chaque carte à plusieurs portail
 
 ## Ma ville
 
-Avant la première vague ou entre deux vagues, clique sur la **serre** au bout du chemin pour ouvrir ta ville. Le bouton **Ma ville** et la touche **C** permettent aussi d’y accéder à la fin de la carte. Pendant une vague, la ville reste verrouillée même en pause.
+Avant la première vague ou entre deux vagues, clique sur la **serre** au bout du chemin pour ouvrir ta ville. Le bouton **Ma ville** est aussi disponible après une défaite. À la fin de la carte, tu peux utiliser la touche **C**. Pendant une vague, la ville reste verrouillée même en pause.
 
 Tu arrives à [Port-Croissant en ruine](atelier_luma/Guide/References/ville.jpg). Choisis un lieu, consulte sa [fiche](atelier_luma/Guide/References/ville_fiche.jpg), puis clique sur **Réparer**. Les **44 lieux** coûtent de 85 à 1 120 pièces et rapportent de 1 à 21 pièces chacun par vague défendue, boss compris. La ville est commune aux 30 cartes.
 
@@ -81,11 +81,11 @@ Répare le phare et la gare des navettes pour rejoindre la Baie d’Écume. Cliq
 
 Dans **Ma ville**, ouvre **Skins** ou appuie sur **S**. Le [Centre technologique](atelier_luma/Guide/References/ville_centre.jpg), l’Usine, le Laboratoire génétique et l’Atelier des modules ont chacun un skin classique inclus et trois variantes à **160 pièces** chacune. Tu peux [mélanger les collections](atelier_luma/Guide/References/ville_melange.jpg). Si tu choisis un skin avant de réparer son bâtiment, il apparaît une fois les travaux terminés.
 
-[**L’Atelier des modules**](atelier_luma/Guide/References/atelier_modules.jpg) se trouve aux Docks, juste au-dessus de l’Usine. Une fois réparé, il s’ouvre aussi avec le raccourci **Atelier**. Les **65 modules** sont répartis en [**10 familles**](atelier_luma/Guide/References/familles_modules.jpg). Les modules liés à une espèce apparaissent après sa découverte. Consulte les prérequis, puis clique sur **Fabriquer** pour acheter un module entre **245 et 705 pièces**. Il reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**. Ce module compatible avec toutes les tours augmente leur cadence de 5 % par modèle différent posé, jusqu’à 25 %.
+[**L’Atelier des modules**](atelier_luma/Guide/References/atelier_modules.jpg) se trouve aux Docks, juste au-dessus de l’Usine. Pour le réparer, achète **Assemblage modulaire** au Centre après **Mécanique d’armement**. Une fois réparé, il s’ouvre aussi avec le raccourci **Atelier**. Les [**52 modules**](MODULES.txt) se répartissent en **9 familles**. Tu peux en fabriquer 51. Les modules liés à une espèce apparaissent après sa découverte. Le filtre **Fabricables** tient compte des prérequis et de ton or disponible. Chaque fabrication coûte entre **245 et 705 pièces** et le module reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**. Ce module compatible avec toutes les tours augmente leur cadence de 8 % par modèle différent posé, jusqu’à 40 %.
 
-Chaque tour accepte **deux modules différents**. Avant ou entre les vagues, sélectionne un module fabriqué et touche un emplacement sous le nom du modèle. Touche à nouveau le même emplacement pour retirer le module gratuitement. Pour personnaliser une seule tour, sélectionne-la sur la carte, ouvre **Ma ville → Atelier** et utilise les cases **Socle**. Le modèle garde ses réglages d’une carte à l’autre. Le socle retrouve les réglages du modèle si tu lui redonnes la même paire.
+Chaque tour accepte **deux modules différents**. À l’Usine, ouvre un emplacement sur un modèle compatible que tu possèdes. Avant ou entre les vagues, sélectionne un module fabriqué et touche un emplacement sous le nom du modèle. Touche à nouveau le même emplacement pour retirer le module gratuitement. Pour personnaliser une seule tour, sélectionne-la sur la carte, ouvre **Ma ville → Atelier** et utilise les cases **Socle**. Le modèle garde ses réglages d’une carte à l’autre. Le socle retrouve les réglages du modèle si tu lui redonnes la même paire.
 
-Le [**Laboratoire génétique**](LISEZ-MOI.md#laboratoire-génétique) garde une fiche sur chaque espèce dès la première rencontre. Choisis l’une des **10 études** et paie **85 à 310 pièces** pour la lancer. Une seule étude peut être en cours. Seules les éliminations de l’espèce ciblée après le lancement comptent. Une fois l’objectif atteint, retourne au labo et clique sur **Valider l’étude** pour débloquer la fabrication des modules associés.
+Après avoir étudié **Assemblage modulaire** au Centre, tu peux réparer le [**Laboratoire génétique**](LISEZ-MOI.md#laboratoire-génétique) pour **235 pièces**, même si l’Usine et l’Atelier sont encore en ruine. Il garde une fiche sur chaque espèce dès la première rencontre. Choisis l’une des **10 études** et paie **85 à 310 pièces** pour la lancer. Une seule étude peut être en cours. Seules les éliminations de l’espèce ciblée après le lancement comptent. Une fois l’objectif atteint, retourne au labo et clique sur **Valider l’étude** pour débloquer la fabrication des modules associés.
 
 ### Centre technologique
 
@@ -113,14 +113,15 @@ Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionn
 
 Répare l’**Usine** à Port-Croissant et clique dessus. Sélectionne l’un des neuf modèles en bas de l’écran ou parcours les fiches avec les flèches ou la molette.
 
-Les modèles sont achetés une seule fois pour les 30 cartes. **Givre coûte 360 pièces** et **Comète 485**. Tu peux poser chaque modèle dès son acquisition. Le [rapport](EQUILIBRAGE.html#tours) détaille les prix et les dégâts des cinq rangs.
+Les modèles sont achetés une seule fois pour les 30 cartes. **Givre coûte 360 pièces** et **Comète 485**. Tu peux poser chaque modèle dès son acquisition. Le [rapport](EQUILIBRAGE_2026-12-24.html#armes) détaille les prix et les dégâts des cinq rangs.
 
 [![Liste des tours de l’usine avec les améliorations de Luciole et Givre en vente](atelier_luma/Guide/References/usine.jpg)](atelier_luma/Guide/References/usine.jpg)
 
 Les neuf modèles ont leurs propres [améliorations](atelier_luma/Guide/References/ameliorations.jpg). Chaque palier coûte de **120 à 750 pièces** et s’applique aux tours déjà posées et aux prochaines.
 
-- **Portée** gagne 6 % par palier, jusqu’à 18 %. La **vitesse de tir** gagne 10 % par palier, jusqu’à 30 %.
+- **Portée** gagne 6 % par palier, jusqu’à 18 %. **Artillerie** a une portée infinie dès la pose. Elle tire toutes les 1,8 s avant les bonus de cadence, pour 36, 58, 90, 125 et 216 dégâts du niveau 1 au niveau 5. Ses paliers augmentent le rayon d’explosion, y compris pour le Tapis de bombes. La **vitesse de tir** gagne 10 % par palier, jusqu’à 30 %.
 - **Niveau max.** passe de 3 à 4 puis à 5 et augmente les dégâts de tous les rangs de 12 % puis de 24 % au total. Sélectionne ensuite chaque tour sur la carte pour la [monter au niveau 5](atelier_luma/Guide/References/niveau5.jpg).
+- La ligne **Modules** se déverrouille une fois l’Atelier réparé et au moins un module débloqué. Le premier emplacement coûte **180 pièces** par modèle et le second **360**.
 
 ### Spécialiser Luciole
 
@@ -173,7 +174,7 @@ Les **355 pièces** du niveau 5 couvrent l’un des deux passifs. Les deux conse
 
 Tu commences avec **0 or**. Installe la première Luciole gratuitement dans le jardin. Si tu arrêtes les 21 Pom de la première vague, tu gagnes 89 pièces. Le butin des créatures, les bonus de vague et les [revenus de la ville](atelier_luma/Guide/References/revenu.jpg) alimentent le même solde. Tu commences la carte suivante avec **exactement le solde restant**.
 
-Sur les autres cartes, si tous les socles sont libres et que tu ne peux payer aucune de tes tours, tu peux en poser **une seule à crédit**. Avec 20 pièces, une Luciole à 75 fait passer ton solde à **−55**. Tes prochains gains remboursent les 55 pièces, sans intérêt ni pénalité.
+Sur les autres cartes, **avant de lancer la vague 1**, si tu as posé moins de tours que de portails actifs en vague 1 et que tu ne peux payer aucune de tes tours, tu peux emprunter pour poser **jusqu’à une tour par portail actif**. Avec 20 pièces, une Luciole à 75 fait passer ton solde à **−55**. Tes prochains gains remboursent les 55 pièces, sans intérêt ni pénalité. Une fois la vague 1 lancée, le prêt n’est plus disponible pour le reste des vagues.
 
 Ouvre **Skins** ou appuie sur **S**. Sélectionne un skin dans la liste de droite. Clique sur la grande illustration pour [agrandir l’aperçu](atelier_luma/Guide/References/BleuNuit/apercu_tour.jpg), ou sur [**Comparer**](atelier_luma/Guide/References/BleuNuit/comparaison_tours.jpg) pour voir la sélection à côté du skin équipé. [**Mes skins**](atelier_luma/Guide/References/BleuNuit/mes_skins.jpg) affiche les quinze apparences équipées et te ramène à la collection de ton choix. Chaque achat équipe le skin sur les 30 cartes. Tu peux ensuite changer gratuitement d’apparence.
 
@@ -198,13 +199,13 @@ La campagne de la Citadelle utilise un profil neuf dans `user://citadelle.cfg`. 
 
 Au prochain lancement, tu retrouves automatiquement la carte, la vague, les cœurs, les tours et toute ta progression. Si tu as quitté pendant un combat, la partie reprend en pause au moment de la sauvegarde. Clique sur **Reprendre** pour continuer.
 
-Après une [victoire](atelier_luma/Guide/References/victoire.jpg), clique sur **Continuer** ou appuie sur **Entrée** pour lancer la carte suivante avec ton or et ta progression. Au niveau 30, tu peux **Rejouer** ou choisir une carte dans **Cartes et bestiaire**.
+Après une [victoire](atelier_luma/Guide/References/victoire.jpg), clique sur **Continuer** ou appuie sur **Entrée** pour lancer la carte suivante avec ton or et ta progression. Au niveau 30, tu peux **Rejouer** ou appuyer sur **B** pour choisir une carte dans **Cartes et bestiaire**.
 
 À la perte du dernier cœur, le jeu [restaure ton point de départ](atelier_luma/Guide/References/point_de_depart.jpg). Tu retrouves l’or, la ville et les skins que tu avais en arrivant sur cette carte. [La même carte redémarre](atelier_luma/Guide/References/retour_carte.jpg) après cinq secondes, avec 12 cœurs et tous les socles libres. Clique sur **Réessayer** pour repartir immédiatement.
 
 Dans le [menu de pause](atelier_luma/Guide/References/pause.jpg), **Reprendre** te ramène à la partie en cours. **Recommencer** relance la carte à la première vague avec ton solde actuel et les emplacements libres. **Cartes et bestiaire** permet de choisir une autre carte.
 
-Ouvre **Pause → Paramètres** pour régler le son et la musique. Dans **Pause → Admin**, tu peux activer les achats gratuits (même à 0 or), **Skip story** pour passer l’histoire, et **Victoire en une vague** pour terminer la carte dès la fin de la première vague. Le jeu mémorise ces réglages.
+Ouvre **Pause → Paramètres** pour régler le son, la musique et le jeu en arrière-plan. Dans **Pause → Admin**, tu peux activer les achats gratuits (même à 0 or), **Skip story** pour passer l’histoire, et **Victoire automatique** pour terminer la carte dès le lancement d’une vague. Le jeu mémorise ces réglages.
 
 **Nouvelle partie → Tout effacer** [réinitialise la progression](atelier_luma/Guide/References/nouvelle_partie.jpg) sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), le port en ruine, les apparences classiques et les quinze socles libres. Les réglages de son, d’affichage et du panneau Admin restent inchangés.
 
@@ -231,9 +232,30 @@ Chaque boss retire 12 cœurs s’il atteint la serre.
 
 Les deux derniers biomes introduisent des groupes rapides, des plaques de blindage et des soins continus. Sur la carte 26, ralentis les Noctins avec Givre ou une Luciole équipée de **Limiteur** avant de les frapper en groupe. Sur la carte 28, préfère des tirs lourds capables de percer le blindage.
 
-Contre la régénération, tu peux couper les soins avec la **Tour inhibitrice**, les réduire de 75 % pendant 3 s avec **Blessure profonde**, ou concentrer assez de tirs sur chaque ennemi pour le vaincre entre deux soins. Le module s’équipe sur Luciole, le Canon lourd, le Sniper et le Railgun.
+Contre la régénération, tu peux couper les soins avec la **Tour inhibitrice**, les réduire de 75 % pendant 3 s avec **Blessure profonde**, ou concentrer assez de tirs sur chaque ennemi pour le vaincre entre deux soins. Le module s’équipe sur Luciole, le Canon lourd, le Sniper et le Railgun. Pour le fabriquer, débloque **Inhibiteurs cellulaires** au Centre et valide **Pulsations de soin** au Laboratoire après avoir rencontré Carillon sur la carte 22.
 
 La campagne ne vérifie jamais le nombre de modèles utilisés. Le [comparatif de stratégies](EQUILIBRAGE.html#strategie) présente les tests réalisés sur les défenses à trois modèles et les campagnes gagnées.
+
+## Labo des modules
+
+Sur Mac, double-clique sur **Labo des modules.command** à la racine du projet. Dans Godot, ouvre [labo_modules.tscn](atelier_luma/labo_modules.tscn) et appuie sur **F6**. Depuis le terminal, lance la scène avec la commande suivante.
+
+```sh
+godot --path . res://atelier_luma/labo_modules.tscn
+```
+
+Le [labo](atelier_luma/Guide/References/labo_modules.jpg) s’ouvre sur **Batterie de secours**. Le second Pom franchit la limite en pointillés, le voyant de la tour s’allume, puis il s’éteint quand le Pom ressort. La ville du labo a toutes les recherches et son propre portefeuille. Ta sauvegarde reste intacte.
+
+- Clique sur une des **52 icônes** ou ouvre la liste des noms avec **L**. Utilise **↑ ↓** pour changer de module et les portraits ou **1 à 9** pour choisir une tour compatible. Les 206 associations sont disponibles.
+- **A** lance ou arrête le défilement des modules. En lecture simple, l’essai tourne en boucle. **R** le reprend au début.
+- **E** arrête la lecture sur un instant clé. Appuie à nouveau pour passer aux suivants, par exemple de la flaque acide à sa détonation. Les bandes colorées suivent les voyants et les points marquent les déclenchements.
+- Avec **Chambre de réserve**, les neuf tours répètent leur attaque de base après 3 s sans tirer. La seconde frappe inflige 200 % des dégâts. Pour Comète et Artillerie, le premier arrêt montre les deux projectiles en vol. Pour **Tir par salves**, appuie deux fois sur **E** pour examiner chaque tir sur la même cible.
+- **C** ou **Associer un module** ouvre la liste des partenaires compatibles. Clique sur le nom pour en changer. L’interrupteur retire ou remet le second module au même instant. **M** bascule uniquement le premier. **Poste isolé** propose déjà un partenaire pour chaque modèle.
+- Essaie **Poste isolé + Tir par salves** sur Canon lourd, **Ricochet + Braises persistantes** sur Railgun ou **Dernier souffle + Braises persistantes** sur Luciole. Appuie sur **E** pour examiner les départs et les impacts.
+- **Espace** ou un clic dans l’arène met en pause et relance. Fais glisser le curseur, avance ou recule d’une image avec **← →**, ou choisis une vitesse de **×0,25 à ×2**. **Échap** ferme la liste ou quitte le labo.
+- **M** alterne entre **Avec** et **Sans** au même instant. Le nombre entre parenthèses donne l’écart de dégâts cumulés avec le témoin, toutes cibles et tours de soutien comprises. Pour **Achats groupés**, le labo compare chaque amélioration du deuxième exemplaire. Appuie sur **E** pour passer du prix du niveau 2 à celui des niveaux 3, 4 et 5.
+
+Les essais utilisent des cibles préparées et un nombre de tirs adapté à chaque condition. La tour testée est au niveau 3 par défaut. **Achats groupés** commence au niveau 1. **Réaction acide** et **Tir de réglage** permettent de comparer Comète au niveau 3 et Comète au niveau 5 spécialisée en Brasier. La mise en scène dépend du premier module. Certains partenaires ont besoin de conditions supplémentaires pour s’activer.
 
 ## Labo des attaques
 

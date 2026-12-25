@@ -46,6 +46,15 @@ func replace(name: String) -> void:
 	_current = name
 	changed.emit()
 
+func enter_over(session: GameSession, root: String, name: String) -> void:
+	_parents.clear()
+	_current = root
+	if allows(session, name):
+		_parents.append(root)
+		replace(name)
+	else:
+		replace(root)
+
 func back() -> void:
 	replace(_parents.pop_back() if _parents else "")
 

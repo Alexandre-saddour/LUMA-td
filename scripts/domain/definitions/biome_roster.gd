@@ -15,6 +15,21 @@ const STANDARD := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14]
 const FINALE := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 const SCHEDULES := [SHORT, SHORT, STANDARD, STANDARD, FINALE]
 
+# Monter progressivement jusqu’aux dernières escortes, sans durcir la
+# découverte du premier groupe. Indices dans le parcours joué, après sélection.
+const APPROACH := {
+	3: [.13, .165, .208, .26, .312, .365, .434, .512, .59, .677, .79, 1.0],
+	4: [.085, .107, .136, .17, .204, .237, .283, .334, .385, .441, .575, 1.0],
+	6: [.05, .064, .09, .12, .18, .39, .67, 1.0],
+	7: [.088, .112, .15, .20, .28, .52, .75, 1.0],
+}
+const FINISH := {
+	3: [54, 10, "La charge des Carapaces"],
+	4: [38, 45, "Les deux croissants"],
+	6: [72, 115, "La ronde éclair"],
+	7: [45, 30, "Le sprint des lanternes"],
+}
+
 const TITLES := ["Les premiers pas", "Sur les talons", "En rangs serrés",
 	"Le premier relais", "Deux par deux", "La grande traversée",
 	"À contretemps", "Le grand détour", "La poursuite",
@@ -22,7 +37,29 @@ const TITLES := ["Les premiers pas", "Sur les talons", "En rangs serrés",
 	"La dernière traversée"]
 # Fraction de la puissance finale. Le premier biome commence près du PV de base.
 const PRESSURE := [0.15, 0.19, 0.24, 0.30, 0.36, 0.42, 0.50, 0.59, 0.68, 0.78, 0.9, 0.92, 0.95, 0.98, 1.0]
-const INCOME := [80, 101, 122, 134, 144, 153, 162, 165, 171, 175, 180, 188, 196, 205, 213]
+# Budget total d'une victoire sans perte de butin. Après les butins de la carte
+# et le minimum par vague, les primes se partagent le solde selon ces poids.
+const GOLD := [
+	1816, 1816, 3360, 3530, 4560,
+	2570, 2559, 3450, 3180, 4540,
+	2060, 2550, 3510, 3920, 5190,
+	2690, 2840, 3890, 3960, 5760,
+	2980, 3210, 4450, 4670, 6580,
+	4890, 3580, 4980, 5350, 7190,
+]
+const MIN_REWARD := 5
+const WEIGHTS := [80, 101, 122, 134, 144, 153, 162, 165, 171, 175, 180, 188, 196, 205, 213]
+# La première rencontre et les épreuves nommées ont leur propre rythme.
+# Les autres vagues alternent ces formations, dans un ordre propre à la carte.
+enum Pattern { COLUMN, PURSUIT, PAIRS, AMBUSH, SURGE }
+const PATTERNS := [
+	[Pattern.COLUMN, Pattern.PAIRS, Pattern.SURGE],
+	[Pattern.PURSUIT, Pattern.COLUMN, Pattern.AMBUSH, Pattern.PAIRS],
+	[Pattern.PAIRS, Pattern.SURGE, Pattern.PURSUIT],
+	[Pattern.AMBUSH, Pattern.COLUMN, Pattern.PAIRS, Pattern.SURGE],
+	[Pattern.SURGE, Pattern.AMBUSH, Pattern.PURSUIT, Pattern.COLUMN, Pattern.PAIRS],
+]
+const PATTERN_NAMES := ["La colonne", "La course", "Les binômes", "L’embuscade", "La ruée"]
 # Espèce, effectif, intervalle, délai. 0…3 = locaux, 4 = boss.
 # -1…-5 désignent les invités dans l’ordre choisi sur la carte.
 # Les gardes ouvrent la marche, puis les rapides et porteurs les rattrapent.
@@ -62,22 +99,24 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 	var latest := (number - 1) % 5
 	var biome := floori((number - 1) / 5.0)
 	var regulars := mini(latest + 1, 4)
-	var loot_advance := 0
+	var loot := 0
+	var weight := 0
 	for i: int in SCHEDULES[latest]:
 		var wave := WaveDefinition.new()
 		wave.title = TITLES[i]
 		wave.spawn_span = SPANS[i]
-		var budget: int = INCOME[i] + biome * 6
-		wave.power = maxf(1.0 + .11 * i, final_power * PRESSURE[i])
+		var pressure: float = APPROACH[number][result.size()] if number in APPROACH else PRESSURE[i]
+		wave.power = maxf(1.0 + .11 * i, final_power * pressure)
 		var formation: Array = GROUPS[i]
 		if i == 9:
 			formation = _special(number, wave, formation)
 		if number == 26 and i == 8:
 			wave.title = "La déferlante"
-			wave.haste_percent = 205
+			wave.haste_percent = 160
 			wave.armor = 40
-			wave.momentum_armor = 260
-			wave.hint = "Vitesse +205 %, armure 40 à 300 selon la vitesse. Ralentis le groupe avant de tirer."
+			wave.momentum_armor = 205
+			wave.power *= .86
+			wave.hint = "Vitesse +160 %, armure 40 à 245 selon la vitesse. Ralentis le groupe avant de tirer."
 			# Les trois salves rapides sont entrecoupées d’escortes.
 			formation = [[0, 18, .025, 0], [-1, 8, .48, .3], [0, 16, .025, .4],
 				[-4, 8, .45, .2], [0, 16, .025, .4], [-3, 7, .48, .3]]
@@ -89,23 +128,88 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 		if i == GROUPS.size() - 1 and latest == 4:
 			wave.title = units[4].display_name
 			wave.hint = units[4].guide
-			budget += 100 + units[4].loot
 		# Sur la première carte d’un biome, une seule espèce locale existe.
 		# Intercaler une seconde escorte au lieu de répéter le même bloc.
 		if latest == 0 and visitors.size() >= 2 and i >= 2:
 			formation = _arrival(formation, visitors.size(), i)
-		var loot := _populate(wave, formation, regulars, visitors, latest == 4)
-		# Une foule peut distribuer plus que le budget de sa vague en butin.
-		# Garder chaque pièce gagnée et réduire les primes suivantes sur la carte.
-		var remaining := budget - loot - loot_advance
-		wave.reward = maxi(5, remaining)
-		loot_advance = wave.reward - remaining
+		_populate(wave, formation, regulars, visitors, latest == 4)
+		var special := wave.armor > 0 or wave.regen_percent > 0 or wave.haste_percent > 0
+		if number >= 3 and i > 0 and not special and not (latest == 4 and i == FINALE.back()):
+			_arrange(wave, number, biome, result.size(), visitors)
+		if number in FINISH and i == FINALE.back():
+			var finish: Array = FINISH[number]
+			wave.spawn_span = finish[0]
+			wave.haste_percent = finish[1]
+			wave.title = finish[2]
+			wave.hint = "Vitesse +%d %%. Répartis tes tirs sur plusieurs virages avant la serre." % wave.haste_percent
+		for group in wave.groups:
+			loot += group.count * group.species.loot
+		weight += WEIGHTS[i]
 		result.append(wave)
+	# Le butin est versé à la mort, donc cette réserve se calcule avant le
+	# premier départ. Une fuite ou un vol ne sont jamais compensés ensuite.
+	var pool := maxi(0, GOLD[mini(number, GOLD.size()) - 1] - loot - MIN_REWARD * result.size())
+	for j in result.size():
+		var part: int = WEIGHTS[SCHEDULES[latest][j]]
+		var extra := roundi(float(pool) * part / weight)
+		result[j].reward = MIN_REWARD + extra
+		pool -= extra
+		weight -= part
 	return result
 
+func _arrange(wave: WaveDefinition, number: int, biome: int, index: int, visitors: Array[Species]) -> void:
+	var cycle: Array = PATTERNS[(number - 1 + biome) % PATTERNS.size()]
+	var pattern: int = cycle[(index - 1 + biome) % cycle.size()]
+	var groups := wave.groups
+	var present := {}
+	for group in groups:
+		present[group.species] = true
+	# Faire revenir en priorité les invités absents de cette vague. Les petits
+	# groupes intercalés répartissent aussi les soutiens entre les portails.
+	if visitors and index >= 2:
+		var count := mini(visitors.size(), 1 + int(biome >= 3) + int(biome >= 4 and index >= 5))
+		var start := (number + index) % visitors.size()
+		for offset in visitors.size():
+			var guest := visitors[(start + offset) % visitors.size()]
+			if guest in present:
+				continue
+			var escort := SpawnGroup.new()
+			escort.species = guest
+			escort.count = 4 + mini(index, 6) if biome < 3 else 3 + mini(index, 5)
+			escort.interval = .38
+			groups.insert(1 + (index + offset) % (groups.size() - 1), escort)
+			count -= 1
+			if count == 0:
+				break
+		# Sur les premières cartes, tous les invités sont parfois déjà là.
+		if count > 0:
+			groups[index % groups.size()].count += 3 * count
+	wave.title = PATTERN_NAMES[pattern] + " · " + str(index + 1)
+	match pattern:
+		Pattern.COLUMN:
+			# Les gardes ouvrent le passage, les autres s'abritent derrière.
+			groups.sort_custom(func(a: SpawnGroup, b: SpawnGroup): return a.species.hp > b.species.hp)
+			wave.spawn_span *= .94
+		Pattern.PURSUIT:
+			groups.sort_custom(func(a: SpawnGroup, b: SpawnGroup): return a.species.speed < b.species.speed)
+			groups.back().interval *= .36
+		Pattern.PAIRS:
+			# Deux lignes resserrées, puis une pause avant la paire suivante.
+			for j in groups.size():
+				groups[j].interval *= .54
+				groups[j].delay = 2.8 if j > 0 and j % 2 == 0 else .06
+		Pattern.AMBUSH:
+			groups.reverse()
+			groups[groups.size() / 2].delay += 3.2
+			for j in range(groups.size() / 2, groups.size()):
+				groups[j].interval *= .38
+		Pattern.SURGE:
+			for j in range(1, groups.size(), 2):
+				groups[j].interval *= .26
+			wave.spawn_span *= .85
+
 func _populate(wave: WaveDefinition, formation: Array, regulars: int,
-		visitors: Array[Species], finale: bool) -> int:
-	var loot := 0
+		visitors: Array[Species], finale: bool) -> void:
 	var boss: SpawnGroup
 	for row in formation:
 		var group := SpawnGroup.new()
@@ -131,14 +235,11 @@ func _populate(wave: WaveDefinition, formation: Array, regulars: int,
 		if not group.species.boss:
 			group.count *= CROWD
 			wave.groups.append(group)
-			loot += group.count * group.species.loot
 	if boss:
 		# Le boss arrive avec sa garde de fin de vague.
 		wave.groups.insert(wave.groups.size() - 1, boss)
 		var guard := wave.groups.back() as SpawnGroup
 		guard.count += CROWD - 1
-		loot += boss.species.loot + (CROWD - 1) * guard.species.loot
-	return loot
 
 ## Une première rencontre dans les Jardins précède chaque variante de la Citadelle.
 ## Le calendrier change la pression sur le chemin, sans examiner la défense.
@@ -161,7 +262,7 @@ func _special(number: int, wave: WaveDefinition, original: Array) -> Array:
 				return [[-4, 5, .6, 0], [-2, 6, .41, 0], [-5, 5, .57, .3],
 					[0, 5, .48, .3], [2, 4, .5, .15]]
 		21, 26, 30:
-			wave.haste_percent = {21: 25, 26: 135, 30: 80}[number]
+			wave.haste_percent = {21: 25, 26: 135, 30: 55}[number]
 			wave.title = "Vent arrière"
 			wave.hint = "Vitesse +%d %%. Ralentis le groupe dans une zone de tirs croisés." % wave.haste_percent
 			if number == 26:

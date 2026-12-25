@@ -57,7 +57,7 @@ func _economie() -> void:
 					_verifier(i == niveau.waves.size() - 1, "Boss uniquement à la fin • " + nom)
 					boss += groupe.count
 		_verifier(boss == int(niveau.number % 5 == 0), "Un boss par cinquième carte • " + nom)
-	_verifier(total == 102176, "Butin et bonus des 330 vagues")
+	_verifier(total == 115631, "Butin et bonus des 330 vagues")
 	var collection := SkinCollection.new()
 	var wallet := GoldWallet.new(8220)
 	for id in SkinCollection.PRICES:

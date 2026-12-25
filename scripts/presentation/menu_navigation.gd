@@ -11,7 +11,7 @@ func enter(session: GameSession, name: String) -> void:
 func allows(session: GameSession, name: String) -> bool:
 	match name:
 		"settings": return current == "pause"
-		"atlas", "new_game": return true
+		"atlas", "achievements", "new_game": return true
 	return super.allows(session, name)
 
 static func backdrop(flow: SessionFlow) -> String:

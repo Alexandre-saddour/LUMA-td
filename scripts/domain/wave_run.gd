@@ -16,6 +16,8 @@ var income := 0
 ## Part du revenu total versée par la ville à la fin de cette vague.
 var city_income := 0
 var _species: Array[Species] = []
+## Ordre conservé lors de la reprise d'un défilé déjà commencé.
+var restored_order := false
 var _times := PackedFloat64Array()
 var _elapsed := 0.0
 var _next := 0
@@ -88,6 +90,20 @@ func resume_after(count: int) -> void:
 	_next = count
 	if _next > 0:
 		_elapsed = _times[_next - 1]
+
+## Conserver le temps écoulé si le prochain départ n'a pas changé de côté
+## de l'horloge. Sinon, repartir juste après la dernière apparition.
+func align_schedule() -> void:
+	if _next > 0 and _next < scheduled and (_elapsed < _times[_next-1] or _elapsed >= _times[_next]):
+		resume_after(_next)
+
+func keep_order(order: Array[Species]) -> bool:
+	if order.size() != scheduled or boss:
+		return false
+	_species = order
+	restored_order = true
+	align_schedule()
+	return true
 
 func capture_state() -> Dictionary:
 	return {

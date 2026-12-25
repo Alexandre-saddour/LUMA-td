@@ -5,11 +5,13 @@ extends RefCounted
 
 ## Zéro indique une capacité bloquée, une valeur positive un soin perdu.
 signal inhibited(mob: MobState, healing: int, now: float)
+## Gain effectif après réduction et plafonnement aux PV manquants.
+signal healed(amount: int, reduced: bool, now: float)
 
 const FIELD_RADIUS := 163.0
 const JUMP_DURATION := 0.94
 const WOUND_HEAL_FACTOR := .25
-const DEBUFF_MARKS := ["burn", "wound", "beacon", "charge"]
+const DEBUFF_MARKS := ["burn", "wound", "beacon", "charge", "burst", "window", "pulled", "block", "relay"]
 
 var id: int
 var species: Species
@@ -73,27 +75,37 @@ func impact_armor() -> int:
 	var ratio := speed_now / float(species.speed)
 	return armor + roundi(momentum_armor * clampf((ratio - 1.5) / 1.5, 0.0, 1.0))
 
-func is_weakened(now: float) -> bool:
-	if wind_slow > 0 or is_disabled(now) or now < disabled_until or now < inhibited_until:
-		return true
-	if is_blocking(now) or now < marks.get("pulled", 0.0):
-		return true
+func is_slowed(now: float) -> bool:
 	# Givre peut avoir tiré pendant ce même pas, après le déplacement.
-	if twin and leader.is_weakened(now):
+	if twin:
+		return leader.is_slowed(now)
+	if wind_slow > 0 or (slow > 0 and _slows.is_empty()):
 		return true
-	if not twin and species.slow_factor > 0:
-		if slow > 0 and _slows.is_empty():
+	if species.slow_factor <= 0:
+		return false
+	for until in _slows.values():
+		if now < until:
 			return true
-		for until in _slows.values():
-			if now < until:
-				return true
-	# Ne pas confondre un malus avec des PV perdus ou un délai de réactivation.
+	return false
+
+## Spectre complet et Travail d'équipe reconnaissent les mêmes effets,
+## une fois par famille, même quand les deux corps de Duolys sont touchés.
+func weakness_count(now: float) -> int:
+	var total := int(is_slowed(now)) + int(is_frozen(now)) + int(is_stunned(now))
+	total += int(now < disabled_until) + int(now < inhibited_until)
 	for key in DEBUFF_MARKS:
-		if now < marks.get(key, 0.0):
-			return true
-	return now < marks.get("window", 0.0) or now < marks.get("burst", 0.0)
+		if now < marks.get(key, 0.0) or (twin and now < leader.marks.get(key, 0.0)):
+			total += 1
+	return total
+
+func is_weakened(now: float) -> bool:
+	return weakness_count(now) > 0
 
 func thaw() -> void:
+	if twin:
+		leader.thaw()
+	marks.erase("module_slows")
+	marks.erase("brakes")
 	_slows.clear()
 	slow = 0
 
@@ -166,14 +178,21 @@ func freeze(now: float) -> void:
 func heal(amount: int, now: float) -> void:
 	if hp <= 0 or hp >= max_hp or amount <= 0:
 		return
+	var recoverable := mini(amount, max_hp - hp)
 	if now < marks.get("wound", 0.0):
 		amount = ceili(amount * WOUND_HEAL_FACTOR)
-	amount = mini(amount, max_hp - hp)
+	amount = mini(amount, recoverable)
 	if now < inhibited_until:
 		inhibited.emit(self, amount, now)
 		return
-	hp += amount
-	healed_at = now
+	_restore_hp(hp + amount, amount < recoverable, now)
+
+func _restore_hp(value: int, reduced: bool, now: float) -> void:
+	var gain := value - hp
+	hp = value
+	if gain > 0:
+		healed_at = now
+		healed.emit(gain, reduced, now)
 
 func disable_field(now: float, duration: float) -> void:
 	disabled_until = maxf(disabled_until, now + duration)
@@ -300,9 +319,8 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 	if phase == "buried":
 		var progress := clampf(1.0 - (phase_end - now) / 2.0, 0, 1)
 		var recovery := max_hp if now >= marks.get("wound", 0.0) else ceili(lerpf(_buried_hp, max_hp, WOUND_HEAL_FACTOR))
-		hp = floori(lerpf(_buried_hp, recovery, progress))
+		_restore_hp(floori(lerpf(_buried_hp, recovery, progress)), recovery < max_hp, now)
 		if now >= phase_end:
-			hp = recovery
 			phase = ""
 			ready_at = now + 7.0
 		return

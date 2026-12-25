@@ -17,7 +17,7 @@ func _verifier() -> void:
 	root.add_child(carte)
 	var ville := CityState.new(Luma.campaign())
 	var collection := SkinCollection.new()
-	var or_dispo := GoldWallet.new(18795)
+	var or_dispo := GoldWallet.new(23085)
 	var pack := CARTE.DONNEES
 	_exiger(pack.svg.size() == 216 and pack.plan.assets.size() == 216, "216 dessins")
 	for cle in pack.plan.assets:
@@ -33,15 +33,16 @@ func _verifier() -> void:
 			_exiger(commandes.any(func(d): return d.cle == objet.ruine and d.id == objet.id), "Accessoire en ruine • " + objet.id)
 		var sites: Array = ile.sites.duplicate()
 		if ile.id == "port":
-			var usine := sites.find_custom(func(site): return site.id == CityState.STRATEGIC.usine)
-			sites.push_back(sites.pop_at(usine))
+			var centre := sites.find_custom(func(site): return site.id == CityState.STRATEGIC.technologie)
+			sites.push_front(sites.pop_at(centre))
 		for site in sites:
-			if site.id == CityState.STRATEGIC.usine:
-				_exiger(ville.research.learn("ARM_01", GoldWallet.new(95)), "Mécanique d’armement")
 			var id: String = site.id
 			var avant: Dictionary = commandes.filter(func(d): return d.cle == site.ruine)[0]
 			_exiger(not commandes.any(func(d): return d.id == id and d.cle.begins_with("decor/pilote-")), "Lieu désert • " + id)
 			_exiger(ville.build(id, or_dispo), "Réparation • " + id)
+			if id == CityState.STRATEGIC.technologie:
+				for tech in ["ARM_01", "ARM_07"]:
+					_exiger(ville.research.learn(tech, GoldWallet.new(Research.TECH[tech].gold)), tech)
 			carte.configurer(ville, collection)
 			var apres: Dictionary = commandes.filter(func(d): return d.cle == site.construit)[0]
 			_exiger(avant.cadre == apres.cadre and avant.z == apres.z, "Pivot inchangé • " + id)

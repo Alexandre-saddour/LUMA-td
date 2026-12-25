@@ -5,6 +5,7 @@ extends RefCounted
 const SLOTS := 2
 const EMPTY := ["", ""]
 const FACTORY_UNLOCK := "ARM_01"
+const WORKSHOP_UNLOCK := "ARM_07"
 const TARGETING := "ARM_05"
 const HARMONY := "M103"
 const HARMONY_HAPPINESS := 100
@@ -15,6 +16,10 @@ const TECH := Definitions.TECH
 const GEN := Definitions.GEN
 const MODULES := Definitions.MODULES
 const TOWERS := Definitions.TOWERS
+const INITIAL_TECH := [
+	"ARM_01", "ARM_02", "ARM_03", "ARM_04", "ARM_05", WORKSHOP_UNLOCK,
+	"CHI_01", "CHI_02", "CHI_04", "ENE_01", "ENE_02",
+]
 
 # Le catalogue garde son ordre par catégorie.
 static var CATALOG := TOWERS.keys()
@@ -80,10 +85,10 @@ func missing(requirements: Array) -> Array[String]:
 func missing_for(tower: String) -> Array[String]:
 	return missing(TOWERS[tower].req)
 
-func progress(domain: String) -> Dictionary:
+func progress(domain: String, ids: Array = TECH.keys()) -> Dictionary:
 	var count := 0
 	var total := 0
-	for id in TECH:
+	for id in ids:
 		if id.begins_with(domain):
 			total += 1
 			count += int(id in learned)

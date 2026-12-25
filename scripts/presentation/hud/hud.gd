@@ -8,6 +8,7 @@ extends HudCanvas
 @export_file("*.tres") var preview_skin: String
 
 const Notices := preload("notices.gd")
+const ModuleStatus := preload("../vfx/module_status.gd")
 const INTRO_HUD_DURATION := 1.10
 
 var layout := HudLayout.new()
@@ -28,6 +29,8 @@ var _city_state: NueesScenery.CityTravelState
 @onready var city: CityView = $Ville
 @onready var shop: SkinShop = $Boutique
 @onready var research_tree: ResearchTree = $Recherches
+@onready var achievements_panel: AchievementsPanel = $Succes
+@onready var achievement_toast: AchievementToast = $SuccesBandeau
 
 func _ready() -> void:
 	if Engine.is_editor_hint() and not owner and preview_level and preview_skin:
@@ -59,7 +62,7 @@ func _can_preview() -> bool:
 func bind(session: GameSession, theme_data: GameSkin) -> void:
 	if not notices or notices.game != session.game:
 		notices = Notices.new(session)
-		layout.set_destinations(session.defeat_levels, session.next_level)
+		layout.set_next_level(session.next_level)
 	var first_bind := _session == null
 	_session = session
 	_level = session.game.level
@@ -69,6 +72,8 @@ func bind(session: GameSession, theme_data: GameSkin) -> void:
 	if first_bind:
 		layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(session.collection.current("pilote")))
 	shop.bind(session, skin, layout, city)
+	achievements_panel.setup(session, layout, skin)
+	achievement_toast.bind(session)
 	towers.setup(layout, _level, skin, _session)
 	_place_cards()
 	city.resize_display()
@@ -82,15 +87,16 @@ func _place_cards() -> void:
 func _sync_cards_transition() -> void:
 	if not _session:
 		return
-	var show_cards := _session.selected == null and (not _session.story_active or _intro_time >= 0.0)
+	var show_cards := _session.selected == null and _session.selected_broken == null and (not _session.story_active or _intro_time >= 0.0)
 	if _shop_state or _city_state:
 		var a := 1.0 - (_shop_state.hud_alpha if _shop_state else _city_state.battle_hud_alpha)
 		towers.visible = show_cards and (not MenuNavigation.visiting_city(_session.flow) or _city_state != null) and a > 0.004
 		towers.modulate.a = a
 	else:
-		var side_panel := MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS
+		var backdrop := MenuNavigation.backdrop(_session.flow)
+		var side_panel := backdrop in HudLayout.SIDE_MENUS
 		var in_shop := _session.modal in ["skins", "purchase"]
-		towers.visible = show_cards and not side_panel and not in_shop and not MenuNavigation.visiting_city(_session.flow)
+		towers.visible = show_cards and not side_panel and not in_shop and backdrop != "achievements" and not MenuNavigation.visiting_city(_session.flow)
 		towers.modulate.a = 1.0
 
 func set_shop_transition(state: NueesScenery.State) -> void:
@@ -101,6 +107,8 @@ func set_shop_transition(state: NueesScenery.State) -> void:
 
 func set_city_transition(state: NueesScenery.CityTravelState) -> void:
 	_city_state = state
+	if _session.modal == "lost":
+		$Menus.visible = state == null
 	_place_cards()
 	_sync_cards_transition()
 	queue_redraw()
@@ -119,7 +127,7 @@ func _battle_clouds_visible() -> bool:
 		return false
 	if MenuNavigation.visiting_city(_session.flow):
 		return false
-	if MenuNavigation.backdrop(_session.flow) == "atlas":
+	if MenuNavigation.backdrop(_session.flow) in ["atlas", "achievements"]:
 		return false
 	if _session.modal in ["skins", "purchase"]:
 		return false
@@ -144,7 +152,7 @@ func resize_display() -> void:
 	if camera:
 		camera.resize_display(layout.margin)
 	city.resize_display()
-	for canvas in [$Menus, city, shop, atlas, research_tree]:
+	for canvas in [$Menus, city, shop, atlas, research_tree, achievements_panel, achievement_toast]:
 		canvas.queue_redraw()
 	_revision.clear()
 	queue_redraw()
@@ -154,6 +162,9 @@ func refresh() -> void:
 	layout.services_unlocked = _session.services_unlocked
 	var g := _session.game
 	var t := _session.selected
+	if t and t.fitted and g.state == "wave" and not _session.modal:
+		# Le compte à rebours ne nécessite aucune reconstruction des menus.
+		queue_redraw()
 	var side_panel := MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS
 	if camera:
 		camera.panel_mode(side_panel)
@@ -161,16 +172,17 @@ func refresh() -> void:
 		layout.pilot_choice = SkinCollection.pilot_id(_session.collection.current("pilote"))
 	_last_modal = _session.modal
 	var signature := [
-		g.state, g.gold, g.needs_gold, g.life, g.wave, g.defeated, g.mobs.size(),
+		g.state, g.gold, g.needs_gold, g.opening_missing, g.life, g.wave, g.defeated, g.mobs.size(),
 		_wave_icon() if g.state == "wave" else null,
 		_session.modal, layout.pilot_choice, g.current_wave.resolved if g.current_wave else 0, ceili(_session.retry_in), hover, _session.buy, _session.chosen, _session.confirm_sell,
-		_session.speed, _session.sound, _session.music, _session.wallet.admin, _session.skip_story, _session.one_wave_victory,
+		_session.speed, _session.sound, _session.music, _session.run_in_background, _session.wallet.admin, _session.skip_story, _session.auto_victory,
 		in_full, _session.best, _session.city.built.size(), _session.profile.prologue, _session.can_open_skin_shop,
-		_session.city.research.learned.size(), layout.can_scroll_left, layout.can_scroll_right, _intro_time >= 0.0,
+		_session.city.modules_revealed, _session.city.research.learned.size(), _session.achievements.unlocked_count(), layout.can_scroll_left, layout.can_scroll_right, _intro_time >= 0.0,
 		t, t.level if t else 0, t.specialization if t else "", t.priority if t else "", t.prioritize_strategic if t else false,
 		t.kills if t else 0, t.boosted_until > 0 if t else false,
+		_session.selected_broken, g.can_repair(_session.chosen) if _session.selected_broken else false,
 		_ability_wait(t, g.time) if t else 0,
-		notices.label, notices.alert, notices.opacity,
+		notices.label, notices.alert, notices.opacity, achievement_toast.active,
 	]
 	if signature != _revision:
 		_revision = signature
@@ -191,6 +203,9 @@ func refresh() -> void:
 		if atlas.visible:
 			atlas.hover = hover
 			atlas.queue_redraw()
+		achievements_panel.visible = MenuNavigation.backdrop(_session.flow) == "achievements"
+		if achievements_panel.visible:
+			achievements_panel.refresh(hover)
 		city.visible = MenuNavigation.visiting_city(_session.flow) or city.transitioning_out
 		if city.visible:
 			city.hover = hover if _session.modal == "city" else ""
@@ -208,18 +223,22 @@ func hit(point: Vector2) -> String:
 		return ""
 	if _session.modal in ["skins", "purchase"]:
 		return shop.hit(point)
+	if _session.modal == "achievements":
+		return achievements_panel.hit(point)
 	if _session.modal == "city":
 		return city.hit(point)
 	if _session.modal in GameSession.CITY_MENUS:
 		return research_tree.hit(point)
 	if over_study(point):
 		return "lab" if _session.can_open_study else ""
-	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null)
+	var action := layout.hit(point, _session.modal, _session.game.state == "ready", _session.selected != null, _session.selected_broken != null)
 	if action in HudLayout.SPECIALIZATION_ACTIONS and _session.selected.specialization:
 		return ""
 	if action == "targeting" and not _session.selected.can_configure_targeting:
 		return ""
 	if action == "target_strategic" and _session.selected.strategic_priority_fixed:
+		return ""
+	if action == "sell" and not _session.game.can_sell:
 		return ""
 	if action == "city" and not _session.can_visit_city:
 		return ""
@@ -242,6 +261,10 @@ func combat_actions() -> Array:
 		actions.append_array(HudLayout.MANAGE.keys())
 		if not _session.selected.can_configure_targeting:
 			actions.erase("targeting")
+		if not _session.game.can_sell:
+			actions.erase("sell")
+	elif _session.selected_broken:
+		actions.append_array(HudLayout.MANAGE_BROKEN.keys())
 	else:
 		for slot in layout.cards:
 			actions.append("buy%d" % slot)
@@ -277,7 +300,7 @@ func _draw() -> void:
 	if _session.modal in ["skins", "purchase"] and not _shop_state:
 		return
 	var margin := layout.margin
-	if MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS:
+	if not _city_state and MenuNavigation.backdrop(_session.flow) in HudLayout.SIDE_MENUS:
 		_hud_fades(false)
 		move_draw(-margin)
 		var game := _session.game
@@ -300,6 +323,8 @@ func _draw() -> void:
 		move_draw(Vector2(0, margin.y + _cards_shift() + dock_shift))
 		if _session.selected:
 			_management(_session.selected)
+		elif _session.selected_broken:
+			_broken_management(_session.selected_broken)
 		else:
 			_tower_arrows()
 		move_draw(margin + Vector2(0, _intro_shift(0.48, 0.62, 160.0) + dock_shift))
@@ -380,8 +405,9 @@ func _guide(wave: WaveRun = null) -> void:
 	elif _session and _session.game.needs_gold:
 		var fallback := _session.game.fallback_tower
 		if fallback.is_empty():
+			var remaining := _session.game.opening_missing
 			title = "Prêt sans intérêt"
-			hint = ["À court d’or ?", "Pour une seule tour"]
+			hint = ["À court d’or ?", "Pour une seule tour" if remaining == 1 else "Jusqu’à %d tours" % remaining]
 		else:
 			var choice := "Choisis %s" % _level.tower(fallback).display_name
 			if _session.chosen >= 0 and fallback == "luciole":
@@ -398,7 +424,7 @@ func _guide(wave: WaveRun = null) -> void:
 		elif selected.definition.id == "inhibitrice":
 			hint = ["Bloque les soins et", "les pouvoirs biologiques."]
 		elif selected.definition.id == "artillerie":
-			hint = ["Bombarde toute", "la piste au hasard."]
+			hint = ["Portée infinie", "Cible aléatoire"]
 		elif not selected.can_target:
 			hint = ["Ralentit tous les", "ennemis à portée."]
 		elif not selected.can_configure_targeting:
@@ -407,9 +433,14 @@ func _guide(wave: WaveRun = null) -> void:
 			hint = ["Choisis sa cible", "ou améliore-la."]
 		if reach > 0 or speed > 0 or damage > 0:
 			title = "Dégâts   +%d %%" % damage if damage else "Bonus de l’usine"
-			hint = ["Portée   +%d %%" % reach, "Vitesse de tir   +%d %%" % speed]
+			var zone := "Explosion" if selected.definition.id == "artillerie" else "Portée"
+			hint = ["%s   +%d %%" % [zone, reach], "Vitesse de tir   +%d %%" % speed]
 		elif not selected.next_rank:
 			hint = ["Niveau maximal", "atteint !"] if selected.max_level == selected.definition.ranks.size() else ["Monte la limite", "à l’usine."]
+	elif _session and _session.selected_broken:
+		var broken := _session.selected_broken
+		title = broken.display_name
+		hint = ["Tour cassée", "Répare-la à −25 %."]
 	elif _session and _session.chosen >= 0:
 		title = "Portée de Luciole" if _level.tower("luciole") else "Socle choisi"
 		hint = ["Choisis une tour", "ci-contre."]
@@ -471,6 +502,27 @@ func _tower_arrows() -> void:
 		for dy in [-11, 11]:
 			draw_hud_line(tip, tip + Vector2(-direction * 11, dy), ink, 4)
 
+func _module_activity(tower: TowerState) -> void:
+	var pair := tower.modules
+	var available := _session.city.module_slots(tower.definition.id)
+	draw_label("Modules", 485, 887, 22, HUD_SKY)
+	for i in pair.size():
+		var id := pair[i]
+		var x := 554 + i * 468
+		if not id:
+			draw_label("Libre" if i < available else "Verrouillé", x + 224, 887, 21, PALE)
+			continue
+		var value := ModuleStatus.fill(tower, id, _session.game)
+		var ink := ModuleStatus.color(id)
+		var status := ModuleStatus.label(tower, id, _session.game, value)
+		var cell := Rect2(x, 867, 458, 40)
+		if value > 0:
+			draw_rounded(cell, 14, Color(ink, .17))
+			draw_hud_line(Vector2(x + 25, 906), Vector2(x + 25 + value * 408, 906), ink, 3)
+		draw_image(ResearchCanvas.ART[id], x + 25, 887, 34, 1.0 if value else .7)
+		draw_label(Research.MODULES[id].name, x + 52, 887, 22, PAPER if value else PALE, true, 276)
+		draw_label(status, x + 389, 887, 20, ink if value else PALE, false, 122)
+
 func _management(tower: TowerState) -> void:
 	var info := tower.definition
 	var style := skin.towers[info.id]
@@ -487,6 +539,8 @@ func _management(tower: TowerState) -> void:
 	var detail := info.tag
 	if tower.rank.slow > 0:
 		detail = "Ralentit de %d %%" % roundi(tower.rank.slow * 100)
+	elif is_inf(tower.rank.radius):
+		detail = "Portée infinie"
 	elif tower.rank.blast > 0:
 		detail = "Dégâts de zone"
 	match tower.specialization:
@@ -536,7 +590,10 @@ func _management(tower: TowerState) -> void:
 			if _session.can_visit_city:
 				modules += "     ·     Ma ville → Atelier"
 		var center := module_bar.get_center()
-		draw_label(modules, center.x, center.y, 22, CYAN, false, 962)
+		if equipped and (_session.game.state == "wave" or tower.discount):
+			_module_activity(tower)
+		else:
+			draw_label(modules, center.x, center.y, 22, CYAN, false, 962)
 	_target_button(tower)
 	var options := tower.specialization_choices
 	var disabled := (not tower.next_rank and not options) or not _session.wallet.can_afford(cost)
@@ -564,19 +621,66 @@ func _management(tower: TowerState) -> void:
 		draw_label("Niv. %d à l’usine" % (tower.max_level + 1), x, 979, 26, PALE, false, 174)
 	else:
 		draw_label("Niveau max.", x, 979, 26, CYAN)
-	if _session.confirm_sell:
-		draw_pill(HudLayout.MANAGE.sell, 24, "red", hover == "sell")
-	else:
-		_hud_card(HudLayout.MANAGE.sell, "sell")
 	var refund := _session.game.refund(tower.slot)
 	x = HudLayout.MANAGE.sell.get_center().x
-	draw_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), x, 958, 28, PAPER, false, 150)
-	if refund:
-		draw_coin(Vector2(x - 37, 1001), 31)
-		draw_label("+%d" % refund, x - 14, 1002, 27, Color("#ffe9a7"), true, 89)
+	if not _session.game.can_sell:
+		_hud_card(HudLayout.MANAGE.sell, "", false, false, true)
+		draw_glyph("lock", Vector2(x - 50, 958), 0.78)
+		draw_label("Vendre" if refund else "Retirer", x + 18, 958, 26, PALE, false, 124)
+		draw_label("Hors vague", x, 1002, 22, HUD_MUTED, false, 175)
 	else:
-		draw_label("Tour offerte", x, 1002, 23, PALE)
+		if _session.confirm_sell:
+			draw_pill(HudLayout.MANAGE.sell, 24, "red", hover == "sell")
+		else:
+			_hud_card(HudLayout.MANAGE.sell, "sell")
+		draw_label("Confirmer" if _session.confirm_sell else ("Vendre" if refund else "Retirer"), x, 958, 28, PAPER, false, 150)
+		if refund:
+			draw_coin(Vector2(x - 37, 1001), 31)
+			draw_label("+%d" % refund, x - 14, 1002, 27, Color("#ffe9a7"), true, 89)
+		else:
+			draw_label("Tour offerte", x, 1002, 23, PALE)
 	_hud_close(HudLayout.MANAGE.cancel, "cancel")
+
+func _broken_management(info: TowerDefinition) -> void:
+	var style := skin.towers[info.id]
+	var normal_cost := info.ranks[0].cost
+	var cost := _session.game.repair_cost(_session.chosen)
+	var disabled := not _session.game.can_repair(_session.chosen)
+	_hud_glass(Rect2(406, 924, 1092, 120), 24)
+	var broken_tex := skin.broken_texture(info.id)
+	if broken_tex:
+		draw_image(broken_tex, 463, 976, 92)
+	else:
+		draw_image(style.icon, 463, 984, 78, 0.65)
+	draw_label("%s  ·  Cassée" % info.display_name, 516, 947, 27, HUD_GOLD, true, 240)
+	draw_label("Dégâts  %d" % _session.city.damage(info, 0), 516, 985, 24, PAPER, true, 240)
+	var rank := info.ranks[0]
+	var detail := info.tag
+	if rank.slow > 0:
+		detail = "Ralentit de %d %%" % roundi(rank.slow * 100)
+	elif is_inf(rank.radius):
+		detail = "Portée infinie"
+	elif rank.blast > 0:
+		detail = "Dégâts de zone"
+	draw_label(detail, 516, 1018, 22, PALE, true, 240)
+	draw_rect(Rect2(762, 944, 1, 80), _alpha(HUD_LINE))
+	if not _session.city.owns_model(info.id):
+		draw_label("Répare pour l’essayer !", 782, 956, 24, HUD_SKY, true, 344)
+		draw_label("−25 %% sur le prix normal (%d or)" % normal_cost, 782, 990, 21, PAPER, true, 344)
+		draw_label("Débloque-la ensuite à l’usine.", 782, 1019, 20, PALE, true, 344)
+	else:
+		draw_label("Remise de 25 %", 782, 964, 25, HUD_SKY, true, 344)
+		draw_label("Prix normal %d or → %d or" % [normal_cost, cost], 782, 1002, 22, PALE, true, 344)
+	var rect: Rect2 = HudLayout.MANAGE_BROKEN.repair
+	var x := rect.get_center().x
+	_hud_card(rect, "repair", false, true, disabled)
+	draw_label("Réparer", x, 958, 29, PAPER if disabled else NAVY)
+	if cost > 0:
+		draw_coin(Vector2(x - 31, 1001), 32)
+		draw_label(cost, x + 7, 1002, 28, Color("#ffbcb4") if disabled else NAVY, true)
+	else:
+		draw_label("Gratuit", x, 1002, 26, NAVY)
+	_hud_close(HudLayout.MANAGE_BROKEN.cancel, "cancel")
 
 func _target_button(tower: TowerState) -> void:
 	var rect: Rect2 = HudLayout.MANAGE.targeting
@@ -633,8 +737,9 @@ func _launch(n: int, enemy: Species) -> void:
 func _toast() -> void:
 	var fade := notices.opacity
 	var w := minf(1250.0, HUD_FONT.get_string_size(notices.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 62)
-	var rect := Rect2(960 - w * 0.5, 135, w, 55)
+	var top := 224.0 if achievement_toast and achievement_toast.active else 100.0
+	var rect := Rect2(960 - w * 0.5, top, w, 55)
 	var edge := Color("ff929f") if notices.alert else Color("3185ad")
 	draw_rounded(rect, 18, Color(NAVY, fade), 0, false)
 	draw_rounded(rect.grow(1), 19, Color(edge, fade), 2, false)
-	draw_text_at(notices.label, 960, 171, 25, Color(Color("ffbec2") if notices.alert else PAPER, fade), w - 42, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_text_at(notices.label, 960, top + 36.0, 25, Color(Color("ffbec2") if notices.alert else PAPER, fade), w - 42, HORIZONTAL_ALIGNMENT_CENTER)

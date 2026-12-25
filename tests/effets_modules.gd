@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_montage()
 	_degats()
 	_synergies()
+	_conditions_des_modules()
 	_harmonie()
 	_specialistes()
 	_roles()
@@ -100,10 +101,10 @@ func _degats() -> void:
 	var tour := _tour("luciole", "M003", "M004")
 	var cible := _cible(1, "pom", 200)
 	jeu.resolve(0, 1, [cible], [tour])
-	_verifier(cible.hp == cible.max_hp - 21, "Impact de base plus pointe")
+	_verifier(cible.hp == cible.max_hp - 17, "Impact de base plus pointe")
 	tour.cooldown = 0
 	jeu.resolve(0, 1.5, [cible], [tour])
-	_verifier(cible.hp == cible.max_hp - 43, "Acharnement et pointe ensemble")
+	_verifier(cible.hp == cible.max_hp - 35, "Acharnement et pointe ensemble")
 	var perle := _cible(2, "perline", 200)
 	tour = _tour("luciole", "M002", "M001")
 	jeu.resolve(0, 2, [perle], [tour])
@@ -115,13 +116,13 @@ func _degats() -> void:
 	cible.advance(route, GameSession.STEP, 4.5)
 	_verifier(is_equal_approx(cible.slow, .27), "Relais du ralentissement faible")
 	tour = _tour("givre", "M032", "M085")
-	_verifier(is_equal_approx(tour.radius, tour.rank.radius * .90), "La portée au sol suit Cœur dense")
+	_verifier(is_equal_approx(tour.radius, tour.rank.radius), "Cœur dense préserve le rayon de Givre")
 	tour = _tour("comete", "M029", "M004")
 	var voisin := _cible(3,"carapace",215)
 	var vie := cible.hp
 	jeu.resolve(0, 5, [cible,voisin], [tour])
 	jeu.resolve(.8, 5.8, [cible,voisin], [tour])
-	_verifier(cible.hp == vie - 43 and voisin.hp == voisin.max_hp - 50, "Bonus collectif, pointe uniquement sur la cible")
+	_verifier(cible.hp == vie - 43 and voisin.hp == voisin.max_hp - 52, "Bonus collectif, pointe uniquement sur la cible")
 
 func _synergies() -> void:
 	var jeu := Combat.new(route, MatchEvents.new())
@@ -134,7 +135,7 @@ func _synergies() -> void:
 	_verifier(cible.hp == cible.max_hp - 12, "Premier dégât de brûlure")
 	luciole = _tour("luciole", "M083", "")
 	jeu.resolve(0, .6, [cible], [luciole])
-	_verifier(cible.hp == cible.max_hp - 30 and not cible.marks.has("burn"), "Fusion consomme les trois ticks restants")
+	_verifier(cible.hp == cible.max_hp - 31 and not cible.marks.has("burn"), "Fusion consomme les trois ticks restants")
 
 	var apres := cible.hp
 	cible.heal(8, 3.0)
@@ -150,7 +151,44 @@ func _synergies() -> void:
 	protege.shield = porteur
 	givre = _tour("givre", "M092", "")
 	jeu.resolve(0, 4, [porteur, protege], [givre])
-	_verifier(not porteur.field_active(5) and protege.hp == protege.max_hp - 6, "Champ coupé à distance avant les dégâts")
+	_verifier(is_equal_approx(porteur.disabled_until, 6.025) and protege.hp == protege.max_hp - 6, "Champ coupé à distance avant les dégâts")
+
+func _conditions_des_modules() -> void:
+	var combat := Combat.new(route, MatchEvents.new())
+	var cible := _cible(1, "pom", 200)
+	var relais := _tour("luciole", "M073", "")
+	var voisine := _tour("luciole", "", "")
+	voisine.slot = 1
+	combat.resolve(0, 0, [cible], [relais, voisine])
+	combat.resolve(0, .1, [cible], [relais, voisine])
+	cible.advance(route, 0, .2)
+	_verifier(is_equal_approx(cible.slow, .6885), "Frein à retardement fonctionne aussi dans deux zones superposées")
+	cible.freeze(.2)
+	combat.resolve(0, .3, [cible], [_tour("canon", "M075", "")])
+	_verifier(cible.slow == 0 and cible.is_frozen(.3), "Brise-glace retire le freinage temporaire et préserve le bloc")
+
+	var acide := _tour("canon", "M076", "")
+	cible = _cible(2, "carapace", 200)
+	combat.resolve(0, 1, [cible], [acide])
+	var avant := cible.hp
+	combat.resolve(0, 1.1, [cible], [_tour("canon", "", "")])
+	var tir_simple := avant - cible.hp
+	avant = cible.hp
+	combat.resolve(0, 1.2, [cible], [_tour("canon", "M076", "")])
+	_verifier(avant - cible.hp > tir_simple, "Seul un nouvel impact équipé déclenche Réaction acide")
+
+	var porteur := _cible(3, "boreole", 200)
+	combat.resolve(0, 2, [porteur], [_tour("givre", "M087", "")])
+	_verifier(is_equal_approx(porteur.disabled_until, 3.35), "Contrecoup coupe aussi un champ isolé")
+	for modele in ["iem", "inhibitrice"]:
+		for id in ["M085", "M093"]:
+			var tour := _tour(modele, id, "")
+			cible = _cible(4, "pom", 200)
+			combat.resolve(0, 3, [cible], [tour])
+			cible.advance(route, 0, 3.1)
+			_verifier(cible.slow > 0, "%s freine dès l’impact de %s" % [id, modele])
+			cible.advance(route, 0, 3.1 + tour.definition.attack.duration)
+			_verifier((cible.slow > 0) == (id == "M093"), "Seule Onde résiduelle prolonge le freinage • " + modele)
 
 func _specialistes() -> void:
 	var jeu := Combat.new(route, MatchEvents.new())
@@ -159,26 +197,29 @@ func _specialistes() -> void:
 	cible.advance(route, 0, 1)
 	var luciole := _tour("luciole", "M080", "M001")
 	jeu.resolve(0, 1, [cible], [luciole])
-	_verifier(cible.hp == cible.max_hp - 17 and cible.marks.burn == 5, "Hors saison augmente les dégâts et prolonge la brûlure de deux secondes")
+	_verifier(cible.hp == cible.max_hp - 20 and cible.marks.burn == 5, "Hors saison augmente les dégâts et prolonge la brûlure de deux secondes")
 	luciole.cooldown = 0
 	jeu.resolve(0, 1.2, [cible], [luciole])
-	_verifier(cible.marks.burn == 5, "Un autre tir conserve la prolongation sans la cumuler")
+	_verifier(cible.marks.burn == 7, "Le deuxième tir prolonge à nouveau la brûlure")
 
 	var centre := _cible(2, "pom", 300)
-	var bord := _cible(3, "pom", 390)
+	var bord := _cible(3, "pom", 402)
 	var voisin := _cible(4, "pom", 450)
 	var comete := _tour("comete", "M032", "")
 	jeu.effects.advance(jeu, route, [centre, bord, voisin], [comete])
 	var tir := Projectile.new(comete, centre, .2)
 	BlastEffects.blast(jeu, tir)
-	_verifier(is_equal_approx(tir.radius, 94.5) and centre.hp == centre.max_hp - 60 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
+	_verifier(is_equal_approx(tir.radius, 105) and centre.hp == centre.max_hp - 56 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
 
 	comete = _tour("comete", "M081", "")
 	jeu.effects.advance(jeu, route, [centre, voisin], [comete])
 	BlastEffects.blast(jeu, Projectile.new(comete, centre, .2))
 	_verifier(voisin.hp == voisin.max_hp, "Un premier impact isolé prépare Tir de réglage")
-	BlastEffects.blast(jeu, Projectile.new(comete, centre, .2))
-	_verifier(voisin.hp == voisin.max_hp - 17, "Un éclat latéral atteint la cible hors du rayon principal")
+	comete.aim = route.ground_delta(comete.position, centre.position)
+	jeu.launch_projectile(comete, centre, .2, INF, comete.damage)
+	_verifier(jeu.projectiles.size() == 3 and voisin.hp == voisin.max_hp, "Trois projectiles partent avant les impacts")
+	jeu._advance_projectiles(.2)
+	_verifier(voisin.hp == voisin.max_hp - 23, "Un éclat latéral atteint la cible hors du rayon principal")
 
 	var artillerie := _tour("artillerie", "M040", "")
 	var loin := _cible(5, "carapace", 1600)
@@ -190,6 +231,14 @@ func _specialistes() -> void:
 	jeu.effects.advance(jeu, route, [pres], [artillerie])
 	BlastEffects.blast(jeu, Projectile.new(artillerie, pres, .2))
 	_verifier(loin.max_hp - loin.hp > pres.max_hp - pres.hp and loin.max_hp - loin.hp > artillerie.damage, "Longue course amplifie les tirs lointains d’Artillerie")
+
+	for distance in [3000, 10000]:
+		var victime := _cible(7, "carapace", 220)
+		victime.position = artillerie.position + Vector2(distance, 0)
+		artillerie.aim = route.ground_delta(artillerie.position, victime.position)
+		jeu.effects.advance(jeu, route, [victime], [artillerie])
+		BlastEffects.blast(jeu, Projectile.new(artillerie, victime, .2))
+		_verifier(victime.max_hp - victime.hp == roundi(artillerie.damage * 1.32), "Longue course plafonne à 3 000 unités")
 
 func _roles() -> void:
 	var combat := Combat.new(route, MatchEvents.new())
@@ -267,23 +316,23 @@ func _neutralisation_iem() -> void:
 	var voisine := _cible(2, "boreole", limite + 20)
 	var distante := _cible(3, "boreole", limite + 120)
 	combat.resolve(0, 1, [source, voisine, distante], [iem])
-	_verifier(is_equal_approx(voisine.disabled_until, 1.8) and distante.field_active(1),
+	_verifier(is_equal_approx(voisine.disabled_until, 2.08) and distante.field_active(1),
 		"Contrecoup se propage hors de la portée de l’IEM sans réaction en chaîne")
-	_verifier(iem.counters.charges == 1, "Aimant à éclats compte la coupure de la source une fois")
+	_verifier(iem.counters.charges == 2, "Aimant à éclats compte les deux champs coupés, y compris par Contrecoup")
 	iem = _tour("iem", "M091", "M094")
 	source = _cible(4, "boreole", 300)
 	var protege := _cible(5, "pom", 310)
 	protege.shield = source
 	combat.resolve(0, 2, [protege, source], [iem])
-	_verifier(is_equal_approx(source.disabled_until, 4.2) and iem.counters.charges == 1,
+	_verifier(is_equal_approx(source.disabled_until, 4.97) and iem.counters.charges == 1,
 		"Fausse sortie et Aimant à éclats comptent une seule coupure même si le protégé est touché en premier")
 	iem.cooldown = 0
 	combat.resolve(0, 2.5, [source], [iem])
 	_verifier(iem.counters.charges == 0, "Un champ déjà coupé ne recharge pas l’IEM")
 	iem.cooldown = 0
 	combat.resolve(0, 5, [source], [iem])
-	_verifier(is_equal_approx(source.disabled_until, 6.2) and iem.counters.charges == 1,
-		"La deuxième coupure de Fausse sortie dure 1,2 s")
+	_verifier(is_equal_approx(source.disabled_until, 6.62) and iem.counters.charges == 1,
+		"La deuxième coupure de Fausse sortie dure 1,62 s")
 
 func _lampion() -> void:
 	var jeu := Simulation.new(JARDIN, BoardLayout.new(route), Luma.campaign())
@@ -354,7 +403,14 @@ func _prix() -> void:
 	session.improve()
 	_verifier(manques == [17] and jeu.gold == 50, "Le montant manquant tient compte de la remise M102")
 	session.wallet.credit(300)
-	_verifier(jeu.improve(1) and jeu.refund(1) == 142 and jeu.towers[1].upgrade_cost == 140, "Une seule remise, remboursement réel")
+	_verifier(jeu.improve(1) and jeu.refund(1) == 142 and jeu.towers[1].upgrade_cost == 98, "Remise au rang suivant, remboursement réel")
+	var sauvegarde := Preferences.RunSnapshot.capture(session)
+	var reprise := Luma.new_session()
+	reprise.profile.city = ville
+	reprise.profile.wallet = GoldWallet.new(jeu.gold)
+	_verifier(Preferences.RunSnapshot.resume(reprise, JARDIN, plateau, sauvegarde)
+			and reprise.game.towers[1].upgrade_cost == 98 and reprise.game.improve(1)
+			and reprise.game.refund(1) == 240, "La remise et le prix payé survivent à la reprise")
 	_verifier(jeu.sell(1) and jeu.build(1, "luciole") and jeu.towers[1].upgrade_cost == 95, "Revente sans arbitrage")
 	_verifier(jeu.gold == 350 and jeu.tower_spending == 150, "Dépenses nettes")
 
@@ -371,13 +427,13 @@ func _harmonie() -> void:
 		var nombre := clampi(i, 1, 5)
 		tour.cooldown = 0
 		jeu.resolve(0, float(i), [_cible(i + 1, "carapace", 220)], tours)
-		_verifier(is_equal_approx(tour.cooldown, tour.period / (1.0 + .05 * nombre)), "Harmonie · %d modèles au palier %d" % [i, nombre])
+		_verifier(is_equal_approx(tour.cooldown, tour.period / (1.0 + .08 * nombre)), "Harmonie · %d modèles au palier %d" % [i, nombre])
 	# Une vente retire le bonus quand le dernier exemplaire disparaît.
 	tours.remove_at(tours.size() - 1)
 	tours.remove_at(tours.size() - 1)
 	tour.cooldown = 0
 	jeu.resolve(0, 8, [_cible(100, "carapace", 220)], tours)
-	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.20), "Harmonie recalculée après les ventes")
+	_verifier(is_equal_approx(tour.cooldown, tour.period / 1.32), "Harmonie recalculée après les ventes")
 
 func _coup_de_grace() -> void:
 	var jeu := Combat.new(route, MatchEvents.new())
@@ -419,8 +475,8 @@ func _mines_de_passage() -> void:
 	var voisin := _cible(2, "carapace", mines[0].position.x + 60)
 	tour.cooldown = 10.0
 	jeu.resolve(0, 26.0, [cible, voisin], [tour])
-	var attendu := roundi(tour.damage * 0.45)
-	_verifier(mines.size() == 2 and cible.max_hp - cible.hp == attendu and voisin.max_hp - voisin.hp == attendu, "Mine de passage · explosion en zone à 45 % au passage d’un ennemi")
+	var attendu := roundi(tour.damage * 1.50)
+	_verifier(mines.size() == 2 and cible.max_hp - cible.hp == attendu and voisin.max_hp - voisin.hp == attendu, "Mine de passage · explosion en zone à 150 % au passage d’un ennemi")
 	jeu.resolve(0, 32.0, [cible], [tour])
 	_verifier(mines.size() == 2, "Mine de passage · aucune pose tant qu’un ennemi est à portée")
 	jeu.resolve(0, 33.0, [], [tour])

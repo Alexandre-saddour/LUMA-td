@@ -86,6 +86,13 @@ func tower_variant(id: String) -> TowerSkin:
 		return load(_variant_path(id)) as TowerSkin
 	return null
 
+func broken_texture(id: String) -> Texture2D:
+	var style: TowerSkin = towers.get(id)
+	if style and style.broken:
+		return style.broken
+	var classic := tower_variant(id + "_" + SkinCollection.DEFAULT_FAMILY)
+	return classic.broken if classic else null
+
 func common_error() -> String:
 	if not tower_scene or not creature_scene or not font:
 		return "Scène d’acteur ou police manquante dans le thème."

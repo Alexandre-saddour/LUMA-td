@@ -1,6 +1,7 @@
 extends RefCounted
 ## Fiches des succès. Les identifiants sont aussi les clés de sauvegarde.
 
+const MODULE_COUNT := len(preload("research_catalog.gd").MODULES)
 const TIERS := ["bronze", "argent", "or"]
 
 const CATEGORIES: Dictionary[String, String] = {
@@ -334,8 +335,8 @@ const CATALOG: Dictionary[String, Dictionary] = {
 	},
 	"tous_modules": {
 		"name": "Maître de l’Atelier",
-		"desc": "Posséder les 65 modules de l’Atelier, dont Harmonie de l’archipel.",
-		"category": "science", "tier": "or", "goal": 65, "hidden": false,
+		"desc": "Posséder les %d modules de l’Atelier, dont Harmonie de l’archipel." % MODULE_COUNT,
+		"category": "science", "tier": "or", "goal": MODULE_COUNT, "hidden": false,
 	},
 	"sur_mesure": {
 		"name": "Réglage sur-mesure",

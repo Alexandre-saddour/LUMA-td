@@ -46,6 +46,8 @@ func _using_building(building: String) -> bool:
 	return _flow.current == building and CITY_MENUS[building] in city.built
 
 func research(id: String) -> bool:
+	if id in Research.TECH and not city.tech_visible(id):
+		return false
 	var building := "tech"
 	var cue := "study_complete"
 	if id in Research.GEN:
@@ -58,6 +60,8 @@ func research(id: String) -> bool:
 		return false
 	var learned := city.research.learn(id, wallet)
 	if learned:
+		if id == Research.WORKSHOP_UNLOCK:
+			city.modules_revealed = true
 		if id == Research.TARGETING:
 			profile.apply_defaults(game.towers)
 		achievements.on_research_changed(city)

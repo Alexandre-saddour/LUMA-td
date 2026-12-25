@@ -42,9 +42,12 @@ var clock := 0.0
 var item_anim := 1.0
 var list_anim := 1.0
 
+func city_tabs() -> Array:
+	return session.city.visible_services()
+
 func groups() -> Array:
 	if layout.shows_buildings:
-		return HudLayout.CITY_TABS
+		return city_tabs()
 	if layout.shows_pilots:
 		return SkinCollection.PILOTS.keys()
 	return layout.tower_tabs if layout.shows_towers else []
@@ -430,10 +433,13 @@ func _confirmation() -> void:
 func _wardrobe() -> void:
 	art.mark("hanger", Vector2(790, 131), 46, HudCanvas.CYAN)
 	canvas.draw_label("Mes skins", 948, 131, 43)
-	var free := CityState.PLAYABLE_TOWERS.size() + SkinCollection.PILOTS.size() + 1 + HudLayout.CITY_TABS.size()
+	var free := CityState.PLAYABLE_TOWERS.size() + SkinCollection.PILOTS.size() + 1 + city_tabs().size()
 	var owned := 0
 	var total := 0
 	for id: String in SkinCollection.PRICES:
+		var slot := id.get_slice("_", 0)
+		if slot in HudLayout.CITY_TABS and slot not in city_tabs():
+			continue
 		total += 1
 		owned += int(id in session.collection.owned)
 	for id in SkinCollection.CITY_REWARDS:

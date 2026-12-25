@@ -2,6 +2,7 @@ extends SceneTree
 ## Vérifie l’animation d’une impulsion de Givre dans la scène réelle.
 
 const JARDIN := preload("res://scenes/niveau_01.tscn")
+const SOCLE_ENTREE := 10
 var erreurs := 0
 
 func _initialize() -> void:
@@ -39,7 +40,7 @@ func _jouer() -> void:
 		_verifier(style.resource_name == SkinCollection.FAMILIES[famille] and style.effect == "frost"
 				and not style.combat_rig().piece(0, "emission"), "Givre garde le flocon et la neige du jeu • " + famille)
 		_verifier(fx.souffles.is_empty(), "Aucun souffle au redémarrage")
-		_verifier(s.game.build(7, "givre"), "Construction • " + id)
+		_verifier(s.game.build(SOCLE_ENTREE, "givre"), "Construction • " + id)
 		_avancer(0.7)
 		_verifier(fx.souffles.is_empty(), "Aucun déclenchement hors vague")
 		s.launch()
@@ -51,10 +52,11 @@ func _jouer() -> void:
 		if fx.souffles.is_empty():
 			continue
 		var souffle = fx.souffles[0]
-		var tour := s.game.towers[7]
+		var tour := s.game.towers[SOCLE_ENTREE]
 		var cible := s.game.mobs[0]
 		_verifier(souffle.centre == tour.position and souffle.debut == tour.last_shot, "Départ à la base de la tour")
-		_verifier(souffle.sommet.is_equal_approx(tour.position + style.shot_origin(tour.level, tour.aim)), "Centre de Givre • " + famille)
+		var centre: Vector2 = style.shot_origin(tour.level, tour.aim) * niveau.carte.taille_tours
+		_verifier(souffle.sommet.is_equal_approx(tour.position + centre), "Centre de Givre • " + famille)
 		_verifier(is_equal_approx(souffle.rayon, tour.rank.radius * 1.18) and is_equal_approx(souffle.angle, tour.aim.angle()), "Portée et orientation du tir")
 		_verifier(souffle.teinte == niveau.carte.skin.towers.givre.color, "Teinte de l’apparence équipée")
 		_avancer(0.20)
@@ -64,7 +66,7 @@ func _jouer() -> void:
 		_avancer(2.0)
 		_verifier(fx._temps == temps and fx.souffles.front() == souffle, "Arrêt du flocon et des particules")
 		s.back()
-		_verifier(s.game.sell(7), "Retrait de la tour pendant l’effet")
+		_verifier(s.game._shop.sell(SOCLE_ENTREE, true), "Retrait de la tour pendant l’effet")
 		_avancer(0.18)
 		_verifier(fx.souffles.size() == 1 and fx.souffles[0] == souffle, "L’impulsion en cours reste en place")
 		_avancer(0.54)
@@ -76,6 +78,11 @@ func _jouer() -> void:
 			_verifier(s.game.improve(index), "Impulsion classique avant la spécialisation")
 	s.speed = GameSession.MAX_SPEED
 	s.launch()
+	# Un Pom résistant dans le recouvrement des socles 10 et 14 garantit
+	# deux ondes au même instant, quelle que soit la vie des premiers Pom.
+	var renfort := s.game.reinforce(s.game.species_by_id.pom, 320)
+	renfort.max_hp = 2000
+	renfort.hp = renfort.max_hp
 	var simultanes := 0
 	var attenuation := false
 	for i in 60:
@@ -102,7 +109,7 @@ func _jouer() -> void:
 	s.back()
 	_avancer()
 	_verifier(vent.avant._points != particules, "Reprise du vent")
-	_verifier(s.game.sell(7), "Vente de la tour pendant le vent")
+	_verifier(s.game._shop.sell(7, true), "Vente de la tour pendant le vent")
 	_avancer(0)
 	_verifier(vent.sol._points.size() == 8, "Seul le vent de la tour vendue disparaît")
 	niveau.recommencer()

@@ -8,6 +8,11 @@ var _side := ""
 var _last_side := ""
 var _exiting_side := ""
 var _drawer_ui_alpha := 1.0
+var _travel_shift := 0.0
+var _travel_top := 0.0
+var _travel_bottom := 0.0
+var _travel_alpha := 1.0
+var _travel_banner := false
 var _celebration := 0.0
 var glide := 0.0:
 	set(value):
@@ -52,6 +57,15 @@ func set_drawer_state(offset: float, clouds: Array[float], ui_alpha := 1.0) -> v
 	_drawer_ui_alpha = ui_alpha
 	queue_redraw()
 
+func set_travel_exit(shift: float, top_shift: float, bottom_shift: float, alpha: float) -> void:
+	_travel_shift = shift
+	_travel_top = top_shift
+	_travel_bottom = bottom_shift
+	_travel_alpha = alpha
+	_travel_banner = true
+	visible = alpha > 0.004
+	queue_redraw()
+
 func clear_drawer_state() -> void:
 	_exiting_side = ""
 	position.x = 0.0
@@ -74,10 +88,18 @@ func _draw() -> void:
 	move_draw(Vector2.ZERO)
 	var active_side := _side if not _side.is_empty() else _exiting_side
 	if active_side:
-		_side_cloud_anchor_x = screen_margin().x - position.x
-		_side_cloud_alpha = 1.0
-		_draw_alpha = _drawer_ui_alpha
-		move_draw(Vector2(screen_margin().x, 0))
+		if _travel_banner:
+			_draw_alpha = _travel_alpha
+			_hud_fades(false, -1.0, _travel_top, _travel_bottom)
+			move_draw(-screen_margin() + Vector2(0, _travel_top))
+			_symbol("drapeau", 36, 37, 32)
+			draw_label(g.level.title, 80, 51, 30, HUD_INK, true, 660)
+			draw_label("Vague %d / %d" % [clampi(g.wave + int(g.state == "ready"), 1, g.waves.size()), g.waves.size()], 80, 91, 24, HUD_MUTED, true)
+			move_draw(Vector2.ZERO)
+		_side_cloud_anchor_x = screen_margin().x - position.x + _travel_shift
+		_side_cloud_alpha = _travel_alpha
+		_draw_alpha = _drawer_ui_alpha * _travel_alpha
+		move_draw(Vector2(screen_margin().x + _travel_shift, 0))
 		match active_side:
 			"pause": _pause(g)
 			"pilots": _pilots()
@@ -123,14 +145,15 @@ func _settings() -> void:
 	draw_close_button(buttons.close)
 	_setting("sound", "Son activé" if _session.sound else "Son coupé", _session.sound, "son" if _session.sound else "muet")
 	_setting("music", "Musique activée" if _session.music else "Musique coupée", _session.music, "music")
+	_setting("background", "Jeu en arrière-plan", _session.run_in_background, "window", "Continuer en changeant de fenêtre")
 
 func _admin() -> void:
 	var buttons := _layout.menu_buttons("admin")
 	draw_label("Admin", buttons.free_purchases.position.x, buttons.close.get_center().y, 46, PAPER, true)
 	draw_close_button(buttons.close)
 	_setting("free_purchases", "Achats gratuits", _session.wallet.admin, "or", "Acheter sans dépenser d’or")
-	_setting("skip_story", "Skip story", _session.skip_story, "skip", "Ignorer l’histoire et ses restrictions")
-	_setting("one_wave_victory", "Victoire en une vague", _session.one_wave_victory, "drapeau", "Terminer la carte dès la vague 1")
+	_setting("skip_story", "Skip story", _session.skip_story, "skip", "Passer les séquences narratives")
+	_setting("auto_victory", "Victoire automatique", _session.auto_victory, "drapeau", "Gagner au lancement d’une vague")
 	_button("unlock_all", "Tout débloquer", "primary", 34)
 
 func _setting(action: String, caption: String, enabled: bool, icon: String, detail := "") -> void:
@@ -312,8 +335,10 @@ func _side_header(title: String, wallet := true) -> void:
 	draw_label(title, 1342, 57, 34, HUD_INK, true, 280 if wallet else 456)
 	if wallet:
 		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
-	if active_side not in ["won", "lost"] or _session.services_unlocked:
-		_hud_close(HudLayout.PANEL_CLOSE, "city" if active_side in ["won", "lost"] else "back")
+	if active_side == "won" and _session.services_unlocked:
+		_hud_close(HudLayout.PANEL_CLOSE, "city")
+	elif active_side not in ["won", "lost"]:
+		_hud_close(HudLayout.PANEL_CLOSE, "back")
 
 func _side_button(action: String, caption: String, primary := false, disabled := false, icon := "") -> void:
 	var active_side := _side if not _side.is_empty() else _exiting_side
@@ -343,6 +368,7 @@ func _pause(g: Simulation) -> void:
 	_side_button("restart", "Recommencer le niveau", false, false, "relancer")
 	_side_button("full", "Quitter le plein écran" if in_full else "Plein écran", false, false, "cadrer")
 	_side_button("atlas", "Cartes et bestiaire", false, false, "drapeau")
+	_side_button("achievements", "Succès  ·  %d / %d" % [_session.achievements.unlocked_count(), _session.achievements.total_count()], false, false, "trophy")
 	_side_button("new_game", "Nouvelle partie", false, false, "plus")
 	_side_button("resume", "Reprendre", true, false, "lancer")
 
@@ -422,22 +448,13 @@ func _result(g: Simulation) -> void:
 		var hint := g.last_leak.defeat_hint if g.last_leak and g.last_leak.defeat_hint else g.level.defeat_hint
 		_hud_wrap(hint.replace("\n", " "), Vector2(1342, 610), 542, 23, HUD_MUTED, 3)
 		draw_label("Or restauré %s · Reprise dans %d s" % [format_money(g.gold), ceili(_session.retry_in)], 1342, 744, 24, HUD_GOLD, true, 542)
-	if _session.services_unlocked:
-		_side_button("city", "Ma ville", false, not _session.can_visit_city, "ville")
-		var boutique := _session.can_open_skin_shop
-		_side_button("skins", "Skins" if boutique else "À réparer", false, false, "tee" if boutique else "lock")
 	if won:
-		_side_button("atlas", "Cartes et bestiaire", false, false, "drapeau")
 		if _session.next_level > 0:
 			_side_button("restart", "Rejouer", false, false, "relancer")
 			_side_button("continue", "Continuer", true, false, "lancer")
 		else:
 			_side_button("restart", "Rejouer", true)
 		return
-	_side_button("atlas", "Cartes et bestiaire")
-	_side_button("new_game", "Nouvelle partie")
-	_side_button("restart", "Réessayer", true)
 	if _session.services_unlocked:
-		for number in _session.defeat_levels:
-			var locked := not _session.can_visit_map_number(number)
-			_side_button("level%d" % number, "Niveau %d" % number, false, locked, "lock" if locked else "")
+		_side_button("city", "Ma ville", false, false, "ville")
+	_side_button("restart", "Réessayer", true, false, "relancer")

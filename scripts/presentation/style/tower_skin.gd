@@ -8,6 +8,7 @@ const CELL := Vector2(512, 512)
 const FOOT := Vector2(256, 436)
 
 @export var icon: Texture2D
+@export var broken: Texture2D
 @export var color := Color.WHITE
 ## Largeur visible du profil dans le monde, puis augmentation par rang.
 @export var width := 120.0
@@ -34,6 +35,13 @@ const FOOT := Vector2(256, 436)
 @export var head_height := 0.94
 @export var recoil := 29.0
 @export var head_lenses := PackedVector2Array()
+
+func scaled(factor: float) -> TowerSkin:
+	var style := duplicate() as TowerSkin
+	style.width *= factor
+	style.growth *= factor
+	style.recoil *= factor
+	return style
 
 func is_valid() -> bool:
 	if code:
@@ -122,3 +130,13 @@ func draw_preview(canvas: CanvasItem, facing := 0, tint := Color.WHITE) -> Rig:
 		if not heads.is_empty():
 			canvas.draw_texture_rect(heads[facing], head_rect(0, facing), false, tint)
 	return null
+
+func draw_broken(canvas: CanvasItem, facing := 0, tint := Color.WHITE, texture: Texture2D = null) -> void:
+	var image := texture if texture else broken
+	if not image:
+		draw_preview(canvas, facing, Color(tint.r * 0.65, tint.g * 0.65, tint.b * 0.72, tint.a))
+		return
+	var cell := base_rect(0)
+	if facing in [3, 4, 5]:
+		cell.size.x *= -1
+	canvas.draw_texture_rect(image, cell, false, tint)

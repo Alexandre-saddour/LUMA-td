@@ -5,68 +5,92 @@ extends TowerAttack
 func is_direct() -> bool:
 	return true
 
-func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState]) -> void:
+const BOUNCED := 1
+const TRANSFERRED := 2
+
+func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], base: int) -> void:
+	# Chaque branche de Tir double est un impact principal à part entière.
+	_strike(combat, tower, first, nearby, base, tower.position, tower.rail, 0)
+	if tower.second_target and tower.second_target.targetable:
+		_strike(combat, tower, tower.second_target, nearby, base, tower.position, null, 0)
+
+## Un ricochet et un excédent peuvent se succéder dans les deux sens.
+## Chaque module ne prolonge chaque branche qu'une fois.
+func _strike(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], base: int,
+		origin: Vector2, rail: TowerState.RailShot, used: int) -> void:
+	var aim := combat.effects.route.ground_delta(origin, first.position)
 	var mods := tower.fitted
 	var state := tower.counters
-	var damage := tower.damage
+	var damage := base
 	if tower.definition.id == "canon" and (first.species.boss or first.species.id in ["galeo", "carapace", "moumoute", "transporteur", "fourgon", "aimantin"]):
 		damage = roundi(damage * 1.45)
 	var reflected: Array[MobState] = []
 	if tower.definition.id == "railgun":
-		_beam(combat, tower, first, nearby, reflected)
-	if "M008" in mods and nearby.size() > 1:
-		damage = roundi(damage * 1.32)
+		_beam(combat, tower, first, nearby, reflected, base, origin, aim, rail, used)
+	if state.get("M008", false):
+		damage = roundi(damage * (1.0 + ModuleImpact.BATTERY_BONUS))
 	if "M040" in mods:
-		damage = roundi(damage * (1.0 + .32 * minf(1, tower.aim.length() / tower.normal_radius)))
+		damage = roundi(damage * (1.0 + .32 * minf(1, aim.length() / tower.distance_reference)))
 	if "M013" in mods:
-		damage = roundi(damage * (1.46 if state.shots % 2 else .75))
-	# Une seule salve pour la cadence et les compteurs. Chaque cible passe
-	# par les protections et les effets d'impact, avec une seule cible principale.
-	var second_target := tower.second_target
-	var second_damage := damage
-	var teamwork := tower.teamwork_active(first, combat.time)
-	for i in (2 if "M006" in mods else 1):
-		if second_target and second_target.targetable:
-			ModuleImpact.apply(combat, tower, second_target, second_damage, false)
-		if not first.targetable:
-			continue
-		var before := first.hp
-		var dealt := ModuleImpact.apply(combat, tower, first, damage, true, teamwork)
-		if not dealt:
-			continue
-		if "M015" in mods and dealt > before:
-			var second := combat.effects.next_target(nearby, first)
-			if second:
-				combat.hit(second, roundi((dealt - before) * .7), true, tower)
-		if "M025" in mods:
-			_bounce(combat, tower, first, damage)
+		damage = roundi(damage * (1.30 if state.rounds % 2 else .75))
+		combat.trigger_module(tower, "M013", first.position)
+	var before := first.hp
+	var dealt := ModuleImpact.apply(combat, tower, first, damage, true, tower.teamwork_active(first, combat.time))
+	if dealt and "M040" in mods and aim.length() > 0:
+		combat.trigger_module(tower, "M040", first.position)
 	for other in reflected:
-		ModuleImpact.apply(combat, tower, other, roundi(tower.damage * .75), false)
-	if "M009" in mods and state.shots % 4 == 0:
-		combat.effects.area(combat, first.position, 105, roundi(tower.damage * .42), first, tower)
-	if "M026" in mods or "M044" in mods:
-		combat.effects.fragments(combat, tower, first, first.position, tower.aim, damage)
+		_pierce(combat, tower, other, nearby, base, used)
+	if "M009" in mods and state.rounds % 4 == 0:
+		combat.trigger_module(tower, "M009", first.position, Vector2.INF, 105)
+		combat.effects.area(combat, first.position, 105, roundi(base * .42), first, tower)
 	if "M076" in mods:
-		combat.effects.react(combat, first.position, damage)
+		combat.effects.react(combat, tower, first.position, damage)
+	if "M026" in mods or "M044" in mods:
+		combat.effects.fragments(combat, tower, first, first.position, aim, damage)
 
-func _beam(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], reflected: Array[MobState]) -> void:
-	var axis := tower.aim.normalized()
+	if not dealt:
+		return
+	_transfer(combat, tower, first, nearby, dealt - before, used)
+	if "M025" in mods and not (used & BOUNCED):
+		var other := _closest(combat, first)
+		if other:
+			var trace := combat.relay(tower, first, other, "M025")
+			_strike(combat, tower, other, nearby, roundi(base * .37), first.position, trace, used | BOUNCED)
+
+func _transfer(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], surplus: int, used: int) -> void:
+	if surplus <= 0 or used & TRANSFERRED or "M015" not in tower.fitted:
+		return
+	var other := combat.effects.next_target(nearby, first)
+	if other:
+		var trace := combat.relay(tower, first, other, "M015")
+		_strike(combat, tower, other, nearby, roundi(surplus * .70), first.position, trace, used | TRANSFERRED)
+
+func _pierce(combat: Combat, tower: TowerState, other: MobState, nearby: Array[MobState], base: int, used: int) -> void:
+	var before := other.hp
+	var dealt := ModuleImpact.apply(combat, tower, other, roundi(base * .75), false)
+	_transfer(combat, tower, other, nearby, dealt - before, used)
+
+func _beam(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], reflected: Array[MobState],
+		base: int, origin: Vector2, aim: Vector2, rail: TowerState.RailShot, used: int) -> void:
+	var axis := aim.normalized()
 	var width: float = 39 * tower.counters.get("width", 1.0)
 	var aligned: Array[MobState] = []
 	var bounce := tower.specialization == TowerRank.WALL_BOUNCE
 	var count := 0
-	for other in (combat.effects.targets if bounce else nearby):
+	for other in (combat.effects.targets if bounce or used else nearby):
 		if not other.targetable:
 			continue
 		var outward := false
 		var back := false
 		if bounce:
-			outward = tower.rail.crosses(combat.effects.route, other.position, 0, width)
-			back = tower.rail.crosses(combat.effects.route, other.position, 1, width)
+			outward = rail.crosses(combat.effects.route, other.position, 0, width)
+			back = rail.crosses(combat.effects.route, other.position, 1, width)
 		elif tower.specialization == TowerRank.GUIDED_SHOT:
-			outward = tower.rail.guided_hit(first, other, width)
+			outward = rail.guided_hit(first, other, width)
 		else:
-			var delta := combat.effects.route.ground_delta(tower.position, other.position)
+			var delta := combat.effects.route.ground_delta(origin, other.position)
+			if used and delta.length() > tower.radius:
+				continue
 			outward = delta.dot(axis) > 0 and absf(delta.cross(axis)) <= width
 		if other != first and outward:
 			aligned.append(other)
@@ -78,19 +102,20 @@ func _beam(combat: Combat, tower: TowerState, first: MobState, nearby: Array[Mob
 			count += 1
 	tower.counters.aligned = count
 	if "M030" in tower.fitted:
-		tower.counters.width = 1.0 + mini(count, 4) * .09
+		if count:
+			combat.trigger_module(tower, "M030", first.position)
+		tower.counters.width = combat.effects.next_width(count)
 	for other in aligned:
-		ModuleImpact.apply(combat, tower, other, roundi(tower.damage * .75), false)
+		_pierce(combat, tower, other, nearby, base, used)
 
-func _bounce(combat: Combat, tower: TowerState, first: MobState, damage: int) -> void:
+func _closest(combat: Combat, first: MobState) -> MobState:
 	var closest: MobState
 	var nearest := 125.0
 	for other in combat.effects.targets:
-		if other == first or not other.targetable:
+		if other.shares_health(first) or not other.targetable:
 			continue
 		var d := combat.effects.route.ground_delta(first.position, other.position).length()
 		if d < nearest:
 			closest = other
 			nearest = d
-	if closest:
-		combat.hit(closest, roundi(damage * .37), true, tower)
+	return closest

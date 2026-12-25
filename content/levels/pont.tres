@@ -28,6 +28,6 @@ start_gold = 150
 resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
-final_power = 19.0
+final_power = 21.5
 visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("lampion"), ExtResource("galeo")])
 defeat_hint = "Les deux voies contournent le pont. Essaie\nles socles à l’intérieur des virages."

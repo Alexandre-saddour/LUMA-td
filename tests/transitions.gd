@@ -200,7 +200,7 @@ func _parcourir() -> void:
 	_clavier(KEY_ESCAPE)
 	_bouton(CityView.ACTION, 24, true, "Retour sur Ouvrir dans le bandeau")
 	_avancer()
-	_clic(CityView.SKINS.get_center())
+	_clic(hud.city.skins_button.get_center())
 	_verifier(transition.visible and transition._effect == Transition.NUEES and transition._nuees_from_city and not transition._returning and not jeu.carte.visible and not jeu._extended_sky.visible, "Transition Nuées depuis la ville")
 	_avancer(18)
 	var etat_ville_shop := transition._nuees_state
@@ -285,22 +285,44 @@ func _parcourir() -> void:
 	await _dessiner()
 	_avancer()
 	_verifier(menus.visible and menus.position.x == 0.0 and menus._celebration > 0.4, "Animation des étoiles de victoire")
-	var boutique: Rect2 = hud.layout.menu_buttons("won").skins
-	boutique.position.x += hud.layout.margin.x
-	_clic(boutique.end - Vector2(24, 21))
-	_bouton(boutique, 20, false, "Bouton du panneau latéral sur écran large")
+	_clavier(KEY_S)
+	var centre := Rect2(HudLayout.REFERENCE_SIZE * 0.5 - Vector2(28, 28), Vector2(56, 56))
+	_bouton(centre, 28, false, "Ouverture de la boutique au clavier depuis le centre")
 	_avancer()
 	root.size = Vector2i(1280, 900)
 	await _dessiner()
 	_clavier(KEY_ESCAPE)
-	_bouton(hud.layout.menu_buttons("won").skins, 20, true, "Recalcul du contour au retour après redimensionnement")
+	_bouton(centre, 28, true, "Retour au centre après redimensionnement")
 	_avancer()
 	root.size = Vector2i(1500, 720)
 	await _dessiner()
 	jeu.recommencer()
 	_avancer()
 	_verifier(not menus.visible and s.game.ongoing, "Reprise du jeu après les résultats")
+	s.game.state = "lost"
+	s.menu("lost")
+	s.retry_in = 0.5
+	_avancer()
+	_clic(hud.layout.menu_buttons("lost").city.get_center() + Vector2(hud.layout.margin.x, 0), true)
+	_verifier(s.modal == "city" and transition._effect == Transition.CITY and not transition._returning, "Même voyage vers la ville depuis la défaite")
+	if not transition._city_state:
+		quit(1)
+		return
+	_avancer(18)
+	var rideau_defaite := transition._city_state.ribbon_t
+	_clavier(KEY_ESCAPE)
+	_verifier(s.modal == "lost" and transition._returning and not menus.visible and is_equal_approx(transition._city_state.ribbon_t, rideau_defaite), "Demi-tour sans saut ni panneau devant les nuages")
+	for i in 75:
+		jeu._process(1.0 / 60.0)
+	_verifier(menus.visible and not hud.city.visible and not transition.visible, "Retour au bilan de défaite")
+	_verifier(s.retry_in > 0.0 and s.retry_in < 0.5, "Décompte repris après le retour de la ville")
+	s.game.state = "ready"
+	s.menu("")
+	_avancer()
 	s.menu("city")
+	s.menu("tech")
+	_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation du Laboratoire")
+	s.back()
 	_verifier(s.build_in_city("genetique"), "Laboratoire réparé")
 	s.back()
 	s.city.research.restore_collection({"moussu": 5}, PackedStringArray(), PackedStringArray(), "GEN_05")
@@ -340,22 +362,62 @@ func _parcourir() -> void:
 	await process_frame
 	jeu = current_scene
 	_verifier(jeu.level.number == 2 and jeu.session.wallet == s.wallet, "Changement de scène sans perte de profil")
+	jeu.set_process(false)
+	jeu.set_process_input(false)
 	if rendu:
 		_verifier(jeu._transition.visible and jeu._vignette == carte, "Voyage depuis la vignette choisie")
 		_avancer()
 		_verifier(jeu.hud.self_modulate.a == 1 and not jeu._transition._capture, "Le HUD revient après le voyage")
-		jeu.session.game.state = "won"
-		jeu.session.game.events.finished.emit(true)
-		_avancer()
-		await _dessiner()
-		var suivant: Rect2 = jeu.hud.layout.menu_buttons("won")["continue"]
-		suivant.position.x += jeu.hud.layout.margin.x
-		_clic(suivant.get_center())
+	else:
+		jeu._transition = Transition.new(jeu.hud, jeu.carte)
+		jeu.get_node("Interface").add_child(jeu._transition)
+	jeu.session.game.state = "won"
+	jeu.session.game.events.finished.emit(true)
+	_avancer()
+	await _dessiner()
+	var depart_victoire: Transform2D = jeu.carte.transform
+	var precedent: Node = jeu
+	var suivant: Rect2 = jeu.hud.layout.menu_buttons("won")["continue"]
+	suivant.position.x += jeu.hud.layout.margin.x
+	_clic(suivant.get_center())
+	while not current_scene or current_scene == precedent:
 		await process_frame
+	jeu = current_scene
+	jeu.set_process(false)
+	jeu.set_process_input(false)
+	_verifier(jeu.level.number == 3, "Continuer ouvre la carte suivante")
+	transition = jeu._transition
+	_verifier(transition != null and transition.visible and transition._effect == Transition.ASCENT and not transition._returning, "Transition nuageuse montante après une victoire")
+	var cible_carte: Transform2D = transition._battle_origin
+	_verifier(transition._depart_carte != null and transition._depart_origin.is_equal_approx(depart_victoire) and transition._depart_carte.modulate.a > 0.85, "L’ancienne carte part depuis son cadrage de victoire")
+	_verifier(transition._depart_menus != null and transition._depart_menus.visible and jeu.carte.position.y < cible_carte.origin.y and jeu.carte.modulate.a < 0.15, "La nouvelle carte attend au-dessus pendant le départ du bilan")
+	_verifier(jeu._clouds._ribbon_upward and jeu._clouds._base_sky == null and jeu._clouds._horizon_layer.visible and jeu._clouds._cumulus_layer.visible, "Rideau de nuages descendant sans ciel de ville")
+	_avancer(18)
+	var montee := transition._city_state
+	_verifier(montee.ribbon_t > 0.1 and transition._depart_carte.position.y > depart_victoire.origin.y and transition._depart_carte.scale.x < depart_victoire.x.x and transition._depart_carte.modulate.a < 0.9, "L’ancienne carte descend et s’efface")
+	_verifier(jeu.carte.position.y < cible_carte.origin.y and jeu.carte.scale.x < cible_carte.x.x and jeu.carte.modulate.a > 0.1, "La nouvelle carte descend depuis le haut")
+	_avancer(75)
+	_verifier(not transition.visible and transition._depart_layer == null and transition._depart_menus == null, "Fin propre de la transition montante")
+	_verifier(jeu.carte.transform.is_equal_approx(cible_carte) and jeu.carte.modulate.a == 1.0 and jeu.carte.get_node("Decor/Planete").visible and not jeu._extended_sky.transition_locked and not jeu._clouds._horizon_layer.visible and not jeu._clouds._cumulus_layer.visible and jeu.hud.towers.modulate.a == 1.0, "Nouvelle carte et HUD rétablis après la montée")
+	jeu.session.game.state = "won"
+	jeu.session.game.events.finished.emit(true)
+	_avancer()
+	precedent = jeu
+	_clavier(KEY_ENTER)
+	while not current_scene or current_scene == precedent:
 		await process_frame
-		jeu = current_scene
-		_verifier(jeu.level.number == 3, "Continuer ouvre la carte suivante")
-		_bouton(suivant, 20, false, "Continuer est le point de départ de la transition")
-		_avancer()
+	jeu = current_scene
+	jeu.set_process(false)
+	jeu.set_process_input(false)
+	transition = jeu._transition
+	_verifier(jeu.level.number == 4 and transition != null and transition.visible and transition._effect == Transition.ASCENT, "Entrée sur victoire lance aussi la transition montante")
+	var cadre_quatre: Transform2D = transition._battle_origin
+	_avancer(10)
+	_clavier(KEY_P)
+	_verifier(jeu.session.modal == "pause" and transition._depart_layer == null and transition._depart_menus == null, "Interrompre la montée par la pause nettoie l’ancienne scène")
+	_avancer()
+	_clavier(KEY_ESCAPE)
+	_avancer()
+	_verifier(jeu.carte.transform.is_equal_approx(cadre_quatre), "La caméra revient au cadrage exact après une interruption de la montée")
 	print("Transitions • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))

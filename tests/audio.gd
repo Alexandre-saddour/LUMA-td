@@ -44,15 +44,17 @@ func _jouer() -> void:
 			peak = maxi(peak, absi(data.decode_s16(i)))
 		_verifier(peak > 2000 and peak < 32767, "Niveau audible sans saturation • " + kind)
 
+	s.profile.prologue = "complete"
 	s.menu("city")
-	_verifier(s.build_in_city("genetique") and audio._last.has("build"), "Construction audible en ville")
-	_verifier(s.build_in_city("technologie"), "Centre technologique")
-	_verifier(s.build_in_city("atelier"), "Atelier")
+	_verifier(s.build_in_city("technologie") and audio._last.has("build"), "Construction audible en ville")
 	_verifier(s.build_in_city(CityState.SKIN_SHOP), "Boutique")
 	s.menu("tech")
 	_verifier(s.research("ARM_01") and audio._last.has("study_complete"), "Recherche technologique audible en pause")
+	_verifier(s.research("ARM_07"), "Assemblage modulaire")
 	s.back()
 	_verifier(s.build_in_city("usine"), "Usine")
+	_verifier(s.build_in_city("genetique"), "Laboratoire")
+	_verifier(s.build_in_city("atelier"), "Atelier")
 	s.menu("factory")
 	_verifier(s.upgrade_model("luciole", "cap") and audio._last.has("upgrade"), "Amélioration audible à l'usine")
 	_verifier(s.upgrade_model("luciole", "cap"), "Rang maximal disponible")
@@ -96,10 +98,10 @@ func _jouer() -> void:
 	_verifier(audio._last.has("purchase"), "Skin acheté avec confirmation sonore")
 	s.back()
 
+	s.profile.prologue = "defend"
 	niveau.recommencer()
-	s.one_wave_victory = true
+	s.auto_victory = true
 	s.launch()
-	s.game._end_wave()
 	_verifier(s.modal == "won" and audio._last.has("win"), "Fanfare de victoire malgré la pause")
 	_verifier(not audio._last.has("story_radio"), "Victoire sans transmission avec Skip story")
 	s.toggle_sound()

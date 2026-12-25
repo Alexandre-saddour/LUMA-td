@@ -581,7 +581,7 @@ func _strategies(species: Species) -> void:
 		draw_multiline_string(HUD_FONT, Vector2(942, y + 13 + HUD_FONT.get_ascent(px)), paragraphs[i],
 				HORIZONTAL_ALIGNMENT_LEFT, 833, px, -1, PAPER)
 		y += 39 + HUD_FONT.get_multiline_string_size(paragraphs[i], HORIZONTAL_ALIGNMENT_LEFT, 833, px).y
-	draw_label("Luciole au départ • Débloque les %d autres modèles à l’usine." % (CityState.FACTORY_TOWERS.size() - 1), 942, 987, 21, PALE, true, 836)
+	draw_label("Luciole au départ • Débloque les %d autres modèles à l’usine." % (CityState.FACTORY_TOWERS.filter(_session.city.model_visible).size() - 1), 942, 987, 21, PALE, true, 836)
 
 func _details() -> void:
 	var species := entry.species

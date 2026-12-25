@@ -13,7 +13,7 @@ const GROUPS := [
 	[[4,3,1,2]], [[7,5,9],[8,11,6,13]], [[15,16,17],[20,22,24]],
 	[[25,29,30],[26,32,33]], [[41,40,35],[44,55]],
 	[[68,71,73]], [[75,80,83,77,81],[78,79,82,76]],
-	[[85,88,91,94],[89,93,90,87,92]], [[100,102,101,103]]
+	[[85,93,91,90],[87,92,94,89]], [[100,102,101,103]]
 ]
 const FAMILY_ICONS := {
 	"Fondamentaux": "cat0",
@@ -44,7 +44,7 @@ var selected_module := ""
 var _split_tree := false
 
 func matches(id: String) -> bool:
-	return scope == 0 or (ui.research.can_learn(id) if scope == 1 else ui.research.owns(id))
+	return scope == 0 or (ui.can_purchase(id) if scope == 1 else ui.research.owns(id))
 
 func members(group: String) -> Array:
 	return _listed.filter(func(id): return Research.MODULES[id].family == group)
@@ -60,7 +60,7 @@ func _stage_right() -> float:
 
 func arrange() -> void:
 	_listed = Research.MODULES.keys().filter(ui.research.discovered)
-	_filter_counts = [_listed.size(), _listed.filter(ui.research.can_learn).size(), _listed.filter(ui.research.owns).size()]
+	_filter_counts = [_listed.size(), _listed.filter(ui.can_purchase).size(), _listed.filter(ui.research.owns).size()]
 	families.clear()
 	for info in Research.MODULES.values():
 		if info.family not in families:
@@ -83,7 +83,7 @@ func arrange() -> void:
 	if not options:
 		options = _listed.filter(matches)
 	if selected_module not in options:
-		var ready := options.filter(ui.research.can_learn)
+		var ready := options.filter(ui.can_purchase)
 		selected_module = ready[0] if ready else (options[0] if options else "")
 	ui.selected_id = selected_module
 	diagram.clear()
@@ -112,12 +112,13 @@ func arrange() -> void:
 			var inputs := []
 			for id in rows[i]:
 				for req in Research.MODULES[id].req:
-					if req not in inputs:
+					if req not in inputs and (req not in Research.TECH or ui.session.city.tech_visible(req)):
 						inputs.append(req)
 			var single := rows.size() == 1
-			_place_row(inputs, 360 if single else 260 + i * 360, 82 if single else 66, single and inputs.size() <= 4)
-			_place_row(rows[i], 696 if single else 438 + i * 360, 120 if single else 89, true)
-			_connect_row(rows[i], inputs)
+			var nodes := {}
+			_place_row(inputs, 360 if single else 260 + i * 360, 82 if single else 66, single and inputs.size() <= 4, nodes)
+			_place_row(rows[i], 696 if single else 438 + i * 360, 120 if single else 89, true, nodes)
+			_connect_row(rows[i], nodes)
 
 func _full_tree() -> void:
 	var levels := [[selected_module]]
@@ -125,36 +126,39 @@ func _full_tree() -> void:
 		var parents := []
 		for id in levels.back():
 			for req in Research.entry(id).get("req", []):
-				if req not in parents:
+				if req not in parents and (req not in Research.TECH or ui.session.city.tech_visible(req)):
 					parents.append(req)
 		if not parents:
 			break
 		levels.append(parents)
 	levels.reverse()
+	# Une étape commune apparaît à sa plus grande profondeur, même si
+	# une branche plus courte la rejoint en sautant une ligne.
+	var nodes := {}
 	for i in levels.size():
-		_place_row(levels[i], lerpf(280, 816, float(i) / maxi(1, levels.size() - 1)), 130 if i == levels.size() - 1 else 82, true)
-		if i:
-			_connect_row(levels[i], levels[i - 1])
+		_place_row(levels[i], lerpf(280, 816, float(i) / maxi(1, levels.size() - 1)), 130 if i == levels.size() - 1 else 82, true, nodes)
+	_connect_row(nodes.keys(), nodes)
 
-func _place_row(ids: Array, y: float, size: float, caption: bool) -> void:
+func _place_row(ids: Array, y: float, size: float, caption: bool, nodes: Dictionary) -> void:
 	var left := _stage_left() + 4.0
 	var span_w := _stage_right() - left
 	var step := minf(292.0 if not ui.expanded else 395.0, span_w / maxi(1, ids.size()))
 	for i in ids.size():
+		if ids[i] in nodes:
+			continue
 		var p := Vector2(left + span_w * .5 + (i - (ids.size() - 1) * .5) * step, y)
 		var key := "tech_pin_%d" % diagram.size()
 		var width := step - 6 if caption else minf(step, size)
 		var span := minf(size, width)
 		diagram[key] = {"id": ids[i], "p": p, "size": span, "caption": caption}
+		nodes[ids[i]] = diagram[key]
 		ui.buttons[key] = Rect2(p.x - width * .5, y - span * .5, width, span + (60 if caption else 0))
 
-func _connect_row(row: Array, inputs: Array) -> void:
-	var nodes := diagram.values()
-	for i in row.size():
-		for req in Research.entry(row[i]).get("req", []):
-			var index := inputs.find(req)
-			if index >= 0:
-				_edges.append([nodes[nodes.size() - row.size() - inputs.size() + index], nodes[nodes.size() - row.size() + i]])
+func _connect_row(row: Array, nodes: Dictionary) -> void:
+	for id in row:
+		for req in Research.entry(id).get("req", []):
+			if req in nodes:
+				_edges.append([nodes[req], nodes[id]])
 
 func render() -> void:
 	var list_x := _list_left()

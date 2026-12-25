@@ -4,7 +4,9 @@ extends RefCounted
 
 const LayoutSnapshot := preload("layout_snapshot.gd")
 const STABLE_LAYOUT := 4
-const VERSION := STABLE_LAYOUT
+const ESCORTS := 5
+const FIRST_FINALS := 6
+const VERSION := 7
 const CONTINUOUS_WAVES := 3
 # Les parties en version 3 sur les anciens tracés avaient déjà les vagues
 # continues. Les identifiants restent stables même si la campagne change d’ordre.
@@ -81,10 +83,16 @@ static func _tower_id(tower: TowerState, towers: Dictionary, mobs: Dictionary) -
 		data.second_target = _mob_id(tower.second_target, mobs)
 	return id
 
+static func _in_clearing_finale(game: Simulation) -> bool:
+	return game.level.number == 6 and game.level.roster != null and game.state == "wave" and game.wave == game.waves.size()
+
 static func capture(session: GameSession) -> Dictionary:
 	var game := session.game
 	var data := game.capture_state()
 	data.version = VERSION
+	# En version 7, previous_round désigne toujours la ronde ouverte par les Pom.
+	if _in_clearing_finale(game) and not game.current_wave.restored_order:
+		data.previous_round = true
 	data.layout = LayoutSnapshot.capture(game.board)
 	data.speed = session.speed
 	data.checkpoint = session.capture_checkpoint()
@@ -99,6 +107,13 @@ static func capture(session: GameSession) -> Dictionary:
 	data.slots = []
 	for tower in game.towers:
 		data.slots.append(_tower_id(tower, data.towers, data.mobs))
+	data.wrecks = {}
+	for slot in game.wrecks:
+		data.wrecks[slot] = game.wrecks[slot].id
+	# Comme un projectile en vol, une marque, un brasier ou une capacité
+	# peut appartenir à une tour déjà vendue. Elle ne réoccupe pas son socle.
+	for tower in game.delayed_sources.values():
+		_tower_id(tower, data.towers, data.mobs)
 	data.projectiles = []
 	for shot in game.projectiles:
 		var saved := shot.capture_state()
@@ -109,7 +124,7 @@ static func capture(session: GameSession) -> Dictionary:
 	return data
 
 static func resume(session: GameSession, level: LevelDefinition, board: BoardLayout, data: Variant) -> bool:
-	if not data is Dictionary or data.get("version") not in [1, 2, 3, VERSION]:
+	if not data is Dictionary or data.get("version") not in [1, 2, 3, STABLE_LAYOUT, ESCORTS, FIRST_FINALS, VERSION]:
 		return false
 	if not board.validation_error(level).is_empty():
 		return false
@@ -131,8 +146,34 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 				return false
 	if not game.valid_wave():
 		return false
-	if data.version < CONTINUOUS_WAVES and level.roster and game.state == "wave":
-		_retime(game.current_wave, data.version)
+	if data.version < ESCORTS and level.roster:
+		# Une escorte ajoutée sur une vague terminée ne doit pas la rouvrir.
+		# Les recettes, vols, éliminations et renforts déjà acquis restent intacts.
+		for i in game.wave - int(game.state == "wave"):
+			game.waves[i].finish_schedule()
+		if game.state == "wave":
+			if data.version < CONTINUOUS_WAVES:
+				_retime(game.current_wave, data.version)
+			elif level.number >= 3 and game.wave > 1 and not game.current_wave.boss:
+				# L'ordre et l'intervalle des groupes ont changé. Ne pas déclencher
+				# tous les départs en retard sur le même pas à la reprise.
+				game.current_wave.align_schedule()
+	elif data.version == VERSION and _in_clearing_finale(game):
+		if data.get("previous_round") == true:
+			game.current_wave.align_schedule()
+		else:
+			# Seules les sauvegardes de la variante temporaire ont déjà lancé les Filous.
+			var order: Array[Species] = []
+			for group in [["filou", 18], ["meduse", 45], ["pom", 30]]:
+				for i in group[1]:
+					order.append(game.species_by_id[group[0]])
+			if not game.current_wave.keep_order(order):
+				return false
+	elif data.version == ESCORTS and level.roster and level.number in BiomeRoster.FINISH \
+			and game.state == "wave" and game.wave == game.waves.size():
+		# La finale s'est resserrée sans changer l'ordre des départs.
+		# Recaler le prochain départ sans rejouer les précédents.
+		game.current_wave.align_schedule()
 	var checkpoint := LevelCheckpoint.new(session.wallet, session.city, session.collection)
 	if not checkpoint.restore_state(data.get("checkpoint")):
 		return false
@@ -142,7 +183,7 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 	var casts: Variant = layout.restore_casts(data.get("abilities", []), board)
 	if not game.restore_combat(data, casts):
 		return false
-	if game.state == "won" and game.wave < game.waves.size() and (game.current_wave.resolved != game.current_wave.size or not game.mobs.is_empty()):
+	if game.state == "won" and (not game.mobs.is_empty() or (not game.auto_won and game.wave < game.waves.size() and game.current_wave.resolved != game.current_wave.size)):
 		return false
 	if game.state == "wave":
 		_recover_interrupted_kill(game)
@@ -289,6 +330,8 @@ static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSn
 		tower.target = mobs.get(saved.get("target"))
 		tower.second_target = mobs.get(saved.get("second_target"))
 		towers[id] = tower
+		if tower.slot >= 0:
+			game.delayed_sources[tower.build_id] = tower
 	for i in data.slots.size():
 		var tower: TowerState = towers.get(data.slots[i])
 		if data.slots[i] != 0 and (not tower or data.towers[data.slots[i]].slot != i):
@@ -299,6 +342,20 @@ static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSn
 			if tower.paid < 0:
 				return false
 			layout.refund += tower.paid
+	var restored_wrecks: Dictionary[int, TowerDefinition] = {}
+	if data.version >= VERSION and data.has("wrecks"):
+		if not data.wrecks is Dictionary:
+			return false
+		for slot in data.wrecks:
+			var model: Variant = data.wrecks[slot]
+			if not slot is int or slot < 0 or slot >= count or not model is String or data.slots[slot] != 0:
+				return false
+			var definition := game.level.tower(model)
+			if not definition:
+				return false
+			if layout.slots[slot] >= 0:
+				restored_wrecks[layout.slots[slot]] = definition
+	game.restore_wrecks(restored_wrecks)
 	# Les marques différées retrouvent la tour d’origine, même entre deux tirs.
 	for mob: MobState in mobs.values():
 		for key in ["freezer", "trap_owner", "burst_owner", "charge_owner", "heavy_owner"]:

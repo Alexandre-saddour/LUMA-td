@@ -24,10 +24,14 @@ var _new_models: Array[String] = []
 var _remaining := 0.0
 
 func _ready() -> void:
+	ui.reveal = ResearchCanvas.ResearchReveal.new(ui)
+	add_child(ui.reveal)
+	ui.reveal.updated.connect(_sync_reveal)
 	set_process(false)
 	hidden.connect(_on_hidden)
 
 func _on_hidden() -> void:
+	ui.reveal.finish()
 	factory.reset_assembly()
 	_release_portrait()
 	_clear_notice()
@@ -39,8 +43,12 @@ func refresh(session: GameSession, theme_data: GameSkin, layout: HudLayout, targ
 	if ui.session != session:
 		factory.reset_assembly()
 		factory.model = "luciole"
+		factory.displayed_model = "luciole"
 		factory.stats.clear()
+		_selection = INITIAL.duplicate()
+		ui.tech = INITIAL.ARM
 	if not visible or ui.session != session:
+		ui.reveal.finish()
 		_dialog = ""
 		ui.tower = ""
 		workshop.scope = 0
@@ -65,12 +73,17 @@ func _clear_notice() -> void:
 	_remaining = 0
 	_notice = ""
 	_new_models.clear()
-	set_process(factory.assembly_active())
+	_update_processing()
+
+func _update_processing() -> void:
+	set_process(_remaining > 0.0 or factory.assembly_active() or ui.reveal.visible)
 
 func _process(dt: float) -> void:
 	if not visible:
 		return
 	var redraw := factory.advance_assembly(dt)
+	if ui.reveal.visible:
+		ui.reveal.advance(dt)
 	if _remaining > 0.0:
 		var celebrating := _remaining > .7
 		_remaining -= dt
@@ -81,14 +94,16 @@ func _process(dt: float) -> void:
 			redraw = true
 	if redraw:
 		queue_redraw()
-	set_process(_remaining > 0.0 or factory.assembly_active())
+	_update_processing()
 
-func _announce(text: String) -> void:
+func _announce(text: String, duration := 3.1) -> void:
 	_notice = text
-	_remaining = 3.1
+	_remaining = duration
 	set_process(true)
 
 func _arrange() -> void:
+	if ui.reveal.visible and (ui.active_page != "tech" or _dialog or not ui.reveal.arrivals.keys().all(ui.session.city.tech_visible)):
+		ui.reveal.finish()
 	if ui.active_page != "factory":
 		factory.reset_assembly()
 	if ui.active_page != "factory" and (_dialog != "zoom" or not ui.tower):
@@ -100,8 +115,8 @@ func _arrange() -> void:
 	if not ui.expanded:
 		ui.buttons.tech_catalog = Rect2(1336, 36, 239, 66)
 		var i := 0
-		for page in ResearchCanvas.PAGES:
-			if page != ui.active_page and GameSession.CITY_MENUS[page] in ui.session.city.built:
+		for page in ui.pages():
+			if page != ui.active_page:
 				ui.buttons["tech_page_" + page] = ui.page_tab_rect(i)
 			i += 1
 	workshop.diagram.clear()
@@ -112,14 +127,17 @@ func _arrange() -> void:
 	elif ui.active_page == "factory":
 		factory.arrange(_layout)
 	else:
+		if not ui.session.city.tech_visible(ui.tech):
+			ui.tech = INITIAL.ARM
+		if ui.session.take_chemistry_reveal():
+			ui.reveal.start(true)
+			_announce("Laboratoire   •   %d nouvelles recherches en Chimie" % ui.reveal.arrivals.size(),
+					ResearchCanvas.ResearchReveal.DURATION - ui.reveal.elapsed)
 		ui.selected_id = ui.tech
 		ui.buttons.tech_reset = Rect2(ui.stage_width() - 228, 975, 192, 66)
 		for domain in ResearchCanvas.TABS:
 			ui.buttons["tech_tab_" + domain] = ui.branch_rect(domain)
-		for id in ResearchCanvas.NODES:
-			var r := ui.ribbon(id)
-			var top: float = ui.tech_position(id).y - 48
-			ui.buttons["tech_select_" + id] = Rect2(r.position.x, top, r.size.x, r.end.y - top)
+		_position_research()
 	if not ui.expanded and ui.active_page != "factory":
 		sheet.arrange()
 	# Une fenêtre modalise ses commandes, y compris au clavier.
@@ -134,8 +152,9 @@ func _arrange() -> void:
 				_areas["tech_select_" + key] = _bestiary_cell(ids.find(lab.bestiary[key].id))
 		"catalog":
 			_areas.tech_close = Rect2(1615, 160, 58, 58)
-			for i in Research.CATALOG.size():
-				var id: String = Research.CATALOG[i]
+			var catalog := ui.catalog()
+			for i in catalog.size():
+				var id: String = catalog[i]
 				_areas["tech_tower_" + id] = Rect2(251 + i % 2 * 716, 280 + floori(i / 2.0) * 124, 702, 111)
 		"related":
 			_areas.tech_close = Rect2(1615, 160, 58, 58)
@@ -147,7 +166,19 @@ func _arrange() -> void:
 			_areas.tech_confirm = Rect2(948, 604, 209, 72)
 		_:
 			_areas.merge(ui.buttons)
-	set_process(_remaining > 0.0 or factory.assembly_active())
+	_update_processing()
+
+func _position_research() -> void:
+	for id in ui.shown_nodes():
+		var r := ui.ribbon(id)
+		var top := ui.tech_position(id).y - 48
+		ui.buttons["tech_select_" + id] = Rect2(r.position.x, top, r.size.x, r.end.y - top)
+
+func _sync_reveal() -> void:
+	if visible and ui.active_page == "tech" and not _dialog:
+		_position_research()
+		_areas.merge(ui.buttons, true)
+		queue_redraw()
 
 func outside_dialog(point: Vector2) -> bool:
 	return _dialog != "" and not WINDOWS[_dialog].has_point(point)
@@ -173,10 +204,12 @@ func hit(point: Vector2) -> String:
 func _select(id: String) -> void:
 	var page := "workshop"
 	if id in Research.TECH:
+		if not ui.session.city.tech_visible(id):
+			return
 		page = "tech"
 	elif id in Research.GEN or id in lab.bestiary:
 		page = "lab"
-	elif id in CityState.FACTORY_TOWERS:
+	elif id in factory.models():
 		page = "factory"
 	elif id not in Research.MODULES:
 		return
@@ -190,6 +223,8 @@ func _select(id: String) -> void:
 		lab.specimen = id
 	elif page == "factory":
 		factory.model = id
+		if not factory.owns_model():
+			ui.expanded = false
 	else:
 		workshop.selected_module = id
 		workshop.family = Research.MODULES[id].family
@@ -215,8 +250,11 @@ func _stop_tracking() -> void:
 
 func _study() -> void:
 	var before := ui.research.completed()
+	var reveal := ui.selected_id == Research.WORKSHOP_UNLOCK and not ui.session.city.modules_revealed
 	if not ui.session.research(ui.selected_id):
 		return
+	if reveal:
+		ui.reveal.start()
 	if ui.active_page == "lab":
 		lab.studies_open = false
 		_announce("Étude lancée   •   " + Research.GEN[ui.selected_id].name)
@@ -284,7 +322,7 @@ func activate(action: String) -> void:
 		"tech_zoom": _dialog = "zoom"
 		"tech_detail": workshop.detail = not workshop.detail
 		"tech_prev", "tech_next_item":
-			var options: Array = CityState.FACTORY_TOWERS if ui.active_page == "factory" else (lab.bestiary.keys() if ui.active_page == "lab" else workshop.members(workshop.family).filter(workshop.matches))
+			var options: Array = factory.models() if ui.active_page == "factory" else (lab.bestiary.keys() if ui.active_page == "lab" else workshop.members(workshop.family).filter(workshop.matches))
 			_select(options[posmod(options.find(ui.selected_id) + (-1 if action == "tech_prev" else 1), options.size())])
 		_ when action.begins_with("tech_page_"):
 			if action == "tech_page_lab" and ui.research.active_study:
@@ -337,8 +375,8 @@ func activate(action: String) -> void:
 func _neighbor(direction: Vector2) -> String:
 	var best := ui.tech
 	var distance := INF
-	for id in ResearchCanvas.NODES:
-		var delta: Vector2 = ResearchCanvas.NODES[id] - ResearchCanvas.NODES[ui.tech]
+	for id in ui.shown_nodes():
+		var delta := ui.tech_position(id) - ui.tech_position(ui.tech)
 		var advance := delta.dot(direction)
 		var score := advance + absf(delta.cross(direction)) * 1.35
 		if advance > 0 and score < distance:
@@ -366,8 +404,9 @@ func key(code: int, shift: bool, focus: String) -> String:
 			activate("tech_catalog")
 			return ""
 		var number := code - (KEY_KP_1 if code >= KEY_KP_1 else KEY_1)
-		if ui.active_page == "tech" and number >= 0 and number < ResearchCanvas.TABS.size():
-			activate("tech_tab_" + ResearchCanvas.TABS.keys()[number])
+		if ui.active_page == "tech" and number in [0, 1, 2]:
+			var domain: String = ResearchCanvas.TABS.keys()[number]
+			activate("tech_tab_" + domain)
 			return "tech_select_" + ui.tech
 		if ui.active_page == "tech" and code in directions:
 			var next := _neighbor(directions[code])
@@ -378,7 +417,7 @@ func key(code: int, shift: bool, focus: String) -> String:
 				activate("tech_prev" if code == KEY_LEFT else "tech_next_item")
 				return "tech_model_" + factory.model
 			if code in [KEY_UP, KEY_DOWN] and factory.owns_model() and not ui.expanded:
-				var stats := CityState.UPGRADE_LIMITS.keys()
+				var stats := factory.available_stats()
 				var stat: String = stats[posmod(stats.find(factory.stat_key()) + (-1 if code == KEY_UP else 1), stats.size())]
 				activate("tech_stat_" + stat)
 				return "tech_stat_" + stat
@@ -418,7 +457,11 @@ func _draw() -> void:
 		ui.box(ui.buttons.tech_reset, "tech_reset", Color("09245266"), Color("09245266"), 20)
 		ui.art("relancer", Vector2(ui.buttons.tech_reset.position.x + 24, 1008), 29)
 		draw_label("Réinitialiser", ui.buttons.tech_reset.get_center().x + 8, 1008, 23)
-		ui.art("bravo" if _remaining > .7 else "robot", Vector2(377 * ui.stage_width() / ResearchCanvas.STAGE_WIDTH, 870), 150)
+		# L’arbre compact laisse la place entre Calcul balistique et Assemblage modulaire.
+		var jump := ui.reveal.robot_jump if ui.session.city.modules_revealed else 0.0
+		var robot_x := lerpf(262, 377, jump)
+		var robot_center := Vector2(robot_x * ui.stage_width() / ResearchCanvas.STAGE_WIDTH, 870 - 28 * sin(PI * jump))
+		ui.art("bravo" if _remaining > .7 else "robot", robot_center, 150)
 		var target := ui.tower
 		if not target and not _dialog and hover.begins_with("tech_tower_"):
 			target = hover.trim_prefix("tech_tower_")
@@ -430,8 +473,10 @@ func _draw() -> void:
 				chosen = path.any(func(id): return id.begins_with(domain))
 			ui.tab(domain, ui.branch_rect(domain), chosen)
 		ui.links("" if target else ui.tech)
-		for id in ResearchCanvas.NODES:
+		for id in ui.shown_nodes():
 			ui.node(id, not ui.tower and ui.tech == id, direct, path)
+		if ui.reveal.visible:
+			ui.reveal.draw_comet()
 	if not ui.expanded:
 		var panel := Rect2(ResearchCanvas.PANEL.position + Vector2(margin.x, -margin.y), ResearchCanvas.PANEL.size + Vector2(0, margin.y * 2.0))
 		draw_texture_rect(ResearchCanvas.PANEL_ART, panel, false)
@@ -473,15 +518,20 @@ func _dialog_title(icon: String, title: String, y: int) -> void:
 	draw_label(title, 995, y, 41)
 
 func _catalog() -> void:
-	var ready := ui.research.completed()
-	_dialog_title("livre", "Tours débloquées · %d / %d" % [ready.size(), Research.CATALOG.size()], 191)
+	var ready := ui.unlocked_towers()
+	var catalog := ui.catalog()
+	_dialog_title("livre", "Tours débloquées · %d / %d" % [ready.size(), catalog.size()], 191)
 	draw_label("Choisis une tour pour consulter ses recherches requises.", 960, 247, 24, ResearchCanvas.LIGHT)
-	for id in Research.CATALOG:
+	for id in catalog:
 		var info: Dictionary = Research.TOWERS[id]
 		var complete: bool = id in ready
 		var action: String = "tech_tower_" + id
 		var r: Rect2 = _areas[action]
 		ui.box(r, action, Color("193c6c99"), Color("37dca7") if complete else Color("193c6c99"), 18)
+		if ui.active_page == "factory" and not complete:
+			factory.draw_locked_portrait(id, r.position + Vector2(70, 55), 84)
+			draw_label(info.name, r.position.x + 136, r.get_center().y, 29, PAPER, true, 430)
+			continue
 		draw_tower_portrait(id, r.position + Vector2(70, 55), 84)
 		draw_label(info.name, r.position.x + 136, r.position.y + 38, 29, PAPER, true, 430)
 		draw_label(info.cat, r.position.x + 136, r.position.y + 78, 22, ResearchCanvas.LIGHT, true, 400)
@@ -524,7 +574,8 @@ func _bestiary_view() -> void:
 
 func _reset() -> void:
 	draw_label("Réinitialiser le centre ?", 960, 426, 36)
-	draw_paragraph("Les recherches techniques seront effacées sans remboursement. Tu garderas tes bâtiments, tes études génétiques, tes modules et tes tours.", Vector2(960, 525), 650, 26)
+	var kept := "tes bâtiments, tes études génétiques, tes modules et tes tours" if ui.session.city.modules_revealed else "tes bâtiments et tes tours"
+	draw_paragraph("Les recherches techniques seront effacées sans remboursement. Tu garderas %s." % kept, Vector2(960, 525), 650, 26)
 	ui.box(_areas.tech_cancel, "tech_cancel")
 	draw_label("Annuler", 849, 640, 26)
 	ui.box(_areas.tech_confirm, "tech_confirm", ResearchCanvas.ACTION_COLOR, ResearchCanvas.ACTION_COLOR, 18)

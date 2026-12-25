@@ -13,6 +13,7 @@ var route: GroundPath:
 		return routes[0]
 var slots: Array[Vector2] = []
 var starters: Dictionary[int, String] = {}
+var wrecks: Dictionary[int, String] = {}
 
 func _init(path: GroundPath, id := "Portail_01") -> void:
 	routes.append(path)
@@ -30,9 +31,12 @@ func open_portals(wave: int) -> int:
 		count += 1
 	return count
 
-func add_slot(position: Vector2, starter := "", id := "") -> void:
+func add_slot(position: Vector2, starter := "", id := "", broken := false) -> void:
 	if not starter.is_empty():
-		starters[slots.size()] = starter
+		if broken:
+			wrecks[slots.size()] = starter
+		else:
+			starters[slots.size()] = starter
 	slots.append(position)
 	slot_ids.append(id if id else "Socle_%02d" % slots.size())
 
@@ -58,4 +62,7 @@ func validation_error(level: LevelDefinition) -> String:
 	for index in starters:
 		if index < 0 or index >= slots.size() or not level.tower(starters[index]):
 			return "Tour de départ inconnue au socle %d (%s)." % [index + 1, starters[index]]
+	for index in wrecks:
+		if index < 0 or index >= slots.size() or starters.has(index) or not level.tower(wrecks[index]):
+			return "Tour cassée inconnue au socle %d (%s)." % [index + 1, wrecks[index]]
 	return ""

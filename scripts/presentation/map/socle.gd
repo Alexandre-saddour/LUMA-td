@@ -20,6 +20,11 @@ var id: String:
 		depart = value
 		queue_redraw()
 
+@export var cassee := false:
+	set(value):
+		cassee = value
+		queue_redraw()
+
 var tour: String:
 	get:
 		return "" if depart == "libre" else depart
@@ -31,6 +36,8 @@ var orientation := 1:
 		queue_redraw()
 
 var texture: Texture2D
+var taille_socle := 1.0
+var taille_tour := 1.0
 var skin: GameSkin:
 	set(value):
 		skin = value
@@ -69,17 +76,25 @@ func _draw() -> void:
 		return
 	if fondation:
 		draw_texture(fondation, -fondation.get_size() * 0.5)
-	if not texture or _occupe or _fantome or (Engine.is_editor_hint() and tour):
+	var avec_tour := _occupe or _fantome != "" or (Engine.is_editor_hint() and tour != "")
+	var taille := taille_tour if avec_tour else taille_socle
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * taille)
+	if not texture or avec_tour:
 		draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
 	if Engine.is_editor_hint() and tour != "":
-		_icone(tour, 1.0)
+		if cassee:
+			var style: TowerSkin = skin.towers.get(tour)
+			if style and style.is_valid():
+				style.draw_broken(self, orientation)
+		else:
+			_icone(tour, 1.0)
 		return
 	if _surbrillance:
-		draw_set_transform(Vector2(0, -3), 0, Vector2(1, 0.58))
+		draw_set_transform(Vector2(0, -3) * taille, 0, Vector2(1, 0.58) * taille)
 		var teinte := skin.slot_selected if _surbrillance == 2 else skin.slot_hover
 		draw_circle(Vector2.ZERO, 68, Color(teinte, 0.26))
 		draw_arc(Vector2.ZERO, 67, 0, TAU, 80, teinte, 6 if _surbrillance == 2 else 3, true)
-		draw_set_transform(Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * taille)
 	if _occupe:
 		return
 	if _fantome != "":

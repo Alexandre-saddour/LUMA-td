@@ -3,6 +3,7 @@ extends RefCounted
 
 const Refusal := GameSession.Refusal
 
+var _session: GameSession
 var game: Simulation
 var label := ""
 var alert := false
@@ -12,12 +13,14 @@ var opacity: float:
 		return clampf(remaining * 3.0, 0.0, 1.0)
 
 func _init(session: GameSession) -> void:
+	_session = session
 	game = session.game
 	session.notice_cleared.connect(clear)
 	session.refused.connect(_refused)
 	session.empty_slot_selected.connect(_notify.bind("Sélectionne la tour à construire sur ce socle."))
 	session.model_selected.connect(_selected)
 	session.tower_placed.connect(_placed)
+	session.tower_repaired.connect(_repaired)
 	session.tower_improved.connect(_improved)
 	session.tower_sold.connect(_sold)
 	session.targeting_saved.connect(_targeting)
@@ -62,6 +65,8 @@ func _refused(reason: GameSession.Refusal, model: TowerDefinition, missing: int)
 			_notify("Cette tour est déjà au niveau maximal.", true)
 		Refusal.MISSING_GOLD:
 			_notify("Il manque %d pièce%s d’or." % [missing, "s" if missing > 1 else ""], true)
+		Refusal.SELL_LOCKED:
+			_notify("Revente possible uniquement entre deux vagues.", true)
 
 func _selected(model: TowerDefinition, loan: int) -> void:
 	if loan > 0:
@@ -74,6 +79,13 @@ func _placed(model: TowerDefinition, loan: int) -> void:
 		_notify("%s en place !   •   Prêt de %d or sans intérêt. Tes gains le remboursent." % [model.display_name, loan], false, 4.0)
 	else:
 		_notify("%s en place !" % model.display_name, false, 1.3)
+
+func _repaired(tower: TowerState) -> void:
+	var title := tower.definition.display_name
+	if not _session.city.owns_model(tower.definition.id) and _session.services_unlocked:
+		_notify("%s réparée !   •   Débloque-la à l’usine pour en poser d’autres." % title, false, 3.6)
+	else:
+		_notify("%s réparée !" % title, false, 1.8)
 
 func _improved(tower: TowerState) -> void:
 	if tower.specialization:

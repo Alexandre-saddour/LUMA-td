@@ -28,6 +28,9 @@ const MANAGE := {
 	"targeting": Rect2(748, 932, 220, 104), "upgrade": Rect2(980, 932, 220, 104),
 	"sell": Rect2(1212, 932, 197, 104), "cancel": Rect2(1422, 951, 66, 66),
 }
+const MANAGE_BROKEN := {
+	"repair": Rect2(1140, 932, 268, 104), "cancel": Rect2(1422, 951, 66, 66),
+}
 const PRIORITY_NAMES := {
 	TowerState.FIRST: "Plus avancé", TowerState.NEAREST: "Plus proche",
 	TowerState.LEAST_HP: "Moins de PV", TowerState.MOST_HP: "Plus de PV",
@@ -38,7 +41,7 @@ const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
 const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
 const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
 const DIALOGS := {
-	"settings": Rect2(592, 342, 736, 396),
+	"settings": Rect2(592, 284, 736, 512),
 	"admin": Rect2(592, 226, 736, 628),
 	"targeting": Rect2(430, 125, 1060, 800),
 	"specialization": Rect2(410, 250, 1100, 580),
@@ -46,32 +49,35 @@ const DIALOGS := {
 	"switch": Rect2(542, 301.5, 836, 441),
 	"reset_error": Rect2(542, 301.5, 836, 441),
 }
-const RESULT_CITY := Rect2(1342, 788, 264, 66)
-const RESULT_SKINS := Rect2(1620, 788, 264, 66)
+const RESULT_LEFT := Rect2(1342, 966, 264, 78)
+const RESULT_RIGHT := Rect2(1620, 966, 264, 78)
 const MENUS := {
 	"pause": {
 		"close": PANEL_CLOSE,
-		"settings": Rect2(1342, 526, 264, 66),
-		"admin": Rect2(1620, 526, 264, 66),
-		"restart": Rect2(1342, 608, 542, 66),
-		"full": Rect2(1342, 690, 542, 66),
-		"atlas": Rect2(1342, 772, 542, 66),
-		"new_game": Rect2(1342, 854, 542, 66),
+		"settings": Rect2(1342, 520, 264, 60),
+		"admin": Rect2(1620, 520, 264, 60),
+		"restart": Rect2(1342, 592, 542, 60),
+		"full": Rect2(1342, 664, 542, 60),
+		"atlas": Rect2(1342, 736, 542, 60),
+		"achievements": Rect2(1342, 808, 542, 60),
+		"new_game": Rect2(1342, 880, 542, 60),
 		"resume": PANEL_PRIMARY,
 	},
 	"settings": {
-		"close": Rect2(1214, 377, 70, 70),
-		"sound": Rect2(636, 480, 648, 100),
-		"music": Rect2(636, 596, 648, 100),
+		"close": Rect2(1214, 319, 70, 70),
+		"sound": Rect2(636, 422, 648, 100),
+		"music": Rect2(636, 538, 648, 100),
+		"background": Rect2(636, 654, 648, 100),
 	},
 	"admin": {
 		"close": Rect2(1214, 261, 70, 70),
 		"free_purchases": Rect2(636, 364, 648, 100),
 		"skip_story": Rect2(636, 480, 648, 100),
-		"one_wave_victory": Rect2(636, 596, 648, 100),
+		"auto_victory": Rect2(636, 596, 648, 100),
 		"unlock_all": Rect2(636, 712, 648, 100),
 	},
 	"atlas": {},
+	"achievements": {},
 	"specialization": {
 		"specialize_a": Rect2(454, 404, 494, 330),
 		"specialize_b": Rect2(972, 404, 494, 330),
@@ -94,13 +100,10 @@ const MENUS := {
 	"switch": {"back": Rect2(612, 581, 325, 91), "change": Rect2(981, 581, 325, 91)},
 	"skins": {}, "purchase": {},
 	"lost": {
-		"close": PANEL_CLOSE, "restart": PANEL_PRIMARY,
-		"skins": RESULT_SKINS, "city": RESULT_CITY,
-		"atlas": Rect2(1342, 870, 264, 66), "new_game": Rect2(1620, 870, 264, 66),
+		"city": RESULT_LEFT, "restart": RESULT_RIGHT,
 	},
 	"won": {
-		"close": PANEL_CLOSE, "city": RESULT_CITY, "skins": RESULT_SKINS,
-		"atlas": Rect2(1342, 870, 542, 66),
+		"close": PANEL_CLOSE,
 		"restart": PANEL_PRIMARY,
 	},
 }
@@ -171,19 +174,11 @@ func _init() -> void:
 		var row := floori(float(i) / PILOT_COLUMNS)
 		_menus.pilots[pilots[i]] = Rect2(1342 + col * 278, 118 + row * 277, 264, 260)
 
-func set_destinations(numbers: Array[int], following: int) -> void:
+func set_next_level(following: int) -> void:
 	_menus.won = MENUS.won.duplicate()
 	if following > 0:
-		_menus.won.restart = Rect2(1342, 966, 264, 78)
-		_menus.won["continue"] = Rect2(1620, 966, 264, 78)
-	_menus.lost = MENUS.lost.duplicate()
-	if numbers.is_empty():
-		return
-	var result_step := 542.0 / (numbers.size() + 1)
-	_menus.lost.restart = Rect2(1342, 966, result_step - 10, 78)
-	for i in numbers.size():
-		var id := "level%d" % numbers[i]
-		_menus.lost[id] = Rect2(1342 + result_step * (i + 1), 966, result_step - 10, 78)
+		_menus.won.restart = RESULT_LEFT
+		_menus.won["continue"] = RESULT_RIGHT
 
 func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 	offers.clear()
@@ -207,12 +202,12 @@ func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 				if shows_buildings or skin.outfits.has(id):
 					offers[id] = Rect2()
 
-func arrange_factory(stage_width: float) -> void:
+func arrange_factory(stage_width: float, models: Array) -> void:
 	factory_cards.clear()
 	var gap := 12.0
-	var step := (stage_width - 72.0 + gap) / CityState.FACTORY_TOWERS.size()
-	for i in CityState.FACTORY_TOWERS.size():
-		var id: String = CityState.FACTORY_TOWERS[i]
+	var step := (stage_width - 72.0 + gap) / models.size()
+	for i in models.size():
+		var id: String = models[i]
 		factory_cards[id] = Rect2(36 + i * step, 930, step - gap, 114)
 
 func arrange(count: int, offset := 0.0) -> void:
@@ -229,12 +224,10 @@ func menu_buttons(modal: String) -> Dictionary:
 	var buttons: Dictionary = _menus.get(modal, {})
 	if services_unlocked or modal not in ["won", "lost"]:
 		return buttons
-	var available := buttons.duplicate()
-	for id in buttons:
-		if id in ["close", "city", "skins"] or id.begins_with("level"):
-			available.erase(id)
 	if modal == "lost":
-		available.restart = PANEL_PRIMARY
+		return {"restart": PANEL_PRIMARY}
+	var available := buttons.duplicate()
+	available.erase("close")
 	return available
 
 func menu_shape(modal: String, action: String) -> ButtonShape:
@@ -255,11 +248,11 @@ func tower_row_area() -> Rect2:
 func tower_arrow_at(point: Vector2) -> String:
 	return _find_action(point - Vector2(0, margin.y), TOWER_ARROWS) if scrollable else ""
 
-func hit(p: Vector2, modal: String, ready: bool, selected: bool) -> String:
+func hit(p: Vector2, modal: String, ready: bool, selected: bool, broken := false) -> String:
 	if modal != "":
 		var point := p - Vector2(margin.x, 0) if modal in SIDE_MENUS else p
 		var action := _find_action(point, menu_buttons(modal))
-		return "city" if action == "back" and modal in ["won", "lost"] else action
+		return "city" if action == "back" and modal == "won" else action
 	if p.y + margin.y < 120.0:
 		return _find_action(p - Vector2(margin.x, -margin.y), HEADER)
 	if PILOT_PORTRAIT.has_point(p - Vector2(-margin.x, margin.y)):
@@ -271,6 +264,8 @@ func hit(p: Vector2, modal: String, ready: bool, selected: bool) -> String:
 		return "start" if ready else "pause"
 	if selected:
 		return _find_action(dock_point, MANAGE)
+	if broken:
+		return _find_action(dock_point, MANAGE_BROKEN)
 	var arrow := tower_arrow_at(p)
 	if (arrow == "tower_prev" and can_scroll_left) or (arrow == "tower_next" and can_scroll_right):
 		return arrow

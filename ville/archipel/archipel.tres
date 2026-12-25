@@ -1973,7 +1973,7 @@ plan = {
 					"detail": "Les premières pousses du verger sont en terre.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 590,
+					"coutOr": 740,
 					"orParVague": 12,
 					"fonction": "Accueille la famille qui entretient le verger du grand arbre."
 				},
@@ -2004,7 +2004,7 @@ plan = {
 					"detail": "Les jardiniers ont sorti leur arrosoir.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 610,
+					"coutOr": 760,
 					"orParVague": 13,
 					"fonction": "Loge les jardiniers qui prennent soin des parterres de fleurs."
 				},
@@ -2035,7 +2035,7 @@ plan = {
 					"detail": "Les premiers verres de jus attendent sur la table.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 670,
+					"coutOr": 840,
 					"orParVague": 14,
 					"fonction": "Transforme les cerises du verger en jus pour les visiteurs."
 				},
@@ -2066,7 +2066,7 @@ plan = {
 					"detail": "Le premier pot de miel de la saison est prêt.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 720,
+					"coutOr": 900,
 					"orParVague": 15,
 					"fonction": "Abrite les abeilles et permet aux apiculteurs de récolter le miel."
 				},
@@ -2097,7 +2097,7 @@ plan = {
 					"detail": "De nouvelles pivoines poussent dans la jardinière.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 680,
+					"coutOr": 850,
 					"orParVague": 14,
 					"fonction": "Réunit la famille des apiculteurs près du rucher."
 				},
@@ -2128,7 +2128,7 @@ plan = {
 					"detail": "Un papillon se pose déjà sur les fleurs.",
 					"degat": "Le parterre a perdu ses couleurs.",
 					"bonheur": 1,
-					"coutOr": 745,
+					"coutOr": 930,
 					"orParVague": 15,
 					"fonction": "Protège les papillons jusqu’à leur envol à la tombée du jour.",
 					"participeADecouverte": "veille"
@@ -2334,7 +2334,7 @@ plan = {
 					"detail": "La lunette est en place pour la prochaine nuit claire.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 820,
+					"coutOr": 1310,
 					"orParVague": 16,
 					"fonction": "Permet aux habitants d’observer le ciel depuis le cap."
 				},
@@ -2365,7 +2365,7 @@ plan = {
 					"detail": "Les élèves peuvent suivre les orbites sur la maquette.",
 					"degat": "",
 					"bonheur": 3,
-					"coutOr": 880,
+					"coutOr": 1410,
 					"orParVague": 17,
 					"fonction": "Accueille les classes du port pour une séance sous les étoiles."
 				},
@@ -2396,7 +2396,7 @@ plan = {
 					"detail": "La carte du ciel est de nouveau lisible.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 780,
+					"coutOr": 1250,
 					"orParVague": 15,
 					"fonction": "Reloge les cartographes qui dessinent les constellations."
 				},
@@ -2427,7 +2427,7 @@ plan = {
 					"detail": "Les cristaux sont prêts à être exposés.",
 					"degat": "",
 					"bonheur": 1,
-					"coutOr": 985,
+					"coutOr": 1575,
 					"orParVague": 19,
 					"fonction": "Permet aux artisans de tailler et de vendre les cristaux du cap."
 				},
@@ -2458,7 +2458,7 @@ plan = {
 					"detail": "La veilleuse éclaire le chemin du retour.",
 					"degat": "",
 					"bonheur": 2,
-					"coutOr": 895,
+					"coutOr": 1430,
 					"orParVague": 17,
 					"fonction": "Rend son foyer à la gardienne qui éclaire le chemin du retour."
 				},
@@ -2489,7 +2489,7 @@ plan = {
 					"detail": "Le cadran solaire retrouve sa place sur le parvis.",
 					"degat": "Le cadran solaire est brisé.",
 					"bonheur": 1,
-					"coutOr": 1120,
+					"coutOr": 1790,
 					"orParVague": 21,
 					"fonction": "Permet aux astronomes de lire à nouveau la carte du ciel."
 				}

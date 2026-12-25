@@ -22,6 +22,12 @@ func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN,
 	# Une série indépendante des animations et des autres parties.
 	_barrage.seed = roundi(path.length * 100)
 
+func trigger_module(tower: TowerState, id: String, point: Vector2, origin := Vector2.INF, radius := 0.0) -> void:
+	# Une charge ou une marque peut survivre à la vente de sa tour.
+	if tower:
+		tower.triggered_at[id] = time
+	_events.module_triggered.emit(tower, id, point, origin, radius)
+
 ## Résultat avant écrêtage aux PV restants. Une protection qui absorbe
 ## l’impact renvoie zéro et ne déclenche aucun bonus offensif.
 func hit(mob: MobState, amount: int, direct := false, source: TowerState = null, crushing := false, area := false) -> int:
@@ -108,10 +114,14 @@ func burn(mob: MobState, power: int, tower: TowerState, share: float, contact: D
 func _damage(mob: MobState, amount: int, source: TowerState, now: float, flash := true) -> int:
 	mob.injured = true
 	var was_charging := mob.charging
-	mob.hp = maxi(0, mob.hp - amount)
+	var before := mob.hp
+	mob.hp = maxi(0, before - amount)
+	_events.damaged.emit(source, mob, amount, before - mob.hp)
 	if flash:
 		mob.last_hit = now
 	if mob.hp == 0:
+		if mob.marks.has("refunds"):
+			effects.refund_on_kill(self, mob, now)
 		if source and source.definition.id == "sniper":
 			source.kills += 1
 			if source.specialization == TowerRank.HEADHUNTER:
@@ -150,6 +160,8 @@ func _on_inhibited(mob: MobState, healing: int, now: float) -> void:
 	if healing > 0 and now < mob.marks.get("inversion", 0.0):
 		_events.inverted.emit(mob, healing)
 		_damage(mob, healing, null, now)
+		if mob.hp == 0:
+			ModuleImpact.on_kill(self, null, mob)
 
 func _transfer(source: TowerState, now: float) -> void:
 	# Une seule impulsion pour le groupe, même si plusieurs ennemis se soignent.
@@ -167,12 +179,20 @@ func _transfer(source: TowerState, now: float) -> void:
 	if now >= source.counters.get("visual_at", 0.0):
 		source.counters.visual_at = now + 1.0
 
-func launch_projectile(tower: TowerState, target: MobState, delay: float, speed: float) -> void:
+func launch_projectile(tower: TowerState, target: MobState, delay: float, speed: float, damage: int) -> void:
 	var duration := delay + _route.distance(tower.position, target.position) / speed
-	projectiles.append(Projectile.new(tower, target, maxf(0.00001, duration)))
+	var main := Projectile.new(tower, target, maxf(0.00001, duration), damage)
+	projectiles.append(main)
+	if main.adjusted and "M081" in tower.fitted:
+		for side in [-1, 1]:
+			projectiles.append(main.flank(side))
+		trigger_module(tower, "M081", tower.position)
+	# Le bonus appartient au seul projectile suivant, même si deux vols se chevauchent.
+	tower.counters.erase("width")
+	tower.counters.erase("missed")
 
 ## Le blizzard agit indépendamment de la cadence des dégâts. On mesure le
-## rayon au sol, y compris les bonus d'usine et le module Cœur dense.
+## rayon au sol, y compris les bonus d'usine.
 func apply_wind(mobs: Array[MobState], towers: Array[TowerState]) -> void:
 	if _wind_active:
 		for mob in mobs:
@@ -182,12 +202,15 @@ func apply_wind(mobs: Array[MobState], towers: Array[TowerState]) -> void:
 		if not tower or tower.specialization != TowerRank.BLIZZARD:
 			continue
 		_wind_active = true
+		tower.counters.erase("M085")
 		var radius := tower.radius
 		for mob in mobs:
 			if not mob.targetable or _route.distance(tower.position, mob.position) > radius:
 				continue
 			var body := mob.leader if mob.twin else mob
 			var strength: float = PulseAttack.slow_strength(tower, body)
+			if body.species.slow_factor > 0 and "M085" in tower.fitted and not body.timed_slow:
+				tower.counters.M085 = true
 			body.wind_slow = maxf(body.wind_slow, strength * body.species.slow_factor)
 	if _wind_active:
 		for mob in mobs:
@@ -202,10 +225,90 @@ func resolve(dt: float, now: float, mobs: Array[MobState], towers: Array[TowerSt
 	apply_wind(mobs, towers)
 	effects.advance(self, _route, mobs, towers)
 	_advance_projectiles(dt)
-	abilities.resolve(self, mobs, _route, _events)
+	abilities.resolve(self, _events)
 	for tower in towers:
 		if tower:
+			var state := tower.counters
+			if state.has("isolated") and now + .000001 >= state.isolated.at:
+				_extra_shot(tower, mobs, "isolated")
+			if state.has("burst") and now + .000001 >= state.burst.at:
+				_extra_shot(tower, mobs, "burst")
+			if state.has("backup") and now + .000001 >= state.backup.at:
+				_extra_shot(tower, mobs, "backup")
+			if state.has("combined") and now + .000001 >= state.combined.at:
+				_extra_shot(tower, mobs, "combined")
 			_activate(tower, mobs, dt)
+
+## Le calendrier appartient à la tour. Une vente ou une nouvelle vague
+## annule les départs en attente. Un projectile déjà lancé reste autonome.
+func _extra_shot(tower: TowerState, mobs: Array[MobState], key: String) -> void:
+	var shot: Dictionary = tower.counters[key]
+	tower.counters.erase(key)
+	var nearby: Array[MobState] = []
+	var first: MobState
+	var second: MobState
+	for mob in mobs:
+		if not mob.targetable or _route.distance(tower.position, mob.position) > tower.radius:
+			continue
+		nearby.append(mob)
+		if mob.id == shot.first:
+			first = mob
+		elif mob.id == shot.second:
+			second = mob
+	if key == "combined":
+		if "M100" in tower.fitted and not effects.isolated(tower):
+			return
+		key = "burst" if shot.module == "M006" else "isolated"
+	if key == "burst":
+		# Tir double de Luciole peut conserver une seule des deux cibles.
+		if first or second:
+			_fire(tower, first if first else second, second if first else null, nearby, shot.damage, "M006")
+	elif key == "isolated":
+		if second and effects.isolated(tower):
+			var partner := effects.next_target(nearby, second) if tower.specialization == TowerRank.DOUBLE_SHOT else null
+			_fire(tower, second, partner, nearby, shot.damage, "M100")
+			effects.combine(tower, shot, second, partner, nearby)
+	else:
+		var other := effects.next_target(nearby, first)
+		if other or first:
+			var target := other if other else first
+			var partner := effects.next_target(nearby, target) if tower.specialization == TowerRank.DOUBLE_SHOT else null
+			_fire(tower, target, partner, nearby, shot.damage, "M005")
+			effects.combine(tower, shot, target, partner, nearby)
+
+## Tous les tirs visent, animent et exécutent la même arme. Seul _activate
+## ouvre un cycle et programme les départs supplémentaires.
+func _fire(tower: TowerState, target: MobState, second: MobState, nearby: Array[MobState], damage: int, module := "") -> void:
+	tower.second_target = second
+	tower.aim = _route.ground_delta(tower.position, target.position)
+	tower.shot_aim = tower.aim
+	tower.shot_module = module
+	tower.last_shot = time
+	if tower.fitted:
+		effects.fired(tower, target)
+	tower.rail = _rail(tower, tower.position, target)
+	if "M005" in tower.fitted:
+		tower.counters.reserve_at = time + 3.0
+	if module:
+		trigger_module(tower, module, tower.position)
+	_events.fired.emit(tower, target)
+	tower.definition.attack.fire(self, tower, target, nearby, damage)
+
+func _rail(tower: TowerState, origin: Vector2, target: MobState) -> TowerState.RailShot:
+	if tower.specialization not in [TowerRank.WALL_BOUNCE, TowerRank.GUIDED_SHOT]:
+		return null
+	var rail := TowerState.RailShot.new()
+	if tower.specialization == TowerRank.WALL_BOUNCE:
+		rail.bounce(origin, target.position, _bounds)
+	else:
+		rail.guide(origin, target, tower.radius)
+	return rail
+
+func relay(tower: TowerState, origin: MobState, target: MobState, id: String) -> TowerState.RailShot:
+	var rail := _rail(tower, origin.position, target)
+	trigger_module(tower, id, target.position)
+	_events.relayed.emit(tower, origin, target, rail)
+	return rail
 
 func _advance_projectiles(dt: float) -> void:
 	for projectile in projectiles:
@@ -222,7 +325,7 @@ func _preferred(tower: TowerState, candidate: MobState, distance: float, current
 		var pulled := current.species.id == "aimantin" and current.field_active(time)
 		if pulls != pulled:
 			return pulls
-	if "M013" in tower.fitted and tower.counters.get("shots", 0) % 2 == 1 and candidate.injured != current.injured:
+	if "M013" in tower.fitted and tower.counters.get("rounds", 0) % 2 == 1 and candidate.injured != current.injured:
 		return candidate.injured
 	if tower.prioritize_strategic and candidate.species.strategic != current.species.strategic:
 		return candidate.species.strategic
@@ -249,11 +352,19 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	var double_shot := tower.specialization == TowerRank.DOUBLE_SHOT
 	var second: MobState
 	var second_distance := INF
+	# Le cercle applique au cycle suivant le rayon préparé au cycle précédent.
+	if tower.specialization == TowerRank.FIRE_RING and tower.cooldown <= 0 and "M030" in tower.fitted:
+		tower.counters.ring_width = tower.counters.get("width", 1.0)
 	var radius := tower.radius
 	for mob in mobs:
 		if not mob.targetable:
 			if mob.phase == "ghost" and "M091" in tower.fitted and tower.cooldown == 0 and _route.distance(tower.position, mob.position) <= radius:
-				PulseAttack.neutralize(mob, time)
+				# Rendre la cible accessible dès la visée. L'onde créditera la
+				# coupure après avoir dépensé les charges du tir précédent.
+				mob.disable_field(time, 0)
+				if not tower.counters.has("revealed"):
+					tower.counters.revealed = []
+				tower.counters.revealed.append(mob.id)
 				if tower.specialization == TowerRank.TRANSFER and mob.targetable:
 					_transfer(tower, time)
 			if not mob.targetable:
@@ -282,6 +393,8 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 		first = tower.target
 	tower.target = first if tower.can_target else null
 	tower.second_target = second
+	if tower.fitted:
+		effects.track(tower, first, nearby)
 	if nearby.is_empty():
 		tower.counters.erase("since")
 		effects.idle(tower, _routes)
@@ -291,6 +404,8 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 		# Aucun ennemi ne peut être gelé. L'onde part quand même.
 		first = nearby[0]
 	if tower.specialization in TowerRank.AUTO_COOLDOWNS:
+		if tower.specialization != TowerRank.ICE_PRISON and time >= tower.ability_ready_at:
+			effects.remember(tower)
 		abilities.trigger(tower, first, nearby, time, _events)
 	if tower.definition.id == "artillerie" and tower.cooldown <= 0.0:
 		first = nearby[_barrage.randi_range(0, nearby.size() - 1)]
@@ -301,18 +416,14 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	if tower.cooldown > 0.0:
 		return
 	tower.cooldown = tower.period
-	effects.begin(tower, first, nearby.size())
-	tower.shot_aim = tower.aim
-	tower.last_shot = time
-	if tower.specialization == TowerRank.WALL_BOUNCE:
-		tower.rail = TowerState.RailShot.new()
-		tower.rail.bounce(tower.position, first.position, _bounds)
-	elif tower.specialization == TowerRank.GUIDED_SHOT:
-		tower.rail = TowerState.RailShot.new()
-		tower.rail.guide(tower.position, first, radius)
-	_events.fired.emit(tower, first)
-	tower.definition.attack.fire(self, tower, first, nearby)
-	effects.follow_up(self, tower, first, nearby)
+	effects.begin(tower)
+	if tower.counters.get("M008", false):
+		trigger_module(tower, "M008", first.position)
+	if tower.counters.get("M101", false):
+		trigger_module(tower, "M101", first.position)
+	var damage := tower.damage
+	_fire(tower, first, second, nearby, damage)
+	effects.follow_up(tower, first, nearby, damage)
 
 func capture_state() -> Dictionary:
 	return {"barrage": _barrage.state, "effects": effects.capture_state(),

@@ -8,6 +8,11 @@ const SKIN_SHOP := "port-6"
 const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
 }
+const REPAIR_TECH: Dictionary[String, String] = {
+	STRATEGIC.usine: Research.FACTORY_UNLOCK,
+	STRATEGIC.atelier: Research.WORKSHOP_UNLOCK,
+	STRATEGIC.genetique: Research.WORKSHOP_UNLOCK,
+}
 const LEGACY_TECHNOLOGIES: Dictionary[String, String] = {"explosif": "comete", "givre": "givre"}
 const ALL_TOWERS := [
 	"luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice",
@@ -28,6 +33,8 @@ const HAPPINESS_THRESHOLDS := [25, 50, 75, 100]
 const GOLD_PER_THRESHOLD := 25
 
 var built := PackedStringArray()
+var modules_revealed: bool
+var chemistry_pending := false
 var islands: Array[Dictionary] = []
 var sites: Dictionary[String, Dictionary] = {}
 var happiness := {}
@@ -46,7 +53,8 @@ var targeting_unlocked: bool:
 # Une entrée par modèle acheté, avec ses paliers. Luciole est disponible d’office.
 var factory: Dictionary[String, Dictionary] = {}
 
-func _init(campaign: CampaignData) -> void:
+func _init(campaign: CampaignData, reveal_modules := true) -> void:
+	modules_revealed = reveal_modules
 	_islands = campaign.islands
 	_luciole = campaign.luciole
 	research = Research.new(campaign.species)
@@ -91,6 +99,22 @@ func _rebuild(repairs: PackedStringArray) -> void:
 	happiness = {"total": total, "points": points, "bonus": bonus, "islands": progress}
 	research.update_city_reward(total >= Research.HARMONY_HAPPINESS)
 
+func tech_visible(id: String) -> bool:
+	if id in Research.INITIAL_TECH:
+		return true
+	if id.begins_with("CHI_"):
+		return STRATEGIC.genetique in built
+	return modules_revealed
+
+func site_visible(id: String) -> bool:
+	if REPAIR_TECH.get(id) == Research.WORKSHOP_UNLOCK:
+		# Un bâtiment déjà réparé reste accessible sur les anciens profils.
+		return modules_revealed or id in built or research.owns(Research.WORKSHOP_UNLOCK)
+	return true
+
+func visible_services() -> Array:
+	return STRATEGIC.keys().filter(func(service): return site_visible(STRATEGIC[service]))
+
 func next_repair() -> String:
 	if islands.size() < _islands.size():
 		var next: Dictionary = _islands[islands.size()]
@@ -98,10 +122,9 @@ func next_repair() -> String:
 			if id not in built:
 				return id
 	for id in sites:
-		if repair_locked(id) and STRATEGIC.technologie not in built:
-			return STRATEGIC.technologie
-		if id not in built:
-			return id
+		if id not in built and site_visible(id):
+			var required := repair_requirement(id)
+			return required if required in sites else id
 	return ""
 
 func restore(saved: Variant, legacy_tech: Variant = null,
@@ -111,6 +134,9 @@ func restore(saved: Variant, legacy_tech: Variant = null,
 		for id in saved:
 			repairs.append(STRATEGIC.get(id, id))
 	_rebuild(repairs)
+	# Une défaite peut annuler la réparation, mais ne rejoue pas une découverte déjà vue.
+	if STRATEGIC.genetique not in built:
+		chemistry_pending = false
 	_restore_research(saved_research, legacy_tech)
 	factory.clear()
 	if STRATEGIC.usine in built and saved_factory is Dictionary:
@@ -146,14 +172,27 @@ func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 	research.restore(saved)
 
 func unlock_all() -> void:
+	modules_revealed = true
+	chemistry_pending = false
 	_rebuild(PackedStringArray(sites.keys()))
 	research.unlock_all()
 	for tower in FACTORY_TOWERS:
 		factory[tower] = UPGRADE_LIMITS.duplicate()
 
+## Identifiant du bâtiment à réparer ou de la recherche à acheter en premier.
+func repair_requirement(id: String) -> String:
+	id = STRATEGIC.get(id, id)
+	if id in built:
+		return ""
+	if id in REPAIR_TECH:
+		if STRATEGIC.technologie not in built:
+			return STRATEGIC.technologie
+		if not research.owns(REPAIR_TECH[id]):
+			return REPAIR_TECH[id]
+	return ""
+
 func repair_locked(id: String) -> bool:
-	return id == STRATEGIC.usine and id not in built and (
-		STRATEGIC.technologie not in built or not research.owns(Research.FACTORY_UNLOCK))
+	return not site_visible(STRATEGIC.get(id, id)) or not repair_requirement(id).is_empty()
 
 func build(id: String, wallet: GoldWallet, free_lighthouse := false) -> bool:
 	id = STRATEGIC.get(id, id)
@@ -168,7 +207,12 @@ func build(id: String, wallet: GoldWallet, free_lighthouse := false) -> bool:
 	var repairs := built.duplicate()
 	repairs.append(id)
 	_rebuild(repairs)
+	if id == STRATEGIC.genetique:
+		chemistry_pending = true
 	return true
+
+func model_visible(tower: String) -> bool:
+	return Research.TOWERS[tower].req.all(tech_visible)
 
 func owns_model(tower: String) -> bool:
 	return tower == "luciole" or (tower in factory and STRATEGIC.usine in built)
@@ -185,7 +229,7 @@ func can_build_tower(tower: String) -> bool:
 func buy_model(tower: String, wallet: GoldWallet) -> bool:
 	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or owns_model(tower):
 		return false
-	if needs_research(tower) or not wallet.spend(MODEL_COST[tower]):
+	if not model_visible(tower) or needs_research(tower) or not wallet.spend(MODEL_COST[tower]):
 		return false
 	factory[tower] = {}
 	return true
@@ -197,8 +241,11 @@ func upgrade_price(tower: String, stat: String) -> int:
 	var current := upgrade_level(tower, stat)
 	return UPGRADE_COST[stat][current] if current < UPGRADE_LIMITS.get(stat, 0) else 0
 
+func upgrade_locked(stat: String) -> bool:
+	return stat == "modules" and (not modules_revealed or STRATEGIC.atelier not in built or research.modules.is_empty())
+
 func upgrade_model(tower: String, stat: String, wallet: GoldWallet) -> bool:
-	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or not owns_model(tower):
+	if STRATEGIC.usine not in built or tower not in FACTORY_TOWERS or not owns_model(tower) or upgrade_locked(stat):
 		return false
 	var current := upgrade_level(tower, stat)
 	if current >= UPGRADE_LIMITS.get(stat, 0) or not wallet.spend(upgrade_price(tower, stat)):
@@ -218,12 +265,8 @@ func damage(definition: TowerDefinition, level: int) -> int:
 func detonator_damage(level: int) -> int:
 	return roundi(damage(_luciole, level) * .60)
 
-func tower_radius(definition: TowerDefinition, level: int, custom := PackedStringArray()) -> float:
-	var radius := definition.ranks[level].radius * (1.0 + bonus_percent(definition.id, "range") / 100.0)
-	# Cœur dense concentre l'impulsion de Givre. Pour Comète, seul le souffle est réduit.
-	if not definition.attack.uses_target() and "M032" in (custom if custom else research.loadout(definition.id)):
-		return radius * .90
-	return radius
+func tower_radius(definition: TowerDefinition, level: int) -> float:
+	return definition.ranks[level].radius * (1.0 + bonus_percent(definition.id, "range") / 100.0)
 
 func firing_period(definition: TowerDefinition, level: int) -> float:
 	# La vitesse est une fréquence. Une cadence doublée divise le délai par deux.

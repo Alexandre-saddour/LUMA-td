@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="TowerSkin" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/boutique/bleu_nuit/tours.webp" id="1_yrgpm"]
+[ext_resource type="Texture2D" path="res://assets/skins/tours_modulaires/D04_cassee.png" id="2_cassee"]
 [ext_resource type="Script" path="res://scripts/presentation/style/tower_skin.gd" id="skin"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_eano6"]
@@ -12,6 +13,7 @@ filter_clip = true
 resource_name = "Les petits pilotes"
 script = ExtResource("skin")
 icon = SubResource("AtlasTexture_eano6")
+broken = ExtResource("2_cassee")
 color = Color(1, 0.733333, 0.45098, 1)
 width = 127.875
 growth = 5.328125

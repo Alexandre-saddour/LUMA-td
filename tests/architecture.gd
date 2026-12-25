@@ -80,12 +80,13 @@ func _initialize() -> void:
 
 	var next := GameSession.new(data, func(): return 43)
 	session.skip_story = true
+	session.toggle_run_in_background()
 	next.inherit_from(session)
-	_verifier(next.profile == session.profile and next.game == null and next.skip_story, "Transfert du profil seul")
+	_verifier(next.profile == session.profile and next.game == null and next.skip_story and next.run_in_background, "Transfert du profil seul")
 	var fresh := GameSession.new(data, func(): return 44)
 	fresh.inherit_from(session, true)
 	_verifier(fresh.profile != session.profile and fresh.profile.records.is_empty() and fresh.wallet.balance == 0
-		and fresh.skip_story and session.best == 3, "Nouvelle partie indépendante avec préférences conservées")
+		and fresh.skip_story and fresh.run_in_background and session.best == 3, "Nouvelle partie indépendante avec préférences conservées")
 	print("Architecture • partie en mémoire • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))
 

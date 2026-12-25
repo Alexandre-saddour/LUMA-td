@@ -18,4 +18,6 @@ func supports(_rank: TowerRank) -> bool:
 func uses_target() -> bool:
 	return true
 
-@abstract func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState]) -> void
+## Même attaque pour tous les départs. La puissance fournie précède les
+## modificateurs propres à la cible, aux spécialisations et aux impacts.
+@abstract func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], damage: int) -> void

@@ -17,6 +17,7 @@ var first_link := ""
 var _progress := ""
 var related_ids: Array = []
 var _requirements: Array = []
+var _needs_laboratory := false
 var _suggested: Array = []
 var description := PackedStringArray()
 var mounts: Dictionary[String, String] = {}
@@ -28,7 +29,7 @@ var _title_y := 432.0
 var _description_y := 478.0
 var sections := {}
 var _related_visible: Array = []
-var _factory_rect: Rect2
+var _building_rects: Dictionary[String, Rect2] = {}
 
 func _include_step(id: String, path: Array[String]) -> void:
 	if id in path:
@@ -56,6 +57,7 @@ func arrange() -> void:
 	var width := ResearchCanvas.PANEL.size.x - ResearchCanvas.STAGE_MARGIN * 2
 	button_rect = Rect2(x, 966, width, 78)
 	sections.clear()
+	_building_rects.clear()
 	_related_visible.clear()
 	related_ids.clear()
 	mounts.clear()
@@ -79,7 +81,10 @@ func arrange() -> void:
 	if lab and info.is_empty():
 		return
 	_requirements = info.get("req", [])
-	_suggested = info.towers if module else []
+	_needs_laboratory = module and _requirements.any(func(id): return id in Research.TECH and not ui.session.city.tech_visible(id))
+	if _needs_laboratory:
+		_requirements = _requirements.filter(func(id): return id not in Research.TECH or ui.session.city.tech_visible(id))
+	_suggested = info.towers.filter(ui.session.city.model_visible) if module else []
 	var left := ui.research.missing(path(ui.tower) if ui.tower else _requirements)
 	first_link = left[0] if left else ""
 	if ui.tower:
@@ -88,8 +93,8 @@ func arrange() -> void:
 		ui.buttons.tech_return = button_rect
 	else:
 		if ui.selected_id in Research.TECH:
-			_suggested = ui.research.associated(ui.selected_id)
-		if ui.selected_id not in Research.MODULES:
+			_suggested = ui.research.associated(ui.selected_id).filter(ui.session.city.model_visible)
+		if ui.session.city.modules_revealed and ui.selected_id not in Research.MODULES:
 			for id in Research.MODULES:
 				if ui.selected_id in Research.MODULES[id].req and ui.research.discovered(id):
 					related_ids.append(id)
@@ -97,9 +102,9 @@ func arrange() -> void:
 			ui.buttons.tech_validate = button_rect
 		elif lab and ui.research.active_study and ui.research.active_study != ui.selected_id and not ui.research.owns(ui.selected_id):
 			ui.buttons.tech_active = button_rect
-		elif ui.research.can_learn(ui.selected_id) and ui.session.wallet.can_afford(info.gold):
+		elif ui.can_purchase(ui.selected_id):
 			ui.buttons.tech_study = button_rect
-		elif first_link and not ui.research.owns(ui.selected_id):
+		elif first_link and not _needs_laboratory and not ui.research.owns(ui.selected_id):
 			ui.buttons.tech_required = button_rect
 	if ui.selected_id in Research.MODULES and not ui.tower and ui.research.owns(ui.selected_id):
 		if _mount_module != ui.selected_id:
@@ -155,9 +160,12 @@ func arrange() -> void:
 		for id in _requirements:
 			ui.buttons["tech_link_" + id] = Rect2(x, y, width, req_height)
 			y += req_height + req_gap
-	if not ui.tower and ui.selected_id == Research.FACTORY_UNLOCK:
-		sections.factory = y + 9
-		_factory_rect = Rect2(x, y + 45, width, 68)
+	if not ui.tower and ui.selected_id in CityState.REPAIR_TECH.values():
+		sections.building = y + 9
+		var sites := CityState.REPAIR_TECH.keys().filter(func(id): return CityState.REPAIR_TECH[id] == ui.selected_id)
+		var step := (width + 8) / sites.size()
+		for i in sites.size():
+			_building_rects[sites[i]] = Rect2(x + i * step, y + 45, step - 8, 68)
 		y += 126
 	if _suggested:
 		sections.towers = y + tower_heading - 36
@@ -181,6 +189,24 @@ func arrange() -> void:
 		for i in _related_visible.size():
 			var id: String = _related_visible[i]
 			ui.buttons["tech_link_" + id] = Rect2(x + (i % 2) * column, top + 36 + floori(i / 2.0) * 76, column - 8, 68)
+
+func _building(site: String, rect: Rect2) -> void:
+	var service: String = CityState.STRATEGIC.find_key(site)
+	var icon := city_view.texture_apparence(ui.session.collection.current(service))
+	var title := "Laboratoire" if site == CityState.STRATEGIC.genetique else service.capitalize()
+	var repaired := site in ui.session.city.built
+	var status := "En service" if repaired else ("À réparer en ville" if ui.research.owns(ui.selected_id) else "À débloquer")
+	var ink := ResearchCanvas.MINT if repaired else ResearchCanvas.LIGHT
+	var mid := rect.get_center().y
+	ui.box(rect, "", Color("193c6c99"), Color("193c6c99"), 18)
+	if _building_rects.size() > 1:
+		canvas.draw_image(icon, rect.position.x + 36, mid, 56)
+		canvas.draw_label(title, rect.position.x + 72, mid - 13, 23, HudCanvas.PAPER, true)
+		canvas.draw_label(status, rect.position.x + 72, mid + 14, 20, ink, true, rect.size.x - 82)
+	else:
+		canvas.draw_image(icon, rect.position.x + 43, mid, 64)
+		canvas.draw_label(title, rect.position.x + 89, mid, 24, HudCanvas.PAPER, true)
+		canvas.draw_label(status, rect.end.x - 107, mid, 21, ink, false, 210)
 
 func section(title: String, top: float, right_margin := 0.0, count_width := 0.0) -> void:
 	var px := 24
@@ -206,9 +232,23 @@ func row(key: String, id: String) -> void:
 	if show_status:
 		ui.art(ui.status(id), Vector2(r.end.x - 25, y), 30)
 
+func _mount_hint() -> String:
+	var city := ui.session.city
+	if CityState.STRATEGIC.usine not in city.built:
+		return "Usine à réparer"
+	var hint := "Modèle à acquérir"
+	for model in _suggested:
+		if city.owns_model(model):
+			if city.module_slots(model) > 0:
+				return ""
+			hint = "Emplacement à ouvrir"
+	return hint
+
 func _equipment() -> void:
+	var factory_ready := CityState.STRATEGIC.usine in ui.session.city.built
 	if not mounts:
-		canvas.draw_label("Achète une tour compatible à l’usine", 1610, 1005, 24, HudCanvas.CYAN, false, 484)
+		var next_step := "Achète un modèle compatible à l’Usine" if factory_ready else "Répare l’Usine pour acheter une tour"
+		canvas.draw_label(next_step, 1610, 1005, 24, HudCanvas.CYAN, false, 484)
 		return
 	var visible_models := mounts.keys().slice(mount_page * 4, mount_page * 4 + 4)
 	var any_unlocked := false
@@ -218,6 +258,8 @@ func _equipment() -> void:
 			any_unlocked = true
 			break
 	var title := "Équiper ou retirer · 2 modules max." if any_unlocked else "Débloque un emplacement à l’usine"
+	if not factory_ready:
+		title = "Répare l’Usine pour ouvrir les emplacements"
 	var title_ink := ResearchCanvas.MINT if any_unlocked else Color("ffe184")
 	for model: String in visible_models:
 		var tower_model := ui.session.selected.definition.id if model == "local" else model
@@ -232,7 +274,7 @@ func _equipment() -> void:
 			if not open:
 				ui.box(r, key, Color("0b254a"), Color("284870"), 13)
 				canvas.draw_glyph("lock", r.get_center(), 0.72)
-				if canvas.hover == key:
+				if factory_ready and canvas.hover == key:
 					title = "Débloquer à l’usine · " + Research.TOWERS[tower_model].name
 					title_ink = Color("ffe184")
 				continue
@@ -296,6 +338,8 @@ func _action_button() -> void:
 		ui.art("ok", Vector2(c.x - ui.width(status, 28) * .5 - 24, c.y), 33)
 		canvas.draw_label(status, c.x + 18, c.y, 28, ResearchCanvas.MINT)
 		return
+	elif _needs_laboratory:
+		title = "Répare le Laboratoire en ville"
 	elif first_link:
 		action = "tech_required"
 		title = "Voir le prérequis manquant"
@@ -372,26 +416,23 @@ func render() -> void:
 			ui.art("ok" if acquired else "attente", Vector2(button_rect.position.x + 16, sections.req + 58), 30)
 			canvas.draw_label("Bonheur de la ville · %d / 100" % ui.session.city.happiness.total, button_rect.position.x + 45, sections.req + 58, 23, ResearchCanvas.MINT if acquired else ResearchCanvas.LIGHT, true)
 		else:
-			section("Recherches requises", sections.req, 0, 76)
+			var heading := "Prérequis" if module else "Recherches requises"
+			section(heading, sections.req, 0, 76)
 			var count := _requirements.size() - ui.research.missing(_requirements).size()
-			var left := button_rect.position.x + ui.width("Recherches requises", 24) + 14
+			var left := button_rect.position.x + ui.width(heading, 24) + 14
 			ui.pill_count("%d / %d" % [count, _requirements.size()], Rect2(left, sections.req + 1, 62, 28), Color("234877"), ResearchCanvas.LIGHT, 19)
 			for id in _requirements:
 				row("tech_link_" + id, id)
-	if "factory" in sections:
-		section("Bâtiment associé", sections.factory)
-		ui.box(_factory_rect, "", Color("193c6c99"), Color("193c6c99"), 18)
-		var icon := city_view.texture_apparence(ui.session.collection.current("usine"))
-		canvas.draw_image(icon, _factory_rect.position.x + 43, _factory_rect.get_center().y, 64)
-		canvas.draw_label("Usine", _factory_rect.position.x + 89, _factory_rect.get_center().y, 24, HudCanvas.PAPER, true)
-		var status := "À débloquer"
-		if CityState.STRATEGIC.usine in ui.session.city.built:
-			status = "Réparée"
-		elif ui.research.owns(ui.selected_id):
-			status = "À réparer en ville"
-		canvas.draw_label(status, _factory_rect.end.x - 107, _factory_rect.get_center().y, 21, ResearchCanvas.MINT if status == "Réparée" else ResearchCanvas.LIGHT, false, 210)
+	if "building" in sections:
+		section("Bâtiments associés" if _building_rects.size() > 1 else "Bâtiment associé", sections.building)
+		for site in _building_rects:
+			_building(site, _building_rects[site])
 	if "towers" in sections:
-		section("Tours compatibles" if module else "Tours associées", sections.towers)
+		var hint := _mount_hint() if module and not ui.research.owns(ui.selected_id) else ""
+		var margin := ui.width(hint, 20) + 14 if hint else 0.0
+		section("Tours compatibles" if module else "Tours associées", sections.towers, margin)
+		if hint:
+			canvas.draw_label(hint, button_rect.end.x - margin + 14, sections.towers + 15, 20, Color("ffe184"), true)
 		for id in _suggested:
 			var key: String = "tech_tower_" + id
 			var rect: Rect2 = ui.buttons[key]

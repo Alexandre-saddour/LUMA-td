@@ -17,7 +17,7 @@ La scène principale **scenes/niveau_01.tscn** associe la carte du jardin à sa 
 
 Le [guide d’architecture](ARCHITECTURE.md) explique comment ajouter une carte, un niveau, une tour, une attaque, une créature ou un thème.
 
-Ouvre **Pause → Cartes et bestiaire** pour choisir parmi les 30 niveaux. Confirmer le changement termine la partie en cours. Après une [victoire](atelier_luma/Guide/References/victoire.jpg), clique sur **Continuer** ou appuie sur **Entrée** pour lancer la carte suivante. Au niveau 30, **Entrée** relance la dernière carte. Après une défaite, deux raccourcis permettent de rejoindre les cartes voisines. Chaque niveau conserve son propre record.
+Ouvre **Pause → Cartes et bestiaire** pour choisir parmi les 30 niveaux. Confirmer le changement termine la partie en cours. Après une [victoire](atelier_luma/Guide/References/victoire.jpg), clique sur **Continuer** ou appuie sur **Entrée** pour lancer la carte suivante. Au niveau 30, **Entrée** relance la dernière carte. Après une défaite, clique sur **Réessayer** pour relancer la carte ou sur **Ma ville** pour visiter la ville si elle est débloquée. Chaque niveau conserve son propre record.
 
 Pour ouvrir directement une carte depuis le terminal, lance `godot --path . res://scenes/niveau_02.tscn` ou remplace **02** par le numéro voulu, de **01** à **30**.
 
@@ -31,7 +31,7 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 - Choisis une tour puis un **+**, ou touche un emplacement avant de choisir la tour. Tu peux aussi faire glisser la tour vers le haut et la déposer sur un **+**.
 - Luciole est disponible dès le départ pour 75 pièces d’or. Pour Givre et Comète, termine les recherches au [Centre technologique](#centre-technologique) puis achète le modèle à l’[usine](#usine). Chaque tour commence au niveau 1 et peut atteindre le niveau 5.
 - Dans le jardin, essaie **Luciole sur le socle 02**, puis une seconde sur le **08** après la première vague. Clique sur un **+** pour voir la portée de Luciole. Avec une tour sélectionnée, [le tracé jaune](atelier_luma/Guide/References/portee_citadelle.jpg) indique les portions du chemin à sa portée.
-- Sélectionne une tour pour l’améliorer ou la revendre. La vente demande deux clics. Tu récupères la somme investie avant la première vague puis 75 % de cette somme, arrondis à l’entier inférieur. Pour une Luciole offerte, seules les pièces dépensées en améliorations sont remboursables.
+- Sélectionne une tour pour l’améliorer ou la revendre (uniquement avant la première vague ou entre deux vagues). La vente demande deux clics. Tu récupères la somme investie avant la première vague puis 75 % de cette somme, arrondis à l’entier inférieur. Pour une Luciole offerte, seules les pièces dépensées en améliorations sont remboursables.
 - Chaque biome propose [quatre espèces et un boss](README.md#les-30-cartes-et-leurs-boss). Les cartes 1 à 4 présentent chacune leur nouvelle espèce en début de partie. Dès la carte 6, des espèces de chaque biome précédent rejoignent les groupes locaux. Le boss intervient à la vague 15 de la cinquième carte et retire 12 cœurs s’il atteint la serre.
 - Termine avec tous tes cœurs pour obtenir trois étoiles. Le jeu conserve ton meilleur résultat et tes préférences dans `user://citadelle.cfg`. Une partie en cours se termine si tu fermes le jeu.
 
@@ -68,9 +68,9 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 | M, F hors de la boutique de skins | Son, plein écran |
 | P | Pause |
 
-Dans **Pause → Paramètres**, règle le **son** et la **musique**. La musique est désactivée au départ. La croix ou **Échap** te ramène au menu de pause.
+Dans **Pause → Paramètres**, règle le **son**, la **musique** et le **jeu en arrière-plan** (pour laisser la partie active en changeant de fenêtre). La musique et le jeu en arrière-plan sont désactivés au départ. La croix ou **Échap** te ramène au menu de pause.
 
-Dans **Pause → Admin**, active **Achats gratuits** pour acheter sans dépenser d’or, même avec un solde nul. Les conditions de déblocage restent en vigueur. La revente d’une tour tient compte uniquement de l’or réellement dépensé. **Skip story** passe l’histoire et **Victoire en une vague** valide la carte dès la fin de la première vague. L’atlas conserve les étoiles de cette victoire rapide. Seules les cartes terminées en jouant toutes les vagues comptent pour les succès de victoire et d’étoiles. Ces trois réglages sont désactivés par défaut et mémorisés après leur activation.
+Dans **Pause → Admin**, active **Achats gratuits** pour acheter sans dépenser d’or, même avec un solde nul. Les conditions de déblocage restent en vigueur. La revente d’une tour tient compte uniquement de l’or réellement dépensé. **Skip story** passe l’histoire et **Victoire automatique** valide la carte dès le lancement d’une vague. L’atlas conserve les étoiles de cette victoire rapide. Seules les cartes terminées en jouant toutes les vagues comptent pour les succès de victoire et d’étoiles. Ces trois réglages sont désactivés par défaut et mémorisés après leur activation.
 
 La scène de référence mesure 1 920 × 1 080. Le jeu adapte la taille de l’affichage en gardant les proportions du format paysage.
 
@@ -104,7 +104,7 @@ Les touches **1 à 6** sélectionnent directement un pilote. Tu peux aussi utili
 
 ## Consulter les cartes et le bestiaire
 
-Choisis [**Cartes et bestiaire**](atelier_luma/Guide/References/Bestiaire/carte_05.webp) dans le menu de pause ou sur l’écran de victoire ou de défaite. Tu peux aussi appuyer sur **B** pendant une vague. La partie reste en pause pendant la consultation.
+Choisis [**Cartes et bestiaire**](atelier_luma/Guide/References/Bestiaire/carte_05.webp) dans le menu de pause. Tu peux aussi appuyer sur **B** pendant une vague ou à la fin de la carte. La partie reste en pause pendant la consultation.
 
 Clique sur l’une des six planètes pour sélectionner la première des cinq cartes de son biome. Trois aperçus sont visibles à la fois. Le compteur du biome indique la position de la carte choisie. Les 30 cartes défilent sur [une seule rangée](atelier_luma/Guide/References/Cartes/defilement.webp). Fais glisser les aperçus ou la barre en dessous avec la souris ou le doigt. Tu peux aussi utiliser la molette, le pavé tactile ou les flèches latérales.
 
@@ -117,7 +117,7 @@ Clique sur l’une des six planètes pour sélectionner la première des cinq ca
 
 ## Restaurer l’archipel
 
-Avant la première vague ou entre deux vagues, clique sur la **serre** au bout du chemin ou touche-la pour ouvrir ta ville. Tu peux aussi utiliser **Ma ville** ou **C**, y compris à la fin de la carte. Pendant une vague, la ville reste verrouillée, même en pause. **Retour**, **Échap** ou **C** permet de revenir à la partie. Les 30 cartes partagent [la même ville](atelier_luma/Guide/References/ville_complete.jpg).
+Avant la première vague ou entre deux vagues, clique sur la **serre** au bout du chemin ou touche-la pour ouvrir ta ville. Le bouton **Ma ville** est aussi disponible après une défaite. À la fin de la carte, tu peux utiliser **C**. Pendant une vague, la ville reste verrouillée, même en pause. **Retour**, **Échap** ou **C** permet de revenir à la partie. Les 30 cartes partagent [la même ville](atelier_luma/Guide/References/ville_complete.jpg).
 
 Tu commences à [Port-Croissant](atelier_luma/Guide/References/ville.jpg). Clique sur une ruine ou touche-la pour la sélectionner. La [fiche du lieu](atelier_luma/Guide/References/ville_fiche.jpg) indique son rôle, le bonheur gagné et le revenu par vague. Dans la fiche, **Avant / après** ou **D** permet de comparer la ruine et le bâtiment restauré. Chaque réparation coûte entre **85 et 1 120 pièces** et reste acquise sur les cartes suivantes. Le socle de chaque île retrouve ses couleurs à mesure que tu restaures ses lieux.
 
@@ -158,6 +158,8 @@ La flèche en haut à gauche et **C** te ramènent directement en ville. **Écha
 
 ### Laboratoire génétique
 
+Au Centre technologique, étudie **Mécanique d’armement**, puis **Assemblage modulaire**. Tu peux alors réparer le **Laboratoire génétique** pour **235 pièces**, indépendamment de l’Usine et de l’Atelier.
+
 Chaque ennemi rencontré en combat rejoint le **Bestiaire**, même si tu n’as pas encore réparé le laboratoire. Tu peux y consulter les capacités des **34 espèces**, boss et renforts compris. Touche le spécimen dans le terrarium pour lire les conseils de combat.
 
 Dix espèces permettent de lancer une étude pour **85 à 310 pièces**. Une seule étude peut être en cours, jusqu’à sa validation.
@@ -170,11 +172,23 @@ Après une défaite, tu gardes les fiches découvertes et les éliminations de l
 
 ### L’Atelier des modules
 
-Aux Docks, juste au-dessus de l’Usine, [l’Atelier des modules](atelier_luma/Guide/References/atelier_modules.jpg) remplace la Résidence des ateliers. Si tu avais déjà réparé la résidence, l’Atelier est prêt. Sinon, sa réparation coûte **310 pièces** et rapporte **2 points de bonheur** et **1 pièce par vague réussie**.
+Aux Docks, juste au-dessus de l’Usine, [l’Atelier des modules](atelier_luma/Guide/References/atelier_modules.jpg) remplace la Résidence des ateliers. Si tu avais déjà réparé la résidence, l’Atelier est prêt. Sinon, achète **Mécanique d’armement**, puis **Assemblage modulaire** (**180 pièces**) au Centre technologique. La réparation de l’Atelier coûte **310 pièces** et rapporte **2 points de bonheur** et **1 pièce par vague réussie**.
 
-Clique sur le bâtiment réparé ou sur **Atelier** à gauche. Les **65 modules** sont répartis en **10 familles**. Les modules liés à une espèce apparaissent après sa découverte. Consulte les prérequis, puis clique sur **Fabriquer** pour acheter un module entre **245 et 705 pièces**. Il reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**, qui augmente la cadence de chaque tour équipée de 5 % par modèle différent posé (maximum 25 %).
+Clique sur le bâtiment réparé ou sur **Atelier** à gauche. Les [**52 modules**](MODULES.txt) se répartissent en **9 familles**. Tu peux en fabriquer 51. Les modules liés à une espèce apparaissent après sa découverte. Le filtre **Fabricables** tient compte des prérequis et de ton or disponible. Chaque fabrication coûte entre **245 et 705 pièces** et le module reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**, qui augmente la cadence de chaque tour équipée de 8 % par modèle différent posé (maximum 40 %).
 
-Chaque tour accepte **deux modules différents**. Avant ou entre les vagues, sélectionne un module fabriqué et touche un emplacement sous le nom du modèle. Touche à nouveau le même emplacement pour retirer le module gratuitement. Pour personnaliser une seule tour, sélectionne-la sur la carte, ouvre **Ma ville → Atelier** et utilise les cases **Socle**. Le modèle garde ses réglages d’une carte à l’autre. Le socle retrouve les réglages du modèle si tu lui redonnes la même paire. Utilise la loupe pour chercher un nom et **Détail** pour voir toutes les étapes. Clique sur l’illustration de la fiche pour lire un exemple et les limites du module.
+Clique sur **Détail** pour voir toutes les étapes de fabrication. Chaque prérequis du schéma ouvre sa fiche. Par exemple, pour fabriquer **Point de fusion**, valide **Régénération cellulaire** et fabrique **Braises persistantes**. En combat, Point de fusion libère les dégâts restants de Braises persistantes et des Brasiers sous la cible. Tu peux équiper les deux modules sur la même tour ou les répartir entre deux tours.
+
+Chaque tour accepte **deux modules différents**. Répare l’Atelier et débloque un premier module pour accéder à **Usine → Modules**. Ouvre ensuite un emplacement sur un modèle compatible que tu possèdes. Avant ou entre les vagues, sélectionne un module fabriqué et touche un emplacement sous le nom du modèle. Touche à nouveau le même emplacement pour retirer le module gratuitement. Pour personnaliser une seule tour, sélectionne-la sur la carte, ouvre **Ma ville → Atelier** et utilise les cases **Socle**. Le modèle garde ses réglages d’une carte à l’autre. Le socle retrouve les réglages du modèle si tu lui redonnes la même paire. Clique sur l’illustration de la fiche pour lire un exemple et les limites du module.
+
+**Pendant la vague**, l’icône sous la tour s’allume quand son module agit. Sélectionne la tour pour lire la durée restante, le nombre de charges ou le bonus en cours. Par exemple, **Batterie de secours** s’allume dès que deux ennemis sont à portée et s’éteint quand il n’en reste qu’un. Un effet permanent comme **Pointe renforcée** est indiqué comme passif.
+
+**Chambre de réserve** fonctionne sur les neuf modèles. Après 3 s sans tirer, la tour effectue son attaque de base puis la répète à 200 % des dégâts, sur une autre cible si possible. Luciole avec Tir double peut ainsi toucher deux fois chacune de ses deux cibles.
+
+**Achats groupés** réduit de 30 % chaque amélioration du deuxième exemplaire payant équipé, jusqu’au niveau 5. La remise expire à la fin de la vague ou dès la revente d’une tour. Pour deux Lucioles équipées, améliorer la seconde coûte 67, 98, 140 et 189 pièces, soit 211 pièces économisées. Le prix de pose reste inchangé.
+
+**Poste isolé**, **Chambre de réserve** et **Tir par salves** conservent les effets de l’arme et du second module. Deux de ces modules peuvent donner quatre attaques par cycle si toutes les conditions sont réunies. Par exemple, un Canon lourd isolé avec Tir par salves peut envoyer deux obus sur chacune de ses deux cibles.
+
+Les marques suivent les ennemis. Leur cercle se vide jusqu’à leur expiration. Les mines clignotent sur le chemin et les flaques de **Réaction acide** restent visibles jusqu’à leur explosion ou leur disparition. Le feu d’une autre tour peut les allumer. Les ennemis marqués par **Dernier souffle** peuvent exploser en chaîne.
 
 Quand l’Atelier est sélectionné sur la carte, appuie sur **S** pour [voir ses quatre apparences](atelier_luma/Guide/References/BleuNuit/ville.webp). Lagon remplace les pinces mécaniques par des pinces de crabe, Canopée par des branches fleuries et Éclipse par deux croissants de lune.
 
@@ -192,9 +206,10 @@ Les neuf modèles possèdent leurs propres [améliorations](atelier_luma/Guide/R
 
 | Amélioration | Premier palier | Deuxième palier | Troisième palier |
 | --- | ---: | ---: | ---: |
-| Portée | +6 % pour 135 | +12 % pour 320 | +18 % pour 535 |
+| Portée ou rayon d’explosion pour Artillerie | +6 % pour 135 | +12 % pour 320 | +18 % pour 535 |
 | Vitesse de tir | +10 % pour 120 | +20 % pour 310 | +30 % pour 520 |
 | Niveau maximal et dégâts à tous les rangs | 4 et +12 % pour 385 | 5 et +24 % pour 750 | — |
+| Modules | Premier emplacement pour 180 | Second emplacement pour 360 | — |
 
 Sur la carte, construis une tour sur un socle puis utilise **Améliorer** pour la faire progresser jusqu’au niveau autorisé. Les prix ci-dessous sont en pièces d’or pour chaque étape. Les étoiles indiquent le [niveau atteint](atelier_luma/Guide/References/niveau5.jpg).
 
@@ -210,13 +225,15 @@ Sur la carte, construis une tour sur un socle puis utilise **Améliorer** pour l
 | Tour IEM | 105 | 100 | 145 | 185 | 240 |
 | Tour inhibitrice | 100 | 95 | 135 | 180 | 230 |
 
-Les huit paliers à l’usine coûtent au total 3 075 pièces par modèle. La [fiche des tours](EQUILIBRAGE.html#tours) donne les dégâts à chaque rang avec et sans augmentation du plafond. Les paliers de cadence et de portée ne changent pas les dégâts par tir.
+Les huit paliers à l’usine coûtent au total 3 075 pièces par modèle. La [fiche des tours](EQUILIBRAGE_2026-12-24.html#armes) donne les dégâts à chaque rang avec et sans augmentation du plafond. Les paliers de cadence et de portée ne changent pas les dégâts par tir.
 
 Pour Luciole, les **270 pièces** du niveau 5 incluent la [spécialisation](README.md#spécialiser-luciole). Clique sur **Spécialiser** et choisis le tir simultané sur deux cibles ou le bonus de 50 % sur les ennemis qui subissent un malus. Le choix reste attaché à cette tour jusqu’à sa vente ou à la fin de la partie. Une Luciole déjà au niveau 5 dans une ancienne sauvegarde peut se spécialiser gratuitement.
 
 Pour Givre, les **235 pièces** du niveau 5 incluent la [spécialisation](README.md#spécialiser-givre). Le vent glacial ralentit en continu de 52 % les ennemis dans la zone. Avec la prison de glace, chaque onde de Givre conserve ses dégâts et son ralentissement de zone. La prison se recharge séparément en **3 s**. Elle immobilise une cible pendant 0,8 s et la laisse vulnérable aux autres tirs. Les boss se libèrent plus vite. Une Givre déjà au niveau 5 dans une ancienne sauvegarde peut aussi choisir gratuitement.
 
 Pour [Comète, Sniper et la Tour inhibitrice](README.md#spécialiser-comète-sniper-et-la-tour-inhibitrice), le prix du niveau 5 couvre aussi la branche choisie. **Comète** (360 pièces) embrase le sol ou frappe toute sa zone. **Sniper** (320 pièces) gagne une portée infinie ou 3 % de dégâts par élimination. La **Tour inhibitrice** (230 pièces) renforce les tours proches ou retourne les soins contre les ennemis. Dans le labo des attaques, appuie sur **S** pour comparer les deux options.
+
+**Artillerie** vise au hasard sur toute la carte dès le niveau 1. Ses améliorations de portée élargissent les explosions. Elle tire toutes les 1,8 s et inflige 36, 58, 90, 125 ou 216 dégâts selon son niveau. Au niveau 5, le rayon de base vaut 132. Avec tous les paliers de l’Usine, elle atteint 268 dégâts toutes les 1,38 s et un rayon de 155,76, avant modules.
 
 La [Tour IEM, l’Artillerie et le Canon lourd](README.md#spécialiser-la-tour-iem-lartillerie-et-le-canon-lourd) ont aussi deux spécialisations au niveau 5. La bombe magnétique et le tapis de bombes se déclenchent automatiquement dès qu’une cible est disponible et que le délai de recharge est écoulé. Les autres choix ajoutent des effets aux attaques ordinaires.
 
@@ -247,13 +264,13 @@ Hors ville, les cartes ordinaires rapportent au maximum **1 800 pièces** dans l
 
 À chaque changement de carte ou relance, tu repars sans tour. Si tu as moins de 75 pièces et aucune tour dans le jardin, tu peux y placer une Luciole gratuitement sur le socle de ton choix.
 
-Sur les autres cartes, si tous les socles sont libres et qu’aucun de tes modèles n’est abordable, la mention **Prêt** apparaît sur les tours débloquées. Choisis-en une et pose-la normalement. Le prix est déduit à la pose, même si ton solde devient négatif. Tes gains remboursent automatiquement la somme manquante, sans intérêt. Tu dois pouvoir payer les améliorations et les tours suivantes.
+Sur les autres cartes, **avant de lancer la vague 1**, tant que tu as posé moins de tours que de portails actifs en vague 1 et qu’aucun de tes modèles n’est abordable, la mention **Prêt** apparaît sur les tours débloquées. Choisis-en une et pose-la normalement (par exemple jusqu’à deux tours sur une carte à deux portails actifs en vague 1). Le prix est déduit à la pose, même si ton solde devient négatif. Tes gains remboursent automatiquement la somme manquante, sans intérêt. Une fois la vague 1 lancée, le prêt n’est plus disponible pour le reste de la carte. Tu dois pouvoir payer les améliorations et les tours suivantes.
 
-La sauvegarde conserve le solde négatif. Si une relance, un changement de carte ou une revente te laisse sans tour pendant le remboursement, tu peux poser une Luciole de secours sans alourdir ta dette. La retirer ne rapporte rien.
+La sauvegarde conserve le solde négatif. Si une relance ou un changement de carte te laisse avec une dette antérieure avant la vague 1, tu peux poser une Luciole de secours par portail actif sans alourdir ta dette. La retirer ne rapporte rien.
 
 ## Acheter un skin
 
-Une fois la boutique débloquée, ouvre **Skins** depuis le bandeau, la ville ou le résultat de la partie, ou clique directement sur son bâtiment. Le raccourci **S** fonctionne aussi en pause. Le temps s’arrête pendant les achats. Clique sur un onglet ou utilise **←**, **→** ou **Tab**.
+Une fois la boutique débloquée, ouvre **Skins** depuis le bandeau ou la ville, ou clique directement sur son bâtiment. Le raccourci **S** fonctionne aussi en pause et à la fin de la carte. Le temps s’arrête pendant les achats. Clique sur un onglet ou utilise **←**, **→** ou **Tab**.
 
 Sélectionne une apparence à droite. Clique à nouveau dessus ou utilise **Maj + son numéro** pour [agrandir un skin](atelier_luma/Guide/References/BleuNuit/apercu_tour.jpg). Utilise **Maj + ↑** ou **Maj + ↓** pour parcourir les skins du groupe. Clique sur [**Comparer**](atelier_luma/Guide/References/BleuNuit/comparaison_tours.jpg) ou appuie sur **C** pour voir côte à côte le skin équipé et ta sélection. Pour les tours, les flèches de comparaison changent de collection en gardant la même tour. Tu peux ouvrir les aperçus même si tu n’as pas assez d’or. **Échap** revient à l’écran précédent. Le **+** du compteur d’or rappelle comment gagner des pièces.
 
@@ -292,7 +309,7 @@ Au premier lancement de la Citadelle, tout le monde repart avec **0 or**, le por
 
 Dans le menu de pause, **Recommencer** relance la carte à la vague 1 avec ton solde actuel et les emplacements libres. Après une victoire, **Rejouer** fait de même. Tu conserves tes bâtiments, tes recherches, les modèles et les améliorations de l’usine, les achats de la boutique et les records.
 
-**Nouvelle partie** se trouve dans le [menu de pause](atelier_luma/Guide/References/pause.jpg) et sur l’écran de défaite. **Annuler** ou **Échap** conserve la progression. [**Tout effacer**](atelier_luma/Guide/References/nouvelle_partie.jpg) supprime définitivement le solde, la ville et tous ses achats, les skins achetés et les records de toutes les cartes. Les préférences audio, les réglages Admin et le mode d’affichage sont conservés.
+**Nouvelle partie** se trouve dans le [menu de pause](atelier_luma/Guide/References/pause.jpg). **Annuler** ou **Échap** conserve la progression. [**Tout effacer**](atelier_luma/Guide/References/nouvelle_partie.jpg) supprime définitivement le solde, la ville et tous ses achats, les skins achetés et les records de toutes les cartes. Les préférences audio, les réglages Admin et le mode d’affichage sont conservés.
 
 Tu retrouves [le jardin vide](atelier_luma/Guide/References/zero_jardin.jpg) avec 12 cœurs, 0 or et les skins classiques. Place la Luciole offerte avant de lancer la vague. En arrêtant les 21 Pom de la première vague, tu gagnes 89 pièces, de quoi acheter une deuxième Luciole.
 
@@ -356,6 +373,7 @@ godot --headless --script res://tests/opale.gd
 godot --headless --script res://tests/bois.gd
 godot --headless --script res://tests/biomes.gd
 godot --headless --script res://tests/modules.gd
+godot --headless --script res://tests/modules_combat.gd
 godot --headless --script res://tests/effets_modules.gd
 godot --headless --script res://tests/equilibrage.gd
 godot --headless --script res://tests/support/floraison.gd
@@ -393,12 +411,13 @@ godot --headless --script res://tests/atelier.gd
 - **regles** vérifie la validation des données, les ralentissements, les projectiles, les parties indépendantes et la sauvegarde dans un fichier temporaire.
 - **ciblage** vérifie le cadenas, le déblocage au Centre, la reprise des préférences, les quatre modes avec et sans priorité stratégique, le départage, le tir en vol, Givre, les commandes, les réglages individuels et la mémorisation par modèle sur deux cartes.
 - **balance** contrôle le parcours, le départ sans tours et les transactions. Avec 150 pièces au départ et les modèles déjà acquis, il vérifie les victoires à 855 pièces pour deux lieux réparés et à 1 839 pièces pour la ville complète, ainsi que l’absence de revenu sur la vague perdue.
-- **pret** vérifie la pose à crédit après une dépense en ville, le refus d’un deuxième prêt, la sauvegarde, la revente et le remboursement par les gains d’une vague.
+- **pret** vérifie la pose à crédit avant la vague 1 jusqu’à une tour par portail actif, le verrouillage dès le lancement de la vague 1, la sauvegarde, la revente et le remboursement par les gains d’une vague.
 - **partie** pilote la scène du jardin à la souris, au clavier et au tactile jusqu’aux écrans de fin.
-- **admin** vérifie les achats à 0 or, le retour aux tarifs normaux, les reventes, les vols du Chapardeur, la victoire en une vague et la sauvegarde des réglages.
+- **admin** vérifie les achats à 0 or, le retour aux tarifs normaux, les reventes, les vols du Chapardeur, la victoire automatique et la sauvegarde des réglages.
 - **opale** vérifie le passage du jardin au sillon d’opale, le tracé, la distance des seize socles, la victoire avec 12 cœurs et la défaite sans renforts.
 - **bois** vérifie l’accès depuis la clairière, les images du bois, les dimensions du chemin, la charge de Mycélios, la victoire à vitesse ×3 et la défaite sans achat.
-- **modules** vérifie le bestiaire, le paiement et la validation des études, les sauvegardes et la fabrication des 64 modules achetables. Le test **ville** vérifie aussi la récompense des 100 points de bonheur.
+- **modules** vérifie le bestiaire, le paiement et la validation des études, les sauvegardes et les prérequis des 51 modules à fabriquer. Il contrôle aussi les arbres détaillés et le filtre **Fabricables**. Le test **ville** vérifie aussi la récompense des 100 points de bonheur.
+- **modules_combat** compare les 206 associations de modules et de tours à des essais sans équipement. Il vérifie les activations, les expirations et la reprise des effets en cours.
 - **effets_modules** vérifie les deux emplacements, les effets de combat et toutes les paires compatibles.
 - **equilibrage** compare les profils depuis le jardin et suit les dépenses carte par carte.
 - **floraison** compare une défense témoin, la Tour inhibitrice, Blessure profonde et des renforts sans anti-soin sur les cartes 22, 27 et 29.

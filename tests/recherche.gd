@@ -70,11 +70,12 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 		_verifier(niveau.hud.hit(centre.ui.ribbon(id).get_center()) == key, "Libellé accessible • " + id)
 	_activer("tech_expand")
 	_verifier(centre.ui.expanded and "tech_study" not in boutons and "tech_catalog" not in boutons, "Vue agrandie sans fiche latérale")
+	_activer("tech_select_CHI_04")
 	_activer("tech_select_ARM_01")
 	_activer("tech_expand")
 	_verifier(not centre.ui.expanded and centre.ui.tech == "ARM_01" and "tech_catalog" in boutons, "Retour à la fiche depuis la vue agrandie")
 	_touche(KEY_2)
-	_verifier(centre.ui.tech == "CHI_04", "Raccourci de chimie")
+	_verifier(centre.ui.tech == "CHI_04", "Le raccourci de Chimie reprend la dernière sélection")
 	_touche(KEY_RIGHT)
 	_verifier(centre.ui.tech == "CHI_05", "Déplacement vers le voisin de droite")
 	_activer("back")
@@ -108,6 +109,53 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 	_touche(KEY_1)
 	_verifier(centre.ui.tech == "ARM_03" and niveau.session.game.gold == solde and niveau.session.city.research.learned == PackedStringArray(["ARM_01"]), "Navigation sans aucun débit")
 
+func _revelation(centre: ResearchTree, boutons: Dictionary) -> void:
+	var ui := centre.ui
+	_verifier(ui.reveal.visible and ui.shown_nodes().size() == Research.INITIAL_TECH.size(),
+			"Départ de l’animation avec l’arbre compact")
+	_verifier(_relire().city.modules_revealed, "Découverte enregistrée dès l’achat")
+	centre._process(0.30)
+	var optique := ui.tech_position("ARM_04")
+	_verifier(optique.x < ResearchCanvas.INITIAL_NODES.ARM_04.x and optique.x > ResearchCanvas.NODES.ARM_04.x
+			and centre.hit(optique) == "tech_select_ARM_04", "Zone de clic mobile pendant le déploiement")
+	centre._process(0.30)
+	_verifier(centre._neighbor(Vector2.UP) != "ARM_06", "Le clavier ignore une recherche encore invisible")
+	_cascade(centre, boutons, ["ARM_06", "ARM_08", "ENE_05", "ENE_04", "ENE_03"])
+
+func _chimie(centre: ResearchTree, boutons: Dictionary) -> void:
+	var ui := centre.ui
+	_verifier(ui.reveal.visible and ui.shown_nodes().size() == 16 and not _relire().city.chemistry_pending,
+			"Premier retour au Centre enregistré avant les apparitions")
+	_verifier(ui.tech_position("CHI_04") == ResearchCanvas.INITIAL_NODES.CHI_04, "Chimie compacte à la réouverture")
+	centre._process(0.88)
+	var cryo := ui.tech_position("CHI_04")
+	_verifier(cryo.y > ResearchCanvas.INITIAL_NODES.CHI_04.y and cryo.y < ResearchCanvas.NODES.CHI_04.y
+			and centre.hit(cryo) == "tech_select_CHI_04", "Cryogénie reste cliquable en se déplaçant")
+	_verifier(ui.tech_position("ARM_07") == ResearchCanvas.NODES.ARM_07 and ui.tech_position("ENE_02") == ResearchCanvas.NODES.ENE_02,
+			"Seule la branche Chimie se déploie")
+	centre._process(0.30)
+	_cascade(centre, boutons, ["CHI_03", "CHI_07", "CHI_08", "CHI_06", "CHI_05"])
+
+func _cascade(centre: ResearchTree, boutons: Dictionary, ordre: Array) -> void:
+	var ui := centre.ui
+	var initial := ui.nodes().size() - ordre.size()
+	var apparues := 0
+	for i in 30:
+		var visibles := ui.shown_nodes()
+		var total := visibles.size() - initial
+		_verifier(total == apparues or total == apparues + 1, "Une seule nouvelle recherche à la fois")
+		apparues = total
+		for j in ordre.size():
+			var id: String = ordre[j]
+			var action := "tech_select_" + id
+			_verifier((id in visibles) == (j < total) and (action in boutons) == (j < total)
+					and (centre.hit(ui.tech_position(id)) == action) == (j < total), "Apparition et clic synchronisés • " + id)
+		if i == 3:
+			_activer("tech_select_" + ordre[0], true)
+			_verifier(ui.tech == ordre[0] and ui.reveal.visible, "Sélection tactile pendant la cascade")
+		centre._process(0.10)
+	_verifier(apparues == 5 and not ui.reveal.visible and not centre.is_processing(), "Les cinq médaillons sont en place et l’animation s’arrête")
+
 func _regles() -> void:
 	var ville := CityState.new(Luma.campaign())
 	var arbre := ville.research
@@ -137,8 +185,7 @@ func _jouer() -> void:
 	s.menu("city")
 	s.menu("tech")
 	_verifier(s.modal == "city" and not s.research("CHI_02"), "Bâtiment requis")
-	for id in ["genetique", "technologie"]:
-		_verifier(s.build_in_city(id), "Construction • " + id)
+	_verifier(s.build_in_city("technologie"), "Construction du Centre")
 	s.menu("tech")
 	niveau.actualiser(0)
 	var arbre := s.city.research
@@ -146,11 +193,73 @@ func _jouer() -> void:
 	_verifier(arbre.learned.is_empty() and _relire().city.research.learned.is_empty(), "Aucune étude offerte au Centre")
 	_verifier(arbre.associated("ARM_01").is_empty() and "tech_study" in boutons, "Mécanique sans tour associée")
 	_activer("tech_study")
-	_verifier(arbre.completed() == ["luciole"] and s.game.gold == 285, "Mécanique seule ne débloque aucune tour")
+	_verifier(arbre.completed() == ["luciole"] and s.game.gold == 520, "Mécanique seule ne débloque aucune tour")
+	var centre: ResearchTree = niveau.hud.research_tree
+	_verifier(centre.ui.pages() == ["tech"] and centre.sheet.related_ids.is_empty(), "Seul l’onglet Technique apparaît avant la réparation de l’Usine")
+	_verifier("tech_page_factory" not in boutons and niveau.hud.hit(Vector2(1747, 178)).is_empty(), "Aucun accès à l’Usine avant sa réparation")
+	for id in Research.TECH:
+		_verifier(("tech_select_" + id in boutons) == (id in Research.INITIAL_TECH), "Visibilité initiale • " + id)
+		if not s.city.tech_visible(id):
+			_verifier(not s.research(id) and s.game.gold == 520, "Aucun achat anticipé • " + id)
+	for id in centre.ui.catalog():
+		for req in centre.sheet.path(id):
+			_verifier(req in Research.INITIAL_TECH, "Tour accessible avant les modules • " + id)
+	_verifier(arbre.progress("ARM", centre.ui.nodes().keys()) == {"count": 1, "total": 6}, "Compteur initial")
+	_verifier(not _relire().city.modules_revealed and "tech_tab_CHI" in boutons, "Arbre compact après relecture")
+	_activer("tech_catalog")
+	_verifier("tech_tower_inhibitrice" not in boutons and centre.ui.catalog().size() == 8, "Tour inhibitrice masquée avant le Laboratoire")
+	_activer("tech_tower_givre")
+	_verifier("tech_link_CHI_02" in boutons and "tech_next" in boutons, "Le catalogue donne accès à la Chimie des tours")
+	_verifier(arbre.progress("CHI", centre.ui.nodes().keys()) == {"count": 0, "total": 3}, "Trois recherches de Chimie au départ")
+	_activer("tech_return")
+	_activer("tech_close")
 	s.back()
+	_verifier(not s.build_in_city("genetique") and s.game.gold == 520, "Mécanique seule ne débloque pas le Laboratoire")
 	_verifier(s.build_in_city("usine"), "Reconstruction après étude")
 	s.menu("tech")
+	niveau.actualiser(0.0)
+	_verifier(centre.ui.pages() == ["tech", "factory"] and niveau.hud.hit(Vector2(1747, 178)) == "tech_page_factory", "Onglet Usine actif dès la réparation")
+	s.back()
+	_verifier(not s.build_in_city("atelier"), "Atelier réservé à la découverte")
+	s.profile.record_stars("niveau_2", 3)
+	_verifier(not s.city.modules_revealed, "Pas de découverte à la deuxième victoire")
+	s.profile.record_stars("niveau_3", 1)
+	_verifier(not s.city.modules_revealed, "La victoire sur la carte 3 ne révèle pas les modules")
+	_verifier(not s.build_in_city("genetique") and s.game.gold == 235, "L’Usine ne remplace pas Assemblage modulaire")
+	s.wallet.credit(Research.TECH.ARM_07.gold)
+	s.menu("tech")
 	niveau.actualiser(0)
+	_activer("tech_select_ARM_07")
+	_activer("tech_study")
+	_verifier(s.city.modules_revealed and s.game.gold == 235 and s.city.site_visible("port-14"),
+			"Assemblage modulaire révèle le Laboratoire")
+	_revelation(centre, boutons)
+	s.back()
+	niveau.actualiser(0)
+	_verifier(s.build_in_city("genetique") and s.game.gold == 0, "Réparation du Laboratoire après Assemblage")
+	s.menu("lab")
+	niveau.actualiser(0)
+	_verifier(_relire().city.chemistry_pending and not centre.ui.reveal.visible, "Découverte conservée en sauvegarde pendant la visite du Laboratoire")
+	s.back()
+	niveau.actualiser(0)
+	s.menu("tech")
+	niveau.actualiser(0)
+	_chimie(centre, boutons)
+	s.back()
+	niveau.actualiser(0)
+	s.menu("tech")
+	niveau.actualiser(0)
+	_verifier(not centre.ui.reveal.visible and centre.ui.shown_nodes().size() == 21 and "tech_tab_CHI" in boutons
+			and "tech_select_CHI_03" in boutons and "tech_select_CHI_05" in boutons, "Chimie complète sans nouvelle animation au retour suivant")
+	_verifier(centre.ui.pages() == ["tech", "lab", "factory"] and "tech_page_lab" in boutons, "Génétique visible dès la réparation du Laboratoire")
+	_verifier(arbre.progress("CHI", centre.ui.nodes().keys()) == {"count": 0, "total": 8}, "Huit recherches de Chimie après réparation")
+	_verifier(centre.ui.pages() == ["tech", "lab", "factory"] and "tech_page_workshop" not in boutons, "Atelier masqué tant qu’il est en ruine")
+	s.reset_research()
+	s.wallet.credit(Research.TECH.ARM_01.gold)
+	_verifier(s.research("ARM_01"), "Retour à la mécanique après réinitialisation")
+	niveau.actualiser(0.0)
+	_verifier(centre.ui.nodes().size() == 21 and centre.ui.status("ARM_01") == "acquis", "Arbre agrandi et recherches conservées")
+	_verifier(_relire().city.modules_revealed, "Découverte enregistrée")
 	_panneau(niveau, boutons)
 	_verifier(not s.research("inconnue") and not s.research(Research.TARGETING) and not s.research("ARM_02") and s.game.gold == 0, "Aucun débit pour une recherche inconnue ou verrouillée")
 	_verifier(arbre.learned == PackedStringArray(["ARM_01"]) and s.game.gold == 0, "Mécanique acquise")
@@ -194,6 +303,7 @@ func _jouer() -> void:
 			_liens_requis(id, boutons)
 			var avant := s.game.gold
 			_activer("tech_study", true)
+			_verifier(not centre.ui.reveal.visible, "Aucune nouvelle apparition après réinitialisation • " + id)
 			_verifier(s.game.gold == avant - Research.TECH[id].gold, "Prix unitaire • " + id)
 	_verifier(arbre.learned.size() == 21 and arbre.completed() == Research.CATALOG and arbre.completed().size() == 9, "Catalogue complet")
 	_verifier(_relire().city.research.completed() == arbre.completed(), "Enregistrement immédiat du catalogue")

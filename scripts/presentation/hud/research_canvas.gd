@@ -2,6 +2,7 @@ class_name ResearchCanvas
 extends RefCounted
 ## Les illustrations du Centre sont indépendantes des modèles de tours du thème.
 
+const ResearchReveal := preload("res://scripts/presentation/hud/research_reveal.gd")
 const MINT := Color("59f4bf")
 const LIGHT := Color("bcdafa")
 const ART := {
@@ -63,7 +64,6 @@ const ART := {
 	"M083": preload("res://assets/recherche/atelier/M083.svg"),
 	"M085": preload("res://assets/recherche/atelier/M085.svg"),
 	"M087": preload("res://assets/recherche/atelier/M087.svg"),
-	"M088": preload("res://assets/recherche/atelier/M088.svg"),
 	"M089": preload("res://assets/recherche/atelier/M089.svg"),
 	"M090": preload("res://assets/recherche/atelier/M090.svg"),
 	"M091": preload("res://assets/recherche/atelier/M091.svg"),
@@ -174,6 +174,19 @@ const NODES := {
 	"ENE_04": Vector2(1186, 798),
 	"ENE_05": Vector2(1030, 798),
 }
+const INITIAL_NODES := {
+	"ARM_01": Vector2(262, 303),
+	"ARM_02": Vector2(111, 554),
+	"ARM_05": Vector2(262, 554),
+	"ARM_04": Vector2(413, 554),
+	"ARM_03": Vector2(111, 799),
+	"ARM_07": Vector2(413, 799),
+	"CHI_01": Vector2(610, 303),
+	"CHI_02": Vector2(830, 303),
+	"CHI_04": Vector2(720, 554),
+	"ENE_01": Vector2(1108, 303),
+	"ENE_02": Vector2(1108, 554),
+}
 const SHORT_NAMES := {
 	"ARM_01": "Mécanique d’armement",
 	"ARM_02": "Balistique\nlourde",
@@ -195,6 +208,7 @@ const SHORT_NAMES := {
 }
 
 var canvas: HudCanvas
+var reveal: ResearchReveal
 var session: GameSession
 var research: Research:
 	get:
@@ -244,10 +258,13 @@ func lines(value: String, px: int, width: float, font: Font = HudCanvas.HUD_FONT
 func art(id: String, p: Vector2, width: float, opacity := 1.0) -> void:
 	canvas.draw_image(ART[id] if id in ART else HudCanvas.SYMBOLS[id], p.x, p.y, width, opacity)
 
+func can_purchase(id: String) -> bool:
+	return (id not in Research.TECH or session.city.tech_visible(id)) and research.can_learn(id) and session.wallet.can_afford(Research.entry(id).gold)
+
 func status(id: String) -> String:
 	if research.owns(id):
 		return "acquis"
-	return "disponible" if research.can_learn(id) else "attente"
+	return "disponible" if can_purchase(id) else "attente"
 
 func box(rect: Rect2, key: String, fill := Color("103563"), edge := Color("28568b"), radius := 16) -> void:
 	var lit := key != "" and canvas.hover == key
@@ -264,12 +281,34 @@ const PAGES := {
 	"factory": ["Usine", "factory", "Usine"]
 }
 
+func nodes() -> Dictionary:
+	var visible_nodes := {}
+	for id in NODES:
+		if session.city.tech_visible(id):
+			visible_nodes[id] = NODES[id]
+	return visible_nodes
+
+func shown_nodes() -> Array:
+	var ids := nodes().keys()
+	return ids.filter(reveal.arrived) if reveal.visible else ids
+
+func pages() -> Array:
+	return PAGES.keys().filter(func(page): return GameSession.CITY_MENUS[page] in session.city.built)
+
 func page_tab_rect(index: int) -> Rect2:
-	var width := (PANEL.size.x - STAGE_MARGIN * 2) / PAGES.size()
+	var width := (PANEL.size.x - STAGE_MARGIN * 2) / pages().size()
 	return Rect2(PANEL.position.x + STAGE_MARGIN + index * width, 123, width, 110)
 
-func _building_icon(page: String, p: Vector2, width: float, opacity := 1.0) -> void:
-	art(PAGES[page][1], p, width, opacity)
+func _building_icon(page: String, p: Vector2, width: float) -> void:
+	art(PAGES[page][1], p, width)
+
+func catalog() -> Array:
+	return Research.CATALOG.filter(session.city.model_visible)
+
+func unlocked_towers() -> Array:
+	if active_page == "factory":
+		return catalog().filter(session.city.owns_model)
+	return research.completed().filter(session.city.model_visible)
 
 func header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
 	var margin := canvas.screen_margin()
@@ -290,22 +329,22 @@ func header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
 	box(catalog, "tech_catalog", Color("17335d"), Color("17335d"), 18)
 	art("livre", catalog.position + Vector2(30, 33), 37)
 	canvas.draw_label("Tours", catalog.position.x + 57, 69, 25, HudCanvas.PAPER, true)
-	canvas.draw_label("%d / %d" % [research.completed().size(), Research.CATALOG.size()], catalog.end.x - 45, 69, 23, LIGHT)
+	canvas.draw_label("%d / %d" % [unlocked_towers().size(), catalog().size()], catalog.end.x - 45, 69, 23, LIGHT)
 	var balance := Rect2(1738, 36, 146, 66)
 	canvas.draw_rounded(balance, 33, Color("071b40"))
 	canvas.draw_coin(balance.position + Vector2(28, 33), 34)
 	canvas.draw_label(canvas.format_money(gold), balance.position.x + 53, 69, 27, Color("ffe184"), true, 84)
 	canvas.draw_line(Vector2(1336, 232), Vector2(1884, 232), Color("385781"), 1.5, true)
 	var i := 0
-	for name in PAGES:
+	for name in pages():
 		var action: String = "tech_page_" + name
 		var rect := page_tab_rect(i)
 		var selected: bool = name == page
 		var available: bool = action in areas
 		if canvas.hover == action and available:
 			canvas.draw_rounded(rect.grow(-6), 15, Color("5cadff17"))
-		_building_icon(name, rect.get_center() - Vector2(0, 16), 48, 1.0 if selected or available else 0.45)
-		canvas.draw_label(PAGES[name][0], rect.get_center().x, 208, 23, HudCanvas.CYAN if selected else (LIGHT if available else Color("778caa")))
+		_building_icon(name, rect.get_center() - Vector2(0, 16), 48)
+		canvas.draw_label(PAGES[name][0], rect.get_center().x, 208, 23, HudCanvas.CYAN if selected else LIGHT)
 		if selected:
 			canvas.draw_rounded(Rect2(rect.position.x + 18, 232, rect.size.x - 36, 4), 2, ACTION_COLOR)
 		i += 1
@@ -314,7 +353,7 @@ func tab(id: String, rect: Rect2, selected: bool) -> void:
 	var name: String = Research.DOMAINS[id]
 	var px := 25
 	var w := width(name, px)
-	var stats := research.progress(id)
+	var stats := research.progress(id, shown_nodes())
 	var progress := "%d / %d" % [stats.count, stats.total]
 	var counter := width(progress, 21)
 	var p := rect.get_center()
@@ -330,7 +369,12 @@ func stage_width() -> float:
 	return 1920.0 if expanded else STAGE_WIDTH
 
 func tech_position(id: String) -> Vector2:
-	var p: Vector2 = NODES[id]
+	var expanded_branch := session.city.modules_revealed
+	if id.begins_with("CHI_"):
+		expanded_branch = CityState.STRATEGIC.genetique in session.city.built
+	var p: Vector2 = NODES[id] if expanded_branch else INITIAL_NODES[id]
+	if reveal.visible and id in INITIAL_NODES:
+		p = INITIAL_NODES[id].lerp(p, reveal.movement(id))
 	p.x *= stage_width() / STAGE_WIDTH
 	return p
 
@@ -345,7 +389,7 @@ func links(selected: String) -> void:
 	var factor := stage_width() / STAGE_WIDTH
 	for x in [494, 946]:
 		canvas.draw_line(Vector2(x * factor, 151), Vector2(x * factor, 930), Color("98d6ff40"), 1.5, true)
-	for id in NODES:
+	for id in nodes():
 		for req in Research.TECH[id].req:
 			var a := Vector2(tech_position(req).x, ribbon(req).end.y)
 			var b: Vector2 = tech_position(id) - Vector2(0, 40)
@@ -356,19 +400,30 @@ func links(selected: String) -> void:
 					path.append(a.bezier_interpolate(Vector2(a.x, mid), Vector2(b.x, mid), b, i / 24.0))
 			else:
 				if req == "ARM_01":
-					mid = 374
-					if id in ["ARM_03", "ARM_04", "ARM_07"]:
-						var joint := (186.0 if id != "ARM_07" else 337.0) * factor
+					var spread := reveal.spread if session.city.modules_revealed else 0.0
+					if id in ["ARM_03", "ARM_07"] or (id == "ARM_04" and session.city.modules_revealed and reveal.movement(id) >= 0.5):
+						mid = lerpf(441, 374, spread)
+						var joint := (186.0 if id != "ARM_07" else lerpf(338, 337, spread)) * factor
 						path = PackedVector2Array([a, Vector2(a.x, mid), Vector2(joint, mid), Vector2(joint, b.y - 36), Vector2(b.x, b.y - 36), b])
+					else:
+						mid = lerpf(mid, 374, spread)
 				if id == "ENE_04":
 					mid = b.y - 45
 				if path.is_empty():
 					path = PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b])
 			if not req.begins_with("CHI"):
 				path = _round_corners(path)
-			canvas.draw_polyline(path, Color("092952"), 7, true)
 			var color := MINT if research.owns(req) else (Color("ffe184") if selected == id else Color("81aeda"))
-			canvas.draw_polyline(path, color, 3.6 if selected == id else 2.8, true)
+			var width := 3.6 if selected == id else 2.8
+			if reveal.visible and (id in reveal.arrivals or id == reveal.origin):
+				reveal.draw_link(id, path, color, width)
+			else:
+				var opacity := 1.0
+				if reveal.visible and id == "ARM_04":
+					opacity = smoothstep(0.1, 0.46, absf(reveal.movement(id) - 0.5))
+				color.a = opacity
+				canvas.draw_polyline(path, Color("092952", opacity), 7, true)
+				canvas.draw_polyline(path, color, width, true)
 
 func _round_corners(points: PackedVector2Array) -> PackedVector2Array:
 	var curve := PackedVector2Array([points[0]])
@@ -414,8 +469,16 @@ func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 	var p := tech_position(id)
 	var alpha := .62 if not path.is_empty() and not (lit or target or relay) else 1.0
 	var span := 82.0 + (3.0 * _hover_scale if lit else 0.0)
+	if reveal.visible:
+		span *= reveal.medal_scale(id)
+		p += reveal.recoil(id)
 	medal(id, p, span, selected or lit, route or relay, alpha)
 	var rect := ribbon(id)
+	var previous_alpha := canvas._draw_alpha
+	if reveal.visible:
+		var opacity := reveal.label_alpha(id)
+		canvas._draw_alpha *= opacity
+		rect.position.y -= 12.0 * (1.0 - opacity)
 	var fill := Color("071e47ac")
 	var ink := HudCanvas.PAPER
 	if selected:
@@ -426,6 +489,11 @@ func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 		ink = HudCanvas.NAVY if target else Color("ffe184")
 	if selected or target or relay or id in ["ARM_08", "CHI_04", "CHI_05", "ENE_04", "ENE_05"]:
 		canvas.draw_rounded(rect.grow(-2), 11, fill)
+	elif reveal.visible and id == "ARM_04":
+		# Le libellé de l'Optique passe devant le câble lumineux de l'Assemblage.
+		var crossing := 1.0 - smoothstep(0.25, 0.5, absf(reveal.movement(id) - 0.5))
+		if crossing > 0.0:
+			canvas.draw_rounded(rect.grow(-2), 11, Color("0d3d76", crossing), 0, false)
 	var title: String = SHORT_NAMES.get(id, Research.TECH[id].name)
 	var lines := title.split("\n")
 	for i in lines.size():
@@ -433,6 +501,7 @@ func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 		if not selected and not target:
 			canvas.draw_label(lines[i], rect.get_center().x + 1, y + 2, 21, Color("051637"), false, rect.size.x - 10)
 		canvas.draw_label(lines[i], rect.get_center().x, y, 21, ink, false, rect.size.x - 10)
+	canvas._draw_alpha = previous_alpha
 
 func creature(species: Species, center: Vector2, width: float) -> void:
 	if species.id in ART:

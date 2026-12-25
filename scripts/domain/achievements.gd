@@ -364,9 +364,10 @@ func on_match_finished(game: Simulation, won: bool, records: Dictionary[String, 
 	if not won:
 		counters.in_debt = game.wallet.balance < 0
 		return
+	if game.auto_won:
+		return
 	_complete_wave(game)
-	var full_run := game.wave == game.waves.size()
-	if not full_run:
+	if not game.full_victory:
 		return
 	_unlock("premiere_victoire")
 	_evaluate_records(records, false, true, false)

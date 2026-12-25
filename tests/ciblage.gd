@@ -245,7 +245,7 @@ func _commandes() -> void:
 	_touche(KEY_ENTER)
 	_verifier(not g.towers[2].prioritize_strategic and g.towers[1].prioritize_strategic, "Désactivation locale")
 	_verifier(session.modal == "" and g.towers[2].priority == TowerState.NEAREST and g.towers[1].priority == TowerState.MOST_HP, "Exception après propagation")
-	_verifier(g.sell(5) and g.build(5, "luciole") and g.towers[5].priority == TowerState.MOST_HP, "Reconstruction")
+	_verifier(not g.sell(5) and g._shop.sell(5, true) and g.build(5, "luciole") and g.towers[5].priority == TowerState.MOST_HP, "Reconstruction")
 	session.select_slot(6)
 	_clic(HudLayout.MANAGE.targeting)
 	_clic(menu.nearest)

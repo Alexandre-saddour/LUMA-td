@@ -35,27 +35,52 @@ func _achats() -> void:
 	_verifier(ville.factory == {"givre": {"range": 3, "modules": 2}} and ville.module_slots("givre") == 2 and ville.module_slots("luciole") == 0, "Filtrage des valeurs incorrectes et des modèles sans technologie")
 	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]))
 	_verifier(ville.factory.is_empty() and not ville.can_build_tower("givre"), "Sauvegarde antérieure à l’usine")
+	ville.restore(PackedStringArray(["usine", "technologie"]), null, {"luciole": {"modules": 1}})
+	ville.research.restore_collection({}, null, PackedStringArray(["M100"]))
+	solde.credit(360)
+	_verifier(ville.research.owns("M100") and not ville.upgrade_model("luciole", "modules", solde)
+			and ville.module_slots("luciole") == 1 and solde.balance == 360, "Ancien emplacement conservé, deuxième bloqué sans Atelier")
+
+func _ville_avec_module() -> CityState:
+	var ville := EQUILIBRE.ville_equipee()
+	var fonds := GoldWallet.new(1000)
+	_verifier(ville.research.learn("ARM_07", fonds) and ville.build("atelier", fonds)
+			and ville.research.learn("M100", fonds), "Premier module fabriqué sans emplacement")
+	return ville
 
 func _combat(carte: BoardLayout) -> void:
 	for id in CityState.PLAYABLE_TOWERS:
-		var ville := EQUILIBRE.ville_equipee()
+		var ville := _ville_avec_module()
 		ville.factory[id] = {}
 		var jeu := Simulation.new(EQUILIBRE.LEVEL, carte, Luma.campaign(), GoldWallet.new(10000), ville)
 		_verifier(jeu.build(1, id), "Pose de " + id)
 		var tour := jeu.towers[1]
 		var base := tour.rank
 		var combat := Combat.new(carte.route, MatchEvents.new())
-		var cible := MobState.new(1, Species.new(), 1, 0, tour.position + Vector2(base.radius * 1.15, 0))
+		var artillerie: bool = id == "artillerie"
+		var distance := 10000.0 if artillerie else base.radius * 1.15
+		var cible := MobState.new(1, Species.new(), 1, 0, tour.position + Vector2(distance, 0))
 		combat.resolve(0, 1, [cible], [tour])
-		_verifier(tour.last_shot == -INF, "Cible hors de portée • " + id)
+		if artillerie:
+			_verifier(is_inf(tour.radius) and is_inf(jeu.tower_radius(id, 0)) and tour.last_shot == 1
+					and combat.projectiles.size() == 1 and combat.projectiles[0].radius == base.blast
+					and is_finite(combat.projectiles[0].reach), "Artillerie atteint 10 000 unités dès la pose")
+			tour.cooldown = 0
+		else:
+			_verifier(tour.last_shot == -INF, "Cible hors de portée • " + id)
 		var avant := jeu.gold
 		for stat in ["range", "speed"]:
 			for i in 3:
 				_verifier(ville.upgrade_model(id, stat, jeu.wallet), "Palier %d • %s" % [i + 1, stat])
 			_verifier(not ville.upgrade_model(id, stat, jeu.wallet), "Quatrième palier refusé")
 		_verifier(jeu.gold == avant - 1940, "Six paliers payés une seule fois")
-		_verifier(is_equal_approx(tour.radius, base.radius * 1.18) and is_equal_approx(jeu.tower_radius(id, 0), tour.radius), "Portée et aperçu • " + id)
 		combat.resolve(0, 2, [cible], [tour])
+		if artillerie:
+			_verifier(is_inf(tour.radius) and is_inf(jeu.tower_radius(id, 0)) and combat.projectiles.size() == 2
+					and is_equal_approx(combat.projectiles[1].radius, base.blast * 1.18)
+					and combat.projectiles[0].radius == base.blast, "L’Usine élargit les prochains obus de 18 %")
+		else:
+			_verifier(is_equal_approx(tour.radius, base.radius * 1.18) and is_equal_approx(jeu.tower_radius(id, 0), tour.radius), "Portée et aperçu • " + id)
 		_verifier(tour.last_shot == 2 and is_equal_approx(tour.cooldown, base.period / 1.3), "Portée et cadence réelles • " + id)
 		_verifier(jeu.build(2, id) and jeu.towers[2].period == tour.period and jeu.towers[2].radius == tour.radius, "Tours futures")
 		_verifier(jeu.improve(1) and jeu.improve(1) and not jeu.improve(1), "Plafond initial de 3")
@@ -67,6 +92,19 @@ func _combat(carte: BoardLayout) -> void:
 			var choix := options[0] if options else ""
 			_verifier(jeu.improve(1, choix) and not jeu.improve(1) and tour.level == plafond - 1, "Niveau %d de %s" % [plafond, id])
 			_verifier(jeu.gold == avant - CityState.UPGRADE_COST.cap[plafond - 4] - prix and jeu.towers[2].max_level == plafond, "Prix et plafond partagés par modèle")
+		if artillerie:
+			for i in 5:
+				var rang := tour.definition.ranks[i]
+				_verifier(rang.damage == [36, 58, 90, 125, 216][i] and rang.period == 1.8
+						and is_inf(rang.radius), "Artillerie • rang %d" % (i + 1))
+			_verifier(tour.paid == 1255 and tour.rank.damage == 216 and tour.rank.period == 1.8 and tour.rank.blast == 132
+					and is_inf(tour.radius) and tour.damage == 268 and is_equal_approx(tour.period, 1.8 / 1.30)
+					and is_equal_approx(tour.blast_radius, 155.76), "Artillerie de rang 5 avant et après amélioration")
+			tour.specialization = TowerRank.CARPET
+			cible.place(carte.route, 200)
+			combat.resolve(0, 3, [cible], [tour])
+			_verifier(combat.abilities.casts.size() == 1 and is_equal_approx(combat.abilities.casts[0].radius, 155.76),
+					"Le Tapis de bombes profite du rayon d’explosion de l’Usine")
 		_verifier(not ville.upgrade_model(id, "cap", jeu.wallet) and not tour.next_rank, "Aucun niveau 6")
 		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075, "Les paliers d’usine sont exclus du prix de revente")
 		_verifier(ville.module_slots(id) == 0, "Aucun emplacement de module au départ • " + id)
@@ -99,31 +137,8 @@ func _clic(action: String, tactile := false) -> void:
 		root.push_input(event, true)
 	current_scene.actualiser(0.0)
 
-func _catalogue(stockage: Preferences) -> void:
-	var nouveaux := ["canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice"]
-	var niveau := JARDIN.instantiate()
-	niveau._storage = stockage
-	var s: GameSession = niveau.session
-	var budget := 3355 - 95 - 1
-	for id in nouveaux:
-		budget += CityState.MODEL_COST[id]
-	s.profile.wallet = GoldWallet.new(budget + 565)
-	s.sound = false
-	root.add_child(niveau)
-	current_scene = niveau
-	niveau.set_process(false)
-	await process_frame
-	s.menu("city")
-	s.build_in_city("technologie")
-	s.menu("tech")
-	_verifier(s.research("ARM_01"), "Déblocage de l’Usine")
-	s.back()
-	s.build_in_city("usine")
-	s.menu("factory")
-	niveau.actualiser(0)
-	var arbre: ResearchTree = niveau.hud.research_tree
-	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01"
-			and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Luciole affichée immédiatement à l’ouverture")
+func _assemblage() -> void:
+	var arbre: ResearchTree = current_scene.hud.research_tree
 	_clic("tech_model_givre")
 	_verifier(arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D08", "Assemblage au changement de modèle")
 	_verifier(arbre.factory._assembly_ease(0.0) == 0.0 and arbre.factory._assembly_ease(0.70) > 1.0
@@ -144,32 +159,104 @@ func _catalogue(stockage: Preferences) -> void:
 	for i in range(1, ordre.size()):
 		var arrivee := arbre.factory._assembly_piece_start(i - 1) + FactoryList.ASSEMBLY_PIECE_TIME
 		_verifier(arrivee < arbre.factory._assembly_piece_start(i), "Une pièce à la fois")
-	niveau.actualiser(0)
+	current_scene.actualiser(0)
 	_verifier(arbre.factory._assembly_elapsed == temps and arbre.factory._assembly_order == ordre and arbre.is_processing(), "Actualisation sans relancer l’assemblage")
-	for id in nouveaux:
-		_verifier(s.city.needs_research(id) and not s.buy_model(id), "Étude requise • " + id)
-	_verifier(s.game.gold == budget and s.city.factory.is_empty(), "Aucun débit avant les recherches")
 	_clic("tech_model_luciole")
 	_clic("tech_model_givre")
 	_verifier(arbre.factory.assembly_active() and arbre.factory._assembly_elapsed == 0.0 and arbre.factory._assembly_style.code == "D08", "Changement de modèle pendant l’assemblage")
 	arbre._process(0.3)
+	_clic("tech_model_sniper")
+	_verifier(is_equal_approx(arbre.factory._assembly_elapsed, 0.3) and arbre.factory._assembly_style.code == "D08",
+			"Consultation sans interrompre l’assemblage de Givre")
 	_clic("tech_model_givre")
 	_verifier(is_equal_approx(arbre.factory._assembly_elapsed, 0.3) and arbre.is_processing(), "Sélection répétée sans interruption")
 	arbre._process(1.0)
 	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Retour au portrait après assemblage")
 	_verifier(arbre.factory._factory_arm_motion() == 0.0, "Bras revenus au repos")
+
+	_clic("tech_model_artillerie", true)
+	_verifier(arbre.factory.model == "artillerie" and arbre.factory.displayed_model == "givre"
+			and arbre.factory._assembly_style.code == "D08" and not arbre.factory.assembly_active(),
+			"Une tour verrouillée laisse Givre sur le socle au toucher")
+	_clic("tech_model_luciole")
+
+func _catalogue(stockage: Preferences) -> void:
+	var nouveaux := ["canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice"]
+	var niveau := JARDIN.instantiate()
+	niveau._storage = stockage
+	var s: GameSession = niveau.session
+	var budget := 3355 - 95 - 1
+	for id in nouveaux:
+		budget += CityState.MODEL_COST[id]
+	s.profile.wallet = GoldWallet.new(budget + 565 + 235)
+	s.sound = false
+	root.add_child(niveau)
+	current_scene = niveau
+	niveau.set_process(false)
+	await process_frame
+	s.menu("city")
+	s.build_in_city("technologie")
+	s.menu("tech")
+	_verifier(s.research("ARM_01"), "Déblocage de l’Usine")
+	s.back()
+	s.build_in_city("usine")
+	s.menu("factory")
+	niveau.actualiser(0)
+	var arbre: ResearchTree = niveau.hud.research_tree
+	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01"
+			and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Luciole affichée immédiatement à l’ouverture")
+	_verifier("tech_stat_modules" not in arbre._areas and arbre.factory.available_stats() == ["range", "speed", "cap"], "Trois améliorations avant la découverte")
+	_verifier(niveau.hud.layout.factory_cards.size() == 8 and "tech_model_inhibitrice" not in arbre._areas, "Huit modèles avant le Laboratoire")
+	_clic("tech_prev")
+	_verifier(arbre.factory.model == "iem", "La navigation ignore la Tour inhibitrice")
+	_clic("tech_next_item")
+	_clic("tech_model_givre")
+	_verifier("tech_required" in arbre._areas and "tech_link_CHI_02" in arbre._areas, "Givre accessible sans Laboratoire")
+	_clic("tech_model_luciole")
+	_clic("back")
+	_verifier(not s.build_in_city("genetique") and not s.city.site_visible("port-14"), "L’Usine seule ne révèle pas le Laboratoire")
+	s.menu("tech")
+	_verifier(s.research("ARM_07"), "Assemblage modulaire")
+	s.back()
+	_verifier(s.build_in_city("genetique"), "Réparation du Laboratoire")
+	s.menu("factory")
+	niveau.actualiser(0.0)
+	_verifier("tech_model_inhibitrice" in arbre._areas, "Tour inhibitrice visible après réparation du Laboratoire")
+	_clic("tech_stat_modules")
+	_verifier("improve_luciole_modules" not in arbre._areas and not s.upgrade_model("luciole", "modules")
+			and s.game.gold == budget - Research.TECH.ARM_07.gold, "Aucun achat d’emplacement sans Atelier")
+	_clic("tech_stat_range")
+	_verifier("improve_luciole_range" in arbre._areas, "Les autres améliorations restent disponibles")
+	_clic("tech_expand")
+	_clic("tech_model_givre")
+	_verifier(not arbre.ui.expanded and arbre.factory.model == "givre" and arbre.factory.displayed_model == "luciole"
+			and not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01",
+			"Consulter Givre depuis la vue agrandie conserve Luciole sur le socle")
+	_verifier(arbre.sheet.description.is_empty() and "tech_stat_range" not in arbre._areas
+			and "improve_luciole_range" not in arbre._areas and "model_givre" not in arbre._areas
+			and "tech_link_CHI_02" in arbre._areas and "tech_link_CHI_04" in arbre._areas,
+			"Seuls les prérequis sont accessibles sur la fiche verrouillée")
+	_clic("tech_catalog")
+	_clic("tech_tower_sniper")
+	_verifier(arbre.factory.model == "sniper" and arbre.factory.displayed_model == "luciole"
+			and "tech_link_ARM_04" in arbre._areas and not arbre.factory.assembly_active(),
+			"Le catalogue de l’Usine respecte le verrouillage")
+	_clic("tech_model_givre")
+	for id in nouveaux:
+		_verifier(s.city.needs_research(id) and not s.buy_model(id), "Étude requise • " + id)
+	_verifier(s.game.gold == budget - Research.TECH.ARM_07.gold and s.city.factory.is_empty(), "Aucun débit avant les recherches")
 	_verifier("tech_required" in niveau.hud.layout.menu_buttons("factory"), "Prérequis de Givre accessible")
 	_clic("tech_required")
 	_verifier(s.modal == "tech" and niveau.hud.research_tree.ui.selected_id == "CHI_02", "Lien direct vers la recherche manquante")
 	_verifier(arbre.factory._assembly_style == null and not arbre.factory.assembly_active(), "Assemblage libéré en quittant l’usine")
 	_clic("tech_page_factory")
 	_verifier(s.modal == "factory" and niveau.hud.research_tree.factory.model == "givre", "Retour à l’usine par l’onglet")
-	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D08", "Modèle affiché immédiatement au retour dans l’usine")
+	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01", "Luciole reste affichée au retour dans l’usine")
 	s.back()
 	s.menu("tech")
 	niveau.actualiser(0)
 	for id in Research.TECH:
-		if id == "ARM_01":
+		if id in ["ARM_01", "ARM_07"]:
 			continue
 		_verifier(s.research(id), "Étude • " + id)
 	s.back()
@@ -180,8 +267,12 @@ func _catalogue(stockage: Preferences) -> void:
 	_clic("tech_model_artillerie")
 	_clic("tech_next_item")
 	_verifier(niveau.hud.research_tree.factory.model == "iem", "Navigation directe de l’Artillerie à la Tour IEM")
+	_verifier(arbre.ui.unlocked_towers() == ["luciole"], "Les recherches seules ne révèlent pas les portraits")
 	for id in nouveaux:
+		var precedente := arbre.factory.displayed_model
 		_clic("tech_model_" + id)
+		_verifier(arbre.factory.displayed_model == precedente and arbre.sheet.description.is_empty(),
+				"Modèle encore masqué avant achat • " + id)
 		var commande: String = "model_" + id
 		if id == "inhibitrice":
 			_verifier(commande not in layout.menu_buttons("factory") and s.game.gold == 224 and not s.city.owns_model(id), "Il manque une pièce")
@@ -193,6 +284,9 @@ func _catalogue(stockage: Preferences) -> void:
 		var avant := s.game.gold
 		_clic(commande)
 		_verifier(s.city.owns_model(id) and not s.buy_model(id), "Achat unique • " + id)
+		_verifier(arbre.factory.displayed_model == id and arbre.factory.assembly_active()
+				and id in arbre.ui.unlocked_towers() and not arbre.sheet.description.is_empty(),
+				"Portrait, assemblage et description dès l’achat • " + id)
 		var actions := layout.menu_buttons("factory")
 		_verifier(commande not in actions and "tech_stat_range" in actions and ("improve_%s_range" % id in actions) == (s.game.gold >= s.city.upgrade_price(id, "range")), "Modèle améliorable • " + id)
 		_verifier(s.city.can_build_tower(id) and s.game.level.tower(id) != null, "Modèle disponible • " + id)
@@ -219,7 +313,7 @@ func _jouer() -> void:
 	var cout_modules: int = CityState.UPGRADE_COST.modules[0] + CityState.UPGRADE_COST.modules[1]
 	s.profile.wallet = GoldWallet.new(6000 + cout_modules)
 	s.sound = false
-	s.profile.city = EQUILIBRE.ville_equipee()
+	s.profile.city = _ville_avec_module()
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)
@@ -257,6 +351,7 @@ func _jouer() -> void:
 	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
 	_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == 4200, "Sauvegarde après chaque achat")
+	_assemblage()
 	_clic("back")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_A)

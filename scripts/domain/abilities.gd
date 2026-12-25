@@ -18,7 +18,7 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 		events.imprisoned.emit(tower, first)
 		return
 	var points := PackedVector2Array()
-	var radius := tower.rank.blast
+	var radius := tower.blast_radius
 	var damage := tower.damage
 	var delay := TowerRank.CARPET_DELAY
 	var anchor := first
@@ -30,7 +30,7 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 		delay = TowerRank.MAGNET_DELAY
 	else:
 		points = carpet_points(first.route, first.distance, radius)
-	casts.append({"kind": kind, "origin": tower.position, "points": points, "start": now,
+	casts.append({"kind": kind, "source": tower.build_id, "origin": tower.position, "points": points, "start": now,
 			"portal": anchor.route.portal, "distance": anchor.distance, "damage": damage,
 			"radius": radius, "index": 0, "next": now + delay})
 	tower.ability_ready_at = now + TowerRank.AUTO_COOLDOWNS[kind]
@@ -62,16 +62,15 @@ func _cluster(first: MobState, nearby: Array[MobState]) -> MobState:
 			best_sum = total
 	return best
 
-func resolve(combat: Combat, mobs: Array[MobState], path: GroundPath, events: MatchEvents) -> void:
+func resolve(combat: Combat, events: MatchEvents) -> void:
 	for i in range(casts.size() - 1, -1, -1):
 		var cast := casts[i]
 		var points: PackedVector2Array = cast.points
 		while cast.index < points.size() and combat.time + .000001 >= cast.next:
 			var point := points[cast.index]
 			events.detonation.emit(cast.kind, point, cast.radius)
-			for mob in mobs:
-				if mob.targetable and path.distance(point, mob.position) <= cast.radius:
-					combat.hit(mob, cast.damage, false, null, false, true)
+			var owner := combat.effects.owner(cast, "source")
+			BlastEffects.at(combat, owner, point, cast.radius, cast.damage)
 			cast.index += 1
 			cast.next += TowerRank.CARPET_INTERVAL
 		if cast.index == points.size():

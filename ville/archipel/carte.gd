@@ -6,7 +6,11 @@ signal zoom_modifie
 const DONNEES := preload("res://ville/archipel/archipel.tres")
 const DESSIN := preload("res://ville/archipel/illustrations.gd")
 const NAVETTES := preload("res://ville/archipel/navettes.gd")
+const PAYSAGE := preload("res://ville/archipel/vie/paysage.gd")
+const ACTIVITES := preload("res://ville/archipel/vie/activites.gd")
+const AMBIANCE := preload("res://ville/archipel/vie/ambiance.gd")
 const NETTETE := preload("res://ville/archipel/nettete.gdshader")
+const RECONSTRUCTION := preload("res://ville/archipel/reconstruction.gd")
 const DUREE_ROUE := 0.145
 const ECRAN := Rect2(0, 0, 1920, 1080)
 const ZONE := Rect2(0, 104, 1920, 846)
@@ -30,11 +34,21 @@ var _ville: CityState
 var _collection: SkinCollection
 var _commandes := []
 var _navettes: NAVETTES
+var ambiance := AMBIANCE.new()
+var _pointilles := PackedVector2Array()
+var _derniere_vue := Rect2()
+var _densite := 0.0
 var _masques := {}
 var _depart_roue := Transform2D.IDENTITY
 var _arrivee_roue := Transform2D.IDENTITY
 var _temps_roue := DUREE_ROUE
+var _duree_roue := DUREE_ROUE
 var _recadrer := false
+var chantier: RECONSTRUCTION
+var _chargement: RECONSTRUCTION
+var _apres_batiment := 0
+var _retour_zoom := 0.0
+var _retour_centre := Vector2.ZERO
 
 static func expression_bonheur(total: int) -> Dictionary:
 	for expression in DONNEES.plan.bonheur.paliers:
@@ -55,24 +69,119 @@ func _ready() -> void:
 	_navettes.pinceau = pinceau
 	add_child(_navettes)
 	get_viewport().size_changed.connect(queue_redraw)
+	visibility_changed.connect(_activer_ambiance)
 	set_process(false)
 
+func _activer_ambiance() -> void:
+	_derniere_vue = Rect2()
+	if is_visible_in_tree() and _ville:
+		ambiance.activer()
+		set_process(true)
+	else:
+		ambiance.mecanismes.suspendre()
+
 func _exit_tree() -> void:
+	ambiance.mecanismes.fermer()
+	if chantier:
+		chantier.fermer()
+		chantier = null
+	if _chargement:
+		_chargement.terminer_chargement(false)
+		_chargement = null
 	pinceau.fermer()
 
+func animer_reparation(id: String, prologue := false) -> void:
+	if id not in lieux or id not in _ville.built:
+		return
+	if chantier:
+		terminer_reparation()
+	ambiance.arrivee(id)
+	chantier = RECONSTRUCTION.new(sites[id], cle_batiment(id), prologue)
+	queue_redraw()
+	set_process(true)
+
+func terminer_reparation() -> void:
+	if chantier:
+		chantier.fermer()
+	_apres_batiment = 0
+	_retour_zoom = 0.0
+	chantier = null
+	queue_redraw()
+	zoom_modifie.emit()
+
+# Le trajet d'ouverture ou de fermeture de la fiche porte aussi l'approche.
+# Une nouvelle commande de caméra annule le retour automatique.
+func rapprocher() -> void:
+	var depart := centre
+	var facteur := zoom
+	var id := chantier.id
+	var hauteur: float = lieux[id].taille.y
+	# Cadrer la hauteur du dessin, y compris les pales et les antennes,
+	# tout en laissant les habitants au-dessus du bandeau de sélection.
+	var proportion := 0.35 if id in ["port-2", "port-5", "port-18", "port-20", "ecume-3", "ecume-4", "petales-3", "veille-4"] else 0.43
+	var point: Vector2 = lieux[id].pied - Vector2(0, hauteur * proportion)
+	placer(point, 555.0 / (hauteur * _ajustement()))
+	_retour_centre = depart
+	_retour_zoom = facteur
+
+func _installer_chantier() -> void:
+	for i in _commandes.size():
+		var d: Dictionary = _commandes[i]
+		if d.id == chantier.id and d.cle == chantier.cle:
+			var planete := planet_texture() if chantier.id == "veille-1" else null
+			chantier.installer(self, d.cadre, planete)
+			_apres_batiment = i + 1
+			chantier.premier_plan.draw.connect(_dessiner_devant)
+			return
+
+func _avancer_chantier(delta: float) -> void:
+	# Une seule préparation à la fois, même si deux réparations se suivent.
+	if _chargement and WorkerThreadPool.is_task_completed(_chargement.tache):
+		_chargement.terminer_chargement(_chargement == chantier)
+		if _chargement == chantier and not chantier.pieces.is_empty():
+			_installer_chantier()
+		_chargement = null
+	if not chantier:
+		return
+	if not chantier.pret and not _chargement:
+		_chargement = chantier
+		_chargement.charger()
+	chantier.avancer(delta)
+	if chantier.temps >= RECONSTRUCTION.RETOUR and _retour_zoom > 0.0:
+		_depart_roue = transform
+		placer(_retour_centre, _retour_zoom)
+		_arrivee_roue = transform
+		transform = _depart_roue
+		_duree_roue = 0.43
+		_temps_roue = 0.0
+	if chantier.temps >= RECONSTRUCTION.FIN:
+		terminer_reparation()
+	queue_redraw()
+
+func _animation_en_cours() -> bool:
+	return ((_ville != null and is_visible_in_tree()) or chantier != null or _chargement != null
+			or pinceau.en_cours() or _temps_roue < _duree_roue)
+
 func _process(delta: float) -> void:
-	if _temps_roue < DUREE_ROUE:
-		_temps_roue = minf(_temps_roue + delta, DUREE_ROUE)
-		var progression := 1.0 - pow(1.0 - _temps_roue / DUREE_ROUE, 3.0)
+	if chantier or _chargement:
+		_avancer_chantier(delta)
+	if _temps_roue < _duree_roue:
+		_temps_roue = minf(_temps_roue + delta, _duree_roue)
+		var progression := smoothstep(0.0, _duree_roue, _temps_roue)
+		if _duree_roue == DUREE_ROUE:
+			progression = 1.0 - pow(1.0 - _temps_roue / _duree_roue, 3.0)
 		transform = _depart_roue.interpolate_with(_arrivee_roue, progression)
 		zoom_modifie.emit()
 		_recadrer = true
-	if pinceau.avancer(delta) or _recadrer:
+	var vie := _ville != null and is_visible_in_tree() and not chantier and ambiance.avancer(delta, _navettes.flotte)
+	if (pinceau.en_cours() and pinceau.avancer(delta)) or _recadrer or vie:
 		queue_redraw()
 		_recadrer = false
-	set_process(pinceau.en_cours() or _temps_roue < DUREE_ROUE)
+	set_process(_animation_en_cours())
 
 func configurer(ville: CityState, collection: SkinCollection) -> void:
+	if chantier:
+		terminer_reparation()
 	var precedent := cadre
 	_ville = ville
 	_collection = collection
@@ -83,9 +192,11 @@ func configurer(ville: CityState, collection: SkinCollection) -> void:
 	for ile in plan.iles:
 		if ile.id not in ville.happiness.islands:
 			continue
-		iles.append(ile)
+		var visible_ile: Dictionary = ile.duplicate()
+		visible_ile.sites = ile.sites.filter(func(site): return ville.site_visible(site.id))
+		iles.append(visible_ile)
 		var k := float(ile.scale)
-		for s in ile.sites:
+		for s in visible_ile.sites:
 			var pied := Vector2(ile.x, ile.y) + k * Vector2(s.x, s.y)
 			var taille := k * Vector2(s.drawWidth, s.drawHeight)
 			lieux[s.id] = {"pied": pied, "taille": taille, "ile": ile.id}
@@ -159,6 +270,8 @@ func _ajustement() -> float:
 	return minf(ratio.x, ratio.y)
 
 func placer(cible: Vector2, facteur: float) -> void:
+	_retour_zoom = 0.0
+	_duree_roue = DUREE_ROUE
 	_temps_roue = DUREE_ROUE
 	zoom = clampf(facteur, 1.0, plan.zoomMax)
 	scale = Vector2.ONE * (_ajustement() * zoom)
@@ -187,7 +300,8 @@ func molette(facteur: float, point: Vector2) -> void:
 
 func interrompre_roue() -> void:
 	# Un glissement reprend exactement la position de la carte sous la souris.
-	if _temps_roue > 0.0 and _temps_roue < DUREE_ROUE:
+	_retour_zoom = 0.0
+	if _temps_roue > 0.0 and _temps_roue < _duree_roue:
 		placer(monde(zone_visible.get_center()), scale.x / _ajustement())
 
 func monde(p: Vector2) -> Vector2:
@@ -220,6 +334,8 @@ func _composer() -> void:
 			var ombre := Rect2(pied + Vector2(3 * k, -0.018 * taille.y),
 					Vector2(s.largeur * 0.516 * k, maxf(3 * k, taille.x * 0.053)))
 			elements.append(_element(cle_batiment(s.id), Rect2(pied - taille * pivot, taille), s.z, s.id, ombre))
+			if s.id in faits:
+				elements.back().batiment = true
 		var vie: float = float(_ville.happiness.islands[ile.id].count) / ile.sites.size()
 		if vie < 1:
 			_commandes.append(_element(ile.abandon, fond, -2, "", Rect2(), 1, true))
@@ -229,6 +345,7 @@ func _composer() -> void:
 			for m in plan.mobilier:
 				var cle: String = m.key + ("-construit" if m.id in faits else "-ruine")
 				elements.append(_element(cle, Rect2(m.x, m.y, m.w, m.h), m.z - ile.y, m.id))
+				elements.back().avant = m.key + "-ruine"
 		for d in ile.accessoires:
 			var cle: String = d.construit if d.id in faits else d.ruine
 			if cle.is_empty():
@@ -238,6 +355,8 @@ func _composer() -> void:
 			var ombre := Rect2(pied + Vector2(k, -w * 0.015), Vector2(0.45, 0.072) * w)
 			var pivot := Vector2(d.pivotRelatif[0], d.pivotRelatif[1])
 			elements.append(_element(cle, Rect2(pied - w * pivot, Vector2(w, w)), d.z, d.id, ombre))
+			elements.back().avant = d.ruine
+		var habitants := {}
 		for p in ile.personnes:
 			if p.id in faits:
 				var pied := coin + k * Vector2(p.x, p.y)
@@ -245,8 +364,14 @@ func _composer() -> void:
 				var ombre := Rect2(pied + Vector2(k * 2, 0), Vector2(0.45, 0.101) * w)
 				var rect := Rect2(pied - w * Vector2(0.46, 1.11), Vector2(1, 1.2) * w)
 				elements.append(_element("decor/pilote-" + str(int(p.variant)), rect, p.z, p.id, ombre))
+				habitants[p.id] = habitants.get(p.id, 0) + 1
+				elements.back().habitant = habitants[p.id]
 		elements.sort_custom(func(a, b): return a.z < b.z)
 		_commandes.append_array(elements)
+	_derniere_vue = Rect2()
+	_preparer_routes()
+	ambiance.configurer(_commandes, faits, is_visible_in_tree())
+	set_process(_animation_en_cours())
 	_navettes.configurer(plan.navettes, _ville)
 	for navette in _navettes.flotte:
 		_commandes.append(navette.dessin)
@@ -272,15 +397,23 @@ func cible(ecran_point: Vector2) -> String:
 	for n in range(_commandes.size() - 1, -1, -1):
 		var d: Dictionary = _commandes[n]
 		var r: Rect2 = d.cadre
+		if d.has("batiment") and r.grow(.2 * r.size.x).has_point(point) and ambiance.mecanismes.disponible(d.cle):
+			if ambiance.mecanismes.opaque(d, point, ambiance.temps):
+				return "lieu_" + d.id
+			continue
 		if not r.has_point(point):
 			continue
-		if (d.id != "" or d.sol) and _opaque(d.cle, (point - r.position) / r.size):
+		var uv := (point - r.position) / r.size
+		if d.has("pilote") and (d.pilote.regard < 0) != (d.pilote.variante == 2):
+			uv.x = 1.0 - uv.x
+		if (d.id != "" or d.sol) and _opaque(d.cle, uv):
 			if d.sol:
 				return "ile_" + d.cle.get_slice("/", 0)
 			return "lieu_" + d.id
 	return ""
 
-func _routes() -> void:
+func _preparer_routes() -> void:
+	_pointilles.clear()
 	for i in iles:
 		if not i.has("route"):
 			continue
@@ -293,7 +426,7 @@ func _routes() -> void:
 		for index in range(1, 301):
 			var pos := a.bezier_interpolate(b, c, d, index / 300.0)
 			if pos.distance_squared_to(dernier) >= 305:
-				draw_circle(pos, 2.4, Color(1, 1, 1, 0.91), true, -1, true)
+				_pointilles.append(pos)
 				dernier = pos
 
 func _draw() -> void:
@@ -305,14 +438,34 @@ func _draw() -> void:
 	var densite := get_screen_transform().get_scale().x
 	var cible := _ajustement() * zoom
 	var finale := Rect2(centre - (zone_visible.get_center() + margin) / cible, size / cible)
-	pinceau.prevoir(_commandes, finale, minf(10.0, densite * cible / scale.x))
-	set_process(pinceau.en_cours() or _temps_roue < DUREE_ROUE)
+	# Les gestes des habitants ne changent pas les tuiles à charger.
+	var resolution := minf(10.0, densite * cible / scale.x)
+	var mouvement := _derniere_vue != finale or not is_equal_approx(resolution, _densite)
+	if mouvement:
+		pinceau.prevoir(_commandes, finale, resolution)
+		_derniere_vue = finale
+		_densite = resolution
+	set_process(_animation_en_cours())
 	pinceau.debut(vue, minf(10.0, densite))
 	if draw_sky:
-		pinceau.ciel(self, vue)
-	_routes()
-	_navettes.rafraichir()
-	for i in _commandes.size():
+		PAYSAGE.ciel(self, pinceau, vue, ambiance.temps)
+	for point in _pointilles:
+		if vue.has_point(point):
+			draw_circle(point, 2.4, Color(1, 1, 1, 0.91), true, -1, true)
+	if mouvement or pinceau.en_cours() or _temps_roue < _duree_roue:
+		_navettes.rafraichir()
+	var scinde := chantier != null and chantier.temps > 0 and _apres_batiment > 0
+	_dessiner_elements(self, vue, 0, _apres_batiment if scinde else _commandes.size())
+
+func _dessiner_devant() -> void:
+	if not chantier or _apres_batiment == 0:
+		return
+	var taille := get_viewport_rect().size
+	var vue := Rect2(monde(-HudLayout.margins(taille)), taille / scale)
+	_dessiner_elements(chantier.premier_plan, vue, _apres_batiment, _commandes.size())
+
+func _dessiner_elements(canvas: CanvasItem, vue: Rect2, debut: int, fin: int) -> void:
+	for i in range(debut, fin):
 		if i == 0 and not draw_planet:
 			continue
 		var d: Dictionary = _commandes[i]
@@ -321,18 +474,48 @@ func _draw() -> void:
 		var r: Rect2 = d.cadre
 		# La promenade passe derrière le phare et sa balustrade.
 		if d.cle == "port/01-phare-construit" and "phare" in _navettes.escales:
-			NAVETTES.PONTONS.dessiner(self, "phare")
-		if not vue.intersects(r.grow(5)):
+			NAVETTES.PONTONS.dessiner(canvas, "phare")
+		var marge := 5.0
+		if d.has("batiment"):
+			marge = r.size.x * (.72 if d.id == "port-1" else .23)
+		if not vue.intersects(r.grow(marge)):
 			continue
+		var anime: bool = chantier != null and d.id == chantier.id
+		var presence := 1.0
+		if anime and d.cle != chantier.cle:
+			var pilote := d.has("habitant")
+			var apparition: float = 0.95 + 0.065 * d.habitant if pilote else 0.76
+			presence = smoothstep(apparition, apparition + 0.22, chantier.temps)
+			if not pilote and presence < 1 and not d.avant.is_empty():
+				pinceau.sprite(canvas, d.avant, r, 1.0 - presence)
+			if presence <= 0.0:
+				continue
+			var saut := sin(PI * smoothstep(apparition, apparition + 0.32, chantier.temps))
+			r.position.y -= saut * r.size.y * (0.32 if pilote else 0.12)
+			if pilote:
+				r.position.x -= (1.0 - presence) * r.size.x * 0.54
 		var ombre: Rect2 = d.ombre
 		if ombre.size.x > 0:
-			draw_set_transform(ombre.position, 0, ombre.size)
-			draw_circle(Vector2.ZERO, 1.0, OMBRE)
-			draw_set_transform(Vector2.ZERO)
+			canvas.draw_set_transform(ombre.position, 0, ombre.size)
+			canvas.draw_circle(Vector2.ZERO, 1.0, Color(OMBRE, OMBRE.a * presence))
+			canvas.draw_set_transform(Vector2.ZERO)
 		if d.sol:
-			pinceau.terrain(self, d.cle, r, d.opacity)
+			pinceau.terrain(canvas, d.cle, r, d.opacity)
+			PAYSAGE.ile(canvas, d.cle, ambiance.temps, d.opacity)
+		elif anime and d.cle == chantier.cle:
+			var k := smoothstep(0.04, 0.21, chantier.temps)
+			if k < 1:
+				pinceau.sprite(canvas, chantier.ruine, r, 1.0 - k)
+			if chantier.temps > 0 and chantier.pieces.is_empty():
+				pinceau.sprite(canvas, d.cle, r, k)
+		elif not anime and d.has("pilote"):
+			ambiance.habitants.dessiner(canvas, d)
+		elif not anime and d.has("batiment"):
+			if not ambiance.mecanismes.dessiner(canvas, d, ambiance.temps):
+				pinceau.sprite(canvas, d.cle, r)
+			ACTIVITES.dessiner(canvas, d, ambiance.temps)
 		else:
-			pinceau.sprite(self, d.cle, r)
+			pinceau.sprite(canvas, d.cle, r, presence)
 
 func _rapport(zone: Rect2) -> float:
 	var rapport := zone.size / cadre.size

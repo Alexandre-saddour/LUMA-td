@@ -31,7 +31,7 @@ func _full_records(config: ConfigFile, session: GameSession, scores: Dictionary[
 	# Avant les succès, seuls les records existaient. Avec les succès, une
 	# victoire complète donne toujours Premier rempart, et à 3 étoiles Serre intacte.
 	if not config.has_section("succes"):
-		return {} if session.one_wave_victory else scores
+		return {} if session.auto_victory else scores
 	var completed := {}
 	if session.achievements.is_unlocked("premiere_victoire"):
 		for id in scores:
@@ -84,8 +84,9 @@ func read(session: GameSession, level_id: String) -> void:
 	if loaded:
 		session.sound = config.get_value("audio", "sons", true)
 		session.music = config.get_value("audio", "musique", false)
+		session.run_in_background = config.get_value("parametres", "arriere_plan", false)
 		session.skip_story = config.get_value("parametres", "skip_story", false)
-		session.one_wave_victory = config.get_value("parametres", "one_wave_victory", false)
+		session.auto_victory = config.get_value("parametres", "auto_victory", config.get_value("parametres", "one_wave_victory", false))
 	profile.achievements.restore_profile(
 		config.get_value("succes", "debloques", {}),
 		config.get_value("succes", "compteurs", {}))
@@ -112,7 +113,10 @@ func read(session: GameSession, level_id: String) -> void:
 		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
 		config.get_value("collection", "equipes", PackedStringArray()),
 		config.get_value("collection", "tenues_pilotes", {}), profile.city.happiness.total)
-	profile.sync_achievements(not profile.all_maps_unlocked and not session.one_wave_victory)
+	profile.restore_module_access(config.get_value("collection", "assembly_discovered", false) == true)
+	profile.city.chemistry_pending = CityState.STRATEGIC.genetique in profile.city.built \
+			and config.get_value("collection", "chemistry_pending", false) == true
+	profile.sync_achievements(not profile.all_maps_unlocked and not session.auto_victory)
 
 func save(session: GameSession, level_id: String) -> Error:
 	var profile := session.profile
@@ -122,8 +126,11 @@ func save(session: GameSession, level_id: String) -> Error:
 		return result
 	config.set_value("audio", "sons", session.sound)
 	config.set_value("audio", "musique", session.music)
+	config.set_value("parametres", "arriere_plan", session.run_in_background)
 	config.set_value("parametres", "skip_story", session.skip_story)
-	config.set_value("parametres", "one_wave_victory", session.one_wave_victory)
+	config.set_value("parametres", "auto_victory", session.auto_victory)
+	if config.has_section_key("parametres", "one_wave_victory"):
+		config.erase_section_key("parametres", "one_wave_victory")
 	if profile.wallet:
 		config.set_value("parametres", "admin", profile.wallet.admin)
 		config.set_value("collection", "or", profile.wallet.balance)
@@ -147,6 +154,8 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("collection", "etude_active", profile.city.research.active_study)
 	config.set_value("collection", "genetique", profile.city.research.studies)
 	config.set_value("collection", "modules", profile.city.research.modules)
+	config.set_value("collection", "assembly_discovered", profile.city.modules_revealed)
+	config.set_value("collection", "chemistry_pending", profile.city.chemistry_pending)
 	config.set_value("collection", "montage", profile.city.research.equipment)
 	config.set_value("succes", "debloques", profile.achievements.unlocked_at)
 	config.set_value("succes", "compteurs", profile.achievements.counters)

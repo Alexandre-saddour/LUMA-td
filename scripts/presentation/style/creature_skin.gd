@@ -17,6 +17,18 @@ extends Resource
 ## Les poses et renforts consultables dans la fiche de la créature.
 @export var portraits: Dictionary[String, Texture2D]
 
+const FLIGHT_HEIGHT := 22.0
+
+func scaled(factor: float) -> CreatureSkin:
+	var style := duplicate() as CreatureSkin
+	style.width *= factor
+	style.bar_width *= factor
+	# La hauteur de vol au-dessus de la piste reste celle de la trajectoire.
+	var altitude := FLIGHT_HEIGHT if flying else 0.0
+	style.hit_height = altitude + (hit_height - altitude) * factor
+	style.projectile_height = altitude + (projectile_height - altitude) * factor
+	return style
+
 func frame(mob: MobState, now: float) -> Texture2D:
 	var pose := ""
 	match mob.species.id:

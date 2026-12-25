@@ -85,7 +85,8 @@ func _projectiles(board: BoardLayout) -> void:
 	_check(game.build(0, "comete") and game.launch(), "Lancement du test de projectile.")
 	game.step(0.35)
 	_check(game.projectiles.size() == 1, "Projectile absent.")
-	_check(game.sell(0) and game.gold == 112, "Revente en vol.")
+	_check(not game.sell(0) and game.towers[0] != null and game.gold == 0, "Revente refusée pendant la vague.")
+	_check(game._shop.sell(0, true) and game.gold == 112, "Retrait en vol.")
 	game.step(0.4)
 	_check(game.projectiles.is_empty() and game.mobs[0].hp == 2, "Impact après la revente.")
 
@@ -102,12 +103,19 @@ func _sessions(board: BoardLayout) -> void:
 	a.sell()
 	_check(a.confirm_sell and a.game.towers[0] != null, "Expiration de la confirmation de vente.")
 	a.launch()
+	a.select_slot(0)
+	a.sell()
+	_check(not a.confirm_sell and a.game.towers[0] != null, "Vente refusée pendant la vague dans la session.")
+	a.cancel()
 	a.advance(1.0)
 	_check(a.game.wave == 1 and b.game.wave == 0 and b.game.time == 0, "Horloges indépendantes.")
 	_check(b.game.towers[0] == null and b.game.gold == 150 and b.game.waves[0].resolved == 0,
 			"Deux profils indépendants conservent leurs propres tours, or et vagues.")
+	a.game._end_wave()
+	var or_avant := a.game.gold
+	_check(a.game.state == "ready" and a.game.sell(0) and a.game.gold == or_avant + 56, "Revente autorisée entre deux vagues.")
 	a.start(LEVEL, board)
-	_check(a.game.gold == 75 and a.game.towers[0] == null, "Recommencer conserve le solde du joueur.")
+	_check(a.game.gold == or_avant + 56 and a.game.towers[0] == null, "Recommencer conserve le solde du joueur.")
 
 func _preferences() -> void:
 	var path := "user://test_luma_%s_%s.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]

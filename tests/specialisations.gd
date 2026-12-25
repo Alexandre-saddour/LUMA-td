@@ -82,6 +82,8 @@ func _achats() -> void:
 	_verifier(Snapshot.resume(reprise, JARDIN, plateau, donnees) and reprise.game.improve(0, TowerRank.TEAMWORK)
 			and reprise.game.towers[0].level == 4 and reprise.game.towers[0].paid == 780
 			and reprise.game.gold == 0 and not reprise.game.improve(0, TowerRank.DOUBLE_SHOT), "Ancien niveau 5 payé, un choix gratuit")
+	_verifier(not jeu.sell(0), "Revente interdite pendant la vague")
+	jeu._end_wave()
 	_verifier(jeu.sell(0) and jeu.build(0, "luciole") and not jeu.towers[0].specialization, "Nouvelle tour sans héritage")
 	jeu.wallet.admin = true
 	for i in 3:
@@ -117,13 +119,13 @@ func _tir_double() -> void:
 	combat.resolve(0, 1, cibles, [tour])
 	_verifier(tour.target == proche and tour.second_target == milieu and tirs == [1]
 			and tour.cooldown == tour.period and tour.counters.shots == 1, "Deux cibles, une seule salve")
-	_verifier(proche.hp == proche.max_hp - 75 and milieu.hp == milieu.max_hp - 75
+	_verifier(proche.hp == proche.max_hp - 65 and milieu.hp == milieu.max_hp - 65
 			and proche.marks.has("burn") and milieu.marks.has("burn") and loin.hp == loin.max_hp,
 			"Deux impacts complets avec module, sans troisième impact")
 	tour.cooldown = 0
 	tour.priority = TowerState.FIRST
 	combat.resolve(0, 1.1, [dehors, fantome, loin], [tour])
-	_verifier(tour.target == loin and not tour.second_target and loin.hp == loin.max_hp - 75
+	_verifier(tour.target == loin and not tour.second_target and loin.hp == loin.max_hp - 65
 			and dehors.hp == dehors.max_hp and fantome.hp == fantome.max_hp, "Pas de double dégât sur une cible isolée")
 	tour.cooldown = 0
 	combat.resolve(0, 1.2, cibles, [tour])
@@ -134,7 +136,7 @@ func _tir_double() -> void:
 	tour.cooldown = 0
 	var avant := loin.hp
 	combat.resolve(0, 1.3, [milieu, jumelle, loin], [tour])
-	_verifier(tour.second_target == milieu and avant - loin.hp == 75, "PV partagés, une seule cible")
+	_verifier(tour.second_target == milieu and avant - loin.hp == 65, "PV partagés, une seule cible")
 
 func _equipe() -> void:
 	var tour := _luciole(TowerRank.TEAMWORK)
@@ -162,12 +164,12 @@ func _equipe() -> void:
 		var avant := mob.hp
 		tour.cooldown = 0
 		combat.resolve(0, maintenant, [mob, autre], [tour])
-		var attendu := 75 if effet in ["aucun", "blessé sans malus", "expiré"] else 113
+		var attendu := 65 if effet in ["aucun", "blessé sans malus", "expiré"] else 98
 		_verifier(avant - mob.hp == attendu and autre.hp == autre.max_hp, "Travail d’équipe • " + effet)
 	var givre := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new(Luma.campaign()))
 	tour.cooldown = 0
 	combat.resolve(0, 3.0, [autre], [givre, tour])
-	_verifier(autre.max_hp - autre.hp == givre.damage + 113, "Givre déclenche le bonus dès le même pas de simulation")
+	_verifier(autre.max_hp - autre.hp == givre.damage + 98, "Givre déclenche le bonus dès le même pas de simulation")
 
 func _givre(choix: String) -> TowerState:
 	var tour := TowerState.new(1, Vector2.ZERO, JARDIN.tower("givre"), CityState.new(Luma.campaign()))
@@ -197,7 +199,7 @@ func _tempete() -> void:
 	autre.cooldown = 1
 	var pom := _cible(4, 115)
 	combat.resolve(0, 1.2, [pom], [luciole, vent, autre])
-	_verifier(is_equal_approx(pom.slow, .52) and pom.hp == pom.max_hp - 113, "Vent sans cumul, même si Luciole tire en premier")
+	_verifier(is_equal_approx(pom.slow, .52) and pom.hp == pom.max_hp - 98, "Vent sans cumul, même si Luciole tire en premier")
 	pom.slow_down(.7, 1.5)
 	pom.advance(plateau.route, .1, 1.3)
 	_verifier(is_equal_approx(pom.speed_now, pom.species.speed * .3), "Priorité au ralentissement le plus fort")
@@ -248,7 +250,7 @@ func _glace() -> void:
 	var avant := cible.position
 	combat.resolve(0, 1, [temoin, cible, dehors], [gel, luciole])
 	_verifier(gel.affects_all_in_range and gel.can_target and gel.target == cible and cible.is_frozen(1) and cible.targetable
-			and cible.hp == cible.max_hp - 28 - 113, "Un bloc, une cible vulnérable, bonus de Travail d’équipe")
+			and cible.hp == cible.max_hp - 28 - 98, "Un bloc, une cible vulnérable, bonus de Travail d’équipe")
 	_verifier(temoin.is_weakened(1) and temoin.hp == temoin.max_hp - 28 and not temoin.is_frozen(1)
 			and not dehors.is_weakened(1) and dehors.hp == dehors.max_hp, "Le souffle ne touche que les ennemis à portée")
 	cible.advance(plateau.route, .2, 1.2)
@@ -282,7 +284,7 @@ func _glace() -> void:
 		luciole.cooldown = 0
 		combat.resolve(0, 3.0, [mob], [gel, luciole])
 		_verifier(mob.targetable and mob.is_frozen(3.0) and not mob.field_active(3.0)
-				and mob.hp == 159, "Pas de fuite ni de pouvoir pendant le gel • " + modele)
+				and mob.hp == 300 - 28 - 98, "Pas de fuite ni de pouvoir pendant le gel • " + modele)
 	var roi := MobState.new(4, Luma.campaign().species["roi"], 1.0, 0, Vector2.ZERO)
 	roi.freeze(1)
 	_verifier(roi.is_frozen(1.1) and not roi.is_frozen(1.0 + TowerRank.FREEZE_DURATION * roi.species.slow_factor),

@@ -1,0 +1,187 @@
+extends SceneTree
+## Contrats de la campagne, sans donner de ressources à un joueur.
+const Snapshot := preload("res://scripts/infrastructure/run_snapshot.gd")
+var erreurs := 0
+
+func _verifier(ok: bool, texte: String) -> void:
+	if not ok:
+		erreurs += 1
+		push_error(texte)
+
+func _initialize() -> void:
+	var connus := {}
+	var total := 0
+	var foule := 0
+	var cartes := {}
+	for fichier in ResourceLoader.list_directory(Luma.LEVELS):
+		if fichier.ends_with(".tres"):
+			var niveau := load(Luma.LEVELS.path_join(fichier)) as LevelDefinition
+			cartes[niveau.number] = niveau
+	for n in range(1,31):
+		var niveau: LevelDefinition = cartes[n]
+		var livre := Bestiary.new(niveau)
+		var biome := floori((n - 1) / 5.0)
+		_verifier(niveau.validation_error().is_empty(), "Ressources valides • %d" % n)
+		_verifier(livre.gold == BiomeRoster.GOLD[n-1], "Budget respecté malgré les escortes • %d" % n)
+		_rencontres(niveau, connus, biome)
+		total += niveau.waves.size()
+		foule += livre.total
+	_verifier(total == 330 and foule == 20109, "Effectif des six biomes")
+	_reprise()
+	_ronde()
+	_reprise_finale(4, {
+		"Socle_03": Vector2(2014.563, 1361.651),
+		"Socle_04": Vector2(2645.631, 1361.651),
+	})
+	_reprise_finale(6, {
+		"Socle_02": Vector2(3184.035, 968.958),
+		"Socle_14": Vector2(1904.656, 827.051),
+		"Socle_17": Vector2(1631.929, 1026.608),
+	})
+	print("Pression • %d vagues • %d ennemis • %d erreur(s)" % [total, foule, erreurs])
+	quit(int(erreurs > 0))
+
+func _rencontres(niveau: LevelDefinition, connus: Dictionary, biome: int) -> void:
+	var n := niveau.number
+	var origines := {}
+	var composes := 0
+	var divers := 0
+	var boss := 0
+	connus[niveau.discovery] = biome
+	if n % 5:
+		_verifier(niveau.waves.front().groups.front().species == niveau.discovery, "Découverte • %d" % n)
+	for i in niveau.waves.size():
+		var w := niveau.waves[i]
+		var especes := {}
+		_verifier(w.reward >= BiomeRoster.MIN_REWARD, "Prime positive • %d" % n)
+		for g in w.groups:
+			_verifier(g.species in connus, "Aucune découverte anticipée • %d" % n)
+			origines[connus.get(g.species)] = true
+			especes[g.species] = true
+			if g.species.boss:
+				_verifier(i == niveau.waves.size()-1, "Boss à la fin • %d" % n)
+				boss += g.count
+		composes += int(especes.size() >= 3)
+		divers += int(especes.size() >= 4)
+		var run := WaveRun.new(w)
+		for j in range(1,run.scheduled):
+			_verifier(run._times[j] > run._times[j-1], "Départs distincts • %d" % n)
+		_verifier(is_equal_approx(run._times[-1]-run._times[0],w.spawn_span), "Temps du défilé")
+	_verifier(boss == int(n%5 == 0) and origines.size() == biome+1, "Origines et boss • %d" % n)
+	_verifier(biome == 0 or composes >= niveau.waves.size()-3, "Trois espèces • %d" % n)
+	_verifier(biome < 3 or divers >= niveau.waves.size()-3, "Quatre espèces • %d" % n)
+
+func _ronde() -> void:
+	var scene := preload("res://scenes/niveau_06.tscn").instantiate()
+	var carte: BoardLayout = scene.carte.layout()
+	var niveau: LevelDefinition = scene.level
+	scene.free()
+	var session := Luma.new_session()
+	session.start(niveau, carte)
+	var jeu := session.game
+	jeu.wave = jeu.waves.size() - 1
+	jeu.launch()
+	var finale := jeu.current_wave
+	_verifier(finale.scheduled == 93 and finale.definition.spawn_span == 72.0 and finale.definition.power == 36.0
+			and finale.definition.haste_percent == 115, "La ronde éclair retrouve sa durée et sa puissance")
+	_verifier(finale.next_species.id == "pom" and finale._species[18].id == "meduse" and finale._species[45].id == "pom"
+			and finale._species[57].id == "meduse" and finale._species[75].id == "filou", "Les Filous terminent la ronde")
+	var actuelle := Snapshot.capture(session)
+	# Sauvegarde de la variante temporaire, avec un Filou déjà sur la piste.
+	finale._species[0] = jeu.species_by_id.filou
+	jeu.step(.35)
+	var ancienne := Snapshot.capture(session)
+	ancienne.version = 7
+	ancienne.erase("previous_round")
+	ancienne.waves.back()._elapsed = 14.0
+	for i in 2:
+		var suite := Luma.new_session()
+		suite.profile.wallet = GoldWallet.new(jeu.gold)
+		if not Snapshot.resume(suite, niveau, carte, ancienne):
+			_verifier(false, "Reprise de l’ancienne ronde")
+			return
+		var vague := suite.game.current_wave
+		_verifier(vague.spawned == 1 and suite.game.mobs.size() == 1 and suite.game.mobs[0].species.id == "filou"
+				and vague.next_species.id == "filou" and vague._species[18].id == "meduse"
+				and vague._species[63].id == "pom", "Reprise de la variante sans doublons")
+		suite.game.step(GameSession.STEP)
+		_verifier(vague.spawned == 1, "Aucune rafale après la reprise de la ronde")
+		ancienne = Snapshot.capture(suite)
+	var relue := Luma.new_session()
+	relue.profile.wallet = GoldWallet.new(jeu.gold)
+	_verifier(Snapshot.resume(relue, niveau, carte, actuelle) and relue.game.current_wave.next_species.id == "pom",
+			"Une partie récente conserve la ronde d’origine")
+	actuelle.version = 6
+	actuelle.erase("previous_round")
+	relue = Luma.new_session()
+	relue.profile.wallet = GoldWallet.new(jeu.gold)
+	_verifier(Snapshot.resume(relue, niveau, carte, actuelle) and relue.game.current_wave.next_species.id == "pom",
+			"La version 6 conserve la ronde d’origine")
+
+func _reprise() -> void:
+	var scene := preload("res://scenes/niveau_07.tscn").instantiate()
+	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(700)
+	s.start(scene.level, scene.carte.layout())
+	scene.free()
+	var g := s.game
+	g.wave = 4
+	g.launch()
+	g.step(4.0)
+	var data := Snapshot.capture(s)
+	data.version = 4
+	# La troisième vague avait moins de départs, la cinquième une autre cadence.
+	data.waves[2]._next = 36
+	data.waves[2].resolved = 36
+	data.waves[2].income = 180
+	data.waves[4]._elapsed = 50.0
+	var suite := Luma.new_session()
+	suite.profile.wallet = GoldWallet.new(700)
+	if not Snapshot.resume(suite,g.level,g.board,data):
+		_verifier(false,"Reprise de la version 4")
+		return
+	var passe := suite.game.waves[2]
+	var active := suite.game.current_wave
+	_verifier(passe.resolved == passe.size and passe.income == 180, "Ancienne vague soldée sans nouvel or")
+	_verifier(active.spawned == g.current_wave.spawned and active._elapsed == active._times[active.spawned-1],
+			"Rotation conservée sans déferlement à la reprise")
+	_verifier(suite.game.gold == 700 and suite.game.mobs.size() == g.mobs.size(),"Solde et créatures présents")
+
+# En version 5, mêmes identifiants mais anciens socles et finale plus lente.
+func _reprise_finale(n: int, anciens: Dictionary) -> void:
+	var scene = load("res://scenes/niveau_%02d.tscn" % n).instantiate()
+	var avant: BoardLayout = scene.carte.layout()
+	var apres: BoardLayout = scene.carte.layout()
+	var niveau: LevelDefinition = scene.level
+	scene.free()
+	var s := Luma.new_session()
+	s.profile.wallet = GoldWallet.new(1000)
+	for id in anciens:
+		var j := avant.slot_ids.find(id)
+		_verifier(j >= 0 and avant.slots[j] != anciens[id], "Socle stable et déplacé • " + id)
+		avant.slots[j] = anciens[id]
+	s.start(niveau, avant)
+	var jeu := s.game
+	for id in anciens:
+		_verifier(jeu.build(avant.slot_ids.find(id),"luciole"), "Pose avant reprise • " + id)
+	jeu.wave = jeu.waves.size() - 1
+	jeu.launch()
+	jeu.step(4.0)
+	var data := Snapshot.capture(s)
+	data.version = 5
+	data.waves.back()._elapsed = 14.0
+	var suite := Luma.new_session()
+	suite.profile.wallet = GoldWallet.new(jeu.gold)
+	if not Snapshot.resume(suite,niveau,apres,data):
+		_verifier(false, "Reprise de la finale • %d" % n)
+		return
+	var g := suite.game
+	for id in anciens:
+		var j := apres.slot_ids.find(id)
+		_verifier(g.towers[j] and g.towers[j].position == apres.slots[j], "Tour au nouveau socle • " + id)
+	var vague := g.current_wave
+	_verifier(g.gold == jeu.gold and g.tower_spending == jeu.tower_spending, "Solde intact • %d" % n)
+	_verifier(vague.spawned == jeu.current_wave.spawned and vague._elapsed == vague._times[vague.spawned-1],
+		"Prochain départ recalé • %d" % n)
+	g.step(GameSession.STEP)
+	_verifier(vague.spawned == jeu.current_wave.spawned, "Aucune rafale à la reprise • %d" % n)

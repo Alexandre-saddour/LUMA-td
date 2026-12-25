@@ -133,7 +133,7 @@ func _rebond() -> void:
 	_verifier(cible.hp == cible.max_hp - roundi(t.damage * 1.13) - roundi(traverse * 1.13)
 			and perline.charges == 3 and retour.hp == retour.max_hp - roundi(traverse * 1.13),
 			"Un impact par passage, protections et bonus par ennemi distinct")
-	_verifier(t.counters.aligned == 2 and is_equal_approx(t.counters.width, 1.18), "Deux voisins distincts pour Rang serré")
+	_verifier(t.counters.aligned == 2 and is_equal_approx(t.counters.width, 1.40), "Deux voisins distincts pour Rang serré")
 
 func _guidage() -> void:
 	# Une seconde voie avec un détour hors du cercle, puis une grande courbe.
@@ -263,7 +263,7 @@ func _cercle_de_feu() -> void:
 		relu.game.step(GameSession.STEP)
 		_verifier(relu.game.mobs[0].hp == cible.hp, "Même cumul de dégâts après chargement")
 	var pv := cible.hp
-	jeu.sell(0)
+	jeu._shop.sell(0, true)
 	jeu.step(.2)
 	_verifier(cible.hp == pv and pv < cible.max_hp, "La vente éteint immédiatement le cercle")
 
@@ -329,7 +329,7 @@ func _transfert() -> void:
 	mob.heal(12, jeu.time)
 	_verifier(allie.damage == roundi(base * 1.25) and is_equal_approx(allie.boosted_until, jeu.time + 3),
 			"Le bonus se rafraîchit sans se multiplier")
-	jeu.sell(0)
+	jeu._shop.sell(0, true)
 	for i in 31:
 		jeu.step(.1)
 	_verifier(allie.damage == base, "Expiration après trois secondes")

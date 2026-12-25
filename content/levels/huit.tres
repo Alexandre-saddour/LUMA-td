@@ -25,5 +25,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 shortcut = Vector2(0.32, 0.70)
-final_power = 5.4
+final_power = 11.5
 defeat_hint = "Les deux portails sont ouverts. Place une tour\nprès du croisement de chaque côté."

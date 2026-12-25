@@ -3,6 +3,8 @@ extends TowerAttack
 
 @export var duration: float = 1.38
 
+const PROPAGATED_DURATION := 1.08
+
 func is_area() -> bool:
 	return true
 
@@ -17,8 +19,6 @@ static func slow_strength(tower: TowerState, mob: MobState) -> float:
 	var already_slow := mob.timed_slow if tower.specialization == TowerRank.BLIZZARD else mob.slow
 	if "M085" in tower.fitted and not already_slow:
 		strength += .13
-	if "M088" in tower.fitted and (mob.charging or mob.boosted or mob.speed_now > mob.species.speed):
-		strength += .18
 	return minf(.7, strength)
 
 func _disrupt(combat: Combat, tower: TowerState, owner: MobState, seconds: float) -> bool:
@@ -35,52 +35,83 @@ func _disrupt(combat: Combat, tower: TowerState, owner: MobState, seconds: float
 	owner.disable_field(combat.time, seconds)
 	return active
 
-func _on_neutralized(combat: Combat, tower: TowerState, owner: MobState) -> void:
+func _on_neutralized(combat: Combat, tower: TowerState, owner: MobState, propagated := false) -> void:
 	var mods := tower.fitted
 	if "M091" in mods:
 		neutralize(owner, combat.time)
-	else:
-		owner.disable_field(combat.time, 1)
+		combat.trigger_module(tower, "M091", owner.position)
+	elif not propagated:
+		owner.disable_field(combat.time, 1.35 if "M087" in mods else 1.0)
 	if "M094" in mods:
 		tower.counters.charges = mini(4, tower.counters.charges + 1)
-	if "M087" in mods:
+		combat.trigger_module(tower, "M094", tower.position, owner.position)
+	if not propagated and "M087" in mods:
+		combat.trigger_module(tower, "M087", owner.position, Vector2.INF, 115)
 		for other in combat.effects.targets:
 			if other.field_active(combat.time) and combat.effects.route.distance(owner.position, other.position) <= 115:
+				combat.trigger_module(tower, "M087", other.position, owner.position)
 				if tower.specialization == TowerRank.SHORT_CIRCUIT and other.species.id != "lampion":
-					_disrupt(combat, tower, other, .8)
+					_disrupt(combat, tower, other, PROPAGATED_DURATION)
 				else:
-					other.disable_field(combat.time, .8)
+					other.disable_field(combat.time, PROPAGATED_DURATION)
+				_on_neutralized(combat, tower, other, true)
+	owner.marks.disrupted_at = combat.time
 
-func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState]) -> void:
+func _slow_bonus(combat: Combat, tower: TowerState, mob: MobState, id: String, end: float) -> void:
+	if mob.species.slow_factor <= 0:
+		return
+	var body := mob.leader if mob.twin else mob
+	if not body.marks.has("module_slows"):
+		body.marks.module_slows = {}
+	var key := "%s_%d" % [id, tower.build_id]
+	body.marks.module_slows[key] = maxf(end, body.marks.module_slows.get(key, 0.0))
+	combat.trigger_module(tower, id, mob.position)
+
+func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], damage: int) -> void:
+	fire_at(combat, tower, first, nearby, damage, tower.position, tower.radius)
+
+func fire_at(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], damage: int,
+		origin: Vector2, radius: float, mine := false) -> void:
 	var mods := tower.fitted
 	var iem := tower.definition.id == "iem"
 	var neutralizes := "M091" in mods or "M087" in mods or "M094" in mods
 	var state := tower.counters
-	var multiplier: float = 1.0 + state.get("charges", 0) * .16
+	var revealed: Array = state.get("revealed", [])
+	state.erase("revealed")
+	var multiplier: float = 1.0 + state.get("charges", 0) * .216
 	state.charges = 0
-	state.refund = 0.0
-	if "M008" in mods and nearby.size() > 1:
-		multiplier += .32
+	if not mine or not state.has("refund"):
+		state.refund = 0.0
+	if state.get("M008", false):
+		multiplier += ModuleImpact.BATTERY_BONUS
 	for mob in nearby:
 		if not mob.targetable:
 			continue
 		var end := combat.time + duration
-		var distance := combat.effects.route.distance(tower.position, mob.position)
+		var distance := combat.effects.route.distance(origin, mob.position)
 		var power := multiplier
-		if "M032" in mods and distance <= tower.radius * .55:
-			power += .50
-		if "M041" in mods and distance < tower.radius * .65:
+		var central := "M032" in mods and distance <= radius * .55
+		if central:
+			power += ModuleImpact.DENSE_CORE_BONUS
+		if "M041" in mods and distance <= tower.radius * .65:
 			end += .37
-		var interrupted := false
+		var interrupted := mob.id in revealed
+		if interrupted:
+			_on_neutralized(combat, tower, mob)
 		# L'IEM peut atteindre un porteur par son protégé avant de le toucher
 		# directement. Seule la première coupure active les modules.
+		var linked := mob.shield != null and mob.shield.field_active(combat.time)
 		if iem and mob.shield:
 			interrupted = _disrupt(combat, tower, mob.shield, duration)
 			if interrupted and neutralizes:
 				_on_neutralized(combat, tower, mob.shield)
-		if "M092" in mods and mob.shield:
-			interrupted = interrupted or mob.shield.field_active(combat.time)
-			mob.shield.disable_field(combat.time, 1.5)
+		if "M092" in mods and linked:
+			interrupted = true
+			combat.trigger_module(tower, "M092", mob.shield.position, mob.position)
+			mob.shield.marks.disrupted_at = combat.time
+			mob.shield.disable_field(combat.time, 2.025)
+			if not iem and neutralizes:
+				_on_neutralized(combat, tower, mob.shield)
 		var active := false
 		if iem and mob.species.id not in ["lampion", "frisson"]:
 			active = _disrupt(combat, tower, mob, duration)
@@ -93,19 +124,29 @@ func fire(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobS
 		# avant que l'inhibition native ne coupe sa bioluminescence.
 		if tower.definition.id == "inhibitrice":
 			combat.inhibit(tower, mob, combat.time + duration, combat.effects.defenses, interrupted)
-		if tower.specialization != TowerRank.BLIZZARD:
+		if mine or tower.specialization != TowerRank.BLIZZARD:
 			mob.slow_down(slow_strength(tower, mob), end)
-		elif "M041" in mods and distance < tower.radius * .65:
+			if "M085" in mods and not mob.slow:
+				_slow_bonus(combat, tower, mob, "M085", end)
+		elif "M041" in mods and distance <= tower.radius * .65:
 			mob.slow_down(tower.rank.slow, combat.time + .37)
 		if "M093" in mods:
 			mob.slow_down(.27, end + 1.2)
+			_slow_bonus(combat, tower, mob, "M093", end + 1.2)
 		if "M090" in mods:
 			mob.marks.window = combat.time + 1.5
+			mob.marks.window_owner = tower.build_id
+			combat.trigger_module(tower, "M090", mob.position)
 		if "M089" in mods:
-			mob.marks.refund = end
-			mob.marks.freezer = tower.build_id
-		ModuleImpact.apply(combat, tower, mob, roundi(tower.damage * power), mob == first)
+			var body := mob.leader if mob.twin else mob
+			if not body.marks.has("refunds"):
+				body.marks.refunds = {}
+			body.marks.refunds[tower.build_id] = end + (1.2 if "M093" in mods else 0.0)
+		var dealt := ModuleImpact.apply(combat, tower, mob, roundi(damage * power), mob == first)
+		if central and dealt:
+			combat.trigger_module(tower, "M032", mob.position)
 
 static func neutralize(mob: MobState, now: float) -> void:
-	mob.disable_field(now, 1.2 if mob.marks.has("echo") else 2.2)
+	mob.disable_field(now, 1.62 if mob.marks.has("echo") else 2.97)
+	mob.marks.disrupted_at = now
 	mob.marks.echo = true

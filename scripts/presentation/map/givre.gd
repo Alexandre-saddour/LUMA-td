@@ -69,8 +69,13 @@ func reinitialiser(jeu: Simulation, style: GameSkin) -> void:
 	_actualiser_vent(jeu)
 	_redessiner()
 
-func lancer(tour: TowerState, temps: float) -> void:
-	souffles.append(Souffle.new(tour, _skin.towers[tour.definition.id], temps))
+func lancer(tour: TowerState, temps: float, point := Vector2.INF, rayon := 0.0) -> void:
+	var souffle := Souffle.new(tour, _skin.towers[tour.definition.id], temps)
+	if point.is_finite():
+		souffle.centre = point
+		souffle.sommet = point
+		souffle.rayon = rayon
+	souffles.append(souffle)
 
 func _actualiser_vent(jeu: Simulation) -> void:
 	var nombre := _tempetes.size()

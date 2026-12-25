@@ -164,7 +164,7 @@ func _usine() -> void:
 	var zoom := hud.camera.zoom
 	s.wallet.credit(620)
 	var solde := s.game.gold
-	s.city.restore(PackedStringArray(["technologie", "usine"]), null, null, PackedStringArray(Research.TECH.keys()))
+	s.city.restore(PackedStringArray(["technologie", "usine", "genetique"]), null, null, PackedStringArray(Research.TECH.keys()))
 	s.menu("city")
 	s.menu("factory")
 	jeu.actualiser(0.0)

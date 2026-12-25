@@ -3,11 +3,13 @@ extends SceneTree
 
 const CLAIRIERE := preload("res://scenes/niveau_06.tscn")
 const IMAGES := "res://assets/bois/"
-# Actions avant chaque vague. Un indice seul améliore la tour du socle.
+# Un exemplaire par boucle, puis une seconde ligne avant le sprint.
+# Les deux entrées sont ouvertes à partir de la quatrième vague.
 const PLAN := [
-	[[0, "comete"], [0], [0], [2, "luciole"], [2], [2]], [[4, "luciole"], [4], [4]], [],
-	[[1, "comete"], [1], [1], [3, "luciole"], [3], [3]], [[5, "luciole"], [5], [5]],
-	[[6, "luciole"], [6], [6]], [[7, "luciole"], [7], [7]], [[8, "comete"], [8], [8]],
+	[[22, "luciole"], [22], [22], [22], [22, TowerRank.DOUBLE_SHOT]], [], [],
+	[[23, "luciole"], [23], [23], [23], [23, TowerRank.DOUBLE_SHOT]],
+	[[4, "luciole"], [4], [4]], [[4], [4, TowerRank.DOUBLE_SHOT]],
+	[[5, "luciole"], [5], [5]], [[5], [5, TowerRank.DOUBLE_SHOT]],
 ]
 var erreurs := 0
 
@@ -100,7 +102,7 @@ func _vagues(session: GameSession) -> void:
 	_verifier(session.speed == 3 and jeu.waves.size() == PLAN.size(), "Huit vagues à vitesse ×3")
 	for actions in PLAN:
 		for a in actions:
-			var ok := jeu.improve(a[0]) if a.size() == 1 else jeu.build(a[0], a[1])
+			var ok := jeu.improve(a[0], a[1] if a.size() > 1 else "") if jeu.towers[a[0]] else jeu.build(a[0], a[1])
 			_verifier(ok, "Construction ou amélioration sur le socle %d" % (a[0] + 1))
 		session.launch()
 		for tick in 4000:
@@ -109,7 +111,7 @@ func _vagues(session: GameSession) -> void:
 				break
 		_verifier(jeu.state != "wave", "La vague %d ne se termine pas." % jeu.wave)
 	_verifier(charges.is_empty() and not jeu.waves.back().boss, "Mycélios attend le grand chêne")
-	_verifier(jeu.gold == 1800 + 2269 + 8 * 2 - jeu.tower_spending and jeu.defeated == Bestiary.new(jeu.level).total, "Récompenses du bois")
+	_verifier(jeu.gold == 1800 + 2559 + 8 * session.city.income_per_wave - jeu.tower_spending and jeu.defeated == Bestiary.new(jeu.level).total, "Récompenses du bois")
 	_verifier(session.modal == "won" and jeu.life == 12 and session.best == 3, "Victoire parfaite")
 	print("%d créatures arrêtées • %d cœurs • %d or" % [jeu.defeated, jeu.life, jeu.gold])
 
@@ -119,7 +121,14 @@ func _jouer() -> void:
 	clairiere.session.profile.wallet = GoldWallet.new(1800)
 	clairiere.session.sound = false
 	clairiere.session.profile.record_visit("niveau_5")
-	clairiere.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
+	# Même équipement Luciole que le témoin arrivé depuis la clairière.
+	var ville := CityState.new(Luma.campaign())
+	ville.research.modules = PackedStringArray(["M013","M025"])
+	ville.restore(PackedStringArray(["port-13","port-10","port-8"]), null,
+		{"luciole":{"cap":2,"range":2,"speed":3,"modules":2}},
+		PackedStringArray(["ARM_01","ARM_02","ARM_06","ARM_03"]))
+	ville.research.equipment.luciole = PackedStringArray(["M013","M025"])
+	clairiere.session.profile.city = ville
 	root.add_child(clairiere)
 	current_scene = clairiere
 	await process_frame
@@ -154,7 +163,8 @@ func _jouer() -> void:
 	_vagues(niveau.session)
 	var solde := jeu.gold
 	niveau.actualiser(0.0)
-	_clic(niveau.hud.layout.menu_buttons("won").atlas.get_center())
+	niveau.session.menu("atlas")
+	niveau.actualiser(0.0)
 	niveau.hud.atlas.select_number(precedent.number)
 	_clic(niveau.hud.layout.menu_buttons("atlas").visit.get_center())
 	await process_frame

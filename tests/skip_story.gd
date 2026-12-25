@@ -71,6 +71,22 @@ func _acces(ouverts: bool) -> void:
 				_touche(KEY_ESCAPE)
 		_verifier(current_scene.session.modal.is_empty(), "Retour au combat")
 
+func _perdre_sans_ville() -> void:
+	var s: GameSession = current_scene.session
+	s.launch()
+	for i in 1600:
+		s.advance(0.1)
+		if s.game.state != "wave":
+			break
+	current_scene.actualiser(0.0)
+	_verifier(s.modal == "lost" and not s.services_unlocked and not s.can_visit_city, "Défaite sur la carte 1 : ville verrouillée même avec Skip story")
+	_verifier(current_scene.hud.layout.menu_buttons("lost").keys() == ["restart"], "Bouton Ma ville absent du menu de défaite")
+	_touche(KEY_C)
+	s.menu("city")
+	_verifier(s.modal == "lost", "Impossible d’ouvrir la ville depuis la défaite")
+	_bouton("restart")
+	_verifier(s.modal.is_empty() and s.profile.prologue == "defend", "Relance après défaite sans débloquer la ville")
+
 func _jouer() -> void:
 	var jeu := JARDIN.instantiate()
 	jeu._storage = stockage
@@ -92,31 +108,44 @@ func _jouer() -> void:
 	_verifier(s.modal.is_empty() and jeu.carte.transform == cadre and not jeu._prologue.visible, "Séquence interrompue sans décaler le terrain")
 	var ciel: ExtendedSky = jeu._extended_sky
 	_verifier(not ciel._arrival and ciel._terrain.material == ciel._terrain_material, "Le ciel d'arrivée est désactivé après Skip story")
-	_acces(true)
+	_acces(false)
 	_basculer(false)
 	_acces(false)
 	_basculer(true, true)
-	_acces(true)
+	_acces(false)
+	_verifier(not s.can_visit_map_number(2), "Skip story ne débloque pas les cartes non visitées")
+	_perdre_sans_ville()
+	for actions in PLAN:
+		for action in actions:
+			var ok := s.game.improve(action[0]) if action.size() == 1 else s.game.build(action[0], action[1])
+			_verifier(ok, "Construction de la défense")
+		s.launch()
+		for i in 1600:
+			s.advance(0.1)
+			if s.game.state != "wave":
+				break
+		jeu.actualiser(0.0)
+	_verifier(s.modal == "won" and s.profile.prologue == "complete" and s.services_unlocked and not jeu._prologue.visible, "Première victoire sans transmission ni achat imposé")
+	_verifier(s.game.gold == 1101 and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Phare reconstruit gratuitement")
+	_verifier(not jeu.hud.city.carte.chantier, "Pas de montage ni d'attente pour le phare avec Skip story")
+	var lu := _profil()
+	_verifier(stockage.resume(lu, s.game.level, s.game.board, stockage.active_run()) and lu.modal == "won" and lu.services_unlocked and lu.city.built == s.city.built and lu.skip_story, "Victoire et phare restaurés")
 	_touche(KEY_S)
+	var prix_boutique: int = s.city.sites[CityState.SKIN_SHOP].coutOr
 	_touche(KEY_ENTER)
-	_verifier(not s.can_open_skin_shop and s.game.gold == 0, "Reconstruction refusée sans or")
-	s.wallet.credit(s.city.sites[CityState.SKIN_SHOP].coutOr)
-	_touche(KEY_ENTER)
-	_verifier(s.can_open_skin_shop and s.game.gold == 0 and _profil().can_open_skin_shop, "Boutique débloquée et sauvegardée avec Skip story")
+	_verifier(s.can_open_skin_shop and s.game.gold == 1101 - prix_boutique and _profil().can_open_skin_shop, "Boutique débloquée et sauvegardée après la première victoire")
+	_verifier(jeu.hud.city.carte.chantier != null, "Les réparations volontaires restent animées avec Skip story")
 	_touche(KEY_ENTER)
 	_verifier(s.modal == "skins", "Ouverture de la boutique réparée")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_C)
-	_acces(true)
-	_verifier(not s.can_visit_map_number(2), "Skip story ne débloque pas les cartes non visitées")
-	# Simuler une carte déjà visitée pour vérifier le transfert du réglage.
-	s.profile.record_visit("niveau_2")
-	jeu._changer_niveau(2)
+	_bouton("continue")
 	await process_frame
 	await process_frame
 	jeu = current_scene
 	jeu.set_process(false)
-	_verifier(jeu.level.number == 2 and jeu.session.skip_story, "Réglage transmis à la carte suivante")
+	_verifier(jeu.level.number == 2 and jeu.session.skip_story and jeu.session.services_unlocked, "Réglage transmis à la carte suivante")
+	_acces(true)
 	_basculer(false)
 	_acces(true)
 	_basculer(true)
@@ -128,25 +157,12 @@ func _jouer() -> void:
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session
-	_verifier(s.game.level.number == 1 and s.skip_story and s.modal.is_empty() and s.profile.prologue == "defend" and not jeu._prologue.visible, "Nouvelle partie directement jouable")
+	_verifier(s.game.level.number == 1 and s.skip_story and s.modal.is_empty() and s.profile.prologue == "defend" and not s.services_unlocked and not jeu._prologue.visible, "Nouvelle partie directement jouable avec services verrouillés")
 	_verifier(s.game.gold == 0 and s.city.built.is_empty(), "Progression réinitialisée")
-	_acces(true)
+	_acces(false)
 	var reprise := _profil()
-	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()) and reprise.modal.is_empty() and reprise.skip_story, "Le mode est conservé à la reprise")
-	for actions in PLAN:
-		for action in actions:
-			var ok := s.game.improve(action[0]) if action.size() == 1 else s.game.build(action[0], action[1])
-			_verifier(ok, "Construction de la défense")
-		s.launch()
-		for i in 1600:
-			s.advance(0.1)
-			if s.game.state != "wave":
-				break
-		jeu.actualiser(0.0)
-	_verifier(s.modal == "won" and s.profile.prologue == "complete" and not jeu._prologue.visible, "Première victoire sans transmission ni achat imposé")
-	_verifier(s.game.gold == 1101 and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Phare reconstruit gratuitement")
-	var lu := _profil()
-	_verifier(stockage.resume(lu, s.game.level, s.game.board, stockage.active_run()) and lu.modal == "won" and lu.city.built == s.city.built and lu.skip_story, "Victoire et phare restaurés")
+	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run()) and reprise.modal.is_empty() and reprise.skip_story and not reprise.services_unlocked, "Le mode et le verrouillage sont conservés à la reprise")
+	_perdre_sans_ville()
 	current_scene.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Skip story • %d erreur(s)" % erreurs)

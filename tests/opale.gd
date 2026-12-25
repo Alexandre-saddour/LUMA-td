@@ -82,7 +82,7 @@ func _jouer() -> void:
 		quit(1)
 		return
 	var jeu: Simulation = niveau.session.game
-	_verifier(jeu.gold == 150 and jeu.towers.count(null) == 16 and niveau.carte.acteurs.get_child_count() == 0, "Départ sans tour avec 150 pièces d’or")
+	_verifier(jeu.gold == 150 and jeu.towers.count(null) == 16 and jeu.wrecks.size() == 1 and niveau.carte.acteurs.get_child_count() == 1, "Départ avec la Comète cassée et 150 pièces d’or")
 	_verifier(jeu.level.id != premier.id and jeu.level.towers == premier.towers, "Record distinct et tours identiques")
 	_verifier(jeu.waves.size() == 8 and jeu.waves.back().boss == null and jeu.level.discovery.id == "filou", "Huit vagues pour découvrir Filou")
 	_parcours(niveau.carte, jeu.board, longueur)
@@ -94,7 +94,8 @@ func _jouer() -> void:
 	_verifier(jeu.gold == 150 + 1816 + 8 * 2 - jeu.tower_spending and jeu.defeated == 444, "Récompenses du sillon")
 	var solde := jeu.gold
 	niveau.actualiser(0.0)
-	_clic(niveau.hud.layout.menu_buttons("won").atlas.get_center())
+	niveau.session.menu("atlas")
+	niveau.actualiser(0.0)
 	niveau.hud.atlas.select_number(premier.number)
 	_clic(niveau.hud.layout.menu_buttons("atlas").visit.get_center())
 	await process_frame

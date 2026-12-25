@@ -380,6 +380,12 @@ func draw_glyph(symbol: String, center: Vector2, scale_factor := 1.0) -> void:
 		"skip":
 			for x in [-20.0, 0.0]:
 				draw_colored_polygon(PackedVector2Array([Vector2(x, -14), Vector2(x + 19, 0), Vector2(x, 14)]), PAPER)
+		"window":
+			draw_rounded(Rect2(-18, -15, 36, 30), 5, PAPER, 3)
+			draw_hud_line(Vector2(-15, -6), Vector2(15, -6), PAPER, 2.5)
+			draw_colored_polygon(PackedVector2Array([Vector2(-4, -1), Vector2(8, 4.5), Vector2(-4, 10)]), _alpha(PAPER))
+		"trophy":
+			AchievementBadge.draw_trophy_glyph(self, Vector2.ZERO, 1.0, HUD_GOLD)
 		"x": _symbol("fermer", -22, -22, 44)
 		_ when symbol in SYMBOLS: _symbol(symbol, -22, -22, 44)
 	local_draw_transform(Vector2.ZERO)

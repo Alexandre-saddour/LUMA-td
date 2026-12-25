@@ -5,6 +5,7 @@ const Givre := preload("res://scripts/presentation/map/givre.gd")
 const Attaques := preload("res://scripts/presentation/vfx/attack_fx.gd")
 const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
 const Abilities := preload("res://scripts/presentation/vfx/abilities.gd")
+var modules := preload("res://scripts/presentation/vfx/module_fx.gd").new()
 @onready var _marquages := Node2D.new()
 var attaques: Attaques
 var cometes: Comete
@@ -38,6 +39,7 @@ func _ready() -> void:
 func _dessiner_sol() -> void:
 	if partie:
 		Abilities.ground(_marquages, partie)
+		modules.ground(_marquages, partie)
 
 func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	partie = g
@@ -45,11 +47,12 @@ func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	_cible = null
 	_seconde = null
 	actifs.clear()
+	modules.reset()
 	givre.reinitialiser(g, style)
 	cometes.reinitialiser(g, style, lueur)
 	attaques.reinitialiser(g.board.route.y_scale)
 	sortie = g.board.route.sample(g.board.route.length).origin
-	g.events.built.connect(_etoiles)
+	g.events.built.connect(_construction)
 	g.events.upgraded.connect(_amelioration)
 	g.events.sold.connect(_etoiles.unbind(1))
 	g.events.spawned.connect(_portail)
@@ -57,6 +60,8 @@ func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	g.events.leaked.connect(_perte)
 	g.events.robbed.connect(_vol)
 	g.events.fired.connect(_tir)
+	g.events.relayed.connect(_relais)
+	g.events.module_triggered.connect(_module)
 	g.events.imprisoned.connect(_prison)
 	g.events.exploded.connect(_choc)
 	g.events.detonation.connect(_detonation)
@@ -65,6 +70,11 @@ func reinitialiser(g: Simulation, style: GameSkin) -> void:
 	g.events.scored.connect(_chasse)
 	queue_redraw()
 
+func _module(tower: TowerState, id: String, point: Vector2, origin: Vector2, radius: float) -> void:
+	modules.trigger(tower, id, point, origin, radius, partie)
+	if id == "M055" and tower and tower.definition.id == "givre":
+		givre.lancer(tower, partie.time, point, radius)
+
 func _centre(m: MobState) -> Vector2:
 	return m.position - Vector2(0, skin.creatures[m.species.id].hit_height + m.jump_height)
 
@@ -72,6 +82,11 @@ func _ajouter(nom: String, point: Vector2, vie: float, valeur = null) -> Diction
 	var effet := {"nom": nom, "p": point, "vie": vie, "valeur": valeur, "debut": partie.time}
 	actifs.append(effet)
 	return effet
+
+func _construction(t: TowerState) -> void:
+	# Les tours modulaires produisent leurs éclats au contact de chaque pièce.
+	if skin.towers[t.definition.id].code.is_empty():
+		_etoiles(t)
 
 func _etoiles(t: TowerState) -> void:
 	if t.specialization == TowerRank.FIRE_RING:
@@ -106,7 +121,10 @@ func _prison(t: TowerState, cible: MobState) -> void:
 	var source := t.position + style.shot_origin(t.level, direction)
 	_ajouter("gel", source, .38, _centre(cible))
 
-func _tir(t: TowerState, cible: MobState) -> void:
+func _relais(t: TowerState, origine: MobState, cible: MobState, rail: TowerState.RailShot) -> void:
+	_tir(t, cible, origine, rail)
+
+func _tir(t: TowerState, cible: MobState, origine: MobState = null, rail: TowerState.RailShot = null) -> void:
 	var id := t.definition.id
 	var style := skin.towers[id]
 	if style.effect == "frost":
@@ -118,7 +136,8 @@ func _tir(t: TowerState, cible: MobState) -> void:
 	# Photographier la pose avant les dégâts, les changements de cible et la vente.
 	var zone := t.affects_all_in_range
 	var duree: float = Attaques.DUREES.get(id, 0.45)
-	var depart := t.position + style.shot_origin(t.level, t.shot_aim)
+	var visee := partie.board.route.ground_delta(origine.position, cible.position) if origine else t.shot_aim
+	var depart := _centre(origine) if origine else t.position + style.shot_origin(t.level, visee)
 	# Seul le motif du tir change. La bouche du canon et la portée restent celles de la tour.
 	var rang_effet := t.level
 	if rang_effet == Attaques.Plans.RANG_CINQ and (id in ["luciole", "sniper"]
@@ -127,22 +146,24 @@ func _tir(t: TowerState, cible: MobState) -> void:
 	var tir := _ajouter("impulsion" if zone else "rayon", depart, duree, _centre(cible))
 	tir.id = id
 	tir.ultime = rang_effet == Attaques.Plans.RANG_CINQ
-	tir.centre = t.position
-	tir.recul = style.recoil_vector(style.direction(t.shot_aim), t.level)
+	tir.centre = origine.position if origine else t.position
+	tir.recul = Vector2.ZERO if origine else style.recoil_vector(style.direction(visee), t.level)
 	tir.force = 1.0 + 0.065 * rang_effet
 	tir.phase = fposmod(t.slot * 0.618 + partie.time * 0.723 + cible.id * 0.41, 1.0)
 	tir.rayon = t.normal_radius
 	tir.specialisation = t.specialization
 	tir.rouge = t.teamwork_active(cible, partie.time)
-	if t.second_target:
+	if t.second_target and not origine:
 		tir.seconde = _centre(t.second_target)
 	if t.specialization == TowerRank.HEADHUNTER:
 		tir.socle = t.slot
 	elif t.specialization == TowerRank.IMPALE:
 		tir.point_obus = (cible.leader if cible.twin else cible).position
 	if id == "railgun":
-		if t.rail:
-			var trace := t.rail.points.duplicate()
+		if not origine:
+			rail = t.rail
+		if rail:
+			var trace := rail.points.duplicate()
 			# Le faisceau passe à hauteur des créatures. Les deux murs
 			# horizontaux gardent leur position exacte à l'écran.
 			var hauteur := minf(46, cible.position.y - tir.valeur.y)
@@ -152,8 +173,8 @@ func _tir(t: TowerState, cible: MobState) -> void:
 					trace[i].y = maxf(murs.position.y, trace[i].y - hauteur)
 			tir.trace = trace
 		else:
-			var reste := maxf(0.0, t.radius - t.shot_aim.length())
-			tir.fin = tir.valeur + t.shot_aim.normalized() * reste * Vector2(1, partie.board.route.y_scale)
+			var reste := maxf(0.0, t.radius - visee.length())
+			tir.fin = tir.valeur + visee.normalized() * reste * Vector2(1, partie.board.route.y_scale)
 	if zone:
 		tir.cibles = PackedVector2Array([tir.valeur])
 		for m in partie.mobs:
@@ -226,6 +247,7 @@ func _lien(depart: Vector2, fin: Vector2, f: float, alpha: float) -> void:
 func actualiser(cible: MobState = null, seconde: MobState = null) -> void:
 	_cible = cible
 	_seconde = seconde
+	modules.update(partie)
 	givre.actualiser(partie, actifs)
 	cometes.actualiser(partie)
 	for i in range(actifs.size() - 1, -1, -1):
@@ -318,6 +340,7 @@ func _draw() -> void:
 					var delta := Vector2.from_angle(i * TAU / 10.0) * Vector2(40 + f * 42, 30 + f * 32)
 					_image(skin.images.etoile, p + delta - Vector2(0, 41 * f), 18 * u + 6, alpha)
 	Abilities.draw_active(self, partie)
+	modules.draw(self, partie)
 	if _cible and _cible.hp > 0 and partie.state == "wave":
 		_reticule(_cible)
 	if _seconde and _seconde.hp > 0 and partie.state == "wave":

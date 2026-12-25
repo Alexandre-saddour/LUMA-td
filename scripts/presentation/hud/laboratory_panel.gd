@@ -71,8 +71,12 @@ func render() -> void:
 	ui.art("terrarium", center, width)
 	ui.creature(ui.specimen, center, width * .537)
 	ui.art("flore", center, width)
-	ui.art("astro", Vector2(46, 933), 19)
-	canvas.draw_label("BOSS" if ui.specimen.boss else "ESPÈCE OBSERVÉE", 68, 933, 22, Color("ffe184"), true)
+	if not studies_open and specimen in Research.GEN:
+		var note := Rect2(center.x - 510, 842, 1020, 72)
+		canvas.draw_rounded(note, 20, Color("08254bef"))
+		canvas.draw_paragraph(Research.GEN[specimen].desc, note.get_center(), note.size.x - 48, 22, HudCanvas.PAPER)
+	var title_x: float = ui.buttons.back.position.x - canvas.screen_margin().x
+	canvas.draw_label("BOSS" if ui.specimen.boss else "ESPÈCE OBSERVÉE", title_x, 933, 22, Color("ffe184"), true)
 	var book: Rect2 = ui.buttons.tech_bestiary
 	var limit := book.position.x
 	if bestiary.size() > 1:
@@ -80,8 +84,8 @@ func render() -> void:
 		limit = prev.position.x
 		canvas.draw_arrow(ui.buttons.tech_prev, "tech_prev", -1, true)
 		canvas.draw_arrow(ui.buttons.tech_next_item, "tech_next_item", 1, true)
-		canvas.draw_label("%d / %d" % [bestiary.keys().find(specimen) + 1, bestiary.size()], prev.end.x + 46, 1005, 22, ResearchCanvas.LIGHT)
-	canvas.draw_label(ui.specimen.display_name, 36, 1000, 80, HudCanvas.PAPER, true, limit - 56)
+		canvas.draw_label("%d / %d" % [bestiary.keys().find(specimen) + 1, bestiary.size()], prev.end.x + 46, 1005, 22, Color("08254b"))
+	canvas.draw_label(ui.specimen.display_name, title_x, 1000, 80, HudCanvas.PAPER, true, limit - title_x - 20)
 	ui.box(book, "tech_bestiary", Color("0b2856d9"), Color("6c98cc99"), 21)
 	ui.art("livre", book.position + Vector2(32, 39), 35)
 	canvas.draw_label("Bestiaire", book.position.x + 111, 1005, 26)

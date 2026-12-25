@@ -409,7 +409,7 @@ static func draw_city_sky(canvas: CanvasItem, sky_tex: Texture2D, area: Rect2, a
 	var taille := Vector2(cote, cote * 9.0 / 16.0)
 	canvas.draw_texture_rect(sky_tex, Rect2(area.get_center() - taille * 0.5, taille), false, Color(1.0, 1.0, 1.0, alpha))
 
-static func draw_city_ribbon(canvas: CanvasItem, area: Rect2, ribbon_t: float) -> void:
+static func draw_city_ribbon(canvas: CanvasItem, area: Rect2, ribbon_t: float, upward := false) -> void:
 	if ribbon_t <= 0.002 or ribbon_t >= 0.998:
 		return
 	var span_y := maxf(1080.0, area.size.y)
@@ -423,6 +423,8 @@ static func draw_city_ribbon(canvas: CanvasItem, area: Rect2, ribbon_t: float) -
 		var k := (ribbon_t - 0.43) / 0.57
 		ox = lerpf(-76.8, 0.0, k)
 		oy = lerpf(0.0, -1.18 * span_y, k)
+	if upward:
+		oy = -oy
 	_draw_wide_band(canvas, RIDEAU_VILLE, -120.0 + ox, -160.0 + oy, 2160.0, 1400.0, 1.0, area)
 
 static func draw_planet_flight(canvas: CanvasItem, from_tex: Texture2D, to_tex: Texture2D,

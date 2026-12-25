@@ -4,7 +4,6 @@ extends RefCounted
 
 const SEQUENCES := ["intro", "rebuild"]
 var next_level := 0
-var defeat_levels: Array[int] = []
 var pending_level := 0
 
 ## Le registre de la scène peut être incomplet ou propre à un niveau indépendant.
@@ -14,8 +13,6 @@ func configure_destinations(current: int, numbers: Array[int]) -> void:
 	others.sort()
 	var index := others.bsearch(current)
 	next_level = others[index] if index < others.size() else 0
-	var first := clampi(index - 1, 0, maxi(0, others.size() - 2))
-	defeat_levels = others.slice(first, first + 2)
 
 func start(profile: PlayerProfile, game: Simulation) -> void:
 	profile.record_visit(game.level.id)
@@ -25,7 +22,7 @@ func start(profile: PlayerProfile, game: Simulation) -> void:
 		profile.prologue = "rebuild"
 
 func victory(profile: PlayerProfile, game: Simulation) -> void:
-	profile.record_stars(game.level.id, game.level.stars(game.life), game.wave == game.waves.size())
+	profile.record_stars(game.level.id, game.level.stars(game.life), game.full_victory)
 	if profile.prologue == "defend" and game.level.number == 1:
 		profile.prologue = "rebuild"
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/hud/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/tower_list.gd" id="towers"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/presentation/hud/menus.gd" id="menus"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/research_tree.gd" id="research"]
 [ext_resource type="Script" path="res://scripts/presentation/hud/map_atlas.gd" id="atlas"]
+[ext_resource type="Script" path="res://scripts/presentation/hud/achievements_panel.gd" id="achievements"]
+[ext_resource type="Script" path="res://scripts/presentation/hud/achievement_toast.gd" id="achievement_toast"]
 [ext_resource type="PackedScene" path="res://ville/ville.tscn" id="ville"]
 
 [node name="HUD" type="Control"]
@@ -71,3 +73,26 @@ script = ExtResource("atlas")
 visible = false
 mouse_filter = 2
 script = ExtResource("shop")
+
+[node name="Succes" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("achievements")
+
+[node name="SuccesBandeau" type="Control" parent="."]
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("achievement_toast")

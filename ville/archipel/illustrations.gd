@@ -162,15 +162,15 @@ func ciel(c: CanvasItem, vue: Rect2) -> void:
 	var taille := Vector2(cote, cote * 9 / 16)
 	c.draw_texture_rect(base("decor/ciel"), Rect2(vue.get_center() - taille * 0.5, taille), false)
 
-func sprite(c: CanvasItem, cle: String, r: Rect2) -> void:
+func sprite(c: CanvasItem, cle: String, r: Rect2, opacite := 1.0) -> void:
 	var id := cle + "#hd" if _cache.has(cle + "#hd") else cle + "#mi"
 	if _cache.has(id):
 		var largeur: int = _pack.index[cle][3]
 		if id.ends_with("#hd") and _cache.has(cle + "#mi"):
 			largeur = _cache[cle + "#mi"].get_width()
-		c.draw_texture_rect(_detail(id), r, false, _teinte(id, 1.0, r.size.x * _px / largeur))
+		c.draw_texture_rect(_detail(id), r, false, _teinte(id, opacite, r.size.x * _px / largeur))
 	else:
-		c.draw_texture_rect(base(cle), r, false)
+		c.draw_texture_rect(base(cle), r, false, Color(1, 1, 1, opacite))
 
 func terrain(c: CanvasItem, cle: String, r: Rect2, opacite: float) -> void:
 	var echelle := r.size.x / float(tailles[cle].viewBox[2])

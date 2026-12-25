@@ -6,6 +6,8 @@ const NEAREST := "nearest"
 const LEAST_HP := "least_hp"
 const MOST_HP := "most_hp"
 const PRIORITIES := [FIRST, NEAREST, LEAST_HP, MOST_HP]
+const HARMONY_PERCENT := 8
+const HARMONY_LIMIT := 5
 const RailShot := preload("res://scripts/domain/attacks/rail_shot.gd")
 
 ## Identifiant de construction indépendant du socle et du moteur.
@@ -35,6 +37,8 @@ var target: MobState
 var second_target: MobState
 var aim := Vector2.ZERO
 var shot_aim := Vector2.ZERO
+## Origine du départ en cours, lue par les animations et le projectile.
+var shot_module := ""
 var rail: RailShot
 var last_shot := -INF
 var changed_at := -INF
@@ -46,16 +50,22 @@ var modules: PackedStringArray:
 		return custom_modules if custom_modules else _city.research.loadout(definition.id)
 # Compteurs de tir privés à cette tour, remis à zéro entre deux vagues.
 var counters := {}
+## Dernière impulsion par module. Les états durables restent dans les compteurs.
+var triggered_at: Dictionary[String, float] = {}
 var fitted := PackedStringArray()
 var discount := false
 var charge_damage: int:
 	get:
 		return _city.detonator_damage(level) if "M077" in fitted else 0
+var discounted_upgrade: bool:
+	get:
+		return discount and next_rank != null and "M102" in modules
+
 var upgrade_cost: int:
 	get:
 		if not next_rank:
 			return 0
-		if discount and level == 0 and "M102" in modules:
+		if discounted_upgrade:
 			return ceili(next_rank.cost * 0.7)
 		return next_rank.cost
 
@@ -92,11 +102,30 @@ var next_damage: int:
 
 var radius: float:
 	get:
-		return INF if specialization == TowerRank.SKY_EYE else normal_radius
+		if specialization == TowerRank.SKY_EYE:
+			return INF
+		if specialization == TowerRank.FIRE_RING:
+			var scale: float = counters.get("ring_width", 1.0)
+			return normal_radius * scale
+		return normal_radius
 
 var normal_radius: float:
 	get:
-		return _city.tower_radius(definition, level, custom_modules)
+		return _city.tower_radius(definition, level)
+
+## L'Usine élargit l'explosion quand le tir couvre déjà toute la carte.
+var blast_radius: float:
+	get:
+		if is_inf(rank.radius):
+			return rank.blast * (1.0 + _city.bonus_percent(definition.id, "range") / 100.0)
+		return rank.blast
+
+## Longue course garde un seuil fini même quand la visée est illimitée.
+var distance_reference: float:
+	get:
+		if is_inf(rank.radius):
+			return 3000.0
+		return normal_radius if specialization == TowerRank.SKY_EYE else radius
 
 var period: float:
 	get:
@@ -104,7 +133,12 @@ var period: float:
 
 var fire_dps: int:
 	get:
-		return roundi(damage / counters.get("fire_period", period))
+		var power := damage
+		for ring in counters.get("rings", {}).values():
+			# Les cercles de réglage ne couvrent qu'une partie de la zone.
+			if not ring.has("point"):
+				power += ring.damage
+		return roundi(power / counters.get("fire_period", period))
 
 var max_level: int:
 	get:
@@ -127,21 +161,25 @@ var specialization_choices: PackedStringArray:
 func teamwork_active(mob: MobState, now: float) -> bool:
 	return specialization == TowerRank.TEAMWORK and mob.is_weakened(now)
 
-func _init(index: int, point: Vector2, spec: TowerDefinition, city: CityState) -> void:
+func _init(index: int, point: Vector2, spec: TowerDefinition, city: CityState, now := 0.0) -> void:
 	slot = index
 	build_id = index + 1
 	position = point
 	definition = spec
 	_city = city
 	paid = rank.cost
-	prepare_wave()
+	prepare_wave(now)
 
-func prepare_wave() -> void:
+func prepare_wave(now := 0.0) -> void:
 	counters.clear()
+	shot_module = ""
+	triggered_at.clear()
 	fitted.clear()
 	for id in modules:
 		if not id.is_empty():
 			fitted.append(id)
+	if "M005" in fitted:
+		counters.reserve_at = now + 3.0
 
 ## Les exemplaires d’un même modèle partagent une étoile de l’archipel.
 static func harmony_level(towers: Array[TowerState]) -> int:
@@ -149,7 +187,7 @@ static func harmony_level(towers: Array[TowerState]) -> int:
 	for tower in towers:
 		if tower:
 			models[tower.definition.id] = true
-	return mini(5, models.size())
+	return mini(HARMONY_LIMIT, models.size())
 
 func capture_state() -> Dictionary:
 	return {

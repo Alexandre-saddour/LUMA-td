@@ -17,6 +17,27 @@ func _verifier(condition: bool, texte: String) -> void:
 		erreurs += 1
 		push_error(texte)
 
+func _proportions(carte: MapView, numero: int) -> void:
+	# Mesures dans le dessin de l'île, indépendantes du zoom du joueur.
+	var k: float = 1.0 / carte.get_node("Decor").scale.x
+	var combat: GameSkin = carte.effets.skin
+	var socle := carte.get_node("Socles").get_child(0) as BuildSlot
+	var tour := combat.towers.luciole
+	var taille := k * tour.width / carte.skin.towers.luciole.width
+	_verifier(is_equal_approx(taille, maxf(0.50, k * 1.4)), "Lisibilité de Luciole • %d" % numero)
+	_verifier(is_equal_approx(taille, k * socle.taille_tour), "Aperçu de la tour • %d" % numero)
+	_verifier(k * socle.taille_socle >= 0.334 and socle.taille_socle <= socle.taille_tour, "Taille du socle • %d" % numero)
+	for id in carte.skin.creatures:
+		var origine := carte.skin.creatures[id]
+		var visible := combat.creatures[id]
+		_verifier(is_equal_approx(k * visible.width, taille * origine.width), "Échelle de %s par rapport à Luciole • %d" % [id, numero])
+		_verifier(is_equal_approx(k * visible.bar_width, taille * origine.bar_width), "Barre de vie de %s • %d" % [id, numero])
+	var canon := carte.skin.towers.luciole.shot_origin(3, Vector2.LEFT)
+	_verifier((tour.shot_origin(3, Vector2.LEFT) * k).is_equal_approx(canon * taille), "Tir au rang 4 • %d" % numero)
+	for porte in carte.get_node("Acces").get_children():
+		var rapport: float = absf(porte.scale.x) * k / maxf(0.40, k)
+		_verifier(rapport >= 0.90 and rapport <= 1.01, "Proportions de %s • %d" % [porte.name, numero])
+
 func _serres(jeu: Node, numero: int) -> void:
 	var carte: MapView = jeu.carte
 	var s: GameSession = jeu.session
@@ -103,7 +124,12 @@ func _verifier_cartes() -> void:
 		root.add_child(jeu)
 		var carte: MapView = jeu.carte
 		var decor := carte.get_node("Decor") as Node2D
-		_verifier(decor.global_transform.is_equal_approx(Transform2D.IDENTITY), "Cadre 1920 × 1080")
+		_verifier(decor.global_transform.is_equal_approx(jeu.hud.camera.cadrage), "Cadrage du fond • %d" % numero)
+		_verifier(carte.get_node("Chemin").global_transform.is_equal_approx(decor.global_transform), "Piste alignée sur le fond • %d" % numero)
+		var cadre := decor.global_transform * TerrainCamera.CADRE_ILE
+		for acces in carte.get_node("Acces").get_children():
+			var sprite := acces.get_node("Serre_01" if acces.name == &"Sortie" else "Portail_01") as Sprite2D
+			_verifier(cadre.encloses(sprite.global_transform * sprite.get_rect()), "Accès entier • %d • %s" % [numero, acces.name])
 		var fond: Texture2D = decor.get_node("Ile").texture
 		_verifier(fond.get_size() * (decor.get_node("Ile") as Sprite2D).scale == Vector2(1920, 1080), "Fond du biome")
 		fonds[fond.resource_path] = true
@@ -130,6 +156,7 @@ func _verifier_cartes() -> void:
 			_verifier(not carte.portee._passages.is_empty(), "Portée de Givre • carte %d, socle %d" % [numero, index + 1])
 		jeu.actualiser(0.0)
 		_serres(jeu, numero)
+		_proportions(carte, numero)
 		jeu.session.launch()
 		jeu.actualiser(0.0)
 		_verifier(carte.portee._guide < 0, "Fin du guidage en combat")
