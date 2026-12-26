@@ -61,6 +61,16 @@ static func ameliorer(jeu: Simulation, slot: int) -> bool:
 static func ordre_initial(jeu: Simulation) -> Array:
 	return ORDRE.get(jeu.level.number, range(mini(10, jeu.towers.size()))).duplicate()
 
+## Les profils visant tout l’Atelier terminent la collection après la dernière victoire.
+static func _skins_for_workshop(s: GameSession) -> Array:
+	if s.game.level.number != 30 or s.game.state != "won":
+		return []
+	var missing := int(Research.CONSTELLATIONS.values().max()) - s.collection.tower_count()
+	if missing <= 0:
+		return []
+	return SkinCollection.PRICES.keys().filter(func(id):
+		return id.get_slice("_", 0) in SkinCollection.TOWER_PRICES and id not in s.collection.owned).slice(0, missing)
+
 func _buy(s: GameSession, item: String, reserve: int) -> bool:
 	var city := s.city
 	var r := city.research
@@ -76,6 +86,13 @@ func _buy(s: GameSession, item: String, reserve: int) -> bool:
 			return true
 		if available >= city.sites[item].coutOr:
 			ok = s.build_in_city(item)
+	elif item in SkinCollection.PRICES:
+		if available >= SkinCollection.PRICES[item] and s.can_open_skin_shop:
+			s.menu("skins")
+			s.select_skin(item)
+			s.confirm_skin()
+			ok = item in s.collection.owned
+			s.back()
 	elif item in Research.TECH or item in Research.GEN or item in Research.MODULES:
 		if r.owns(item):
 			return true
@@ -175,7 +192,7 @@ func _invest(s: GameSession, reserve: int) -> void:
 		if not _buy(s, item, reserve):
 			break
 	if mode == "parfait" and city.built.size() == 44 and city.upgrade_level("givre", "speed") == 3:
-		for item in Research.TECH.keys() + CityState.FACTORY_TOWERS + Research.MODULES.keys():
+		for item in Research.TECH.keys() + CityState.FACTORY_TOWERS + _skins_for_workshop(s) + Research.MODULES.keys():
 			if item in Research.MODULES and not city.research.can_learn(item):
 				continue
 			if not _buy(s, item, reserve):

@@ -4,6 +4,11 @@ extends HudCanvas
 signal star_earned(index: int)
 
 const STAR_TIMES := [0.26, 0.375, 0.49]
+const DISPLAY_MODES := {
+	"auto": ["Automatique", "Adapte la cadence à ton écran et aux performances en combat."],
+	"fluidite": ["Fluidité", "Jusqu’à 120 images/s en jeu."],
+	"eco": ["Économie d’énergie", "Jusqu’à 60 images/s en jeu pour limiter la consommation."],
+}
 
 var _session: GameSession
 var _layout: HudLayout
@@ -153,6 +158,18 @@ func _settings() -> void:
 	_volume_setting("music", "Musique", _session.music_volume, "music", "music_muted")
 	_setting("background", "Jeu en arrière-plan", _session.run_in_background, "window", "Continuer en changeant de fenêtre")
 	_setting("mute_background", "Muet en arrière-plan", _session.mute_in_background, "muet", "Couper le son en changeant de fenêtre")
+	_frame_rate_setting(buttons.frame_rate)
+
+func _frame_rate_setting(rect: Rect2) -> void:
+	var mode: Array = DISPLAY_MODES[_session.mode_affichage]
+	var x := rect.position.x + 26
+	var y := rect.position.y
+	draw_pill(rect, 20, "selected", hover == "frame_rate")
+	draw_label("Cadence d’affichage", x, y + 34, 31, PAPER, true)
+	draw_text_at("En jeu · %d FPS max." % _layout.game_fps_cap, rect.end.x - 26, y + 43, 24, CYAN, 288, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_label(mode[0], x, y + 79, 32, CYAN, true)
+	_symbol("chevronDroit", rect.end.x - 56, y + 62, 34)
+	draw_label(mode[1], x, y + 123, 23, PALE, true, rect.size.x - 52)
 
 func _volume_setting(action: String, caption: String, volume: float, icon_on: String, icon_off: String) -> void:
 	var rect: Rect2 = _layout.menu_buttons("settings")[action]
@@ -221,7 +238,7 @@ func _specialization() -> void:
 		"artillerie": prefix = "de l’"
 		"canon", "railgun": prefix = "du "
 	draw_label("Spécialisation " + prefix + model_name, 586, 304, 45, PAPER, true, 780)
-	var base := _session.city.damage(tower.definition, 4)
+	var base := tower.base_damage(4)
 	var stats := "Niveau 5    ·    %d dégâts de base" % base
 	if tower.definition.id == "sniper" and tower.kills:
 		stats += "    ·    " + ("1 élimination" if tower.kills == 1 else "%d éliminations" % tower.kills)
@@ -239,8 +256,8 @@ func _specialization() -> void:
 		draw_frame(rect, 24, Color("164672") if lit else Color("0d2b52"), ink if lit or active else EDGE, 3 if lit or active else 2)
 		if tower.definition.id in ["givre", "canon", "iem", "artillerie", "railgun"]:
 			var automatic := TowerRank.AUTO_COOLDOWNS.has(choice)
-			var badge := "Auto · %d s" % TowerRank.AUTO_COOLDOWNS[choice] if automatic else "Passif"
-			var tag := Rect2(rect.position + Vector2(18, 19), Vector2(136 if automatic else 91, 39))
+			var badge := "Auto · " + HudCanvas.seconds_label(snappedf(tower.ability_cooldown(choice), .01)) if automatic else "Passif"
+			var tag := Rect2(rect.position + Vector2(18, 19), Vector2(163 if automatic else 91, 39))
 			draw_rounded(tag, 14, Color(ink, .14))
 			draw_label(badge, tag.get_center().x, tag.get_center().y, 21, ink)
 		draw_circle(c + Vector2.UP * 102, 43, Color(ink, 0.12), true, -1, true)
@@ -260,7 +277,7 @@ func _specialization() -> void:
 			TowerRank.BLAZE:
 				description = "Chaque impact embrase le sol et brûle les ennemis pendant 2 s."
 			TowerRank.FIRE_RING:
-				var dps := roundi(base / _session.city.firing_period(tower.definition, 4))
+				var dps := roundi(base * tower.mastery / _session.city.firing_period(tower.definition, 4))
 				description = "Brûle en continu tous les ennemis à portée (%d dégâts/s chacun)." % dps
 			TowerRank.SKY_EYE:
 				description = "Portée infinie. Le Sniper peut viser un ennemi sur toute la carte."

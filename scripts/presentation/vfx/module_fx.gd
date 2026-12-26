@@ -23,7 +23,7 @@ func trigger(tower: TowerState, id: String, point: Vector2, origin: Vector2, rad
 		start.y -= 63
 	if tower and end == tower.position:
 		end.y -= 49
-	elif not radius:
+	elif not radius and id != Research.THREAD:
 		end.y -= 31
 	if origin.is_finite() and start == origin:
 		start.y -= 31
@@ -42,11 +42,19 @@ func trigger(tower: TowerState, id: String, point: Vector2, origin: Vector2, rad
 		bursts.pop_front()
 	bursts.append({"id": id, "origin": start, "end": end, "radius": radius, "time": game.time, "span": span})
 
+func _pair(tower: TowerState, wave: bool) -> PackedStringArray:
+	# Le montage figé omet les cases vides. Une paire incomplète doit
+	# conserver les indices d'origine, même si seul le second badge brille.
+	if wave and tower.fitted.size() == Research.SLOTS:
+		return tower.fitted
+	return tower.modules
+
 func update(game: Simulation) -> void:
 	if game.time < _time:
 		reset()
 	_time = game.time
-	if game.state != "wave":
+	var wave := game.state == "wave"
+	if not wave:
 		bursts.clear()
 	for i in range(bursts.size() - 1, -1, -1):
 		if game.time - bursts[i].time >= bursts[i].span:
@@ -55,12 +63,12 @@ func update(game: Simulation) -> void:
 	for key in _lit.keys():
 		var entry: Dictionary = _lit[key]
 		var tower := game.towers[entry.slot]
-		if not tower or tower.build_id != entry.owner or tower.modules[entry.index] != entry.id:
+		if not tower or tower.build_id != entry.owner or _pair(tower, wave)[entry.index] != entry.id:
 			_lit.erase(key)
 	for tower in game.towers:
-		if not tower:
+		if not tower or (wave and tower.fitted.is_empty()):
 			continue
-		var pair := tower.modules
+		var pair := _pair(tower, wave)
 		for i in pair.size():
 			var id := pair[i]
 			if not id or id == Research.HARMONY or id == "M004":
@@ -79,6 +87,17 @@ func update(game: Simulation) -> void:
 					_lit.erase(key)
 
 func ground(canvas: Node2D, game: Simulation) -> void:
+	var stars := game.constellations
+	if stars.partner:
+		_thread(canvas, stars.bearers[Research.THREAD], stars.partner, game.time)
+	for ally in stars.relatives:
+		canvas.draw_set_transform(ally.position, 0, Vector2(1, .46))
+		var phase := game.time * .8
+		for i in 3:
+			var start := phase + TAU * i / 3
+			canvas.draw_arc(Vector2.ZERO, 64, start, start + 1.56, 20, Color(Status.MINT, .78), 5, true)
+			canvas.draw_circle(Vector2.from_angle(start) * 64, 5, LIGHT, true, -1, true)
+		canvas.draw_set_transform(Vector2.ZERO)
 	if game.state != "wave":
 		return
 	var projection := Vector2(1, game.board.route.y_scale)
@@ -89,6 +108,24 @@ func ground(canvas: Node2D, game: Simulation) -> void:
 			continue
 		for mine in tower.counters.mines:
 			_mine(canvas, mine.position, projection, game.time)
+
+func _thread(canvas: Node2D, source: TowerState, partner: TowerState, now: float) -> void:
+	var a := source.position
+	var b := partner.position
+	var pulse := Status.pulse(source, Research.THREAD, now)
+	var glow := .28 + .07 * sin(4 * now) + .38 * pulse
+	canvas.draw_line(a, b, Color(NAVY, .52), 13, true)
+	canvas.draw_line(a, b, Color(Status.LILAC, glow), 18 + pulse * 10, true)
+	canvas.draw_line(a, b, Status.SKY, 6 + pulse * 3, true)
+	canvas.draw_line(a, b, LIGHT, 2.4, true)
+	var count := maxi(2, ceili(a.distance_to(b) / 95))
+	for i in count:
+		var f := fposmod((i + now * .9) / count, 1)
+		var point := a.lerp(b, f)
+		var size := 3 + 5 * sin(f * PI) + pulse * 4
+		canvas.draw_circle(point, size + 3, Color(Status.SKY, glow), true, -1, true)
+		canvas.draw_line(point - Vector2.UP * size, point + Vector2.UP * size, LIGHT, 3, true)
+		canvas.draw_line(point - Vector2.RIGHT * size, point + Vector2.RIGHT * size, LIGHT, 3, true)
 
 func _acid(canvas: Node2D, pool: Dictionary, projection: Vector2, t: float) -> void:
 	var remaining := clampf((pool.until - t) / Status.Rules.ACID_DURATION, 0, 1)

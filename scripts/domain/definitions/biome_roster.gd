@@ -3,7 +3,18 @@ class_name BiomeRoster
 extends Resource
 ## Calendrier des rencontres de la campagne. Les renforts de scénario restent gérés par Encounters.
 
+## Ordre de découverte. À six espèces, la deuxième arrive dès la vague 2
+## de la première carte. Les quatre suivantes gardent chacune leur carte.
 @export var units: Array[Species]
+
+var companion: Species:
+	get:
+		return units[1] if units.size() == 6 else null
+
+func discovery(index: int) -> Species:
+	if units.size() not in [5, 6]:
+		return null
+	return units[index + 1 if index > 0 and companion else index]
 
 # Temps entre la première et la dernière apparition, en secondes de jeu.
 const SPANS := [34, 54, 59, 56, 61, 58, 62, 67, 70, 67, 72, 81, 77, 85, 90]
@@ -24,7 +35,7 @@ const APPROACH := {
 	7: [.088, .112, .15, .20, .28, .52, .75, 1.0],
 }
 const FINISH := {
-	3: [54, 10, "La charge des Carapaces"],
+	3: [54, 10, "Les bonds de Pogo"],
 	4: [38, 45, "Les deux croissants"],
 	6: [72, 115, "La ronde éclair"],
 	7: [45, 30, "Le sprint des lanternes"],
@@ -83,11 +94,11 @@ const GROUPS := [
 ]
 
 func is_valid() -> bool:
-	if units.size() != 5:
+	if units.size() not in [5, 6]:
 		return false
 	var seen := {}
 	for i in units.size():
-		if not units[i] or units[i].boss != (i == 4) or seen.has(units[i].id):
+		if not units[i] or units[i].boss != (i == units.size() - 1) or seen.has(units[i].id):
 			return false
 		seen[units[i].id] = true
 	return true
@@ -121,14 +132,13 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 			formation = [[0, 18, .025, 0], [-1, 8, .48, .3], [0, 16, .025, .4],
 				[-4, 8, .45, .2], [0, 16, .025, .4], [-3, 7, .48, .3]]
 		if i == 0 and latest < 4:
-			wave.title = units[latest].display_name
-			wave.hint = units[latest].guide
+			wave.title = discovery(latest).display_name
+			wave.hint = discovery(latest).guide
 			if latest > 0:
 				formation = [[latest, 2, 1.45, 0], [0, 5, 1.05, .35]]
 		if i == GROUPS.size() - 1 and latest == 4:
-			wave.title = units[4].display_name
-			wave.hint = units[4].guide
-		# Sur la première carte d’un biome, une seule espèce locale existe.
+			wave.title = units.back().display_name
+			wave.hint = units.back().guide
 		# Intercaler une seconde escorte au lieu de répéter le même bloc.
 		if latest == 0 and visitors.size() >= 2 and i >= 2:
 			formation = _arrival(formation, visitors.size(), i)
@@ -142,6 +152,12 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 			wave.haste_percent = finish[1]
 			wave.title = finish[2]
 			wave.hint = "Vitesse +%d %%. Répartis tes tirs sur plusieurs virages avant la serre." % wave.haste_percent
+		elif companion and i > 0 and not special:
+			# Une tortue au Jardin, deux sur le Sillon, puis un trio.
+			_accompany(wave, mini(number, CROWD))
+			if latest == 0 and i == 1:
+				wave.title = companion.display_name
+				wave.hint = companion.guide
 		for group in wave.groups:
 			loot += group.count * group.species.loot
 		weight += WEIGHTS[i]
@@ -156,6 +172,23 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 		pool -= extra
 		weight -= part
 	return result
+
+## Remplacer la tête du premier groupe local sans modifier les heures de
+## départ, les invités, ni le nombre de créatures d'une sauvegarde en cours.
+func _accompany(wave: WaveDefinition, count: int) -> void:
+	for i in wave.groups.size():
+		var group := wave.groups[i]
+		if group.species != units[0] or group.count <= count:
+			continue
+		var escort := SpawnGroup.new()
+		escort.species = companion
+		escort.count = count
+		escort.interval = group.interval
+		escort.delay = group.delay
+		group.count -= escort.count
+		group.delay = 0.0
+		wave.groups.insert(i, escort)
+		return
 
 func _arrange(wave: WaveDefinition, number: int, biome: int, index: int, visitors: Array[Species]) -> void:
 	var cycle: Array = PATTERNS[(number - 1 + biome) % PATTERNS.size()]
@@ -218,9 +251,9 @@ func _populate(wave: WaveDefinition, formation: Array, regulars: int,
 			group.species = visitors[(-index - 1) % visitors.size()]
 		elif index == 4 and finale:
 			boss = group
-			group.species = units[4]
+			group.species = units.back()
 		else:
-			group.species = units[absi(index) % regulars]
+			group.species = discovery(absi(index) % regulars)
 		group.count = row[1]
 		group.interval = row[2]
 		group.delay = row[3]
@@ -229,7 +262,7 @@ func _populate(wave: WaveDefinition, formation: Array, regulars: int,
 			"ruchou", "transporteur", "fourgon", "moumoute":
 				group.count = ceili(group.count * .4)
 				group.interval *= 2.2
-			"carapace", "duolys", "sablot", "aimantin", "boreole", "lampion", "carillon", "perline":
+			"carapace", "pogo", "duolys", "sablot", "aimantin", "boreole", "lampion", "carillon", "perline":
 				group.count = ceili(group.count * .55)
 				group.interval *= 1.65
 		if not group.species.boss:

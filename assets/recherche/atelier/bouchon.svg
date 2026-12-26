@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<title>Bouchon · Portrait</title>
+<defs>
+<linearGradient id="lune" x1="0.58" y1="0.04" x2="0.45" y2="1"><stop stop-color="#FFE577"/><stop offset="1" stop-color="#FFBA49"/></linearGradient>
+<linearGradient id="nacre" x1="0.61" y1="0" x2="0.4" y2="0.94"><stop stop-color="#FFFCD8"/><stop offset="1" stop-color="#FFEDA9"/></linearGradient>
+<linearGradient id="bord" x1="0.32" y1="0.03" x2="0.58" y2="1"><stop stop-color="#FFDD6A"/><stop offset="1" stop-color="#FEB448"/></linearGradient>
+<linearGradient id="corps" x1="0.5" y1="0.1" x2="0.7" y2="0.87"><stop stop-color="#8CF6D1"/><stop offset="1" stop-color="#1DDACD"/></linearGradient>
+<linearGradient id="ventre" x1="0.6" y1="0.02" x2="0.23" y2="0.92"><stop stop-color="#A4F8D4"/><stop offset="1" stop-color="#6EF2DC"/></linearGradient>
+<linearGradient id="lunette" x1="0.52" y1="0.05" x2="0.6" y2="0.92"><stop stop-color="#FF9677"/><stop offset="1" stop-color="#FF5868"/></linearGradient>
+<linearGradient id="verre" x1="0.2" y1="0" x2="0.74" y2="1"><stop stop-color="#51CDFC"/><stop offset="1" stop-color="#366DDF"/></linearGradient>
+<linearGradient id="astre" x1="0.3" y1="0" x2="0.6" y2="1"><stop stop-color="#FFF684"/><stop offset="1" stop-color="#FFBF34"/></linearGradient>
+</defs>
+<g id="calque-portrait" transform="translate(-12 -12) scale(1.04)">
+<g id="calque-bouchon" transform="translate(256 464) scale(.71) translate(-320 -591.1)">
+<g id="calque-queue">
+<path fill="#1DB9BB" d="M36 490C78 507 145 484 194 455L353 430Q360 570 197 585Q73 582 34 514Q24 491 36 490Z"/><path fill="#31D3C9" d="M36 490C74 502 117 493 176 465C138 501 105 534 118 568Q59 547 34 514Q24 491 36 490Z"/>
+</g>
+<g id="calque-coquille">
+<path fill="url(#lune)" d="M397 44C235 65 173 293 329 342C352 348 374 349 397 343C416 337 429 344 417 362C377 422 316 506 178 502C52 498 -22 384 13 235C61 36 241 -49 396 30Q412 40 397 44Z"/><path fill="url(#nacre)" d="M321 29C234 68 157 160 177 258C192 333 250 379 354 368Q303 448 193 419C35 372 10 227 131 111C175 68 248 22 321 29Z"/><path fill="#FFE678" d="M13 235C61 36 241 -49 396 30Q412 40 397 44Q371 27 321 29C242 23 119 69 60 196Q31 233 13 235Z"/><path fill="url(#bord)" d="M13 235C26 354 145 461 268 428C332 408 365 364 397 343C416 337 429 344 417 362C377 422 316 506 178 502C52 498 -22 384 13 235Z"/><path fill="#FFFBD3" d="M294 48Q208 80 175 161C149 228 177 342 306 366C210 354 131 274 154 188Q174 98 294 48Z"/><path fill="#FFFEEA" d="M66 183C103 102 161 56 230 41C153 85 120 125 93 178Q79 203 66 183Z"/><g transform="translate(309 195) rotate(1) scale(1.4 1.512)">
+<path fill="url(#astre)" d="M0 -40C9 -16 16 -9 40 0C16 9 9 16 0 40C-9 16 -16 9 -40 0C-16 -9 -9 -16 0 -40Z"/></g>
+
+</g>
+<g id="calque-antenne-proche">
+<path fill="none" d="M432 255Q432 211 441 151" stroke="#15BEB7" stroke-width="43" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" d="M429 247Q425 208 438 151" stroke="#57E5C8" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="441" cy="154" rx="49" ry="50" fill="#25D4BE"/><ellipse cx="440" cy="147" rx="48" ry="47" fill="#74F3D0"/><g transform="translate(451 151) scale(1.04 1.04)">
+<ellipse cx="0" cy="0" rx="23" ry="30" fill="#061B59"/><ellipse cx="-5.4" cy="-12" rx="8.5" ry="8.5" fill="white"/></g>
+
+</g>
+<g id="calque-antenne-lointaine">
+<path fill="none" d="M536 255Q536 211 579 137" stroke="#15BEB7" stroke-width="43" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" d="M533 247Q529 208 576 137" stroke="#57E5C8" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="579" cy="140" rx="46.059999999999995" ry="50" fill="#25D4BE"/><ellipse cx="578" cy="133" rx="45.12" ry="47" fill="#74F3D0"/><g transform="translate(589 137) scale(1.04 1.04)">
+<ellipse cx="0" cy="0" rx="23" ry="30" fill="#061B59"/><ellipse cx="-5.4" cy="-12" rx="8.5" ry="8.5" fill="white"/></g>
+
+</g>
+<g id="calque-corps">
+<path fill="url(#corps)" d="M99 559C252 536 307 448 329 346C342 273 350 209 467 203C567 198 624 250 625 346C631 420 573 468 533 508C468 572 396 591 289 591C212 592 147 583 99 559Z"/><path fill="#11B4B2" d="M103 558C219 525 301 452 323 369C337 322 322 253 408 222C355 270 369 343 343 408C317 478 220 563 103 558Z"/><path fill="url(#ventre)" d="M116 566C280 576 340 512 436 454C510 405 558 428 565 476C496 555 422 593 294 591Q169 591 116 566Z"/><path fill="#51DFD0" d="M565 476C501 549 427 593 294 591Q183 591 116 566Q204 583 336 565Q487 548 565 476Z"/><ellipse cx="350" cy="429" rx="22" ry="12" fill="#66F3D0" transform="rotate(-50 350 429)"/><ellipse cx="377" cy="398" rx="8" ry="8" fill="#66F3D0"/>
+</g>
+<g id="calque-tete">
+<g id="calque-sourire">
+<ellipse cx="442" cy="266" rx="30" ry="19" fill="#FF8188" transform="rotate(-7 442 266)"/><ellipse cx="573" cy="251" rx="23" ry="18" fill="#FF8188" transform="rotate(-10 573 251)"/><g transform="translate(511 264) scale(1.22)">
+<path fill="none" d="M-24 -5C-15 13 9 19 24 -8" stroke="#061B59" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+</g>
+<g id="calque-sangle">
+<path fill="#D84056" d="M309 400L325 351Q386 310 460 338L462 392C400 372 349 378 309 400Z"/><path fill="#FF7366" d="M322 363Q390 322 454 348L449 363C403 348 354 357 317 382Z"/>
+</g>
+<g id="calque-lunettes" transform="translate(487 359) rotate(-6) scale(0.93)">
+<path fill="none" d="M-22 2Q3 -15 30 3" stroke="#D44150" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" d="M-24 -6Q0 -18 27 -6" stroke="#FF8577" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><g id="calque-verre-lointain" transform="translate(64 0) rotate(13) scale(0.87 1)">
+<ellipse cx="0" cy="6" rx="63" ry="49" fill="#CC3C58"/><ellipse cx="0" cy="0" rx="63" ry="46" fill="url(#lunette)"/><ellipse cx="0" cy="0" rx="49" ry="33" fill="#334FBA"/><ellipse cx="0" cy="3" rx="47" ry="30" fill="url(#verre)"/><ellipse cx="-6" cy="-6" rx="32" ry="12" fill="#94E5FF" transform="rotate(-10 -6 -6)"/>
+</g>
+<g id="calque-verre-proche" transform="translate(-64 0) rotate(-13) scale(1 1)">
+<ellipse cx="0" cy="6" rx="63" ry="49" fill="#CC3C58"/><ellipse cx="0" cy="0" rx="63" ry="46" fill="url(#lunette)"/><ellipse cx="0" cy="0" rx="49" ry="33" fill="#334FBA"/><ellipse cx="0" cy="3" rx="47" ry="30" fill="url(#verre)"/><ellipse cx="-6" cy="-6" rx="32" ry="12" fill="#94E5FF" transform="rotate(-10 -6 -6)"/>
+</g>
+
+</g>
+
+</g>
+
+</g>
+
+</g>
+</svg>

@@ -103,7 +103,7 @@ def classement(banc, cas):
         milieu = median(m["rendement"] for m in elements if m["rendement"] is not None)
         assert milieu > 0
         for m in elements:
-            # Harmonie est offerte. Comparer les gains bruts, sans diviser par zéro.
+            # Comparer les gains bruts des modules gratuits, sans diviser par zéro.
             rapport = m["rendement"] / milieu if m["rendement"] is not None else m["gain"] / median(
                 z["gain"] for z in elements)
             m["ratio"] = rapport
@@ -121,7 +121,7 @@ def classement(banc, cas):
         amorti > s for s in (4, 8, 12, 16))]))
     for elements in [tours, modules]:
         elements.sort(key=lambda t: ("SABCD".index(t["tier"]), -t.get("ratio", -1)))
-    assert len(tours) == 9 and len(modules) == 52
+    assert len(tours) == 9 and {m["id"] for m in modules} == set(catalogue)
     return dict(tours=tours, modules=modules)
 
 
@@ -150,16 +150,19 @@ def generer():
             assert etat["lieux"] + len(etat["achats"]) == etat["total"] <= 44
             if etat["total"] == 44:
                 assert etat["depart"] - etat["cout"] == etat["reste"] >= 0
+    total_modules = sum(key.startswith("M") and key[1:].isdigit() for key in apres["catalogue"])
     for id_temoin in TEMOINS:
         journal = apres["parties"][id_temoin]
         dernier = journal[-1]
         assert len(journal) == 30 and all(m["vie"] for m in journal)
-        assert [dernier[k] for k in ("lieux", "tech", "etudes", "modules")] == [44, 21, 10, 52]
+        assert [dernier[k] for k in ("lieux", "tech", "etudes", "modules")] == [44, 21, 10, total_modules]
         assert sum(sum(p.values()) for p in dernier["usine"].values()) == 90
         if id_temoin == "integral":
             assert len({t[0] for m in journal for v in m["vagues"] for t in v["tours"].values() if t[5]}) == 9
         else:
-            assert dernier["fin"] >= 8220
+            acquis = {id for m in journal for famille, id, _ in m["panier"] if famille == "skin"}
+            restant = sum(prix for id, prix in apres.get("skins", {}).items() if id not in acquis)
+            assert dernier["fin"] >= (restant if "skins" in apres else 8220)
     banc = [charger(p) for p in sorted(args.apres.glob("arsenal-*.json"))]
     assert len(banc) == 10 and all(len(c["tours"]) == 9 for c in banc)
     places = [charger(p) for p in sorted(args.apres.glob("position-*.json"))]

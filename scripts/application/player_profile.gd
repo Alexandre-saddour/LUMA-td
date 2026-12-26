@@ -5,7 +5,9 @@ extends RefCounted
 
 var wallet: GoldWallet
 var city: CityState
-var collection := SkinCollection.new()
+var collection: SkinCollection:
+	get:
+		return city.skins
 var achievements: Achievements
 var prologue := "complete"
 var seen_stories := PackedStringArray()
@@ -78,6 +80,13 @@ func seed_legacy_stories() -> void:
 		if info.count == info.capacity:
 			mark_story_seen(StoryCatalog.FIRST_ISLAND)
 			break
+	if city.assembly_unlocked or city.modules_revealed or city.research.owns(Research.WORKSHOP_UNLOCK):
+		mark_story_seen(StoryCatalog.ASSEMBLY_UNLOCKED)
+	if city.modules_revealed or city.research.owns(Research.WORKSHOP_UNLOCK) \
+			or CityState.STRATEGIC.atelier in city.built or CityState.STRATEGIC.genetique in city.built:
+		mark_story_seen(StoryCatalog.MODULES_BUILDINGS_UNLOCKED)
+	if not city.research.modules.is_empty():
+		mark_story_seen(StoryCatalog.FIRST_MODULE_CRAFTED)
 	if StoryCatalog.FINAL_LEVEL in records:
 		mark_story_seen(StoryCatalog.CITY_RETURN_AFTER_FINAL)
 		mark_story_seen(StoryCatalog.CAMPAIGN_EPILOGUE)

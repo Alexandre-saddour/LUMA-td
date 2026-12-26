@@ -14,6 +14,9 @@ const CAMPAIGN_EPILOGUE := "L1-C06-08"
 const FIRST_HOUSE := "L1-VILLE-01"
 const SHUTTLE_STATION := "L1-VILLE-03"
 const FIRST_ISLAND := "L1-VILLE-08"
+const ASSEMBLY_UNLOCKED := "L1-MOD-01"
+const MODULES_BUILDINGS_UNLOCKED := "L1-MOD-02"
+const FIRST_MODULE_CRAFTED := "L1-MOD-03"
 
 const MAP_INTROS: Dictionary[String, String] = {
 	"niveau_croissant": "L1-C01-06",
@@ -362,13 +365,19 @@ const SCENES: Dictionary[String, Dictionary] = {
 	"L1-VILLE-06": {
 		"context": "city",
 		"lines": [
-			{"speaker": "Scientifique", "text": "Enfin un vrai laboratoire pour nos relevés ! Comprendre chaque espèce nous aidera à mieux défendre les serres."},
+			{"speaker": "Scientifique", "text": "Le Laboratoire génétique est actif ! Certaines créatures croisées au combat peuvent désormais être étudiées ici."},
+			{"speaker": "Ingénieure", "text": "En croisant tes premiers relevés, de nouvelles recherches en Chimie sont apparues au Centre technologique."},
+			{"speaker": "Ingénieure", "text": "Répare aussi l’Atelier des modules aux Docks pour assembler ce que tu découvres.", "if_unbuilt": "port-8"},
+			{"speaker": "Scientifique", "text": "Combine maintenant tes études génétiques avec l’Atelier pour forger des modules avancés.", "if_built": "port-8"},
 		],
 	},
 	"L1-VILLE-07": {
 		"context": "city",
 		"lines": [
-			{"speaker": "Ingénieure", "text": "L’Atelier des modules est prêt. Nos découvertes vont pouvoir équiper directement chaque tour."},
+			{"speaker": "Ingénieure", "text": "L’Atelier des modules est opérationnel ! Tu peux maintenant y fabriquer des modules pour tes tours."},
+			{"speaker": "Ingénieure", "text": "Pour pouvoir intégrer ces modules, pense à adapter tes tours à {usine} l’Usine."},
+			{"speaker": "Scientifique", "text": "Il ne manque plus que le Laboratoire génétique pour étudier les créatures et débloquer encore plus de modules.", "if_unbuilt": "port-14"},
+			{"speaker": "Scientifique", "text": "Avec les études du Laboratoire, toute la chaîne est prête : recherche, génétique et assemblage.", "if_built": "port-14"},
 		],
 	},
 	"L1-VILLE-08": {
@@ -376,6 +385,30 @@ const SCENES: Dictionary[String, Dictionary] = {
 		"lines": [
 			{"speaker": "Habitant", "text": "Toutes les fenêtres sont rallumées… Tu te souviens du silence quand nous sommes revenus ?"},
 			{"speaker": "Guide", "text": "Une île entière qui retrouve ses couleurs. Et il nous en reste encore à réveiller."},
+		],
+	},
+	"L1-MOD-01": {
+		"context": "city",
+		"lines": [
+			{"speaker": "Ingénieure", "text": "Tu viens de retrouver les plans d’assemblage modulaire…", "focus": "port-13"},
+			{"speaker": "Ingénieure", "text": "Allons au Centre technologique : cette recherche va ouvrir de nouvelles améliorations pour nos tours.", "focus": "port-13", "if_built": "port-13"},
+			{"speaker": "Ingénieure", "text": "Répare le Centre technologique pour lancer cette recherche et ouvrir l’accès aux modules.", "focus": "port-13", "if_unbuilt": "port-13"},
+		],
+	},
+	"L1-MOD-02": {
+		"context": "city",
+		"lines": [
+			{"speaker": "Ingénieure", "text": "Aux Docks, l’Atelier des modules peut maintenant être reconstruit.", "focus": "port-8"},
+			{"speaker": "Scientifique", "text": "Mais un module croise deux savoirs : la technologie et la génétique.", "focus": "port-14"},
+			{"speaker": "Scientifique", "text": "Répare aussi le Laboratoire génétique pour étudier les créatures.", "focus": "port-14"},
+		],
+	},
+	"L1-MOD-03": {
+		"context": "workshop",
+		"lines": [
+			{"speaker": "Ingénieure", "text": "Ton premier module est prêt !"},
+			{"speaker": "Ingénieure", "text": "Passe à {usine} l’Usine pour mettre à jour tes tours afin qu’elles puissent intégrer tes modules.", "if_built": "port-10"},
+			{"speaker": "Ingénieure", "text": "Répare {usine} l’Usine pour adapter tes tours et pouvoir y intégrer tes modules.", "if_unbuilt": "port-10"},
 		],
 	},
 }
@@ -386,12 +419,24 @@ static func has_scene(id: String) -> bool:
 static func context_for(id: String) -> String:
 	return SCENES[id].context if SCENES.has(id) else ""
 
-static func lines_for(id: String) -> Array:
-	return SCENES[id].lines if SCENES.has(id) else []
+static func lines_for(id: String, city: CityState = null) -> Array:
+	if not SCENES.has(id):
+		return []
+	var entries: Array = SCENES[id].lines
+	if city == null:
+		return entries
+	var filtered: Array = []
+	for entry in entries:
+		if entry.has("if_built") and entry.if_built not in city.built:
+			continue
+		if entry.has("if_unbuilt") and entry.if_unbuilt in city.built:
+			continue
+		filtered.append(entry)
+	return filtered
 
-static func texts_for(id: String) -> PackedStringArray:
+static func texts_for(id: String, city: CityState = null) -> PackedStringArray:
 	var result := PackedStringArray()
-	for entry in lines_for(id):
+	for entry in lines_for(id, city):
 		result.append(entry.text)
 	return result
 

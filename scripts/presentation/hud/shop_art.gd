@@ -4,8 +4,12 @@ extends RefCounted
 
 var canvas: HudCanvas
 
-func _init(surface: HudCanvas) -> void:
+func _init(surface: HudCanvas, shared: ShopArt = null) -> void:
 	canvas = surface
+	# Une même collection de portraits pour la vitrine mobile et la comparaison.
+	if shared:
+		_tower_pictures = shared._tower_pictures
+		pilots = shared.pilots
 
 const SHOP_DIVIDER := 1124.0
 const FAMILY_INK := {
@@ -13,38 +17,8 @@ const FAMILY_INK := {
 	"I": Color("bfb5ff"), "C": Color("a2ef8e"), "J": Color("55ecce"), "H": Color("ff9985"),
 }
 const FAMILY_SCENES := {"D": 7, "A": 5, "E": 4, "I": 8, "C": 6, "J": 2, "H": 1}
-const PORTRAITS := {
-	"pilote": preload("res://assets/boutique/pilotes/guide_classique.webp"),
-	"pilote_lunaire": preload("res://assets/boutique/pilotes/guide_lunaire.webp"),
-	"pilote_amanite": preload("res://assets/boutique/pilotes/guide_amanite.webp"),
-	"pilote_emerveillement": preload("res://assets/boutique/pilotes/guide_emerveillement.webp"),
-	"pilote_printemps_eternel": preload("res://assets/boutique/pilotes/guide_printemps_eternel.webp"),
-	"pilote_zelie": preload("res://assets/boutique/pilotes/zelie_classique.webp"),
-	"pilote_zelie_lunaire": preload("res://assets/boutique/pilotes/zelie_lunaire.webp"),
-	"pilote_zelie_amanite": preload("res://assets/boutique/pilotes/zelie_amanite.webp"),
-	"pilote_zelie_emerveillement": preload("res://assets/boutique/pilotes/zelie_emerveillement.webp"),
-	"pilote_zelie_printemps_eternel": preload("res://assets/boutique/pilotes/zelie_printemps_eternel.webp"),
-	"pilote_tao": preload("res://assets/boutique/pilotes/tao_classique.webp"),
-	"pilote_tao_lunaire": preload("res://assets/boutique/pilotes/tao_lunaire.webp"),
-	"pilote_tao_amanite": preload("res://assets/boutique/pilotes/tao_amanite.webp"),
-	"pilote_tao_emerveillement": preload("res://assets/boutique/pilotes/tao_emerveillement.webp"),
-	"pilote_tao_printemps_eternel": preload("res://assets/boutique/pilotes/tao_printemps_eternel.webp"),
-	"pilote_alba": preload("res://assets/boutique/pilotes/alba_classique.webp"),
-	"pilote_alba_lunaire": preload("res://assets/boutique/pilotes/alba_lunaire.webp"),
-	"pilote_alba_amanite": preload("res://assets/boutique/pilotes/alba_amanite.webp"),
-	"pilote_alba_emerveillement": preload("res://assets/boutique/pilotes/alba_emerveillement.webp"),
-	"pilote_alba_printemps_eternel": preload("res://assets/boutique/pilotes/alba_printemps_eternel.webp"),
-	"pilote_nils": preload("res://assets/boutique/pilotes/nils_classique.webp"),
-	"pilote_nils_lunaire": preload("res://assets/boutique/pilotes/nils_lunaire.webp"),
-	"pilote_nils_amanite": preload("res://assets/boutique/pilotes/nils_amanite.webp"),
-	"pilote_nils_emerveillement": preload("res://assets/boutique/pilotes/nils_emerveillement.webp"),
-	"pilote_nils_printemps_eternel": preload("res://assets/boutique/pilotes/nils_printemps_eternel.webp"),
-	"pilote_mei": preload("res://assets/boutique/pilotes/mei_classique.webp"),
-	"pilote_mei_lunaire": preload("res://assets/boutique/pilotes/mei_lunaire.webp"),
-	"pilote_mei_amanite": preload("res://assets/boutique/pilotes/mei_amanite.webp"),
-	"pilote_mei_emerveillement": preload("res://assets/boutique/pilotes/mei_emerveillement.webp"),
-	"pilote_mei_printemps_eternel": preload("res://assets/boutique/pilotes/mei_printemps_eternel.webp"),
-}
+const PORTRAITS := preload("res://scripts/presentation/hud/menu_thumbnails.gd").PORTRAITS
+const THUMBNAILS := preload("res://assets/boutique/vignettes.res")
 const MINT := Color("74ffd6")
 const GOLD := Color("ffdf72")
 const SOFT := Color("bfdaff")
@@ -85,6 +59,7 @@ var city_view: CityView
 var planet_texture: Texture2D
 var _background: Texture2D
 var _thumbnails: Texture2D
+var pilots := preload("res://scripts/presentation/hud/pilot_pictures.gd").new()
 var _tower_pictures: Dictionary[String, HudCanvas.TowerPicture] = {}
 
 func retain_portraits(preview: String, compared: String) -> void:
@@ -255,9 +230,12 @@ func picture(id: String, box: Rect2, radius: int, reuse := false, floor_shadow :
 		return
 	var slot := id.get_slice("_", 0)
 	if slot == "pilote":
-		_cover(PORTRAITS[id], box, radius, 0.22)
+		var texture: Texture2D = THUMBNAILS.pilots[id]
+		if box.size.x > 110 and pilots.ready.has(id):
+			texture = pilots.ready[id]
+		_cover(texture, box, radius, 0.22)
 		return
-	if slot == "serre" or slot in CityState.STRATEGIC:
+	if slot == "serre" or slot in CityState.BUILDING_SKINS:
 		_building(id, box)
 		return
 	if box.size.x <= 110:

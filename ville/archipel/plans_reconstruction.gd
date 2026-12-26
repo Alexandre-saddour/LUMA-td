@@ -74,6 +74,22 @@ const ILES := {
 
 # Les apparences ont leurs propres formes, jusque dans les accessoires de façade.
 const APPARENCES := {
+	"port-1": {
+		"lagon": [[0,0,MUR], [1,160,GAUCHE], [2,260,DROITE], [3,380,POUSSE],
+			[4,440,HAUT], [5,620,FEU], [6,840,LUMIERE], [7,540,TOIT]],
+		"canopee": [[0,0,MUR], [1,240,POUSSE], [2,180,DROITE], [3,380,POUSSE],
+			[4,620,FEU], [5,440,HAUT], [6,540,TOIT], [7,840,FLEUR]],
+		"eclipse": [[0,0,MUR], [1,740,LUMIERE], [2,180,DROITE], [3,340,POUSSE],
+			[4,620,FEU], [5,440,HAUT], [6,540,TOIT], [7,840,LUMIERE]],
+	},
+	"port-6": {
+		"lagon": [[0,0,MUR], [1,150,BAS], [2,290,GAUCHE], [3,370,DROITE], [4,740,POUSSE],
+			[5,780,PENDULE], [6,400,TOIT], [7,400,TOIT], [8,830,LUMIERE]],
+		"canopee": [[0,0,MUR], [1,290,GAUCHE], [2,150,BAS], [3,740,POUSSE], [4,780,PENDULE],
+			[5,400,TOIT], [6,400,TOIT], [7,780,FLEUR], [8,830,FLEUR]],
+		"eclipse": [[0,0,MUR], [1,290,GAUCHE], [2,150,BAS], [3,740,POUSSE], [4,800,POUSSE],
+			[5,400,TOIT], [6,400,TOIT], [7,820,LUMIERE], [8,400,TOIT], [9,840,LUMIERE], [10,400,TOIT]],
+	},
 	"port-8": {
 		"lagon": [[8,0,MUR], [11,150,BAS], [12,240,GAUCHE], [13,310,DROITE], [30,610,POUSSE],
 			[36,350,TOIT], [37,440,HAUT], [56,490,GAUCHE], [57,610,DROITE], [68,790,FLOTTE]],

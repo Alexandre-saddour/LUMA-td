@@ -16,19 +16,29 @@ var _item_anim := 1.0
 var _list_anim := 1.0
 var _last_group_sig := ""
 var _last_preview := ""
+@onready var _scenery := HudCanvas.new()
+@onready var _moving_art := ShopArt.new(_scenery, art)
 
 func _ready() -> void:
+	_scenery.name = "Nuages"
+	_scenery.show_behind_parent = true
+	_scenery.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scenery.draw.connect(gallery.draw_scenery.bind(_moving_art))
+	add_child(_scenery)
 	set_process(false)
 	hidden.connect(_on_hidden, CONNECT_DEFERRED)
 
 func _on_hidden() -> void:
 	if not visible:
 		art.release_towers()
+		art.pilots.clear()
 
 func bind(session: GameSession, theme_data: GameSkin, boxes: HudLayout, city: CityView) -> void:
 	gallery.session = session
 	gallery.layout = boxes
 	skin = theme_data
+	_scenery.skin = theme_data
+	_moving_art.city_view = city
 	art.city_view = city
 	_arrange()
 
@@ -40,6 +50,7 @@ func set_transition(state: NueesScenery.State, exiting: bool) -> void:
 	transitioning_out = state != null and exiting
 	gallery.transition_state = state
 	gallery.clock = scenery_clock
+	_scenery.queue_redraw()
 	if state != null:
 		if not visible:
 			show()
@@ -79,19 +90,23 @@ func _process(delta: float) -> void:
 		return
 	var step := minf(delta, 0.05)
 	if _transition_state == null:
+		# Laisser le voyage depuis la ville terminer ses premiers transferts.
+		art.pilots.advance(get_tree())
 		scenery_clock += step
 		gallery.clock = scenery_clock
 	if _remaining > 0.0:
 		_remaining -= delta
 		if _remaining <= 0.0:
 			gallery.notice = ""
+			queue_redraw()
 	if _item_anim < 1.0:
 		_item_anim = minf(1.0, _item_anim + step / 0.45)
 		gallery.item_anim = _item_anim
 	if _list_anim < 1.0:
 		_list_anim = minf(1.0, _list_anim + step / 0.65)
 		gallery.list_anim = _list_anim
-	queue_redraw()
+		queue_redraw()
+	_scenery.queue_redraw()
 
 func _announce(message: String) -> void:
 	gallery.layer = ""
@@ -145,16 +160,15 @@ func _arrange() -> void:
 		"wallet": Rect2(1860 - w, 45, w, 56),
 		"wardrobe": Rect2(1176, 43, 210, 60),
 	}
-	for i in 4:
-		gallery.base["tab_%d" % i] = Rect2(1179 + 171.25 * i, 134, 171.25, 132)
+	var tab_w := 685.0 / HudLayout.SKIN_TABS.size()
+	for i in HudLayout.SKIN_TABS.size():
+		gallery.base["tab_%d" % i] = Rect2(1179 + tab_w * i, 134, tab_w, 132)
 	var count := gallery.groups().size()
 	for i in count:
-		if gallery.layout.shows_towers:
+		if gallery.layout.shows_towers or gallery.layout.shows_buildings:
 			gallery.base[gallery.group_key(i)] = Rect2(36, 184 + i * 102, 384, 94)
 		elif gallery.layout.shows_pilots:
 			gallery.base[gallery.group_key(i)] = Rect2(36, 208 + i * 112, 360, 102)
-		elif gallery.layout.shows_buildings:
-			gallery.base[gallery.group_key(i)] = Rect2(36, 208 + i * 114, 376, 104)
 	for i in ids.size():
 		var r := Rect2(1182 + (i % 2) * 345, 352 + floori(i / 2.0) * 110, 333, 98)
 		gallery.layout.offers[ids[i]] = r
@@ -163,8 +177,7 @@ func _arrange() -> void:
 		gallery.base["preview_" + gallery.preview] = [
 			Rect2(530, 196, 510, 480),
 			Rect2(585, 232, 400, 400),
-			Rect2(545, 226, 480, 470),
-			Rect2(550, 211, 470, 475),
+			Rect2(545, 226, 480, 470) if gallery.preview.get_slice("_", 0) == "serre" else Rect2(550, 211, 470, 475),
 		][gallery.layout.skin_tab]
 		var dots_w := maxi(0, ids.size() - 1) * 22.0 + 33.0
 		var btn_offset := dots_w * 0.5 + 35.0
@@ -176,9 +189,16 @@ func _arrange() -> void:
 	_arrange_dialog()
 	var compared := gallery.session.collection.current(gallery.preview.get_slice("_", 0)) if gallery.layer == "compare" else ""
 	art.retain_portraits(gallery.preview, compared)
+	if visible and _modal in ["skins", "purchase"]:
+		var equipped := gallery.session.collection.current("pilote")
+		var next: String = gallery.chosen.get(Vector2i(1, gallery.layout.pilot_tab), "")
+		if gallery.layout.shows_pilots and ids:
+			next = ids[(ids.find(gallery.preview) + 1) % ids.size()]
+		art.pilots.choose(gallery.preview, compared, equipped, next)
 	var buttons := gallery.layout.menu_buttons("purchase" if _modal == "purchase" else "skins")
 	buttons.clear()
 	buttons.merge(gallery.dialog if gallery.dialog else gallery.base)
+	_scenery.queue_redraw()
 	queue_redraw()
 
 func _arrange_dialog() -> void:
@@ -201,11 +221,12 @@ func _arrange_dialog() -> void:
 
 func _arrange_bag() -> void:
 	gallery.panel = Rect2(158, 66, 1604, 948)
+	var bag_tab_w := 1500.0 / ShopGallery.BAG_TABS.size()
 	for i in ShopGallery.BAG_TABS.size():
-		gallery.dialog["bag_%d" % i] = Rect2(210 + i * 300, 186, 300, 76)
+		gallery.dialog["bag_%d" % i] = Rect2(210 + i * bag_tab_w, 186, bag_tab_w, 76)
 	gallery.items.clear()
 	match gallery.bag_tab:
-		0: gallery.items.assign(ShopGallery.SLOTS.slice(0, -HudLayout.CITY_TABS.size()) + gallery.city_tabs())
+		0: gallery.items.assign(CityState.PLAYABLE_TOWERS + ["pilote"] + gallery.city_tabs())
 		1:
 			for family in SkinCollection.FAMILIES:
 				for tower: String in CityState.PLAYABLE_TOWERS:
@@ -220,7 +241,7 @@ func _arrange_bag() -> void:
 					if id in gallery.session.collection.owned:
 						gallery.items.append(id)
 		_:
-			for slot in (["serre"] if gallery.bag_tab == 3 else gallery.city_tabs()):
+			for slot in gallery.city_tabs():
 				gallery.items.append(slot)
 				for id in SkinCollection.VARIANTS[slot]:
 					if id in gallery.session.collection.owned:
@@ -267,10 +288,8 @@ func _jump(id: String) -> void:
 	if slot == "pilote":
 		gallery.layout.skin_tab = 1
 		gallery.layout.pilot_tab = SkinCollection.PILOTS.keys().find(SkinCollection.pilot_id(id))
-	elif slot == "serre":
-		gallery.layout.skin_tab = 2
 	elif slot in gallery.city_tabs():
-		gallery.layout.skin_tab = 3
+		gallery.layout.skin_tab = 2
 		gallery.layout.building_tab = HudLayout.CITY_TABS.find(slot)
 	else:
 		gallery.layout.skin_tab = 0
@@ -315,7 +334,11 @@ func activate(action: String) -> void:
 			var id := gallery.session.pending_skin
 			gallery.session.confirm_skin()
 			if gallery.session.modal == "skins":
-				_announce("Skin acheté et équipé" if gallery.layout.shows_towers else "Achat réussi   ·   " + gallery.product_name(id) + " équipé")
+				var reward: Variant = Research.CONSTELLATIONS.find_key(gallery.session.collection.tower_count())
+				if gallery.layout.shows_towers and reward:
+					_announce("Skin équipé   ·   " + Research.MODULES[reward].name + " découvert à l’Atelier")
+				else:
+					_announce("Skin acheté et équipé" if gallery.layout.shows_towers else "Achat réussi   ·   " + gallery.product_name(id) + " équipé")
 		_arrange()
 		return
 	elif action not in gallery.layout.menu_buttons("skins"):

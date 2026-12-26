@@ -20,6 +20,9 @@ var _temps := 0.0
 var _eclat := 0.0
 var _specialisation := ""
 var _harmonie: Node2D
+var _etoiles: Array[Sprite2D] = []
+var _niveau_harmonie := 0
+var _aura: SpecializationFX.Auras
 
 func _ready() -> void:
 	_sprites = {"socle": base, "mobile": tete, "emission": emission}
@@ -34,7 +37,9 @@ func _ready() -> void:
 	_harmonie.hide()
 	add_child(_harmonie)
 	for i in 5:
-		_harmonie.add_child(Sprite2D.new())
+		var etoile := Sprite2D.new()
+		_etoiles.append(etoile)
+		_harmonie.add_child(etoile)
 
 func configure(style: TowerSkin, orientation: int, star: Texture2D, echelle := 1.0) -> void:
 	_terminer_montage()
@@ -43,6 +48,7 @@ func configure(style: TowerSkin, orientation: int, star: Texture2D, echelle := 1
 	_orientation = orientation
 	_rig = style.combat_rig()
 	_vue = -1
+	_niveau = -1
 	for sprite in _sprites.values():
 		sprite.texture = null
 		sprite.visible = false
@@ -50,7 +56,7 @@ func configure(style: TowerSkin, orientation: int, star: Texture2D, echelle := 1
 	tete.self_modulate = Color.WHITE
 	for sprite in rang.get_children():
 		sprite.texture = star
-	for sprite in _harmonie.get_children():
+	for sprite in _etoiles:
 		sprite.texture = star
 		sprite.scale = Vector2.ONE * (17.0 / star.get_size().x)
 	queue_redraw()
@@ -102,31 +108,38 @@ func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0, delta 
 			_terminer_montage()
 	else:
 		_sprites_separes(direction, t.level)
-	rang.visible = t.level > 0
-	if rang.visible:
-		while rang.get_child_count() <= t.level:
-			rang.add_child(rang.get_child(0).duplicate())
-		for i in rang.get_child_count():
-			var etoile := rang.get_child(i) as Sprite2D
-			etoile.visible = i <= t.level
-			etoile.position.x = (i - t.level * 0.5) * minf(20, 100.0 / t.level)
+	if _niveau != t.level:
+		_actualiser_rang(t.level)
 	_specialisation = t.specialization
-	_harmonie.visible = harmonie > 0
+	if harmonie != _niveau_harmonie:
+		_niveau_harmonie = harmonie
+		_harmonie.visible = harmonie > 0
+		for i in _etoiles.size():
+			_etoiles[i].modulate = Color("fff3b1") if i < harmonie else Color("7092b866")
 	if harmonie > 0:
 		var largeur := _style.width + _style.growth * t.level
-		for i in 5:
-			var etoile := _harmonie.get_child(i) as Sprite2D
+		for i in _etoiles.size():
 			var angle := temps * .8 + i * TAU / 5
-			etoile.position = Vector2(cos(angle) * largeur * .62, -26 + sin(angle) * 29)
-			etoile.modulate = Color("fff3b1") if i < harmonie else Color("7092b866")
+			_etoiles[i].position = Vector2(cos(angle) * largeur * .62, -26 + sin(angle) * 29)
 	if _montage or _style.sparkles or _specialisation:
 		queue_redraw()
+
+func _actualiser_rang(niveau: int) -> void:
+	_niveau = niveau
+	rang.visible = niveau > 0
+	if not rang.visible:
+		return
+	while rang.get_child_count() <= niveau:
+		rang.add_child(rang.get_child(0).duplicate())
+	for i in rang.get_child_count():
+		var etoile := rang.get_child(i) as Sprite2D
+		etoile.visible = i <= niveau
+		etoile.position.x = (i - niveau * 0.5) * minf(20, 100.0 / niveau)
 
 ## Réordonner uniquement lors des changements de pose. L'ordre entre tours
 ## reste celui du terrain, y compris si le socle passe devant le canon.
 func _assembler(direction: int, niveau: int) -> void:
 	_vue = direction
-	_niveau = niveau
 	var cadre := _style.base_rect(niveau)
 	var echelle := cadre.size / TowerSkin.CELL
 	if _rig.mirrors[direction]:
@@ -166,7 +179,9 @@ func _draw() -> void:
 	if _montage:
 		_montage.fixations(self)
 	if _specialisation:
-		SpecializationFX.aura(self, _specialisation, _temps, _eclat)
+		if (not _aura or _aura.choix != _specialisation) and _specialisation in SpecializationFX.Auras.SIGNES:
+			_aura = SpecializationFX.prepare_atlas(preload("res://assets/auras.png"), _specialisation)
+		SpecializationFX.aura(self, _specialisation, _temps, _eclat, _aura)
 	if not _style or not _style.sparkles:
 		return
 	for j in 4:

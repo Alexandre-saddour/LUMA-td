@@ -22,6 +22,9 @@ func _initialize() -> void:
 	var pas := int(args[2]) if args.size() > 2 else 1
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	ville.unlock_all()
+	ville.skins.unlock_all()
+	for modele in CityState.PLAYABLE_TOWERS:
+		ville.skins.toggle(modele + "_A")
 	plateau = BoardLayout.new(GroundPath.new(PackedVector2Array([
 		Vector2(60,360),Vector2(1060,360),Vector2(1210,485),
 		Vector2(1060,610),Vector2(360,610),Vector2(160,750)]),.8))

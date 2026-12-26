@@ -65,7 +65,7 @@ func render() -> void:
 		canvas.draw_label("Rencontre un ennemi en combat pour ouvrir sa fiche dans le bestiaire.", ui.stage_width() * .5, 649, 27, ResearchCanvas.LIGHT)
 		return
 	if not studies_open:
-		canvas.draw_image(ResearchCanvas.PLANET, ui.stage_width() * .793, 232, 147)
+		canvas.draw_image(ResearchCanvas.THUMBNAILS.planet, ui.stage_width() * .793, 232, 147)
 	var center := pod_center()
 	var width := _pod_width()
 	ui.art("terrarium", center, width)

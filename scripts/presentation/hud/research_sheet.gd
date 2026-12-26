@@ -152,7 +152,7 @@ func arrange() -> void:
 	if ui.selected_id in Research.GEN and not ui.tower:
 		sections.gen = y
 		y += 122
-	elif _requirements or (ui.selected_id == Research.HARMONY and not ui.tower):
+	elif _requirements or (module and (ui.selected_id == Research.HARMONY or ui.selected_id in Research.CONSTELLATIONS)):
 		sections.req = y
 		y += req_heading
 		if _requirements.is_empty():
@@ -317,6 +317,11 @@ func _action_button() -> void:
 		return
 	if "tech_study" in ui.buttons:
 		ui.box(button_rect, "tech_study", ResearchCanvas.ACTION_COLOR, ResearchCanvas.ACTION_COLOR, 21)
+		if module and Research.entry(ui.selected_id).gold == 0:
+			var label := "Fabriquer gratuitement"
+			ui.art("wrench", Vector2(c.x - ui.width(label, 28) * .5 - 24, c.y), 36)
+			canvas.draw_label(label, c.x + 18, c.y, 28, HudCanvas.NAVY)
+			return
 		var title := "Fabriquer" if module else ("Lancer l’étude" if genetic else "Rechercher")
 		var price := canvas.format_money(ui.session.wallet.price(Research.entry(ui.selected_id).gold))
 		var total := 40 + ui.width(title, 28) + 42 + ui.width(price, 28) + 18
@@ -410,7 +415,17 @@ func render() -> void:
 		canvas.draw_meter(Rect2(button_rect.position.x + 166, y + 90, 294, 12), float(count) / info.kills, ResearchCanvas.MINT)
 		canvas.draw_label("%d / %d" % [count, info.kills], button_rect.end.x - 38, y + 96, 24, ResearchCanvas.MINT)
 	elif "req" in sections:
-		if ui.selected_id == Research.HARMONY and not ui.tower:
+		if module and ui.selected_id in Research.CONSTELLATIONS:
+			section("Module unique", sections.req)
+			var owner: TowerState = ui.session.game.constellations.bearers.get(ui.selected_id)
+			var model := ui.research.assigned_model(ui.selected_id)
+			var hint := "Une seule tour peut l’équiper sur la carte."
+			if owner:
+				hint = "Équipé sur %s · Socle %d" % [owner.definition.display_name, owner.slot + 1]
+			elif model:
+				hint = "Réservé au modèle " + Research.TOWERS[model].name
+			canvas.draw_label(hint, button_rect.position.x, sections.req + 57, 22, ResearchCanvas.MINT, true, button_rect.size.x)
+		elif ui.selected_id == Research.HARMONY and not ui.tower:
 			section("Module légendaire · Ville", sections.req)
 			var acquired := ui.research.owns(ui.selected_id)
 			ui.art("ok" if acquired else "attente", Vector2(button_rect.position.x + 16, sections.req + 58), 30)

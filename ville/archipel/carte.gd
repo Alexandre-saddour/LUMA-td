@@ -6,12 +6,15 @@ signal debut_chantier(son: AudioStreamWAV, temps: float)
 signal fin_chantier
 
 const DONNEES := preload("res://ville/archipel/archipel.tres")
+const PREPARATIONS := preload("res://ville/archipel/preparations.gd")
 const DESSIN := preload("res://ville/archipel/illustrations.gd")
 const NAVETTES := preload("res://ville/archipel/navettes.gd")
+const POINTILLES := preload("res://ville/archipel/pointilles.gd")
 const PAYSAGE := preload("res://ville/archipel/vie/paysage.gd")
 const ACTIVITES := preload("res://ville/archipel/vie/activites.gd")
 const AMBIANCE := preload("res://ville/archipel/vie/ambiance.gd")
 const NETTETE := preload("res://ville/archipel/nettete.gdshader")
+const PROMENEURS := preload("res://ville/archipel/vie/habitants.gdshader")
 const RECONSTRUCTION := preload("res://ville/archipel/reconstruction.gd")
 const DUREE_ROUE := 0.145
 const ECRAN := Rect2(0, 0, 1920, 1080)
@@ -32,11 +35,18 @@ var cadre := PORT
 var zone_visible := ZONE
 var draw_sky := true
 var draw_planet := true
+var recouverte := false
+var _ruines: Node2D
+var _vue_ruines := Rect2()
+var _port_vide := false
+var _filtre := ShaderMaterial.new()
+var _filtre_habitants := ShaderMaterial.new()
 var _ville: CityState
 var _collection: SkinCollection
 var _commandes := []
 var _navettes: NAVETTES
 var ambiance := AMBIANCE.new()
+var _routes := POINTILLES.new()
 var _pointilles := PackedVector2Array()
 var _derniere_vue := Rect2()
 var _densite := 0.0
@@ -63,10 +73,15 @@ func _ready() -> void:
 		for site in ile.sites:
 			sites[site.id] = site
 	pinceau.init(DONNEES.svg, plan.assets)
-	var filtre := ShaderMaterial.new()
-	filtre.shader = NETTETE
-	material = filtre
+	_filtre.shader = NETTETE
+	_filtre_habitants.shader = PROMENEURS
+	material = _filtre
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_ruines = Node2D.new()
+	_ruines.material = _filtre
+	_ruines.hide()
+	_ruines.draw.connect(_dessiner_ruines)
+	add_child(_ruines)
 	_navettes = NAVETTES.new()
 	_navettes.pinceau = pinceau
 	add_child(_navettes)
@@ -79,7 +94,7 @@ func _activer_ambiance() -> void:
 	if is_visible_in_tree() and _ville:
 		ambiance.activer()
 		set_process(true)
-	else:
+	elif not recouverte:
 		ambiance.mecanismes.suspendre()
 
 func _exit_tree() -> void:
@@ -219,7 +234,7 @@ func cle_batiment(id: String, apercu := false) -> String:
 	if not apercu and id not in _ville.built:
 		return site.ruine
 	if site.has("skins"):
-		var categorie: String = CityState.STRATEGIC.find_key(id)
+		var categorie: String = CityState.BUILDING_SKINS.find_key(id)
 		var choix := _collection.current(categorie)
 		return site.skins.get(choix.get_slice("_", 1), site.construit)
 	return site.construit
@@ -380,6 +395,10 @@ func _composer() -> void:
 	_derniere_vue = Rect2()
 	_preparer_routes()
 	ambiance.configurer(_commandes, faits, is_visible_in_tree())
+	# Éviter la compilation et la liaison du tableau de textures dans le port désert.
+	material = _filtre if faits.is_empty() else _filtre_habitants
+	_port_vide = faits.is_empty() and iles.size() == 1
+	_ruines.hide()
 	set_process(_animation_en_cours())
 	_navettes.configurer(plan.navettes, _ville)
 	for navette in _navettes.flotte:
@@ -392,10 +411,12 @@ func _opaque(cle: String, uv: Vector2) -> bool:
 		if vitre.length_squared() <= 1.0:
 			return true
 	if not _masques.has(cle):
-		var img: Image = pinceau.rasteriseur(cle, 384 if cle.ends_with("/sol") or cle.ends_with("/sol-abandon") else 160)
-		var mask := BitMap.new()
-		mask.create_from_image_alpha(img, 0.14)
-		_masques[cle] = mask
+		var options := PREPARATIONS.clic(cle)
+		var donnees := PREPARATIONS.lire(cle, options)
+		if donnees.is_empty():
+			_masques[cle] = PREPARATIONS.masque(pinceau.rasteriseur(cle, options[1]))
+		else:
+			_masques[cle] = PREPARATIONS.bitmap(donnees[0])
 	var masque: BitMap = _masques[cle]
 	var taille := masque.get_size()
 	var pos := Vector2i(uv * Vector2(taille))
@@ -437,6 +458,7 @@ func _preparer_routes() -> void:
 			if pos.distance_squared_to(dernier) >= 305:
 				_pointilles.append(pos)
 				dernier = pos
+	_routes.configurer(_pointilles.size())
 
 func _draw() -> void:
 	if not _ville:
@@ -458,13 +480,25 @@ func _draw() -> void:
 	pinceau.debut(vue, minf(10.0, densite))
 	if draw_sky:
 		PAYSAGE.ciel(self, pinceau, vue, ambiance.temps)
-	for point in _pointilles:
-		if vue.has_point(point):
-			draw_circle(point, 2.4, Color(1, 1, 1, 0.91), true, -1, true)
+	_routes.dessiner(self, _pointilles, vue)
 	if mouvement or pinceau.en_cours() or _temps_roue < _duree_roue:
 		_navettes.rafraichir()
+	# Dans le port désert, seuls la planète et le ciel bougent. Le premier
+	# achat rétablit le tri complet avant l'installation du chantier.
+	if _port_vide and not mouvement and not pinceau.en_cours() and _temps_roue >= _duree_roue:
+		_dessiner_elements(self, vue, 0, 2) # planète puis terrain
+		if not _ruines.visible or _vue_ruines != vue:
+			_vue_ruines = vue
+			_ruines.show()
+			_ruines.queue_redraw()
+		return
+	if _ruines.visible:
+		_ruines.hide()
 	var scinde := chantier != null and chantier.temps > 0 and _apres_batiment > 0
 	_dessiner_elements(self, vue, 0, _apres_batiment if scinde else _commandes.size())
+
+func _dessiner_ruines() -> void:
+	_dessiner_elements(_ruines, _vue_ruines, 2, _commandes.size())
 
 func _dessiner_devant() -> void:
 	if not chantier or _apres_batiment == 0:
@@ -482,7 +516,7 @@ func _dessiner_elements(canvas: CanvasItem, vue: Rect2, debut: int, fin: int) ->
 			continue
 		var r: Rect2 = d.cadre
 		# La promenade passe derrière le phare et sa balustrade.
-		if d.cle == "port/01-phare-construit" and "phare" in _navettes.escales:
+		if d.id == CityState.LIGHTHOUSE and d.has("batiment") and "phare" in _navettes.escales:
 			NAVETTES.PONTONS.dessiner(canvas, "phare")
 		var marge := 5.0
 		if d.has("batiment"):

@@ -91,7 +91,8 @@ func _jouer(profil: String) -> void:
 			_verifier(pertes == 0 and s.city.research.modules.size() == Research.MODULES.size(), "Tous les achats sans perte de cœur")
 			var prix_skins := 0
 			for id in SkinCollection.PRICES:
-				prix_skins += SkinCollection.PRICES[id]
+				if id not in s.collection.owned:
+					prix_skins += SkinCollection.PRICES[id]
 			_verifier(s.wallet.balance >= prix_skins, "Toutes les apparences restent finançables")
 	print("%s • %d victoires • %d cœurs perdus • revenus %d dont ville %d • défense %d • achats %d • solde %d" % [
 		profil, victoires, pertes, total, ville, depenses, achats, s.wallet.balance])

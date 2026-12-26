@@ -14,6 +14,7 @@ func _initialize() -> void:
 	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1600, 0)])
 	route = GroundPath.new(courbe, .8)
 	ville.restore(PackedStringArray(ville.sites.keys()), null, {"givre": {}, "comete": {}})
+	ville.skins.unlock_all()
 	ville.research.restore_collection({}, null, PackedStringArray(Research.MODULES.keys()))
 	_montage()
 	_degats()

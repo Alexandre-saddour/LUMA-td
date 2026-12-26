@@ -119,6 +119,10 @@ static func update(game: Simulation, mob: MobState) -> void:
 		return
 	var progress := mob.distance / mob.route.length
 	match mob.species.id:
+		"duvet":
+			# La première blessure fixe le nombre de couches, même après un soin.
+			if not mob.injured:
+				mob.charges = mini(2, floori((now - mob.spawned_at) / 4.0))
 		"moussu":
 			if mob.charges > 0 and mob.hp < mob.max_hp and now >= mob.ready_at:
 				if mob.phase != "flowers":

@@ -20,6 +20,8 @@ func _touche(code: int, presse := true) -> void:
 	root.push_input(evenement, true)
 
 func _tester() -> void:
+	var plafond := Engine.max_fps
+	var economie := OS.low_processor_usage_mode
 	atelier = SCENE.instantiate()
 	root.add_child(atelier)
 	await process_frame
@@ -52,11 +54,23 @@ func _tester() -> void:
 	_verifier(atelier.info.text.contains("Luciole") and atelier.mesure.text.contains("33 px"), "Pose de référence.")
 	_touche(KEY_SPACE, false)
 	_verifier(atelier.info.text == essai and atelier.hauteur.text.contains("+12 px"), "Rétablissement de l’essai.")
+	_touche(KEY_SPACE)
+	root.focus_exited.emit()
+	_verifier(not atelier.comparaison and atelier.info.text == essai, "La perte de focus termine la comparaison.")
+	for bouton in atelier.outils.get_children():
+		if bouton is Button and bouton.text == "Niveaux de gris":
+			bouton.pressed.emit()
+	_verifier(atelier.valeurs.visible, "Filtre de niveaux de gris.")
 	var avant: Texture2D = atelier.source
 	_verifier(not atelier.charger("invalide.txt") and atelier.source == avant, "Conservation en cas d’erreur.")
+	atelier._modification = 0
+	atelier._prochain_controle = 0
+	atelier._process(0.0)
+	_verifier(atelier.source != avant and atelier.info.text == essai, "Relire une image modifiée sans changer son cadrage.")
 	atelier._retirer()
-	_verifier(atelier.source == null and atelier.decalage.value == 0, "Retrait de l’image.")
+	_verifier(atelier.source == null and atelier.decalage.value == 0 and not atelier._fichier, "Retrait de l’image.")
 	atelier.queue_free()
 	await process_frame
+	_verifier(Engine.max_fps == plafond and OS.low_processor_usage_mode == economie, "Réglages du moteur restitués.")
 	print("Atelier • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

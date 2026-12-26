@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "pogo"
+display_name = "Pogo"
+hp = 78
+speed = 118
+loot = 5
+hurt = 1
+role = "Bond réflexe"
+guide = "Au premier coup, il bondit sur la piste.\nCouvre aussi sa réception."
+rule = "Le premier coup le fait bondir à triple vitesse pendant 0,6 seconde. Il suit les virages, reste vulnérable en l’air et ne bondit qu’une fois."
+strategy = "Place une Luciole au début d’un virage. Fais atterrir Pogo dans la portée d’une deuxième tour."
+alternative = "Place Givre devant tes Lucioles. Son ralentissement raccourcit le bond et garde Pogo sous leurs tirs."

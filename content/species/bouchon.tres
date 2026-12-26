@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "bouchon"
+display_name = "Bouchon"
+hp = 73
+speed = 96
+loot = 3
+hurt = 1
+strategic = true
+role = "Diversion"
+guide = "Lunettes sur les yeux, il attire les tirs.\nComète touche aussi son escorte."
+rule = "Au premier impact, Bouchon relève ses lunettes et attire les tirs directs pendant deux secondes. Les ennemis qui le dépassent profitent de la diversion."
+strategy = "Place une Luciole en amont pour déclencher la diversion. Plus loin, une autre Luciole peut viser les Méduses qui ont pris de l’avance."
+alternative = "Couvre le groupe avec Comète. Ses explosions touchent toute la file. Une tour IEM peut aussi neutraliser les lunettes."

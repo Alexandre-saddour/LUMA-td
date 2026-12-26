@@ -29,9 +29,18 @@ func scaled(factor: float) -> CreatureSkin:
 	style.projectile_height = altitude + (projectile_height - altitude) * factor
 	return style
 
-func frame(mob: MobState, now: float) -> Texture2D:
+func frame(mob: MobState, now: float, reacting := false) -> Texture2D:
 	var pose := ""
 	match mob.species.id:
+		"pogo":
+			if mob.jump_height > 0: pose = "pogo_bond"
+			elif mob.injured and mob.phase.is_empty(): pose = "pogo_apres"
+		"bouchon":
+			if mob.field_active(now): pose = "bouchon_aggro"
+		"duvet":
+			if mob.charges == 2: pose = "duvet_grand"
+			elif mob.charges == 1: pose = "duvet_moyen_stable" if mob.injured else "duvet_moyen"
+			elif mob.injured: pose = "duvet_petit_stable"
 		"sautille":
 			if mob.shortcut != Vector2.ZERO and mob.distance >= mob.shortcut.x - 106:
 				pose = "sautille_elan"
@@ -70,4 +79,6 @@ func frame(mob: MobState, now: float) -> Texture2D:
 			if mob.charging: pose = "umbro_charge"
 			elif mob.phase == "heal": pose = "umbro_soin"
 			elif not mob.field_active(now): pose = "umbro_iem"
+	if reacting and hit:
+		return variants.get(pose + "_surprise", hit) if pose else hit
 	return variants.get(pose, charge if charge and mob.charging else right)

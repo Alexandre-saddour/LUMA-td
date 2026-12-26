@@ -55,7 +55,7 @@ func actualiser(m: MobState, temps: float, longueur: float, soins: Array) -> voi
 	var gele := m.is_frozen(temps)
 	var immobile := gele or m.is_stunned(temps) or m.is_blocking(temps) or m.phase in ["buried", "signal"] or m.species.id == "bourgeon"
 	var saut := CreatureSkin.FLIGHT_HEIGHT + sin(onde * 0.24) * 9.0 if _style.flying else absf(sin(onde)) * 5.3
-	saut = 0.0 if immobile else saut + m.jump_height
+	saut = m.jump_height if immobile else saut + m.jump_height
 	if gele:
 		saut = m.jump_height + (CreatureSkin.FLIGHT_HEIGHT if _style.flying else 0.0)
 	var reste := m.distance if m.returning else longueur - m.distance
@@ -68,10 +68,8 @@ func actualiser(m: MobState, temps: float, longueur: float, soins: Array) -> voi
 	if not visible:
 		return
 	var w := _style.width * _facteur
-	corps.texture = _style.frame(m, temps)
-	if touche and _style.hit:
-		corps.texture = _style.hit
-	elif gauche and _style.left:
+	corps.texture = _style.frame(m, temps, touche)
+	if gauche and _style.left and not (touche and _style.hit):
 		corps.texture = _style.left
 	var taille := corps.texture.get_size()
 	var pivot := _style.pivot if _style.pivot != Vector2.ZERO else taille * 0.5

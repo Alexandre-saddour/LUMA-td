@@ -74,6 +74,11 @@ const ART := {
 	"M101": preload("res://assets/recherche/atelier/M101.svg"),
 	"M102": preload("res://assets/recherche/atelier/M102.svg"),
 	"M103": preload("res://assets/recherche/atelier/M103.svg"),
+	"M104": preload("res://assets/recherche/atelier/M104.svg"),
+	"M105": preload("res://assets/recherche/atelier/M105.svg"),
+	"M106": preload("res://assets/recherche/atelier/M106.svg"),
+	"M107": preload("res://assets/recherche/atelier/M107.svg"),
+	"cat10": preload("res://assets/recherche/atelier/cat10.svg"),
 	"ARM_05": preload("res://assets/recherche/atelier/ARM_05.svg"),
 	"ARM_06": preload("res://assets/recherche/atelier/ARM_06.svg"),
 	"ARM_07": preload("res://assets/recherche/atelier/ARM_07.svg"),
@@ -87,6 +92,9 @@ const ART := {
 	"pom": preload("res://assets/recherche/atelier/pom.svg"),
 	"filou": preload("res://assets/recherche/atelier/filou.svg"),
 	"carapace": preload("res://assets/recherche/atelier/carapace.svg"),
+	"pogo": preload("res://assets/recherche/atelier/pogo.svg"),
+	"bouchon": preload("res://assets/recherche/atelier/bouchon.svg"),
+	"duvet": preload("res://assets/recherche/atelier/duvet.svg"),
 	"vifollet": preload("res://assets/recherche/atelier/vifollet.svg"),
 	"moussu": preload("res://assets/recherche/atelier/moussu.svg"),
 	"figue": preload("res://assets/recherche/atelier/figue.svg"),
@@ -144,7 +152,7 @@ const SCENERY := {
 const PANEL_ART := preload("res://assets/recherche/hud/panneau.svg")
 const ORBIT_ART := preload("res://assets/recherche/hud/orbite.svg")
 const STUDY_GRID := preload("res://assets/recherche/hud/grille.svg")
-const PLANET := preload("res://assets/recherche/hud/planet-icone.svg")
+const THUMBNAILS := preload("res://assets/boutique/vignettes.res")
 const BODY_FONT: Font = preload("res://assets/recherche/hud/Nunito-Regular.woff")
 const ACTION_COLOR := Color("5be9f9")
 const BRANCH_ICONS := {"ARM": "armement", "CHI": "chimie", "ENE": "energie"}
@@ -220,8 +228,17 @@ var tech := "ARM_01"
 var tower := ""
 var specimen: Species
 var buttons := {}
+var highlight_elapsed := 0.0
 var _hover_scale := 0.0
 var _hover_tween: Tween
+
+func is_highlighted(id: String) -> bool:
+	return active_page == "tech" and session != null and not id.is_empty() \
+		and session.highlight_tech == id and session.city.tech_visible(id) \
+		and not session.city.tech_locked(id) and not research.owns(id)
+
+func has_highlight() -> bool:
+	return session != null and is_highlighted(session.highlight_tech)
 
 func _init(surface: HudCanvas) -> void:
 	canvas = surface
@@ -448,13 +465,23 @@ func ribbon(id: String) -> Rect2:
 	var title: String = SHORT_NAMES.get(id, Research.TECH[id].name)
 	return Rect2(p.x - width * .5, p.y + 48, width, 54 if "\n" in title else 33)
 
-func medal(id: String, p: Vector2, span: float, selected: bool, route := false, alpha := 1.0) -> void:
+func medal(id: String, p: Vector2, span: float, selected: bool, route := false, alpha := 1.0, highlighted := false) -> void:
 	var state := status(id)
 	var locked := state == "verrouille"
 	var color := MINT if state == "acquis" else (HudCanvas.CYAN if state == "disponible" else Color("5f7da6") if locked else Color("8faed9"))
 	if route and not locked:
 		color = Color("ffe184")
 	var radius := span * .5
+	if highlighted and not locked:
+		var pulse := 0.5 + 0.5 * sin(highlight_elapsed * 6.5)
+		var wave := fposmod(highlight_elapsed * 0.95, 1.0)
+		for i in range(4, 0, -1):
+			canvas.draw_circle(p, radius + i * 6.0, Color(1.0, 0.88, 0.52, (0.045 + 0.05 * pulse) * alpha), true, -1, true)
+		canvas.draw_arc(p, radius + 4.0 + 28.0 * wave, 0, TAU, 96,
+			Color(Color("ffe184"), (1.0 - wave) * 0.85 * alpha), 3.2 * (1.0 - 0.45 * wave), true)
+		var ring := Color("ffe184").lerp(Color.WHITE, pulse * 0.65)
+		canvas.draw_arc(p, radius + 6.0, 0, TAU, 96, Color(ring, (0.45 + 0.55 * pulse) * alpha), 3.5, true)
+		color = ring
 	if selected and not locked:
 		for i in range(4, 0, -1):
 			canvas.draw_circle(p, radius + i * 5, Color(0.24, 0.87, 0.97, .035 * alpha), true, -1, true)
@@ -465,20 +492,27 @@ func medal(id: String, p: Vector2, span: float, selected: bool, route := false, 
 	canvas.draw_arc(p, radius, 0, TAU, 96, Color(color, alpha), 2.6, true)
 	art(id, p, span * .75, alpha * (0.45 if locked else 1.0))
 	art(state, p + Vector2.ONE * span * .33, span * (0.35 if locked else 0.32), alpha)
+	if highlighted and not locked:
+		var gleam := 0.5 + 0.5 * sin(highlight_elapsed * 6.5)
+		NueesScenery.draw_star_gleam(canvas, p + Vector2(-radius * 0.72, -radius * 0.72), 14.0 + 8.0 * gleam, Color("fff3a3", (0.55 + 0.45 * gleam) * alpha))
 
 func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 	var locked := session.city.tech_locked(id)
 	var lit := not locked and canvas.hover == "tech_select_" + id
+	var highlighted := is_highlighted(id)
 	var route := not locked and id in direct
 	var target := route and not path.is_empty()
 	var relay := not locked and id in path
 	var p := tech_position(id)
 	var alpha := .62 if not path.is_empty() and not (lit or target or relay) else 1.0
+	var pulse := 0.5 + 0.5 * sin(highlight_elapsed * 6.5) if highlighted else 0.0
 	var span := 82.0 + (3.0 * _hover_scale if lit else 0.0)
+	if highlighted:
+		span *= 1.0 + 0.06 * pulse
 	if reveal.visible:
 		span *= reveal.medal_scale(id)
 		p += reveal.recoil(id)
-	medal(id, p, span, (selected and not locked) or lit, route or relay, alpha)
+	medal(id, p, span, (selected and not locked) or lit, route or relay, alpha, highlighted)
 	var rect := ribbon(id)
 	var previous_alpha := canvas._draw_alpha
 	if reveal.visible:
@@ -493,8 +527,13 @@ func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 	elif target or relay:
 		fill = Color("ffe184") if target else Color("193c6c")
 		ink = HudCanvas.NAVY if target else Color("ffe184")
-	if selected or target or relay or id in ["ARM_08", "CHI_04", "CHI_05", "ENE_04", "ENE_05"]:
+	elif highlighted:
+		fill = Color("193c6c").lerp(Color("ffe184"), 0.25 + 0.35 * pulse)
+		ink = Color("fff3a3") if pulse < 0.65 else HudCanvas.NAVY
+	if selected or target or relay or highlighted or id in ["ARM_08", "CHI_04", "CHI_05", "ENE_04", "ENE_05"]:
 		canvas.draw_rounded(rect.grow(-2), 11, fill)
+		if highlighted and not selected:
+			canvas.draw_rounded(rect.grow(-2), 11, Color("ffe184", 0.55 + 0.45 * pulse), 2)
 	elif reveal.visible and id == "ARM_04":
 		# Le libellé de l'Optique passe devant le câble lumineux de l'Assemblage.
 		var crossing := 1.0 - smoothstep(0.25, 0.5, absf(reveal.movement(id) - 0.5))

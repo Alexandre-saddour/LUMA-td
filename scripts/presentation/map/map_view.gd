@@ -41,6 +41,10 @@ var _tours: Array[Node2D] = []
 var _poses: Dictionary[int, TowerState] = {}
 var _ruines: Array[Node2D] = []
 var _creatures: Dictionary[int, Node2D] = {}
+var _actifs: Dictionary[int, bool] = {}
+var _soins := []
+var _etat_fixe := []
+var _etat_socles := []
 
 class Ruine extends Node2D:
 	var _sprite: Sprite2D
@@ -131,6 +135,7 @@ func _preparer_combat() -> void:
 		_combat.towers[id] = skin.towers[id].scaled(taille_tours)
 
 func equip(collection: SkinCollection, game: Simulation) -> void:
+	invalider()
 	# Seul le dictionnaire des apparences varie. Le thème sur disque reste partagé.
 	if _classic.is_empty():
 		_classic = skin.towers
@@ -173,6 +178,7 @@ func layout() -> BoardLayout:
 	return board
 
 func bind(game: Simulation, collection: SkinCollection = null) -> void:
+	invalider()
 	for enfant in acteurs.get_children():
 		acteurs.remove_child(enfant)
 		enfant.queue_free()
@@ -195,6 +201,7 @@ func bind(game: Simulation, collection: SkinCollection = null) -> void:
 	portee.skin = skin
 	game.events.built.connect(_preparer_pose)
 	game.events.sold.connect(_retirer_tour)
+	game.events.upgraded.connect(invalider.unbind(1))
 
 func _installer_portails(board: BoardLayout) -> void:
 	var porte := get_node_or_null("Acces/Entree/Portail_01") as Sprite2D
@@ -219,9 +226,11 @@ func _installer_portails(board: BoardLayout) -> void:
 # L'événement distingue une construction (ou réparation) des tours présentes
 # au chargement, à la reprise et dans les aperçus de l'atlas.
 func _preparer_pose(t: TowerState) -> void:
+	invalider()
 	_poses[t.slot] = t
 
 func _retirer_tour(t: TowerState, _prix: int) -> void:
+	invalider()
 	_poses.erase(t.slot)
 	if _tours[t.slot]:
 		_tours[t.slot].queue_free()
@@ -250,16 +259,39 @@ func slot_at(point: Vector2, game: Simulation) -> int:
 			slot = i
 	return slot
 
-func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta: float) -> void:
+func invalider() -> void:
+	_etat_fixe.clear()
+	_etat_socles.clear()
+
+func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta: float, fige := false) -> void:
+	var tour := game.towers[choix] if choix >= 0 else null
+	if fige:
+		# Même à temps arrêté, un achat, un survol ou un changement de cible
+		# peut modifier le plateau. Les commandes de construction invalident aussi cet état.
+		var etat := [game, game.time, game.state, game.wave, game.gold, game.wallet.admin,
+			choix, survol, achat, transform, cible, tour]
+		if tour:
+			etat.append_array([tour.target, tour.second_target, tour.priority, tour.prioritize_strategic, tour.modules])
+		if _etat_fixe == etat:
+			return
+		_etat_fixe = etat
+	elif not _etat_fixe.is_empty():
+		invalider()
 	portee.actualiser(game, choix, survol, achat)
+	# Pose, réparation, vente et changement de carte passent par invalider().
+	var etat_socles := [choix, survol, achat]
+	var socles_modifies := _etat_socles != etat_socles
+	if socles_modifies:
+		_etat_socles = etat_socles
 	var harmonie := TowerState.harmony_level(game.towers)
 	for i in _socles.size():
 		var t := game.towers[i]
-		var ruine := game.broken_tower(i)
-		var occupe := t != null or ruine != null
-		var lumineux := survol == i or (achat != "" and not occupe)
-		var importance := 2 if choix == i else int(lumineux)
-		_socles[i].actualiser(occupe, importance, achat if i == portee.index and not occupe else "")
+		var ruine := game.broken_tower(i) if not t else null
+		if socles_modifies:
+			var occupe := t != null or ruine != null
+			var lumineux := survol == i or (achat != "" and not occupe)
+			var importance := 2 if choix == i else int(lumineux)
+			_socles[i].actualiser(occupe, importance, achat if i == portee.index and not occupe else "")
 		if t:
 			if _ruines[i]:
 				_ruines[i].queue_free()
@@ -274,7 +306,6 @@ func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta:
 	var ouverts := game.open_portals
 	for i in _portails.size():
 		_portails[i].actualiser(delta, game.state == "ready", i < ouverts)
-	var tour := game.towers[choix] if choix >= 0 else null
 	effets.actualiser(tour.target if tour else null, tour.second_target if tour else null)
 	$Chemin.animer(game.time)
 	animate.emit(game.time, delta, cible)
@@ -315,19 +346,21 @@ func _afficher_ruine(i: int, definition: TowerDefinition, game: Simulation, focu
 	_ruines[i].actualiser(game.time, derriere, focus, game.can_repair(i))
 
 func _afficher_creatures(game: Simulation) -> void:
-	var actifs := {}
-	var soins := []
+	_actifs.clear()
+	_soins.clear()
 	for m in game.mobs:
 		if m.hp <= 0:
 			continue
-		actifs[m.id] = true
+		_actifs[m.id] = true
 		if not _creatures.has(m.id):
 			var instance := skin.creature_scene.instantiate()
 			acteurs.add_child(instance)
 			instance.configure(_combat.creatures[m.species.id], _combat, effets.lueur, game.board.route.y_scale)
 			_creatures[m.id] = instance
-		_creatures[m.id].actualiser(m, game.time, m.route.length, soins)
+		_creatures[m.id].actualiser(m, game.time, m.route.length, _soins)
+	if _creatures.size() == _actifs.size():
+		return
 	for id in _creatures.keys():
-		if not actifs.has(id):
+		if not _actifs.has(id):
 			_creatures[id].queue_free()
 			_creatures.erase(id)

@@ -1,5 +1,6 @@
 extends RefCounted
 ## Chaque entrée est une image RGBA8 décompressable isolément.
+const PREPARATIONS := preload("res://ville/archipel/preparations.gd")
 const FICHIER := "res://ville/archipel/textures.bin"
 const VERSION := "LUM1"
 const COTE := 512
@@ -60,10 +61,33 @@ func commencer(demandes: Dictionary, cache: Dictionary, limite: int) -> void:
 func _entree(id: String) -> PackedInt32Array:
 	return index[id.trim_suffix("#mi") + "#hd" if id.ends_with("#mi") else id]
 
+static func precalculer(id: String, entree: PackedInt32Array) -> bool:
+	# Les tuiles très chargées sont plus rapides à réduire à partir de la base
+	# qu'à décompresser en entier. Seuil mesuré sur les cinq îles.
+	return id.ends_with("#mi") or ("@" in id and entree[1] * 10 <= entree[3] * entree[4])
+
+static func options(id: String, entree: PackedInt32Array) -> Array:
+	return [id, VERSION, COTE, BORD, NIVEAUX, entree]
+
+static func detail(fichier: FileAccess, id: String, entree: PackedInt32Array) -> Image:
+	var cle := id.get_slice("@", 0).trim_suffix("#mi")
+	var donnees := PREPARATIONS.extraire(fichier, cle, options(id, entree))
+	if donnees.is_empty():
+		return null
+	var demi := 1 if id.ends_with("#mi") else 0
+	return Image.create_from_data(entree[3] >> demi, entree[4] >> demi, true, Image.FORMAT_RGBA8, donnees)
+
 func _charger(ids: Array[String]) -> void:
 	var fichier := FileAccess.open(FICHIER, FileAccess.READ)
+	var details: FileAccess
 	for id in ids:
-		_lot[id] = lire(fichier, _entree(id), id.ends_with("#mi"))
+		var entree := _entree(id)
+		var image: Image
+		if precalculer(id, entree):
+			if not details:
+				details = FileAccess.open(PREPARATIONS.FICHIER, FileAccess.READ)
+			image = detail(details, id, entree)
+		_lot[id] = image if image else lire(fichier, entree, id.ends_with("#mi"))
 
 func pret() -> bool:
 	return _tache != -1 and WorkerThreadPool.is_task_completed(_tache)

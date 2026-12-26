@@ -143,6 +143,14 @@ func _visibilite() -> void:
 	elif _pending_reset and not _in_transition:
 		_reset_state()
 
+func recouvrir(masquer: bool) -> void:
+	# Une visite continue sous un écran opaque. Ne pas déclencher _reset_state.
+	if carte.recouverte == masquer:
+		return
+	carte.recouverte = masquer
+	_map_layer.visible = visible and not masquer
+	queue_redraw()
+
 func _reset_if_hidden() -> void:
 	if not visible and _pending_reset and not _in_transition:
 		_reset_state()
@@ -262,7 +270,7 @@ func visage() -> Texture2D:
 	return carte.portrait(carte.palier.cle)
 
 func texture_apparence(id: String) -> Texture2D:
-	var lieu := CityState.STRATEGIC[id.get_slice("_", 0)]
+	var lieu := CityState.BUILDING_SKINS[id.get_slice("_", 0)]
 	var site := carte.sites[lieu]
 	return carte.portrait(site.get("skins", {}).get(id.get_slice("_", 1), site.construit))
 
@@ -918,7 +926,7 @@ func _lieux() -> void:
 	draw_label("%d / %d" % [_liste_page + 1, _pages_lieux()], 1613, 1009, 25, HUD_INK)
 
 func _draw() -> void:
-	if not _session or not visible:
+	if not _session or not visible or carte.recouverte:
 		return
 	if _session.modal == "rebuild":
 		return

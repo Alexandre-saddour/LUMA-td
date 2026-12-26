@@ -16,6 +16,7 @@ func check(ok: bool, message: String) -> void:
 
 func prepare_board() -> void:
 	city.unlock_all()
+	city.skins.unlock_all()
 	board.add_slot(Vector2(200, 0))
 	board.add_slot(Vector2(210, 0))
 
@@ -82,6 +83,8 @@ func shoot(game: Simulation, mobs: Array[MobState], now: float) -> void:
 		resolve(game, mobs, now + flight, flight)
 
 func trial(id: String, model: String, equipped: bool) -> Array:
+	if id in Research.CONSTELLATIONS:
+		return constellation_trial(id, model, equipped)
 	var game := session(model, id if equipped else "")
 	var t := game.towers[0]
 	var key := "%s / %s" % [id, model]
@@ -182,6 +185,31 @@ func trial(id: String, model: String, equipped: bool) -> Array:
 			check(id in t.triggered_at or Status.fill(t, id, game) > 0, "Aucun retour visuel • " + key)
 		check(not Status.label(t, id, game, Status.fill(t, id, game)).is_empty() or id in t.triggered_at, "Bandeau • " + key)
 	return [main.hp, other.hp, main.distance, main.slow, main.disabled_until, other.disabled_until, t.cooldown]
+
+func constellation_trial(id: String, model: String, equipped: bool) -> Array:
+	var layout := BoardLayout.new(path)
+	layout.add_slot(Vector2(160, -100))
+	layout.add_slot(Vector2(160, 100))
+	var demo := CityState.new(Luma.campaign())
+	demo.unlock_all()
+	demo.skins.unlock_all()
+	var ally := "canon" if model == "luciole" else "luciole"
+	demo.skins.toggle(model + "_A")
+	demo.skins.toggle(ally + "_A")
+	var game := Simulation.new(LEVEL, layout, Luma.campaign(), GoldWallet.new(20000), demo)
+	if equipped:
+		check(game.equip_module(model, 0, id), "Équipement • " + id)
+	check(game.build(0, model) and game.build(1, ally) and game.launch(), "Montage • " + id)
+	var tower := game.towers[0]
+	var main := game.reinforce(game.species_by_id.pom, 159)
+	main.hp = 10000
+	for t in game.towers:
+		t.cooldown = 5
+	game.step(.1)
+	if equipped:
+		var fill := Status.fill(tower, id, game)
+		check(fill > 0 and Status.label(tower, id, game, fill) != "", "Jauge • " + id + model)
+	return [tower.damage, tower.radius, tower.period, game.towers[1].radius, main.hp, main.is_slowed(game.time)]
 
 func thresholds() -> void:
 	var game := session("sniper", "M008", "M101")

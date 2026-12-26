@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_pret.webp" id="pogo_pret"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_pret_surprise.webp" id="pogo_pret_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_bond.webp" id="pogo_bond"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_bond_surprise.webp" id="pogo_bond_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_apres.webp" id="pogo_apres"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/pogo_apres_surprise.webp" id="pogo_apres_surprise"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("pogo_pret")
+hit = ExtResource("pogo_pret_surprise")
+pivot = Vector2(128, 132)
+width = 88.0
+bar_width = 66.0
+hit_height = 23.0
+projectile_height = 23.0
+variants = Dictionary[String, Texture2D]({
+"pogo_bond": ExtResource("pogo_bond"),
+"pogo_bond_surprise": ExtResource("pogo_bond_surprise"),
+"pogo_apres": ExtResource("pogo_apres"),
+"pogo_apres_surprise": ExtResource("pogo_apres_surprise")
+})
+portraits = Dictionary[String, Texture2D]({
+"En plein bond": ExtResource("pogo_bond"),
+"Après le bond": ExtResource("pogo_apres")
+})

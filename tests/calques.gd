@@ -19,7 +19,7 @@ func _verifier() -> void:
 	var collection := SkinCollection.new()
 	var or_dispo := GoldWallet.new(23085)
 	var pack := CARTE.DONNEES
-	_exiger(pack.svg.size() == 216 and pack.plan.assets.size() == 216, "216 dessins")
+	_exiger(pack.svg.size() == 222 and pack.plan.assets.size() == 222, "222 dessins")
 	for cle in pack.plan.assets:
 		var img := carte.pinceau.rasteriseur(cle, 128)
 		_exiger(absi(img.get_width() - 128) < 2 and img.get_used_rect().has_area(), "SVG lisible • " + cle)
@@ -60,5 +60,5 @@ func _verifier() -> void:
 		_exiger(carte.monde(carte.ecran(point)).distance_to(point) < 0.1, "Conversion des coordonnées • " + id)
 		_exiger(carte.ZONE.has_point(carte.ecran(point)), "Lieu dans le cadre • " + id)
 	carte.free()
-	print("Archipel • 216 dessins • deux terrains par île • %d erreur(s)" % erreurs)
+	print("Archipel • 222 dessins • deux terrains par île • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

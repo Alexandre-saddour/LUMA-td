@@ -15,9 +15,11 @@
 [ext_resource type="Resource" path="res://content/styles/pom.tres" id="pom"]
 [ext_resource type="Resource" path="res://content/styles/filou.tres" id="filou"]
 [ext_resource type="Resource" path="res://content/styles/carapace.tres" id="carapace"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/pogo.tres" id="pogo"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/sautille.tres" id="sautille"]
 [ext_resource type="Resource" path="res://content/styles/roi.tres" id="roi"]
 [ext_resource type="Resource" path="res://content/styles/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/bouchon.tres" id="bouchon"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/vifollet.tres" id="vifollet"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/moussu.tres" id="moussu"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/lampion.tres" id="lampion"]
@@ -28,6 +30,7 @@
 [ext_resource type="Resource" path="res://content/styles/bestiaire/sablot.tres" id="sablot"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/sirocco.tres" id="sirocco"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/perline.tres" id="perline"]
+[ext_resource type="Resource" path="res://content/styles/bestiaire/duvet.tres" id="duvet"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/moumoute.tres" id="moumoute"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/glissou.tres" id="glissou"]
 [ext_resource type="Resource" path="res://content/styles/bestiaire/boreole.tres" id="boreole"]
@@ -99,9 +102,11 @@ creatures = Dictionary[String, ExtResource("creature")]({
 "pom": ExtResource("pom"),
 "filou": ExtResource("filou"),
 "carapace": ExtResource("carapace"),
+"pogo": ExtResource("pogo"),
 "sautille": ExtResource("sautille"),
 "roi": ExtResource("roi"),
 "meduse": ExtResource("meduse"),
+"bouchon": ExtResource("bouchon"),
 "vifollet": ExtResource("vifollet"),
 "moussu": ExtResource("moussu"),
 "lampion": ExtResource("lampion"),
@@ -112,6 +117,7 @@ creatures = Dictionary[String, ExtResource("creature")]({
 "sablot": ExtResource("sablot"),
 "sirocco": ExtResource("sirocco"),
 "perline": ExtResource("perline"),
+"duvet": ExtResource("duvet"),
 "moumoute": ExtResource("moumoute"),
 "glissou": ExtResource("glissou"),
 "boreole": ExtResource("boreole"),

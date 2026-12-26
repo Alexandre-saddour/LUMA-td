@@ -32,9 +32,11 @@ func _ready() -> void:
 
 func _on_hidden() -> void:
 	ui.reveal.finish()
+	ui.highlight_elapsed = 0.0
 	factory.reset_assembly()
 	_release_portrait()
 	_clear_notice()
+	set_process(false)
 
 func navigation() -> Array:
 	return [_dialog, ui.expanded, ui.selected_id, ui.tower, lab.studies_open, workshop.scope, workshop.detail, sheet.mount_page]
@@ -75,7 +77,7 @@ func _clear_notice() -> void:
 	_update_processing()
 
 func _update_processing() -> void:
-	set_process(_remaining > 0.0 or factory.assembly_active() or ui.reveal.visible)
+	set_process(visible and (_remaining > 0.0 or factory.assembly_active() or ui.reveal.visible or ui.has_highlight()))
 
 func _process(dt: float) -> void:
 	if not visible:
@@ -83,6 +85,9 @@ func _process(dt: float) -> void:
 	var redraw := factory.advance_assembly(dt)
 	if ui.reveal.visible:
 		ui.reveal.advance(dt)
+	if ui.has_highlight():
+		ui.highlight_elapsed += dt
+		redraw = true
 	if _remaining > 0.0:
 		var celebrating := _remaining > .7
 		_remaining -= dt
@@ -214,6 +219,7 @@ func _select(id: String) -> void:
 	if page == "tech":
 		ui.tech = id
 		_selection[id.get_slice("_", 0)] = id
+		ui.session.clear_tech_highlight(id)
 	elif page == "lab":
 		lab.specimen = id
 	elif page == "factory":
@@ -309,6 +315,8 @@ func activate(action: String) -> void:
 			if not ui.session.equip_module(model, slot, ui.selected_id, local):
 				if slot >= ui.session.city.module_slots(model):
 					_announce("Débloque cet emplacement à l’usine.")
+				elif ui.selected_id in Research.CONSTELLATIONS:
+					_announce("Module unique · Retire-le d’abord de son emplacement.")
 				else:
 					_announce("Ce module occupe déjà l’autre emplacement.")
 		"tech_more": _dialog = "related"
@@ -518,7 +526,7 @@ func _related() -> void:
 		ui.art(ui.status(id), Vector2(rect.end.x - 39, rect.get_center().y), 36)
 
 func _bestiary_cell(i: int) -> Rect2:
-	return Rect2(251 + i % 6 * 238, 241 + floori(i / 6.0) * 112, 228, 102)
+	return Rect2(251 + i % 7 * 204, 241 + floori(i / 7.0) * 112, 194, 102)
 
 func _bestiary_view() -> void:
 	_dialog_title("livre", "Bestiaire · %d / %d" % [lab.bestiary.size(), ui.session.campaign.species.size()], 184)

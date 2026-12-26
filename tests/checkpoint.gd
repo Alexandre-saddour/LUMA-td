@@ -102,7 +102,9 @@ func _jouer() -> void:
 	stockage.read(relu, "niveau_1")
 	_profil(relu)
 	_verifier(niveau.hud.city.carte.cle_batiment("port-10") == niveau.hud.city.carte.sites["port-10"].skins.lagon and niveau.hud.skin.towers.luciole == niveau.carte.skin.tower_variant("luciole_E"), "Apparences sur la carte et en ville")
-	_verifier(niveau.hud.atlas.current.view.skin.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
+	var page: MapAtlas.Page = niveau.hud.atlas.current
+	var theme := page.view.skin if page.view else page.theme
+	_verifier(theme.towers.luciole == niveau.carte.skin.towers.luciole, "Aperçu de l’atlas actualisé")
 	_verifier(not s.city.modules_revealed, "La défaite referme aussi les modules révélés pendant la tentative")
 	var partie := s.game
 	s.advance(10.0)

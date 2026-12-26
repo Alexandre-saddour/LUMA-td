@@ -106,10 +106,11 @@ func _musiques_boutique(niveau) -> void:
 	_verifier(contenus.size() == 7, "Sept compositions distinctes dans la boutique")
 	for id in SkinCollection.PRICES:
 		var slot := id.get_slice("_", 0)
-		var groupe := "tours" if slot in CityState.PLAYABLE_TOWERS else slot
+		var groupe := "tours" if slot in CityState.PLAYABLE_TOWERS or not pistes.has(slot) else slot
 		_verifier(niveau.audio.MenuAudio.skin_purchase(id) == pistes[groupe], "Musique du catalogue • " + id)
 	var exemples := {
 		"luciole_A": "tours", "pilote_alba_printemps_eternel": "pilote", "serre_eclipse": "serre",
+		"phare_lagon": "tours", "marche_canopee": "tours",
 		"technologie_canopee": "technologie", "usine_lagon": "usine",
 		"genetique_eclipse": "genetique", "atelier_canopee": "atelier", "givre_E": "tours",
 	}

@@ -38,6 +38,7 @@ const GEN := {
 	"GEN_09": {"name": "Pulsations de soin", "mob": "Carillon", "mob_id": "carillon", "kills": 3, "gold": 255, "desc": "Repérer les alliés que Carillon s’apprête à soigner pour réduire les soins qu’ils reçoivent."},
 	"GEN_10": {"name": "Cycle de phase", "mob": "Frisson", "mob_id": "frisson", "kills": 3, "gold": 310, "desc": "Repérer l’instant où Frisson redevient vulnérable et mesurer la durée de récupération de son pouvoir."},
 }
+const ALL_MODELS := ["luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice"]
 const MODULES := {
 	"M001": {"name": "Braises persistantes", "family": "Fondamentaux", "effect": "Enflamme la cible et lui inflige des dégâts de brûlure réguliers pendant quelques secondes. Un nouvel impact prolonge la brûlure sans la cumuler.", "detail": "Enflamme la cible pendant 2 s et lui inflige 7,4 % des dégâts de base toutes les 0,5 s. Un nouvel impact renouvelle la durée sans cumul.", "req": ["CHI_06"], "towers": ["comete", "artillerie", "railgun", "luciole"], "gold": 260, "example": "Comète enflamme un groupe entier. Une Luciole peut ensuite entretenir la brûlure sur le porteur.", "limit": "Une seule brûlure par ennemi. Un nouvel impact renouvelle sa durée et conserve la brûlure la plus forte."},
 	"M002": {"name": "Noyau de siège", "family": "Fondamentaux", "effect": "L’impact principal inflige des dégâts bonus selon les PV max de la cible, plafonnés par la puissance du tir. Un court délai empêche de le redéclencher aussitôt sur le même ennemi.", "detail": "Inflige à la cible principale des dégâts bonus égaux à 3,2 % de ses PV max (max +75 % du tir, +38 % sur un boss). Délai partagé de 2 s par ennemi.", "req": ["ARM_02", "GEN_03"], "towers": ["canon", "sniper", "railgun", "luciole", "comete"], "gold": 430, "example": "Sur le Roi Pom, Comète atteint le plafond du bonus. Une deuxième tour doit attendre deux secondes pour en profiter.", "limit": "Pendant les 2 s de délai, aucune tour équipée de ce module ne peut réappliquer le bonus à cette cible. Le plafond baisse sur les boss. Un tir absorbé ne déclenche rien."},
@@ -91,6 +92,34 @@ const MODULES := {
 	"M101": {"name": "Tour unique", "family": "Construction", "effect": "Si cette tour est le seul exemplaire de son modèle sur la carte, sa cadence augmente dès que plusieurs ennemis sont à portée.", "detail": "Si cette tour est le seul exemplaire de son modèle sur la carte, elle gagne +22 % de cadence dès qu’au moins 2 ennemis sont à portée.", "req": ["ARM_07", "ARM_06", "ENE_02"], "towers": ["sniper", "canon", "givre", "iem", "inhibitrice"], "gold": 390, "example": "Si tu n’as construit qu’une tour IEM, elle se recharge plus vite face à un groupe. Les tours des autres modèles peuvent rester à ses côtés.", "limit": "Construire un second exemplaire de ce modèle supprime immédiatement le bonus."},
 	"M102": {"name": "Achats groupés", "family": "Construction", "effect": "Construis deux tours payantes du même modèle équipées d’Achats groupés. La seconde bénéficie d’une remise sur chaque amélioration.", "detail": "Construis deux tours payantes du même modèle avec Achats groupés. La seconde économise 30 % à chaque passage de niveau, du niveau 2 au niveau 5.", "req": ["ARM_07"], "towers": ["luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice"], "gold": 340, "example": "Pour la seconde Luciole, les quatre améliorations coûtent 67, 98, 140 et 189 pièces. Tu économises 211 pièces au total.", "limit": "La remise expire en fin de vague ou à la revente d’une tour. Le prix réduit est arrondi au supérieur et la revente tient compte du montant payé."},
 	"M103": {"name": "Harmonie de l’archipel", "family": "Construction", "effect": "Augmente la cadence de tir pour chaque modèle de tour différent présent sur la carte, jusqu’à un plafond. Le modèle de cette tour compte aussi.", "detail": "+8 % de cadence par modèle de tour différent présent sur la carte, jusqu’à +40 % (5 modèles). Le modèle de la tour équipée compte aussi.", "req": [], "towers": ["luciole", "givre", "comete", "canon", "sniper", "railgun", "artillerie", "iem", "inhibitrice"], "gold": 0, "example": "Luciole, Givre et Comète donnent +24 % de cadence à chaque tour équipée.", "limit": "Offert à 100 de bonheur. Plusieurs exemplaires d’un même modèle comptent pour un seul. Le bonus suit les constructions et les ventes."},
+	"M104": {
+		"name": "Collection vivante", "family": "Constellations", "req": [], "towers": ALL_MODELS, "gold": 0,
+		"effect": "Chaque skin de tour différent présent sur la carte augmente les dégâts et la portée de cette tour.",
+		"detail": "Cette tour gagne 2 % de dégâts et 1,5 % de portée par skin différent en jeu, jusqu’à 12 skins. Son propre skin compte aussi.",
+		"example": "Avec 6 skins différents sur la carte, cette tour gagne 12 % de dégâts et 9 % de portée.",
+		"limit": "Un skin porté par plusieurs tours ne compte qu’une fois. Les apparences classiques ne comptent pas. Une seule tour peut porter ce module.",
+	},
+	"M105": {
+		"name": "Esprit de famille", "family": "Constellations", "req": [], "towers": ALL_MODELS, "gold": 0,
+		"effect": "Augmente la portée des trois tours les plus proches qui portent un skin de la même famille que cette tour.",
+		"detail": "Jusqu’à 3 autres tours de la même famille gagnent 20 % de portée, sans limite de distance. Équipe un skin sur chaque modèle concerné.",
+		"example": "Ta Luciole porte un skin des Veilleurs du port. Sur quatre Givres de cette famille, les trois plus proches gagnent en portée.",
+		"limit": "La tour porteuse ne reçoit pas son propre bonus. Les apparences classiques sont exclues. Une seule tour peut porter ce module.",
+	},
+	"M106": {
+		"name": "Maîtrise artistique", "family": "Constellations", "req": [], "towers": ALL_MODELS, "gold": 0,
+		"effect": "Chaque skin acheté pour ce modèle augmente ses dégâts, sa cadence, sa portée, le rayon de ses explosions et la vitesse de recharge de sa spécialisation.",
+		"detail": "Chaque skin acheté pour ce modèle ajoute 4 % à chaque statistique concernée, sans plafond. La cadence et la vitesse de recharge réduisent les délais entre deux activations.",
+		"example": "Avec 5 skins de Givre, les bonus atteignent 20 %. Neutralisation individuelle se recharge en 2,5 s au lieu de 3 s.",
+		"limit": "Seuls les achats pour le modèle de cette tour comptent, même si tu gardes son apparence classique. Une seule tour peut porter ce module.",
+	},
+	"M107": {
+		"name": "Fil de lumière", "family": "Constellations", "req": [], "towers": ALL_MODELS, "gold": 0,
+		"effect": "Relie cette tour à la tour avec skin la plus proche dont le lien traverse une piste ouverte. Le fil blesse et ralentit les ennemis qui le franchissent.",
+		"detail": "Chaque traversée inflige 75 % de la moyenne des dégâts par seconde sur une cible des deux tours, avec un minimum de 10 dégâts. Ralentissement de 30 % pendant 2 s.",
+		"example": "Deux tours à 40 et 20 dégâts par seconde infligent 22,5 dégâts par traversée, arrondis à 23. Un ennemi qui revient subit un nouvel impact.",
+		"limit": "Les deux tours doivent porter un skin, même identique. Un seul fil sur la carte, sans limite de distance. Rester sur le fil ne provoque aucun impact supplémentaire.",
+	},
 }
 const TOWERS := {
 	"luciole": {"name": "Luciole",

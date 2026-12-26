@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bouchon_marche.webp" id="bouchon_marche"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bouchon_marche_surprise.webp" id="bouchon_marche_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bouchon_aggro.webp" id="bouchon_aggro"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/bouchon_aggro_surprise.webp" id="bouchon_aggro_surprise"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("bouchon_marche")
+hit = ExtResource("bouchon_marche_surprise")
+pivot = Vector2(128, 132)
+width = 84.0
+bar_width = 75.0
+hit_height = 32.0
+projectile_height = 32.0
+variants = Dictionary[String, Texture2D]({
+"bouchon_aggro": ExtResource("bouchon_aggro"),
+"bouchon_aggro_surprise": ExtResource("bouchon_aggro_surprise")
+})
+portraits = Dictionary[String, Texture2D]({
+"Diversion": ExtResource("bouchon_aggro")
+})

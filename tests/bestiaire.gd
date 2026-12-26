@@ -6,6 +6,9 @@ const THEME := preload("res://content/styles/orbital.tres")
 var erreurs := 0
 
 func _initialize() -> void:
+	_pogo()
+	_bouchon()
+	_duvet()
 	_saut()
 	_sauts_en_groupe()
 	_lucioles()
@@ -43,6 +46,70 @@ func _rencontre(ids: Array, or_initial := 100, raccourci := Vector2(0.1, 0.6)) -
 func _avancer(jeu: Simulation, duree: float) -> void:
 	for i in roundi(duree / GameSession.STEP):
 		jeu.step(GameSession.STEP)
+
+func _pogo() -> void:
+	var jeu := _rencontre(["pogo", "pogo"])
+	var pogo := jeu.mobs[0]
+	var freine := jeu.mobs[1]
+	var style := THEME.creatures.pogo
+	var depart := pogo.distance
+	freine.slow_down(.5, jeu.time + 1.0)
+	for mob in jeu.mobs:
+		jeu._combat.hit(mob, 1)
+	_avancer(jeu, .3)
+	_verifier(pogo.targetable and pogo.jump_height > 60 and style.frame(pogo, jeu.time) == style.variants.pogo_bond,
+			"Bond de Pogo sous les tirs")
+	_verifier(is_equal_approx(pogo.distance - depart, 2 * (freine.distance - depart)), "Givre raccourcit le bond")
+	jeu._combat.hit(pogo, 1)
+	_verifier(style.frame(pogo, jeu.time, true) == style.variants.pogo_bond_surprise, "Réaction en plein bond")
+	_avancer(jeu, .4)
+	_verifier(is_equal_approx(pogo.distance - depart, pogo.species.speed * 1.9)
+			and pogo.jump_height == 0 and style.frame(pogo, jeu.time) == style.variants.pogo_apres, "Réception après un seul bond")
+	jeu._combat.hit(pogo, 1)
+	_avancer(jeu, .2)
+	_verifier(pogo.jump_height == 0 and pogo.speed_now == pogo.species.speed, "Pas de deuxième bond")
+
+func _bouchon() -> void:
+	var jeu := _rencontre(["pom", "bouchon"])
+	var pom := jeu.mobs[0]
+	var bouchon := jeu.mobs[1]
+	var ville := CityState.new(Luma.campaign())
+	var luciole := TowerState.new(0, Vector2.ZERO, JARDIN.tower("luciole"), ville)
+	var comete := TowerState.new(1, Vector2.ZERO, JARDIN.tower("comete"), ville)
+	luciole.cooldown = 1.0
+	comete.cooldown = 1.0
+	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole, comete])
+	_verifier(luciole.target == pom and not bouchon.field_active(jeu.time), "Pas de diversion avant le premier coup")
+	jeu._combat.hit(bouchon, 1)
+	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole, comete])
+	_verifier(luciole.target == bouchon and comete.target == pom, "Bouchon attire seulement les tirs directs")
+	bouchon.disable_field(jeu.time, .5)
+	jeu._combat.resolve(0, jeu.time, jeu.mobs, [luciole])
+	_verifier(luciole.target == pom, "L’IEM libère la cible")
+	_avancer(jeu, 1.0)
+	jeu._combat.hit(bouchon, 1)
+	var style := THEME.creatures.bouchon
+	_verifier(style.frame(bouchon, jeu.time) == style.variants.bouchon_aggro, "Lunettes de Bouchon actives")
+	_avancer(jeu, 1.1)
+	_verifier(not bouchon.field_active(jeu.time) and style.frame(bouchon, jeu.time) == style.right, "Diversion non renouvelée")
+
+func _duvet() -> void:
+	var jeu := _rencontre(["duvet", "duvet", "duvet"])
+	var petit := jeu.mobs[0]
+	var moyen := jeu.mobs[1]
+	var grand := jeu.mobs[2]
+	var style := THEME.creatures.duvet
+	jeu._combat.hit(petit, 1)
+	petit.heal(1, jeu.time)
+	_avancer(jeu, 4.1)
+	_verifier(style.frame(moyen, jeu.time) == style.variants.duvet_moyen, "Première couche de laine")
+	jeu._combat.hit(moyen, 10)
+	_avancer(jeu, 4.1)
+	_verifier(style.frame(petit, jeu.time) == style.variants.duvet_petit_stable
+			and style.frame(moyen, jeu.time) == style.variants.duvet_moyen_stable
+			and style.frame(grand, jeu.time) == style.variants.duvet_grand, "Croissance arrêtée au premier dégât, même après soin")
+	_verifier(jeu._combat.hit(petit, 10) == 10 and jeu._combat.hit(moyen, 10) == 8
+			and jeu._combat.hit(grand, 10) == 6, "Trois épaisseurs de laine")
 
 func _saut() -> void:
 	var jeu := _rencontre(["sautille"])

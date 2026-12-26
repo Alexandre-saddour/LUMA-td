@@ -71,7 +71,7 @@ func _dessins() -> void:
 				_verifier(ecart.mean < 0.15, "Assemblage fidèle • %s (%.3f)" % [cle, ecart.mean])
 				dessins += 1
 				total += pieces.size()
-	_verifier(dessins == 56, "44 dessins et 12 variantes")
+	_verifier(dessins == 62, "44 dessins et 18 variantes")
 	print("Reconstruction • %d dessins • %d pièces" % [dessins, total])
 
 func _attendre(carte: CityView.CARTE) -> void:

@@ -80,6 +80,8 @@ func read(session: GameSession, level_id: String) -> void:
 	session.prepare_profile(level_id)
 	var profile := session.profile
 	var loaded := config.load(_path) == OK
+	var mode: Variant = config.get_value("parametres", "mode_affichage", "auto")
+	session.mode_affichage = mode if mode is String and mode in GameSession.DISPLAY_MODES else "auto"
 	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
 	if loaded:
 		var sound_on: bool = config.get_value("audio", "sons", true) == true
@@ -113,15 +115,16 @@ func read(session: GameSession, level_id: String) -> void:
 			config.get_value("collection", "technologies", false),
 			config.get_value("collection", "usine", {}),
 			config.get_value("collection", "recherches", PackedStringArray()))
+	# Les paliers de l’Atelier dépendent des achats de tours déjà normalisés.
+	profile.collection.restore(
+		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
+		config.get_value("collection", "equipes", PackedStringArray()),
+		config.get_value("collection", "tenues_pilotes", {}), profile.city.happiness.total)
 	profile.city.research.restore_collection(config.get_value("collection", "eliminations", {}),
 		config.get_value("collection", "genetique", PackedStringArray()),
 		config.get_value("collection", "modules", PackedStringArray()),
 		config.get_value("collection", "etude_active", ""))
 	profile.city.research.restore_equipment(config.get_value("collection", "montage", {}), profile.city.module_slots)
-	profile.collection.restore(
-		config.get_value("collection", "skins", config.get_value("collection", "bois", PackedStringArray())),
-		config.get_value("collection", "equipes", PackedStringArray()),
-		config.get_value("collection", "tenues_pilotes", {}), profile.city.happiness.total)
 	profile.restore_module_access(config.get_value("collection", "assembly_discovered", false) == true)
 	profile.city.chemistry_pending = CityState.STRATEGIC.genetique in profile.city.built \
 			and config.get_value("collection", "chemistry_pending", false) == true
@@ -143,6 +146,7 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("audio", "volume_musique", session.remembered_music_volume())
 	config.set_value("parametres", "arriere_plan", session.run_in_background)
 	config.set_value("parametres", "muet_arriere_plan", session.mute_in_background)
+	config.set_value("parametres", "mode_affichage", session.mode_affichage)
 	config.set_value("parametres", "skip_story", session.skip_story)
 	config.set_value("parametres", "auto_victory", session.auto_victory)
 	if config.has_section_key("parametres", "one_wave_victory"):

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Les promenades partent de la position de chaque figurant et se parcourent
 ## dans les deux sens. Les distances sont exprimées dans le repère du port.
+const PREPARATIONS := preload("res://ville/archipel/preparations.gd")
 const PACK := preload("res://ville/archipel/archipel.tres")
 const BALADES := {
 	"port-1": Vector2(24, -28),
@@ -130,15 +131,16 @@ class Promeneur:
 
 # Le casque et la combinaison sont ceux du dessin original. Une seule série
 # de calques pour tous les habitants, la couleur de l'écharpe varie par pilote.
-var tete: Texture2D
-var buste: Texture2D
-var bras: Texture2D
-var jambe: Texture2D
-var ruban: Texture2D
-var col: Texture2D
+enum { TETE, BUSTE, RUBAN, COL, BRAS, JAMBE }
+var _atlas: Texture2DArray
+var _support: Texture2D
 
 
-func _texture(corps: String, defs: String) -> Texture2D:
+const PILOTE := "decor/pilote-0"
+const DENSITE := 1.5
+const COUCHES := ["habitants", 100, 120, DENSITE, TETE, BUSTE, RUBAN, COL, BRAS, JAMBE]
+
+static func _texture(corps: String, defs: String) -> Image:
 	var image := Image.new()
 	var svg := (
 		'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120">'
@@ -146,38 +148,55 @@ func _texture(corps: String, defs: String) -> Texture2D:
 		+ corps
 		+ "</svg>"
 	)
-	var erreur := image.load_svg_from_string(svg, 1.5)
+	var erreur := image.load_svg_from_string(svg, DENSITE)
 	assert(erreur == OK)
 	image.fix_alpha_edges()
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return image
 
 
-func _preparer() -> void:
-	var svg: String = PACK.svg["decor/pilote-0"]
+static func rasteriser() -> Array[Image]:
+	var images: Array[Image] = []
+	var svg: String = PACK.svg[PILOTE]
 	var defs := svg.substr(svg.find("<defs>")).split("</defs>")[0] + "</defs>"
 	var formes := svg.split("</defs>")[1].trim_suffix("</svg>")
 	var casque := formes.find('<circle cx="53"')
-	tete = _texture(formes.substr(casque), defs)
+	images.append(_texture(formes.substr(casque), defs))
 	var pieces := formes.left(casque).replace("#FB487D", "#FFFFFF").replace("/>", "/>|").split("|", false)
-	buste = _texture(pieces[0] + pieces[7] + "".join(pieces.slice(11, 16)), defs)
-	ruban = _texture(pieces[1] + pieces[2], defs)
-	col = _texture(pieces[16], defs)
-	bras = _texture('<path fill="url(#luHelmet)" d="M33 60Q21 60 21 78L32 80L40 66Z"/>' + pieces[9], defs)
-	jambe = _texture(
+	images.append(_texture(pieces[0] + pieces[7] + "".join(pieces.slice(11, 16)), defs))
+	images.append(_texture(pieces[1] + pieces[2], defs))
+	images.append(_texture(pieces[16], defs))
+	images.append(_texture('<path fill="url(#luHelmet)" d="M33 60Q21 60 21 78L32 80L40 66Z"/>' + pieces[9], defs))
+	images.append(_texture(
 		'<path fill="#091761" d="M33 87H50L49 105H32Z"/>' + pieces[4] + '<path fill="#5A85FB" d="M34 91H49V98H31Z"/>',
 		defs
-	)
+	))
+	return images
 
 
-func _art(c: CanvasItem, base: Transform2D, texture: Texture2D, pivot: Vector2, angle: float, couleur := Color.WHITE) -> void:
+func _preparer(c: CanvasItem) -> void:
+	var images: Array[Image] = []
+	for calque: Array in PREPARATIONS.lire(PILOTE, COUCHES):
+		images.append(PREPARATIONS.image(calque))
+	if images.is_empty():
+		images = rasteriser()
+	# Les six calques gardent leurs propres mipmaps et leurs bords transparents.
+	_atlas = Texture2DArray.new()
+	_atlas.create_from_images(images)
+	c.material.set_shader_parameter("habitants", _atlas)
+	_support = ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBA8))
+
+
+func _art(c: CanvasItem, base: Transform2D, calque: int, pivot: Vector2, angle: float, couleur := Color.WHITE) -> void:
 	c.draw_set_transform_matrix(base * Transform2D(angle, pivot))
-	c.draw_texture_rect(texture, Rect2(-pivot, Vector2(100, 120)), false, couleur)
+	# Un intervalle UV par couche, hors des UV réservés aux autres illustrations.
+	var uv := Rect2(2 + 2 * calque, 0, 1, 1)
+	c.draw_texture_rect_region(_support, Rect2(-pivot, Vector2(100, 120)), uv, couleur, false, false)
 
 
 func dessiner(c: CanvasItem, d: Dictionary) -> void:
-	if not tete:
-		_preparer()
+	if not _atlas:
+		_preparer(c)
 	var h: Promeneur = d.pilote
 	var r: Rect2 = d.cadre
 	var t := h.seconde
@@ -189,15 +208,15 @@ func dessiner(c: CanvasItem, d: Dictionary) -> void:
 	var elan := sin(h.pas) * h.marche
 	var respiration := sin(phase)
 	var corps := base.translated_local(Vector2(-1.6 * h.marche, 1.3 * respiration))
-	_art(c, corps, ruban, Vector2(40, 61), .18 * sin(phase * 2.6) + .37 * h.marche, couleur)
-	_art(c, base * miroir, jambe, Vector2(41, 88), elan * .48)
-	_art(c, base, jambe, Vector2(41, 88), elan * .54)
-	_art(c, corps, buste, Vector2.ZERO, 0.)
-	_art(c, corps * miroir, bras, Vector2(34, 63), -.07 + .36 * elan - .26 * h.joie)
-	_art(c, corps, bras, Vector2(34, 63), .07 + .39 * elan + h.salut * (1.71 + .28 * sin(16. * t)))
-	_art(c, corps, col, Vector2.ZERO, 0., couleur)
+	_art(c, corps, RUBAN, Vector2(40, 61), .18 * sin(phase * 2.6) + .37 * h.marche, couleur)
+	_art(c, base * miroir, JAMBE, Vector2(41, 88), elan * .48)
+	_art(c, base, JAMBE, Vector2(41, 88), elan * .54)
+	_art(c, corps, BUSTE, Vector2.ZERO, 0.)
+	_art(c, corps * miroir, BRAS, Vector2(34, 63), -.07 + .36 * elan - .26 * h.joie)
+	_art(c, corps, BRAS, Vector2(34, 63), .07 + .39 * elan + h.salut * (1.71 + .28 * sin(16. * t)))
+	_art(c, corps, COL, Vector2.ZERO, 0., couleur)
 	var regard := .12 * sin(phase * .56) + .19 * h.salut - .06 * h.marche
-	_art(c, corps, tete, Vector2(49, 58), regard)
+	_art(c, corps, TETE, Vector2(49, 58), regard)
 	c.draw_set_transform(Vector2.ZERO)
 	if h.echange > 0 and h.echange < 1.:
 		var point := r.get_center() + r.size * Vector2(-.45 * h.regard, -.58 - .56 * h.echange)

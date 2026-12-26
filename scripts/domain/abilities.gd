@@ -14,7 +14,7 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 			return
 		first.freeze(now)
 		tower.counters.prisoner = first.id
-		tower.ability_ready_at = now + TowerRank.AUTO_COOLDOWNS[kind]
+		tower.ability_ready_at = now + tower.ability_cooldown(kind)
 		events.imprisoned.emit(tower, first)
 		return
 	var points := PackedVector2Array()
@@ -23,9 +23,9 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 	var delay := TowerRank.CARPET_DELAY
 	var anchor := first
 	if kind == TowerRank.MAGNET:
-		anchor = _cluster(first, nearby)
+		radius = TowerRank.MAGNET_RADIUS * tower.mastery
+		anchor = _cluster(first, nearby, radius)
 		points.append(anchor.position)
-		radius = TowerRank.MAGNET_RADIUS
 		damage *= 2
 		delay = TowerRank.MAGNET_DELAY
 	else:
@@ -33,7 +33,7 @@ func trigger(tower: TowerState, first: MobState, nearby: Array[MobState], now: f
 	casts.append({"kind": kind, "source": tower.build_id, "origin": tower.position, "points": points, "start": now,
 			"portal": anchor.route.portal, "distance": anchor.distance, "damage": damage,
 			"radius": radius, "index": 0, "next": now + delay})
-	tower.ability_ready_at = now + TowerRank.AUTO_COOLDOWNS[kind]
+	tower.ability_ready_at = now + tower.ability_cooldown(kind)
 
 ## Même répartition près de l'entrée et dans les virages après un changement de carte.
 static func carpet_points(path: GroundPath, distance: float, radius: float) -> PackedVector2Array:
@@ -44,7 +44,7 @@ static func carpet_points(path: GroundPath, distance: float, radius: float) -> P
 		points.append(path.sample(start - stride * i).origin)
 	return points
 
-func _cluster(first: MobState, nearby: Array[MobState]) -> MobState:
+func _cluster(first: MobState, nearby: Array[MobState], radius: float) -> MobState:
 	var best := first
 	var best_count := 0
 	var best_sum := INF
@@ -53,7 +53,7 @@ func _cluster(first: MobState, nearby: Array[MobState]) -> MobState:
 		var total := 0.0
 		for other in nearby:
 			var d := candidate.route.distance(candidate.position, other.position)
-			if d <= TowerRank.MAGNET_RADIUS:
+			if d <= radius:
 				count += 1
 				total += d
 		if count > best_count or (count == best_count and total < best_sum):

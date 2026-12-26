@@ -3,11 +3,23 @@ extends Node2D
 ## du combat, sans nœud par étincelle, texture, TIME ou générateur aléatoire.
 enum { TRAIT, ETOILE, PERLE, PETALE, PRISME, ANNEAU, BRUME, FLOCON, OBUS, FIL }
 
+static var _motifs: Array[PackedVector2Array] = []
+static var _uv_fil: PackedVector2Array
+
 var intensite := 1.0
 var _points := PackedVector2Array()
 var _uv := PackedVector2Array()
 var _couleurs := PackedColorArray()
 var _indices := PackedInt32Array()
+
+static func _static_init() -> void:
+	# La première case accueille le tir rouge (motif −1).
+	for i in range(-1, FIL + 1):
+		var x := 2 * i
+		_motifs.append(PackedVector2Array([Vector2(x, 0), Vector2(x + 1, 0), Vector2(x + 1, 1), Vector2(x, 1)]))
+	var haut := Vector2(2 * FIL + .5, 0)
+	var bas := Vector2(2 * FIL + .5, 1)
+	_uv_fil = PackedVector2Array([haut, haut, bas, bas])
 
 func _init(parent: Node2D, programme: Shader, derriere := false) -> void:
 	var surface := ShaderMaterial.new()
@@ -39,12 +51,11 @@ func quad(p: Vector2, demi: Vector2, couleur: Color, angle := 0.0, motif := 0) -
 	_points.append(p + x - y)
 	_points.append(p + x + y)
 	_points.append(p - x + y)
-	_uv.append(Vector2(2 * motif, 0))
-	_uv.append(Vector2(2 * motif + 1, 0))
-	_uv.append(Vector2(2 * motif + 1, 1))
-	_uv.append(Vector2(2 * motif, 1))
-	for i in 4:
-		_couleurs.append(couleur)
+	_uv.append_array(_motifs[motif + 1])
+	_couleurs.append(couleur)
+	_couleurs.append(couleur)
+	_couleurs.append(couleur)
+	_couleurs.append(couleur)
 
 func segment(a: Vector2, b: Vector2, demi_largeur: float, couleur: Color, motif := TRAIT) -> void:
 	quad((a + b) * 0.5, Vector2(a.distance_to(b) * 0.5, demi_largeur), couleur, a.angle_to_point(b), motif)
@@ -56,27 +67,30 @@ func ruban(chemin: PackedVector2Array, largeur: float, teinte: Color, pas: float
 		return
 	if _points.is_empty():
 		queue_redraw()
-	var bord := Vector2.ZERO
+	var gauche := Vector2.ZERO
+	var droite := Vector2.ZERO
 	var couleur := teinte
+	var dernier := chemin.size() - 1
+	var alpha := teinte.a * intensite
 	for i in chemin.size():
-		var axe := chemin[mini(i + 1, chemin.size() - 1)] - chemin[maxi(i - 1, 0)]
+		var axe := chemin[mini(i + 1, dernier)] - chemin[maxi(i - 1, 0)]
 		var k := maxf(0, 1 - i * pas)
 		var n := axe.orthogonal().normalized() * largeur * k
-		var c := Color(teinte, teinte.a * intensite * k)
+		var c := Color(teinte, alpha * k)
+		var a := chemin[i] - n
+		var b := chemin[i] + n
 		if i > 0:
-			_points.append(chemin[i - 1] - bord)
-			_points.append(chemin[i] - n)
-			_points.append(chemin[i] + n)
-			_points.append(chemin[i - 1] + bord)
-			_uv.append(Vector2(2 * FIL + 0.5, 0))
-			_uv.append(Vector2(2 * FIL + 0.5, 0))
-			_uv.append(Vector2(2 * FIL + 0.5, 1))
-			_uv.append(Vector2(2 * FIL + 0.5, 1))
+			_points.append(gauche)
+			_points.append(a)
+			_points.append(b)
+			_points.append(droite)
+			_uv.append_array(_uv_fil)
 			_couleurs.append(couleur)
 			_couleurs.append(c)
 			_couleurs.append(c)
 			_couleurs.append(couleur)
-		bord = n
+		gauche = a
+		droite = b
 		couleur = c
 
 func _draw() -> void:

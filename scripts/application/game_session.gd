@@ -30,6 +30,7 @@ const STEP := 1.0 / 60.0
 const MAX_SPEED := 5
 const DEFAULT_VOLUME := 1.0
 const VOLUME_STEP := 0.05
+const DISPLAY_MODES := ["auto", "fluidite", "eco"]
 const STORY_MENUS := CampaignProgress.SEQUENCES
 const CITY_MENUS := CityActions.CITY_MENUS
 
@@ -80,6 +81,7 @@ var audio_enabled: bool:
 		return sound or music
 var run_in_background := false
 var mute_in_background := false
+var mode_affichage := "auto"
 var skip_story := false
 var auto_victory := false:
 	set(value):
@@ -112,6 +114,7 @@ var pending_level: int:
 	get:
 		return progress.pending_level
 var pending_skin := ""
+var highlight_tech := ""
 var dialogue_queue: Array[String] = []
 
 var dialogue: String:
@@ -184,14 +187,17 @@ func inherit_from(previous: GameSession, new_game := false) -> void:
 	_muted_channels = previous._muted_channels.duplicate()
 	run_in_background = previous.run_in_background
 	mute_in_background = previous.mute_in_background
+	mode_affichage = previous.mode_affichage
 	skip_story = previous.skip_story
 	auto_victory = previous.auto_victory
 	if new_game:
 		profile.wallet = GoldWallet.new(0)
 		wallet.admin = previous.wallet.admin
 		profile.prologue = "intro"
+		highlight_tech = ""
 	else:
 		profile = previous.profile
+		highlight_tech = previous.highlight_tech
 
 func configure_destinations(current: int, numbers: Array[int]) -> void:
 	progress.configure_destinations(current, numbers)
@@ -257,6 +263,8 @@ func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = nu
 	game.events.finished.connect(_on_finish)
 	speed = restored_speed
 	pending_skin = ""
+	if skip_story or (not highlight_tech.is_empty() and city.research.owns(highlight_tech)):
+		highlight_tech = ""
 	_reserve = 0.0
 	cancel()
 	dialogue_queue.clear()
@@ -307,8 +315,11 @@ func _on_activity_changed() -> void:
 	if modal != "switch":
 		progress.pending_level = 0
 	cancel_sale()
-	if modal == "city" and _citadel_defeated() and StoryCatalog.FINAL_VICTORY not in dialogue_queue:
-		_queue_city_epilogue()
+	if modal == "city":
+		if _citadel_defeated() and StoryCatalog.FINAL_VICTORY not in dialogue_queue:
+			_queue_city_epilogue()
+		else:
+			_queue_city_module_dialogues()
 	menu_changed.emit(modal)
 
 func back() -> void:
@@ -339,18 +350,31 @@ func queue_dialogue(id: String) -> bool:
 	dialogue_queue.append(id)
 	return true
 
-func finish_dialogue() -> void:
+func clear_tech_highlight(id := "") -> void:
+	if id.is_empty() or highlight_tech == id:
+		highlight_tech = ""
+
+func finish_dialogue(id := "") -> void:
 	if dialogue_queue.is_empty():
 		return
-	var finished: String = dialogue_queue.pop_front()
+	var index := 0 if id.is_empty() else dialogue_queue.find(id)
+	if index < 0:
+		return
+	var finished: String = dialogue_queue[index]
+	dialogue_queue.remove_at(index)
 	profile.mark_story_seen(finished)
 	if finished == StoryCatalog.FINAL_VICTORY:
 		flow.enter_over(self, "won" if game and game.state == "won" else "", "city")
 		_queue_city_epilogue()
+	elif finished == StoryCatalog.ASSEMBLY_UNLOCKED:
+		if not skip_story and not city.research.owns(Research.WORKSHOP_UNLOCK):
+			highlight_tech = Research.WORKSHOP_UNLOCK
+			if modal == "city" and CityState.STRATEGIC.technologie in city.built:
+				flow.enter(self, "tech")
 	preferences_changed.emit()
 
-func skip_dialogue() -> void:
-	finish_dialogue()
+func skip_dialogue(id := "") -> void:
+	finish_dialogue(id)
 
 func clear_dialogues(mark_seen := true) -> void:
 	var finished_final := StoryCatalog.FINAL_VICTORY in dialogue_queue
@@ -379,6 +403,15 @@ func _queue_city_epilogue() -> void:
 	if _all_city_sites_built():
 		queue_dialogue(StoryCatalog.ALL_BUILDINGS_RESTORED)
 	queue_dialogue(StoryCatalog.CAMPAIGN_EPILOGUE)
+
+func _queue_city_module_dialogues() -> void:
+	if not services_unlocked or _citadel_defeated():
+		return
+	if city.modules_revealed or city.research.owns(Research.WORKSHOP_UNLOCK):
+		if CityState.STRATEGIC.atelier not in city.built and CityState.STRATEGIC.genetique not in city.built:
+			queue_dialogue(StoryCatalog.MODULES_BUILDINGS_UNLOCKED)
+	elif city.assembly_unlocked:
+		queue_dialogue(StoryCatalog.ASSEMBLY_UNLOCKED)
 
 func _queue_city_build_dialogues(site_id: String, completed_before: int) -> void:
 	var site: Dictionary = city.sites.get(site_id, {})
@@ -424,7 +457,18 @@ func finish_reconstruction() -> void:
 		queue_dialogue(StoryCatalog.LIGHTHOUSE_RESTORED)
 
 func research(id: String) -> bool:
-	return can_visit_city and _city_actions.research(id)
+	if not can_visit_city or not _city_actions.research(id):
+		return false
+	var seen_before := profile.seen_stories.size()
+	if id == Research.WORKSHOP_UNLOCK:
+		clear_tech_highlight(id)
+		dialogue_queue.erase(StoryCatalog.ASSEMBLY_UNLOCKED)
+		profile.mark_story_seen(StoryCatalog.ASSEMBLY_UNLOCKED)
+	elif id in Research.MODULES:
+		queue_dialogue(StoryCatalog.FIRST_MODULE_CRAFTED)
+	if profile.seen_stories.size() != seen_before:
+		preferences_changed.emit()
+	return true
 
 func validate_study(id: String) -> bool:
 	return can_visit_city and _city_actions.validate_study(id)
@@ -466,7 +510,7 @@ func select_skin(id: String) -> void:
 	if modal != "skins" or not can_open_skin_shop:
 		return
 	var category := id.get_slice("_", 0)
-	if category in CityState.STRATEGIC and not city.site_visible(CityState.STRATEGIC[category]):
+	if category in CityState.BUILDING_SKINS and not city.site_visible(CityState.BUILDING_SKINS[category]):
 		return
 	if category in SkinCollection.VARIANTS:
 		if collection.current(category) == id:
@@ -576,6 +620,12 @@ func toggle_run_in_background() -> void:
 	run_in_background = not run_in_background
 	preferences_changed.emit()
 
+func cycle_display_mode(direction := 1) -> void:
+	var index := posmod(DISPLAY_MODES.find(mode_affichage) + direction, DISPLAY_MODES.size())
+	if mode_affichage != DISPLAY_MODES[index]:
+		mode_affichage = DISPLAY_MODES[index]
+		preferences_changed.emit()
+
 func toggle_mute_in_background() -> void:
 	mute_in_background = not mute_in_background
 	audio_changed.emit()
@@ -590,6 +640,7 @@ func unlock_all_purchases() -> void:
 		return
 	var had_targeting := city.targeting_unlocked
 	city.unlock_all()
+	clear_tech_highlight()
 	collection.unlock_all()
 	collection.unlock_city_rewards(city.happiness.total)
 	profile.all_maps_unlocked = true
@@ -605,6 +656,7 @@ func unlock_all_purchases() -> void:
 func toggle_skip_story() -> void:
 	skip_story = not skip_story
 	if skip_story:
+		clear_tech_highlight()
 		if story_active:
 			_enter_prologue()
 			flow.replace("won" if game.state == "won" else "")

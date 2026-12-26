@@ -16,6 +16,10 @@ func _verifier(ok: bool, texte: String) -> void:
 		erreurs += 1
 		push_error(texte)
 
+func _plans(combat: bool, archipel: bool, texte: String) -> void:
+	_verifier(jeu.carte.is_visible_in_tree() == combat and jeu._extended_sky.is_visible_in_tree() == combat
+		and jeu.hud.city.carte.is_visible_in_tree() == archipel and jeu.hud.is_visible_in_tree(), texte)
+
 func _chroma(image: Image, zone: Rect2) -> float:
 	var total := 0.0
 	for y in 18:
@@ -152,6 +156,7 @@ func _parcourir() -> void:
 	_clavier(KEY_P)
 	_avancer()
 	var pause: Transform2D = jeu.carte.transform
+	_plans(true, false, "Le combat reste visible sous le volet de pause")
 	_verifier(is_equal_approx(pause.x.x / cadre.x.x, 0.95) and jeu.carte.to_global(point).is_equal_approx(Transition.CENTER), "Pause centrée sur la vue agrandie")
 	if rendu:
 		await _dessiner()
@@ -182,6 +187,7 @@ func _parcourir() -> void:
 	_clavier(KEY_C)
 	_avancer(75)
 	_verifier(not transition.visible and hud.city.visible and hud.city.carte.draw_sky and hud.city.carte.draw_planet and hud.city.carte.modulate.a == 1.0, "Ville stabilisée après le voyage")
+	_plans(false, true, "Seul le plateau est occulté à l’arrivée en ville")
 	var ville := hud.city.carte.transform
 	var raccourci := hud.city._raccourci(0)
 	_clic(raccourci.position + Vector2(26, 21), true)
@@ -197,8 +203,12 @@ func _parcourir() -> void:
 	_avancer()
 	_clic(HudLayout.PANEL_PRIMARY.get_center())
 	_bouton(HudLayout.PANEL_PRIMARY, 24, false, "Ouverture depuis la fiche")
+	var selection := hud.city.selection
 	_avancer()
+	_plans(false, false, "Les recherches recouvrent le plateau et l’archipel")
+	_verifier(hud.city.visible and hud.city.selection == selection and not selection.is_empty(), "La visite reste active derrière les recherches")
 	_clavier(KEY_ESCAPE)
+	_plans(true, true, "Rétablissement des deux plans dès le début du retour")
 	_bouton(CityView.ACTION, 24, true, "Retour sur Ouvrir dans le bandeau")
 	_avancer()
 	_clic(hud.city.skins_button.get_center())
@@ -208,10 +218,12 @@ func _parcourir() -> void:
 	_verifier(hud.city.carte.position.y > ville.origin.y and hud.city.carte.modulate.a < 0.9 and etat_ville_shop.west_layers[3] > etat_ville_shop.west_layers[0], "L’archipel descend avec glissement étagé des nuages verticaux")
 	_avancer(60)
 	_verifier(not transition.visible and hud.shop.visible and not hud.shop.transitioning_out and jeu.carte.visible and jeu._extended_sky.visible, "Boutique Nuées ouverte depuis la ville")
+	_plans(false, false, "Les Nuées ont rendu les plans que la boutique recouvre")
 	_clavier(KEY_ESCAPE)
 	_verifier(transition.visible and transition._effect == Transition.NUEES and transition._nuees_from_city and transition._returning and hud.shop.transitioning_out and not jeu.carte.visible and not jeu._extended_sky.visible, "Retour Nuées de la boutique vers la ville")
 	_avancer(75)
 	_verifier(not transition.visible and not hud.shop.visible and hud.city.visible and hud.city.carte.transform.is_equal_approx(ville) and hud.city.carte.draw_sky and hud.city.carte.draw_planet and hud.city.carte.modulate.a == 1.0 and jeu.carte.visible and jeu._extended_sky.visible, "Ville rétablie après la boutique")
+	_plans(false, true, "L’archipel retrouve son cadrage au retour de la boutique")
 	hud.city.activer("lieux")
 	_avancer(8)
 	_verifier(hud.city.panel_offset > 0 and hud.city.carte.transform != ville, "Recentrage de la ville")
@@ -224,6 +236,7 @@ func _parcourir() -> void:
 	root.size = Vector2i(1500, 720)
 	await _dessiner()
 	_verifier(not transition.visible and not hud.city.visible and hud.self_modulate.a == 1, "Redimensionnement sans voile résiduel")
+	_plans(true, false, "Le ciel et le combat retrouvent le format de la fenêtre")
 	_clavier(KEY_P)
 	_avancer()
 	var reglages: Rect2 = hud.layout.menu_buttons("pause").settings
@@ -349,6 +362,7 @@ func _parcourir() -> void:
 	_avancer()
 	_clavier(KEY_B)
 	_avancer()
+	_plans(false, false, "L’atlas couvre le combat et le ciel étendu")
 	hud.atlas.select_biome(1)
 	_avancer(4)
 	_verifier(transition.visible and transition._effect == Transition.PAGE, "Changement de biome")
@@ -364,6 +378,7 @@ func _parcourir() -> void:
 	_clavier(KEY_ENTER)
 	_avancer()
 	_verifier(carte.has_area() and hud.atlas.visible and s.modal == "switch", "Vignette conservée derrière la confirmation")
+	_plans(true, false, "La confirmation garde tous les plans disponibles pour le voyage")
 	await _dessiner()
 	_clavier(KEY_ENTER)
 	await process_frame

@@ -29,6 +29,7 @@ var instant: int:
 	get:
 		return instants[0]
 var _reserve := 0.0
+var _derniere_image := 0
 var _glisse := false
 var _touche := -1
 
@@ -116,6 +117,13 @@ func _reperer(test: Essai) -> void:
 		for i in 4:
 			instants.append(sommet + 21 + i * 42)
 		return
+	if test.id in [Research.FAMILY, Research.MASTERY]:
+		instants.append(70)
+		return
+	if test.id == Research.LIVING:
+		# Montrer les cinq skins une fois la dernière construction terminée.
+		instants.append(sommet + 67)
+		return
 	if test.id == "M100" and impacts:
 		# Les deux départs, les altérations après l'impact, puis la perte et
 		# le retour du bonus à la construction et à la vente de la voisine.
@@ -170,6 +178,7 @@ func _reperer(test: Essai) -> void:
 func _recommencer(id: String, modele: String, equipe: bool) -> void:
 	essai = _essai(id, modele, equipe)
 	_reserve = 0
+	_derniere_image = 0
 	var socles := carte.get_node("Socles")
 	var points := essai.jeu.board.slots
 	while socles.get_child_count() > points.size():
@@ -178,7 +187,7 @@ func _recommencer(id: String, modele: String, equipe: bool) -> void:
 		if socles.get_child_count() <= i:
 			socles.add_child(BuildSlot.new())
 		socles.get_child(i).position = points[i]
-	carte.bind(essai.jeu)
+	carte.bind(essai.jeu, essai.skins)
 	var facteur := 2.24
 	carte.position = Vector2(956, 571)
 	if id in ["M008", "M035"]:
@@ -205,8 +214,14 @@ func _recommencer(id: String, modele: String, equipe: bool) -> void:
 	elif id in ["M100", "M101"]:
 		facteur = 1.92
 		carte.position.x = 1040
-	elif id == "M103":
+	elif id in ["M103", Research.LIVING]:
 		carte.position = Vector2(1130, 537)
+		facteur = 1.56
+	elif id == Research.FAMILY:
+		carte.position = Vector2(1032, 559)
+		facteur = 1.65
+	elif id == Research.THREAD:
+		carte.position = Vector2(1200, 577)
 		facteur = 1.56
 	elif id in ["M044", "M055"]:
 		carte.position.y = 549 if id == "M055" else 529
@@ -224,7 +239,9 @@ func _recommencer(id: String, modele: String, equipe: bool) -> void:
 	_afficher()
 
 func _afficher() -> void:
-	carte.actualiser(essai.jeu, -1, -1, "", 0)
+	# Les poses suivent le temps du labo, y compris en lecture image par image.
+	carte.actualiser(essai.jeu, -1, -1, "", (essai.image - _derniere_image) * Essai.PAS)
+	_derniere_image = essai.image
 	plateau.queue_redraw()
 	commandes.queue_redraw()
 
@@ -389,6 +406,12 @@ func _dessiner_plateau() -> void:
 	var encre := Etat.color(essai.id) if essai.equipe else HudCanvas.HUD_MUTED
 	if essai.id == "M073":
 		_dessiner_relais(sol, facteur)
+	elif essai.id == Research.FAMILY:
+		var rayon := essai.jeu.towers[1].radius * facteur
+		plateau.draw_set_transform(sol, 0, Vector2(1, .8))
+		plateau.draw_arc(Vector2.ZERO, rayon, -.25, .25, 32, encre, 4, true)
+	elif essai.id == Research.THREAD:
+		plateau.draw_line(sol - Vector2(493, 0), sol + Vector2(493, 0), Color("66d9ff27"), 64, true)
 	elif essai.id in ["M008", "M035", "M087", "M092"]:
 		var rayon := essai.tour.radius * facteur
 		plateau.draw_set_transform(sol, 0, Vector2(1, .8))

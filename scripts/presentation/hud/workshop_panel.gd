@@ -13,7 +13,7 @@ const GROUPS := [
 	[[4,3,1,2]], [[7,5,9],[8,11,6,13]], [[15,16,17],[20,22,24]],
 	[[25,29,30],[26,32,33]], [[41,40,35],[44,55]],
 	[[68,71,73]], [[75,80,83,77,81],[78,79,82,76]],
-	[[85,93,91,90],[87,92,94,89]], [[100,102,101,103]]
+	[[85,93,91,90],[87,92,94,89]], [[100,102,101,103]], [[104,105,106,107]]
 ]
 const FAMILY_ICONS := {
 	"Fondamentaux": "cat0",
@@ -25,6 +25,7 @@ const FAMILY_ICONS := {
 	"Combinaisons de tours": "cat7",
 	"Soutien et neutralisation": "cat8",
 	"Construction": "cat9",
+	"Constellations": "cat10",
 }
 const FILTERS := ["Tous", "Fabricables", "Acquis"]
 const LIST_WIDTH := 324.0
@@ -96,6 +97,10 @@ func arrange() -> void:
 	if detail:
 		ui.buttons.tech_prev = Rect2(ui.stage_width() - 335, 128, 64, 64)
 		ui.buttons.tech_next_item = Rect2(ui.stage_width() - 260, 128, 64, 64)
+	if selected_module in Research.CONSTELLATIONS:
+		_place_row([selected_module] if detail else members(family).filter(matches), 527, 152 if detail else 124, true, {})
+		return
+	if detail:
 		_full_tree()
 	else:
 		var rows := []
@@ -160,6 +165,25 @@ func _connect_row(row: Array, nodes: Dictionary) -> void:
 			if req in nodes:
 				_edges.append([nodes[req], nodes[id]])
 
+func _constellations(left: float, width: float) -> void:
+	var x := left + width * .5
+	var count := ui.session.collection.tower_count()
+	var next := ui.research.next_constellation()
+	var hint := "Prochain module à %d achats" % next if next else "Les quatre modules sont découverts"
+	canvas.draw_label("%d skins de tours achetés" % count, x, 314, 32, HudCanvas.PAPER)
+	canvas.draw_label(hint, x, 361, 24, ResearchCanvas.MINT)
+	var previous: Vector2
+	for node in diagram.values():
+		if previous:
+			canvas.draw_line(previous, node.p, Color("7edcff55"), 9, true)
+			canvas.draw_line(previous, node.p, Color("b4efff"), 2, true)
+		previous = node.p
+		canvas.draw_label("%d skins" % Research.CONSTELLATIONS[node.id], node.p.x, 682, 22, Color("ffe184"))
+	var tip_width := minf(614, width - 24)
+	canvas.draw_rounded(Rect2(x - tip_width * .5, 770, tip_width, 108), 24, Color("071e45bd"))
+	canvas.draw_label("Par défaut, la première tour du modèle l’équipe.", x, 804, 23, HudCanvas.PAPER, false, tip_width - 32)
+	canvas.draw_label("Les autres tours contribuent même sans module.", x, 844, 21, ResearchCanvas.LIGHT, false, tip_width - 32)
+
 func render() -> void:
 	var list_x := _list_left()
 	var stage_x := _stage_left()
@@ -208,6 +232,8 @@ func render() -> void:
 	if detail:
 		canvas.draw_arrow(ui.buttons.tech_prev, "tech_prev", -1, true)
 		canvas.draw_arrow(ui.buttons.tech_next_item, "tech_next_item", 1, true)
+	if selected_module in Research.CONSTELLATIONS:
+		_constellations(stage_x, stage_w)
 	if _split_tree:
 		canvas.draw_dashed_line(Vector2(stage_x + 14.0, 559), Vector2(stage_right - 9.0, 559), Color("b6d6ff42"), 1.5, 5)
 	var focus_id: String = diagram[canvas.hover].id if canvas.hover in diagram else selected_module

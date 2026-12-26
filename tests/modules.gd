@@ -86,7 +86,10 @@ func prerequisites() -> void:
 		used.merge(path)
 		# Essayer le chemin complet, puis retirer chaque étape à tour de rôle.
 		for skip in [""] + path.keys():
-			var r := Research.new(Luma.campaign().species)
+			var skins := SkinCollection.new()
+			if id in Research.CONSTELLATIONS:
+				skins.unlock_all()
+			var r := Research.new(Luma.campaign().species, skins)
 			var wallet := GoldWallet.new(40000)
 			for key in path:
 				if key == skip:
@@ -198,6 +201,15 @@ func run() -> void:
 	click("tech_link_M100")
 	check(tree.sheet._mount_hint() == "Usine à réparer", "Prévenir avant fabrication si l’Usine manque")
 	click("tech_study")
+	check(StoryCatalog.FIRST_MODULE_CRAFTED in s.dialogue_queue
+			and level._prologue._dialogue_id == StoryCatalog.FIRST_MODULE_CRAFTED
+			and level._prologue.dialogue_visible,
+			"Mini-transmission au premier module fabriqué")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc, true)
+	current_scene.actualiser(0.0)
 	click("tech_slot_luciole_0")
 	check(s.modal == "workshop" and research.owns("M100"), "Module fabricable sans Usine, emplacement inaccessible")
 	click("back")
@@ -361,6 +373,23 @@ func run() -> void:
 	click("tech_link_M005")
 	check(s.modal == "workshop" and tree.ui.selected_id == "M005", "Accès à un module depuis la liste complète")
 	var module_hero: Rect2 = tree.sheet.hero
+	check("tech_family_9" not in tree._areas, "Constellations masquées sans achat de skin de tour")
+	var purchases := PackedStringArray()
+	for skin in SkinCollection.PRICES:
+		if skin.get_slice("_", 0) not in SkinCollection.TOWER_PRICES:
+			continue
+		purchases.append(skin)
+		if purchases.size() not in [4, 5, 14, 15, 24, 25, 34, 35]:
+			continue
+		s.collection.restore(purchases, null)
+		tree.refresh(s, level.hud.skin, level.hud.layout, "")
+		var count := floori((purchases.size() + 5) / 10.0)
+		check(("tech_family_9" in tree._areas) == (count > 0), "Famille visible au premier palier")
+		check(tree.workshop.members("Constellations") == Research.CONSTELLATIONS.keys().slice(0, count),
+			"Uniquement les modules découverts à %d achats" % purchases.size())
+		if count == 4:
+			break
+	s.collection.unlock_all()
 	click("tech_filter_0")
 	var seen := {}
 	var arranged := {}
@@ -376,11 +405,14 @@ func run() -> void:
 		for node in tree.workshop.diagram.values():
 			if node.id in Research.MODULES and Research.MODULES[node.id].family == tree.workshop.family:
 				seen[node.id] = true
-	check(seen.size() == Research.MODULES.size(), "Les neuf familles présentent tous les modules")
+	check(seen.size() == Research.MODULES.size(), "Les dix familles présentent tous les modules")
 	var saved_balance := s.wallet.balance
 	s.wallet.balance = 0
 	click("tech_filter_1")
-	check(tree.ui.selected_id.is_empty() and tree.workshop._filter_counts[1] == 0, "Rien de fabricable sans or")
+	check(tree.workshop._filter_counts[1] == Research.CONSTELLATIONS.size() and "tech_study" in tree._areas,
+		"Les quatre Constellations sont fabricables sans or")
+	for id in Research.CONSTELLATIONS:
+		check(tree.workshop.matches(id), "Disponible à zéro or • " + id)
 	s.wallet.balance = Research.MODULES.M001.gold
 	tree.refresh(s, level.hud.skin, level.hud.layout, "")
 	check(tree.workshop.matches("M001") and not tree.workshop.matches("M002"), "Filtre au solde exact")
@@ -425,7 +457,11 @@ func run() -> void:
 		if id == Research.HARMONY:
 			check(not research.owns(id) and not research.can_learn(id) and "tech_study" not in tree._areas and not s.research(id), "Harmonie réservée à la ville complète")
 			continue
-		if id != "M020":
+		if id in Research.CONSTELLATIONS:
+			var balance_before := s.wallet.balance
+			click("tech_study")
+			check(s.wallet.balance == balance_before, "Aucun débit à l’Atelier • " + id)
+		elif id != "M020":
 			click("tech_study")
 		if id == "M001":
 			check(research.can_learn("M083"), "Braises persistantes débloque Point de fusion après l’étude de Moussu")
@@ -447,8 +483,9 @@ func run() -> void:
 		check(species.role != "" and species.rule != "" and species.strategy != "", "Fiche complète • " + species.id)
 	click("tech_page_lab")
 	click("tech_bestiary")
-	check(tree.lab.bestiary.size() == 34, "Toutes les espèces, boss et renforts compris")
+	check(tree.lab.bestiary.size() == 37, "Toutes les espèces, boss et renforts compris")
 	for key in tree._areas:
+		check(ResearchTree.DIALOG.encloses(tree._areas[key]), "Fiche dans le cadre du bestiaire • " + key)
 		check(level.hud.hit(tree._areas[key].get_center()) == key, "Accès au bestiaire • " + key)
 	click("tech_select_bourgeon")
 	check(tree.ui.specimen == Luma.campaign().species.bourgeon and "tech_study" not in tree._areas, "Fiche d’un renfort")

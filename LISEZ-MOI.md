@@ -32,7 +32,7 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 - Luciole est disponible dès le départ pour 75 pièces d’or. Pour Givre et Comète, termine les recherches au [Centre technologique](#centre-technologique) puis achète le modèle à l’[usine](#usine). Chaque tour commence au niveau 1 et peut atteindre le niveau 5.
 - Dans le jardin, essaie **Luciole sur le socle 02**, puis une seconde sur le **08** après la première vague. Clique sur un **+** pour voir la portée de Luciole. Avec une tour sélectionnée, [le tracé jaune](atelier_luma/Guide/References/portee_citadelle.jpg) indique les portions du chemin à sa portée.
 - Sélectionne une tour pour l’améliorer ou la revendre (uniquement avant la première vague ou entre deux vagues). La vente demande deux clics. Tu récupères la somme investie avant la première vague puis 75 % de cette somme, arrondis à l’entier inférieur. Pour une Luciole offerte, seules les pièces dépensées en améliorations sont remboursables.
-- Chaque biome propose [quatre espèces et un boss](README.md#les-30-cartes-et-leurs-boss). Les cartes 1 à 4 présentent chacune leur nouvelle espèce en début de partie. Dès la carte 6, des espèces de chaque biome précédent rejoignent les groupes locaux. Le boss intervient à la vague 15 de la cinquième carte et retire 12 cœurs s’il atteint la serre.
+- Chaque biome propose [quatre ou cinq espèces et un boss](README.md#les-30-cartes-et-leurs-boss). Les quatre premières cartes du biome présentent chacune une nouvelle espèce dès la première vague. Au Jardin d’éveil, à la Clairière étoilée et au Pont de givre, une seconde espèce arrive à la vague 2. Dès la carte 6, des espèces de chaque biome précédent rejoignent les groupes locaux. Le boss intervient à la vague 15 de la cinquième carte et retire 12 cœurs s’il atteint la serre.
 - Termine avec tous tes cœurs pour obtenir trois étoiles. Le jeu conserve ton meilleur résultat et tes préférences dans `user://citadelle.cfg`. Une partie en cours se termine si tu fermes le jeu.
 
 | Commande | Fonction |
@@ -109,7 +109,7 @@ Choisis [**Cartes et bestiaire**](atelier_luma/Guide/References/Bestiaire/carte_
 Clique sur l’une des six planètes pour sélectionner la première des cinq cartes de son biome. Trois aperçus sont visibles à la fois. Le compteur du biome indique la position de la carte choisie. Les 30 cartes défilent sur [une seule rangée](atelier_luma/Guide/References/Cartes/defilement.webp). Fais glisser les aperçus ou la barre en dessous avec la souris ou le doigt. Tu peux aussi utiliser la molette, le pavé tactile ou les flèches latérales.
 
 1. Sélectionne une carte avec la souris, le doigt ou les flèches **← →**. Si tu choisis une carte partiellement visible, la rangée se déplace juste assez pour la montrer en entier. Les étoiles indiquent ton meilleur résultat. Les totaux sous les portraits comptent les ennemis prévus dans les vagues et l’or maximal. Les renforts qui apparaissent pendant le combat s’ajoutent au compteur de la vague.
-2. Sélectionne un portrait ou utilise les flèches **↑ ↓**. La fiche de la nouvelle espèce s’ouvre par défaut. Sur la cinquième carte du biome, c’est celle du boss. Chaque fiche indique les points de vie, la vitesse de base, les cœurs perdus si la créature passe et le butin en or.
+2. Sélectionne un portrait ou utilise les flèches **↑ ↓**. La fiche de la première nouvelle espèce s’ouvre par défaut. Les deux portraits portent la mention **Nouveau** quand tu découvres deux espèces sur la même carte. Sur la cinquième carte du biome, c’est celle du boss. Chaque fiche indique les points de vie, la vitesse de base, les cœurs perdus si la créature passe et le butin en or.
 3. Sélectionne un numéro éclairé pour voir [les effectifs et les points de vie de cette vague](atelier_luma/Guide/References/Bestiaire/sautille.webp). **Page précédente** et **Page suivante** parcourent les vagues où cette espèce apparaît. Choisis **Toutes les vagues** pour revenir au total du niveau.
 4. Si le grand portrait porte un compteur, clique dessus ou appuie sur **V** pour parcourir les poses et les renforts. Appuie sur **S** ou sur [**Stratégies**](atelier_luma/Guide/References/Bestiaire/strategies.webp) pour comparer deux tactiques. Ces exemples utilisent notamment Luciole, Givre, Comète et leurs modules.
 
@@ -160,7 +160,7 @@ La flèche en haut à gauche et **C** te ramènent directement en ville. **Écha
 
 Au Centre technologique, étudie **Mécanique d’armement**, puis **Assemblage modulaire**. Tu peux alors réparer le **Laboratoire génétique** pour **235 pièces**, indépendamment de l’Usine et de l’Atelier.
 
-Chaque ennemi rencontré en combat rejoint le **Bestiaire**, même si tu n’as pas encore réparé le laboratoire. Tu peux y consulter les capacités des **34 espèces**, boss et renforts compris. Touche le spécimen dans le terrarium pour lire les conseils de combat.
+Chaque ennemi rencontré en combat rejoint le **Bestiaire**, même si tu n’as pas encore réparé le laboratoire. Tu peux y consulter les capacités des **37 espèces**, boss et renforts compris. Touche le spécimen dans le terrarium pour lire les conseils de combat.
 
 Dix espèces permettent de lancer une étude pour **85 à 310 pièces**. Une seule étude peut être en cours, jusqu’à sa validation.
 
@@ -174,7 +174,9 @@ Après une défaite, tu gardes les fiches découvertes et les éliminations de l
 
 Aux Docks, juste au-dessus de l’Usine, [l’Atelier des modules](atelier_luma/Guide/References/atelier_modules.jpg) remplace la Résidence des ateliers. Si tu avais déjà réparé la résidence, l’Atelier est prêt. Sinon, achète **Mécanique d’armement**, puis **Assemblage modulaire** (**180 pièces**) au Centre technologique. La réparation de l’Atelier coûte **310 pièces** et rapporte **2 points de bonheur** et **1 pièce par vague réussie**.
 
-Clique sur le bâtiment réparé ou sur **Atelier** à gauche. Les [**52 modules**](MODULES.txt) se répartissent en **9 familles**. Tu peux en fabriquer 51. Les modules liés à une espèce apparaissent après sa découverte. Le filtre **Fabricables** tient compte des prérequis et de ton or disponible. Chaque fabrication coûte entre **245 et 705 pièces** et le module reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**, qui augmente la cadence de chaque tour équipée de 8 % par modèle différent posé (maximum 40 %).
+Clique sur le bâtiment réparé ou sur **Atelier** à gauche. Les [**56 modules**](MODULES.txt) se répartissent en **10 familles**. Tu peux en fabriquer 55. Les modules liés à une espèce apparaissent après sa découverte. Le filtre **Fabricables** tient compte des prérequis et de ton or disponible. Tu peux **fabriquer gratuitement les Constellations** dès leur découverte. Les autres fabrications coûtent entre **245 et 705 pièces**. Chaque module fabriqué reste dans ta collection. À 100 de bonheur, la ville offre **Harmonie de l’archipel**, qui augmente la cadence de chaque tour équipée de 8 % par modèle différent posé (maximum 40 %).
+
+Dans **Skins → Tours**, la jauge **Constellations** suit tes achats, y compris ceux déjà enregistrés. L’Atelier révèle **Collection vivante** à 5 skins de tours, **Esprit de famille** à 15, **Maîtrise artistique** à 25 et **Fil de lumière** à 35. Les apparences classiques, les pilotes et les bâtiments sont exclus. Chaque module peut équiper une seule tour par carte. Les quatre peuvent être actifs ensemble.
 
 Clique sur **Détail** pour voir toutes les étapes de fabrication. Chaque prérequis du schéma ouvre sa fiche. Par exemple, pour fabriquer **Point de fusion**, valide **Régénération cellulaire** et fabrique **Braises persistantes**. En combat, Point de fusion libère les dégâts restants de Braises persistantes et des Brasiers sous la cible. Tu peux équiper les deux modules sur la même tour ou les répartir entre deux tours.
 
@@ -416,8 +418,9 @@ godot --headless --script res://tests/atelier.gd
 - **admin** vérifie les achats à 0 or, le retour aux tarifs normaux, les reventes, les vols du Chapardeur, la victoire automatique et la sauvegarde des réglages.
 - **opale** vérifie le passage du jardin au sillon d’opale, le tracé, la distance des seize socles, la victoire avec 12 cœurs et la défaite sans renforts.
 - **bois** vérifie l’accès depuis la clairière, les images du bois, les dimensions du chemin, la charge de Mycélios, la victoire à vitesse ×3 et la défaite sans achat.
-- **modules** vérifie le bestiaire, le paiement et la validation des études, les sauvegardes et les prérequis des 51 modules à fabriquer. Il contrôle aussi les arbres détaillés et le filtre **Fabricables**. Le test **ville** vérifie aussi la récompense des 100 points de bonheur.
-- **modules_combat** compare les 206 associations de modules et de tours à des essais sans équipement. Il vérifie les activations, les expirations et la reprise des effets en cours.
+- **modules** vérifie le bestiaire, le paiement et la validation des études, les sauvegardes et les prérequis des 55 modules à fabriquer. Il contrôle aussi les arbres détaillés et le filtre **Fabricables**. Le test **ville** vérifie aussi la récompense des 100 points de bonheur.
+- **constellations** vérifie les quatre paliers, les doublons, les bonus, les pistes ouvertes, les traversées répétées et la reprise en pleine vague.
+- **modules_combat** compare les 247 associations de modules et de tours à des essais sans équipement. Il vérifie les activations, les expirations et la reprise des effets en cours.
 - **effets_modules** vérifie les deux emplacements, les effets de combat et toutes les paires compatibles.
 - **equilibrage** compare les profils depuis le jardin et suit les dépenses carte par carte.
 - **floraison** compare une défense témoin, la Tour inhibitrice, Blessure profonde et des renforts sans anti-soin sur les cartes 22, 27 et 29.

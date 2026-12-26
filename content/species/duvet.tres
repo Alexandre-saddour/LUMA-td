@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Species" format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
+
+[resource]
+script = ExtResource("species")
+id = "duvet"
+display_name = "Duvet"
+hp = 54
+speed = 111
+loot = 4
+hurt = 1
+role = "Laine protectrice"
+guide = "Sa laine épaissit tant qu’il est intact.\nTouche-le tôt pour stopper sa croissance."
+rule = "Après quatre secondes, la laine de Duvet absorbe 20 % des dégâts. Après huit secondes, elle en absorbe 40 %. La première blessure fixe son épaisseur pour le reste du trajet."
+strategy = "Place une Luciole près de chaque portail pour toucher Duvet quand il est encore petit. Un seul coup suffit à stopper sa croissance."
+alternative = "Une explosion de Comète à l’entrée peut freiner la croissance de tout un groupe. Garde des tirs puissants pour les grosses boules de laine."

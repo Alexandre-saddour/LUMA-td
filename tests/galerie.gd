@@ -55,14 +55,13 @@ func _catalogue() -> void:
 				"Famille accessible sans recouvrir l’aperçu • " + nom)
 		bas = cadre.end.y
 	var vus := {}
-	var prefixe := ["collection_", "pilot_", "", "building_"]
-	for tab in 4:
+	var prefixe := ["collection_", "pilot_", "building_"]
+	for tab in 3:
 		_bouton("tab_%d" % tab)
-		for groupe in [7, 6, 1, 4][tab]:
-			if tab != 2:
-				_bouton(prefixe[tab] + str(groupe))
+		for groupe in [7, 6, 7][tab]:
+			_bouton(prefixe[tab] + str(groupe))
 			var ids := hud.layout.offers.keys()
-			_verifier(ids.size() == [9, 5, 4, 4][tab], "Nombre d’offres")
+			_verifier(ids.size() == [9, 5, 4][tab], "Nombre d’offres")
 			if tab == 1:
 				_verifier(ids.back() in SkinCollection.CITY_REWARDS, "Émerveillement en dernière position")
 			if tab == 0:
@@ -97,14 +96,14 @@ func _catalogue() -> void:
 				_verifier(hud.shop.gallery.preview == id, "Retour par le clavier • " + id)
 				_bouton("close")
 				_verifier(hud.layout.menu_buttons("skins")["skin_" + id] == zone, "Même fiche au retour • " + id)
-	_verifier(vus.size() == 113 and SkinCollection.PRICES.size() == 87, "113 fiches visibles et 87 tarifs")
+	_verifier(vus.size() == 121 and SkinCollection.PRICES.size() == 93, "121 fiches visibles et 93 tarifs")
 	for id in ["serre", "serre_lagon", "serre_canopee", "serre_eclipse"]:
 		_verifier(vus.has(id) and hud.skin.outfits[id].get_size() == Vector2(1312, 1104), "Serre HD • " + id)
 		_verifier(id == "serre" or SkinCollection.PRICES[id] == 160, "Prix de la serre")
 	_verifier(ShopArt.PORTRAITS.size() == 30, "30 portraits illustrés")
 	for id in ShopArt.PORTRAITS:
-		var texture: Texture2D = ShopArt.PORTRAITS[id]
-		_verifier(vus.has(id) and texture != hud.skin.pilot_texture(id), "Portrait de boutique distinct du sprite du jeu • " + id)
+		var texture: Texture2D = load(ShopArt.PORTRAITS[id])
+		_verifier(vus.has(id) and texture != null and texture != hud.skin.pilot_texture(id), "Portrait de boutique distinct du sprite du jeu • " + id)
 
 func _portraits() -> void:
 	var boutique := hud.shop
@@ -129,6 +128,7 @@ func _parcourir() -> void:
 	session.city.restore(PackedStringArray([CityState.SKIN_SHOP, "technologie"]), null, null, PackedStringArray(["ARM_01", "ARM_07"]))
 	session.profile.restore_module_access(false)
 	session.sound = false
+	session.skip_story = true
 	root.add_child(niveau)
 	current_scene = niveau
 	niveau.set_process(false)
@@ -151,7 +151,7 @@ func _parcourir() -> void:
 	_verifier(hud.shop.gallery.layer == "compare" and session.game.gold == 239, "Retour à la comparaison sans débit")
 	_bouton("enlarge")
 	_bouton("close")
-	_bouton("tab_3")
+	_bouton("tab_2")
 	_verifier(hud.shop.art._tower_pictures.is_empty(), "Libération des portraits hors de l’onglet Tours")
 	_bouton("wallet")
 	_verifier(hud.shop.gallery.layer == "wallet" and session.game.gold == 239, "Solde réel")
@@ -181,7 +181,7 @@ func _parcourir() -> void:
 	_verifier(session.game.gold == 0 and session.collection.current("pilote") == "pilote_alba_amanite", "Débit exact et équipement")
 	_verifier(hud.shop.gallery.layer.is_empty() and not hud.shop.gallery.notice.is_empty(), "Retour avec confirmation visible")
 	_bouton("wardrobe")
-	_verifier(ShopGallery.SLOTS.size() == 15 and "atelier" in ShopGallery.SLOTS, "Quinze raccourcis dans Mes skins")
+	_verifier(ShopGallery.SLOTS.size() == 17 and "atelier" in ShopGallery.SLOTS and "phare" in ShopGallery.SLOTS and "marche" in ShopGallery.SLOTS, "Dix-sept raccourcis dans Mes skins")
 	for slot in ShopGallery.SLOTS:
 		if "slot_" + slot not in hud.layout.menu_buttons("skins"):
 			_bouton("bag_next")
@@ -199,9 +199,9 @@ func _parcourir() -> void:
 	session.city.unlock_all()
 	session.collection.restore(PackedStringArray(SkinCollection.PRICES.keys()), PackedStringArray(), {}, session.city.happiness.total)
 	_bouton("wardrobe")
-	for tab in 4:
+	for tab in 3:
 		_bouton("bag_%d" % (tab + 1))
-		_verifier(hud.shop.gallery.items.size() == [63, 30, 4, 16][tab], "Collection complète • " + str(tab))
+		_verifier(hud.shop.gallery.items.size() == [63, 30, 28][tab], "Collection complète • " + str(tab))
 		var pages := ceili(float(hud.shop.gallery.items.size()) / ShopGallery.PAGE_SIZE)
 		for page in pages:
 			if page:
@@ -212,9 +212,10 @@ func _parcourir() -> void:
 		if pages > 1:
 			_bouton("bag_next")
 			_verifier(hud.shop.gallery.bag_page == 0, "Retour à la première page")
-	_bouton("bag_next")
+	for _p in 3:
+		_bouton("bag_next")
 	_bouton("owned_atelier_eclipse")
-	_verifier(hud.shop.gallery.preview == "atelier_eclipse" and hud.layout.building_tab == 3, "Atelier sur la seconde page")
+	_verifier(hud.shop.gallery.preview == "atelier_eclipse" and hud.layout.building_tab == HudLayout.CITY_TABS.find("atelier"), "Atelier sur la quatrième page")
 	_touche(KEY_C)
 	_verifier(hud.shop.gallery.layer == "compare", "Comparaison au clavier")
 	_touche(KEY_RIGHT)
@@ -230,5 +231,5 @@ func _parcourir() -> void:
 	_verifier(session.modal.is_empty(), "Retour sur le terrain")
 	niveau.queue_free()
 	await process_frame
-	print("Boutique • 113 fiches, 30 portraits, 4 serres, 15 emplacements • %d erreur(s)" % erreurs)
+	print("Boutique • 121 fiches, 30 portraits, 7 bâtiments, 17 emplacements • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

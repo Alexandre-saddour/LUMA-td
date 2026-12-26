@@ -6,6 +6,10 @@ const Vol := preload("res://scripts/presentation/map/comete.gd").Vol
 const VolV := preload("res://scripts/presentation/vfx/rank_five/flight.gd")
 const AMBRE := Color("ffa126")
 const DORE := Color("ffdb54")
+const FUMEE_CLAIRE := Color("fff3b2")
+const FUMEE_SOMBRE := Color("77657e")
+const POUSSIERE := Color("715574")
+const ROCHE := Color("683341")
 
 static func voler(plan: Plans, vol: Vol) -> void:
 	var f := vol.age / vol.duree
@@ -32,6 +36,7 @@ static func _sillage(plan: Plans, vol: Vol, apres: float) -> void:
 	if apres >= vie:
 		return
 	var nombre := 23
+	var sommet := vol.point(vol.age)
 	for i in nombre:
 		var retard := i * vie / nombre
 		if retard > vol.age:
@@ -40,14 +45,15 @@ static func _sillage(plan: Plans, vol: Vol, apres: float) -> void:
 		if u >= 1:
 			break
 		var s := fposmod(vol.variation + i * 0.618, 1)
-		var sommet := vol.point(vol.age - retard)
-		var avant := vol.point(vol.age - retard - vie / nombre)
+		# Le bas de ce tronçon est aussi le sommet du suivant.
+		var avant := vol.point(vol.age - (i + 1) * vie / nombre)
 		var r := (1 - u) * vol.taille
 		var pos := sommet + Vector2((s - 0.5) * 18 * u, -26 * u)
-		var fumee := Color("fff3b2").lerp(Color("77657e"), smoothstep(0.03, 0.42, u))
+		var fumee := FUMEE_CLAIRE.lerp(FUMEE_SOMBRE, smoothstep(0.03, 0.42, u))
 		plan.fond.quad(pos, Vector2.ONE * (12 + 19 * u) * vol.taille, Color(fumee, 0.76 * (1 - u)), 0, Lot.BRUME)
 		plan.fond.segment(avant, sommet, 6 * r, Color(AMBRE, r * r), Lot.FIL)
 		plan.etoile(pos + Vector2(0, 34 * u * s), 8 * r, Color(DORE, r), s)
+		sommet = avant
 
 static func impact(plan: Plans, vol: Vol, age: float) -> void:
 	if age < 0:
@@ -61,19 +67,19 @@ static func impact(plan: Plans, vol: Vol, age: float) -> void:
 		plan.champ(Plans.CHOC, vol.sol, vol.rayon, f, vol.variation, 1 - smoothstep(0.45, 1, f))
 		plan.gerbe(vol.cible, f, vol.variation, AMBRE, 24, 1.29 * vol.rayon, 146, 0, TAU, 1.7)
 		# La poussée soulève de petits nuages de poussière tout autour du cratère.
+		var couleur := DORE.lerp(POUSSIERE, smoothstep(0.12, 0.55, f))
 		for i in 12:
 			var s := fposmod(i * 0.618 + vol.variation, 1)
 			var dir := Vector2.from_angle(i * TAU / 12 + vol.variation)
 			var pos := vol.sol + dir * plan.terrain * vol.rayon * (1 - pow(1 - f, 4))
 			pos.y -= 12 + 44 * f * s
-			var couleur := DORE.lerp(Color("715574"), smoothstep(0.12, 0.55, f))
 			plan.fond.quad(pos, Vector2(1, 0.81) * (22 + s * 31) * sqrt(f), Color(couleur, 0.82 * (1 - f)), 0, Lot.BRUME)
 			var u := minf(1, f / (0.61 + 0.39 * s))
 			var debris := vol.sol + dir * plan.terrain * vol.rayon * (0.64 + 0.55 * s) * (1 - (1 - u) * (1 - u))
 			var saut := u / 0.73 if u <= 0.73 else (u - 0.73) / 0.27
 			var h := (54.0 + 74.0 * s) * (1.0 if u <= 0.73 else 0.15)
 			debris.y -= 4.0 * saut * (1.0 - saut) * h
-			var roche := AMBRE.lerp(Color("683341"), smoothstep(0.10, 0.48, u))
+			var roche := AMBRE.lerp(ROCHE, smoothstep(0.10, 0.48, u))
 			plan.grains.quad(debris, Vector2(10, 5) * (1 - u * u), roche, u * 6 + i, Lot.PRISME)
 	if age < 0.48:
 		var u := age / 0.48

@@ -80,7 +80,8 @@ func _jouer(n: int, session: GameSession) -> void:
 		precedent.append(decouvertes.get(visiteur))
 	for biome in floori((n - 1) / 5.0):
 		_verifier(biome in precedent, "Chaque biome précédent est représenté")
-	decouvertes[niveau.discovery] = floori((n - 1) / 5.0)
+	for espece in niveau.discoveries:
+		decouvertes[espece] = floori((n - 1) / 5.0)
 	var composes := 0
 	for i in niveau.waves.size():
 		var especes := {}
@@ -145,7 +146,7 @@ func _parcourir() -> void:
 			await process_frame
 		else:
 			_verifier(not boutons.has("continue") and boutons.restart == HudLayout.PANEL_PRIMARY, "Rejouer au dernier niveau")
-	_verifier(decouvertes.size() == 30 and ville.built.size() == 44, "Archipel complet")
+	_verifier(decouvertes.size() == 33 and ville.built.size() == 44, "Archipel complet")
 	_verifier(ville.research.learned.size() == 21 and ville.research.modules.size() == Research.MODULES.size() and ville.research.studies.size() == 10, "Toutes les recherches et tous les modules")
 	for modele in CityState.FACTORY_TOWERS:
 		_verifier(ville.owns_model(modele), "Modèle acquis • " + modele)

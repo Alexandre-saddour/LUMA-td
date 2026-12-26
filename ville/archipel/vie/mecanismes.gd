@@ -2,6 +2,7 @@ extends RefCounted
 ## Chaque indice termine un calque du plan de reconstruction. Le reste du
 ## dessin est conservé dans son ordre de peinture (ex. toit devant la roue).
 const DECOUPE := preload("res://ville/archipel/pieces_reconstruction.gd")
+const COTE := 512
 const FINS := {
 	"port-2": [2, 3, 4, 5, 6, 7, 8, 9, 10],
 	"port-3": [0],
@@ -37,13 +38,25 @@ class Mecanisme:
 		id = d.id
 		cle = d.cle
 
+	func groupes() -> Array:
+		if id == "port-8" and not cle.ends_with("-construit"):
+			return [8]
+		if id == "port-6":
+			if cle.ends_with("-lagon"):
+				return [4, 5]
+			if cle.ends_with("-canopee"):
+				return [3, 4]
+		return FINS[id]
+
 	func preparer() -> void:
-		var fins: Array = [8] if id == "port-8" and not cle.ends_with("-construit") else FINS[id]
-		couches = DECOUPE.preparer(id, cle, fins, 512)
+		couches = DECOUPE.preparer(id, cle, groupes(), COTE)
 		for p in couches:
-			var masque := BitMap.new()
-			masque.create_from_image_alpha(p.image, .14)
-			masques.append(masque)
+			masques.append(p.masque if p.masque else DECOUPE.PREPARATIONS.masque(p.image))
+
+
+static func anime(id: String, cle: String) -> bool:
+	return id in FINS and (id != "port-10" or cle.ends_with("-construit")) \
+			and (id != "port-6" or not cle.ends_with("-eclipse"))
 
 
 var _actifs: Dictionary[String, Mecanisme] = {}
@@ -59,7 +72,7 @@ func configurer(batiments: Array[Dictionary]) -> void:
 	var precedents := _actifs
 	_actifs = {}
 	for d in batiments:
-		if d.id not in FINS or (d.id == "port-10" and not d.cle.ends_with("-construit")):
+		if not anime(d.id, d.cle):
 			continue
 		if d.cle in precedents:
 			_actifs[d.cle] = precedents[d.cle]
@@ -120,7 +133,7 @@ func opaque(d: Dictionary, point: Vector2, temps: float) -> bool:
 	var local: Vector2 = (point - d.cadre.position) * (200. / d.cadre.size.x)
 	for j in m.couches.size():
 		var p := m.couches[j]
-		var repos := _pose(m.id, p.indice, p.cadre, temps - m.debut).affine_inverse() * local
+		var repos := _pose(m.id, p.indice, p.cadre, temps - m.debut, m.cle).affine_inverse() * local
 		if not p.cadre.has_point(repos):
 			continue
 		var uv: Vector2 = (repos - p.cadre.position) / p.cadre.size
@@ -138,7 +151,7 @@ func dessiner(c: CanvasItem, d: Dictionary, temps: float) -> bool:
 	var k: float = d.cadre.size.x / 200.
 	var base := Transform2D(0., Vector2.ONE * k, 0., d.cadre.position)
 	for p in m.couches:
-		var pose := _pose(m.id, p.indice, p.cadre, t)
+		var pose := _pose(m.id, p.indice, p.cadre, t, m.cle)
 		c.draw_set_transform_matrix(base * pose)
 		c.draw_texture_rect(p.texture, p.cadre, false)
 	c.draw_set_transform(Vector2.ZERO)
@@ -146,7 +159,7 @@ func dessiner(c: CanvasItem, d: Dictionary, temps: float) -> bool:
 
 
 # Pivots dans le repère 200 x 200 des illustrations.
-func _pose(id: String, i: int, r: Rect2, t: float) -> Transform2D:
+func _pose(id: String, i: int, r: Rect2, t: float, cle := "") -> Transform2D:
 	var pivot := r.get_center()
 	var decal := Vector2.ZERO
 	var angle := 0.
@@ -189,8 +202,15 @@ func _pose(id: String, i: int, r: Rect2, t: float) -> Transform2D:
 			pivot = Vector2(126, 51)
 			angle = .19 * sin(3.21 * t) + .06 * sin(7. * t)
 			taille.x = .94 + .085 * sin(t * 4.5)
-		"port-3", "port-6", "port-12":
+		"port-3", "port-12":
 			if i != 0:
+				return Transform2D.IDENTITY
+			pivot = Vector2(r.position.x + 3, r.end.y)
+			taille.x = .91 + .105 * sin(4.21 * t + id.hash() % 5) + .043 * sin(7.5 * t)
+			taille.y = 1. + .037 * sin(5.3 * t)
+		"port-6":
+			var fanion := 5 if cle.ends_with("-lagon") else (4 if cle.ends_with("-canopee") else 0)
+			if i != fanion:
 				return Transform2D.IDENTITY
 			pivot = Vector2(r.position.x + 3, r.end.y)
 			taille.x = .91 + .105 * sin(4.21 * t + id.hash() % 5) + .043 * sin(7.5 * t)

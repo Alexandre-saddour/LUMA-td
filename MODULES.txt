@@ -1,6 +1,6 @@
 LUMA — MODULES, PRÉREQUIS ET EFFETS
 ===================================
-52 modules répartis en 9 familles. L’Atelier en fabrique 51 et la ville en offre un.
+56 modules répartis en 10 familles. L’Atelier en fabrique 55 et la ville en offre un.
 
 Chaque fabrication exige tous les prérequis indiqués. « En amont » regroupe les recherches
 nécessaires pour les obtenir. Les étapes communes se font une seule fois.
@@ -588,3 +588,39 @@ M103 — Harmonie de l’archipel
            Le bonus suit les constructions et les ventes.
   Tours compatibles : Luciole, Givre, Comète, Canon lourd, Sniper, Railgun, Artillerie, Tour IEM,
                       Tour inhibitrice
+
+CONSTELLATIONS (4 modules)
+--------------------------
+
+Seuls les skins de tours achetés comptent, y compris ceux des anciennes parties.
+Les apparences classiques, les pilotes et les bâtiments sont exclus. À chaque palier,
+un nouveau module apparaît dans l’Atelier. Sa fabrication est gratuite.
+
+Les neuf modèles sont compatibles. Chacun de ces quatre modules peut équiper une seule tour
+sur la carte. Tu peux utiliser les quatre ensemble. Les autres tours peuvent contribuer aux
+bonus sans rien équiper. Si tu choisis un montage par modèle, la première tour construite
+avec ce montage reçoit le module. À sa vente, la suivante le récupère.
+
+M104 — Collection vivante • 5 skins de tours achetés
+  Chaque skin différent porté sur la carte donne à la tour équipée 2 % de dégâts et
+  1,5 % de portée, jusqu’à 12 skins. Son propre skin compte. Deux tours portant le
+  même skin comptent une seule fois.
+
+M105 — Esprit de famille • 15 skins de tours achetés
+  Les trois autres tours les plus proches portant un skin de la même famille que
+  la tour équipée gagnent 20 % de portée. Il n’y a aucune limite de distance.
+  La tour équipée doit porter un skin et ne profite pas de son propre bonus.
+
+M106 — Maîtrise artistique • 25 skins de tours achetés
+  Chaque skin acheté pour ce modèle augmente de 4 % ses dégâts, sa cadence, sa portée,
+  le rayon de ses dégâts de zone et la vitesse de recharge de sa spécialisation.
+  Même en apparence classique, la tour profite de tous ses skins achetés, sans plafond.
+  Avec cinq skins de Givre, la prison de glace se recharge en 2,5 s au lieu de 3 s.
+
+M107 — Fil de lumière • 35 skins de tours achetés
+  La tour se relie à la tour admissible la plus proche, sans limite de distance.
+  Les deux doivent porter un skin, même identique, et le fil doit couper une piste ouverte.
+  À chaque traversée, l’ennemi subit 75 % de la moyenne des dégâts par seconde des deux
+  tours sur une cible, avec un minimum de 10 dégâts. Il ralentit de 30 % pendant 2 s.
+  Un retour à travers le fil déclenche un nouvel impact immédiat. Les améliorations
+  des deux tours font évoluer les dégâts du fil.

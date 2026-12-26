@@ -4,6 +4,7 @@ extends HudCanvas
 
 signal request_preview(number: int)
 
+const PreviewCache := preload("res://scripts/presentation/hud/preview_cache.gd")
 const SKY := preload("res://assets/ciel.webp")
 const STARS := preload("res://assets/etoiles.webp")
 const PLANETS := [
@@ -34,6 +35,11 @@ class Page:
 	var view: MapView
 	var simulation: Simulation
 	var stars := 0
+	var slot_texture_path := ""
+	var slot_count := 0
+	var starters := {}
+	var wrecks := {}
+	var greenhouse: Texture2D
 
 var pages: Array[Page] = []
 var map_index := 0
@@ -48,6 +54,7 @@ var entry: Bestiary.Entry:
 	get:
 		return current.book.entries[enemy_index]
 
+var _cache := PreviewCache.new()
 var _session: GameSession
 var _areas: Dictionary
 var _numbers: Array[int]
@@ -71,7 +78,7 @@ func _ready() -> void:
 	add_child(_clip)
 
 func _page(index: int) -> Page:
-	if not pages[index]:
+	if not pages[index] or not pages[index].preview:
 		request_preview.emit(_numbers[index])
 	return pages[index]
 
@@ -88,50 +95,118 @@ func neighbours() -> Array[int]:
 func scrolling() -> bool:
 	return is_processing() or _position != _destination
 
-func add_map(level: LevelDefinition, map: MapView, collection: SkinCollection) -> void:
+## Le bestiaire, le record et la sélection n'ont besoin que du niveau.
+func _register(level: LevelDefinition, theme: GameSkin) -> Page:
+	var index := _numbers.find(level.number)
+	var page := pages[index]
+	if not page:
+		page = Page.new()
+		pages[index] = page
+		page.card = HudCanvas.new()
+		page.card.skin = skin
+		page.card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.card.hide()
+		page.card.draw.connect(_map_card.bind(index))
+		_clip.add_child(page.card)
+	if not page.book or page.book.level != level:
+		page.book = Bestiary.new(level)
+	page.theme = theme
+	page.stars = _session.profile.records.get(level.id, 0)
+	return page
+
+func add_cached(number: int, scene: String, local_map: MapView) -> bool:
+	var data := _cache.entry(number, scene)
+	if data.is_empty() or data.id != _session.campaign.level_ids.get(number):
+		return false
+	var level := _session.game.level
+	if number == level.number:
+		if level.resource_path != data.level or local_map.scene_file_path != data.map:
+			return false
+	elif ResourceLoader.exists(data.level):
+		level = load(data.level) as LevelDefinition
+	else:
+		return false
+	if not level or level.number != number or level.id != data.id:
+		return false
+	var page := _register(level, local_map.skin)
+	var texture := _cache.texture(data, _session.collection)
+	if not texture:
+		return false
+	page.preview = texture
+	page.slot_texture_path = data.slot
+	page.slot_count = data.count
+	page.starters = data.starters
+	page.wrecks = data.wrecks
+	page.greenhouse = page.theme.outfits.get(_session.collection.current("serre"))
+	page.card.queue_redraw()
+	return true
+
+## Le générateur et les cartes indépendantes partagent le rendu d'origine.
+static func render_preview(parent: Node, level: LevelDefinition, map: MapView,
+		campaign: CampaignData, collection: SkinCollection) -> Simulation:
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(832, 468)
+	viewport.size = PreviewCache.SIZE
 	viewport.size_2d_override = Vector2i(1920, 1080)
 	viewport.size_2d_override_stretch = true
 	viewport.disable_3d = true
 	viewport.gui_disable_input = true
 	viewport.process_mode = Node.PROCESS_MODE_DISABLED
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(viewport)
+	parent.add_child(viewport)
 	viewport.add_child(map)
-	var game := Simulation.new(level, map.layout(), _session.campaign)
+	var game := Simulation.new(level, map.layout(), campaign)
 	map.bind(game, collection)
 	map.actualiser(game, -1, -1, "", 0.0)
-	var page := Page.new()
-	page.book = Bestiary.new(level)
-	page.preview = viewport.get_texture()
-	page.theme = map.skin
+	return game
+
+func add_map(level: LevelDefinition, map: MapView, collection: SkinCollection) -> void:
+	var game := render_preview(self, level, map, _session.campaign, collection)
+	var page := _register(level, map.skin)
+	page.preview = map.get_viewport().get_texture()
 	page.view = map
 	page.simulation = game
-	page.stars = _session.profile.records.get(level.id, 0)
-	var index := _numbers.find(level.number)
-	pages[index] = page
-	page.card = HudCanvas.new()
-	page.card.skin = skin
-	page.card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page.card.hide()
-	page.card.draw.connect(_map_card.bind(index))
-	_clip.add_child(page.card)
+	page.slot_texture_path = map.slot_texture.resource_path if map.slot_texture else ""
+	page.slot_count = game.board.slots.size()
+	page.starters = game.board.starters
+	page.wrecks = game.board.wrecks
+	page.greenhouse = map._serre.texture if map._serre else null
+	page.card.queue_redraw()
 
 func refresh_skins(collection: SkinCollection) -> void:
 	for page in pages:
 		if not page:
 			continue
+		if not page.view:
+			if page.greenhouse != page.theme.outfits.get(collection.current("serre")) or not page.starters.is_empty():
+				request_preview.emit(page.book.level.number)
+			continue
 		page.view.equip(collection, page.simulation)
 		page.view.actualiser(page.simulation, -1, -1, "", 0.0)
+		if page.view._serre:
+			page.greenhouse = page.view._serre.texture
 		var viewport := page.view.get_viewport() as SubViewport
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func _release(index: int) -> void:
+	var page := pages[index]
+	if page.view:
+		page.view.get_viewport().queue_free()
+	page.card.queue_free()
+	pages[index] = null
+
+func trim() -> void:
+	# La transition garde son rectangle. À la réouverture, les trois images
+	# visibles et la fiche choisie sont immédiatement disponibles.
+	for i in pages.size():
+		if pages[i] and not pages[i].card.visible and i != map_index:
+			_release(i)
 
 func setup(session: GameSession, layout: HudLayout, theme: GameSkin, numbers: Array[int]) -> void:
 	_session = session
 	skin = theme
 	_areas = layout.menu_buttons("atlas")
 	_numbers = numbers
+	_cache.open()
 	pages.resize(numbers.size())
 	select_number(session.game.level.number)
 
@@ -383,9 +458,7 @@ func _arrange() -> void:
 				# Libérer les grands calques des cartes éloignées. Les deux
 				# voisines restent prêtes pour le prochain glissement.
 				if i != map_index and (i < floori(_position) - 1 or i > ceili(_position) + VISIBLE_CARDS):
-					pages[i].view.get_viewport().queue_free()
-					pages[i].card.queue_free()
-					pages[i] = null
+					_release(i)
 			continue
 		var card := _page(i).card
 		card.position = rect.position - _clip.position
@@ -523,8 +596,16 @@ func _show_species(species: Species, center: Vector2, width: float, height: floa
 	else:
 		_portrait(style.right, center, width, height)
 
+func _discovery_tag(rect: Rect2) -> Rect2:
+	# Avec deux rangées, placer les étiquettes sur les bords extérieurs.
+	var y := rect.position.y - 13.0
+	if rect.size.y < ROSTER.size.y:
+		y = rect.position.y - 25.0 if rect.position.y == ROSTER.position.y else rect.end.y - 7.0
+	return Rect2(rect.get_center().x - 58, y, 116, 32)
+
 func _roster() -> void:
 	var book := current.book
+	var discoveries := book.level.discoveries
 	draw_label("Bestiaire", 143, 564, 45, PAPER, true)
 	draw_label(book.level.title, 607, 567, 30, CYAN, false, 470)
 	for i in book.entries.size():
@@ -538,10 +619,10 @@ func _roster() -> void:
 		_show_species(species, Vector2(x, rect.position.y + (29 if compact else 68)), rect.size.x - 21, 52 if compact else 95)
 		var short_name := "Fourgon" if species.id == "fourgon" else species.display_name.trim_prefix("Le ")
 		draw_label(short_name, x, rect.end.y - (17 if compact else 31), 20 if compact else 24, YELLOW if species.boss else PAPER, false, rect.size.x - 12)
-		if species == book.level.discovery:
-			var tag := "BOSS" if species.boss else "NOUVEAU"
-			draw_rounded(Rect2(x - 58, 588 if compact else 600, 116, 32), 16, YELLOW)
-			draw_label(tag, x, 604 if compact else 616, 19, NAVY)
+		if species in discoveries:
+			var tag := _discovery_tag(rect)
+			draw_rounded(tag, 16, YELLOW)
+			draw_label("BOSS" if species.boss else "NOUVEAU", x, tag.get_center().y, 19, NAVY)
 	draw_label("%d vagues" % book.level.waves.size() if book.level.waves.size() > 1 else "1 vague", 228, 841, 29, PALE)
 	draw_label("•", 348, 841, 26, CYAN)
 	draw_label("%d ennemis" % book.total if book.total > 1 else "1 ennemi", 492, 841, 29)

@@ -1,5 +1,6 @@
 extends RefCounted
 ## Les mêmes motifs accompagnent le choix, l'achat et la tour en jeu.
+const Auras := preload("res://scripts/presentation/vfx/auras.gd")
 const MINT := Color("62ffdc")
 const PINK := Color("ff95c8")
 const WIND := Color("76f2ff")
@@ -19,6 +20,10 @@ const WALL := Color("79ffce")
 const BOUNCE := Color("ffae64")
 const GUIDE := Color("64f9ff")
 const LIGHT := Color("fff7cf")
+
+# Trianguler à l'origine avant d'appliquer les petits rayons des fins d'explosion.
+static var _star := _unit_star()
+static var _triangles := Geometry2D.triangulate_polygon(_star)
 
 static func tint(choice: String) -> Color:
 	match choice:
@@ -41,24 +46,72 @@ static func tint(choice: String) -> Color:
 		TowerRank.GUIDED_SHOT: return GUIDE
 		_: return MINT
 
-static func _spark(canvas: CanvasItem, p: Vector2, radius: float, ink: Color) -> void:
+static func _unit_star() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in 8:
-		points.append(p + Vector2.from_angle(i * PI / 4) * radius * (0.32 if i % 2 else 1.0))
-	canvas.draw_colored_polygon(points, ink)
+		points.append(Vector2.from_angle(i * PI / 4) * (0.32 if i % 2 else 1.0))
+	return points
 
-static func _flame(canvas: CanvasItem, p: Vector2, r: float, ink: Color) -> void:
+static func _spark(canvas: CanvasItem, p: Vector2, radius: float, ink: Color, plan: Auras = null) -> void:
+	if radius <= 0.0:
+		return
+	var pose := Transform2D(0, Vector2.ONE * radius, 0, p)
+	if plan:
+		plan.polygone(pose * _star, ink, _triangles)
+	else:
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _triangles,
+				pose * _star, PackedColorArray([ink]))
+
+static func _polygon(canvas: CanvasItem, points: PackedVector2Array, ink: Color, plan: Auras) -> void:
+	if plan:
+		plan.polygone(points, ink, Geometry2D.triangulate_polygon(points))
+	else:
+		canvas.draw_colored_polygon(points, ink)
+
+static func _flame(canvas: CanvasItem, p: Vector2, r: float, ink: Color, plan: Auras) -> void:
 	var points := PackedVector2Array()
 	for v: Vector2 in [Vector2(-.04,-1.06),Vector2(.33,-.57),Vector2(.39,-.08),Vector2(.61,-.37),
 			Vector2(.78,.15),Vector2(.69,.56),Vector2(.4,.83),Vector2(0,.94),Vector2(-.43,.83),
 			Vector2(-.7,.54),Vector2(-.78,.11),Vector2(-.58,-.38),Vector2(-.46,-.07),Vector2(-.15,-.52)]:
 		points.append(p + v * r)
-	canvas.draw_colored_polygon(points, ink)
+	_polygon(canvas, points, ink, plan)
 	for i in points.size():
 		points[i] = p + (points[i] - p) * .53 + Vector2.DOWN * r * .42
-	canvas.draw_colored_polygon(points, Color(LIGHT, ink.a))
+	_polygon(canvas, points, Color(LIGHT, ink.a), plan)
 
-static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alpha := 1.0) -> void:
+# Les polygones nets sont calculés au rayon unité pour la tour et dessinés
+# directement pour les icônes de l'interface et les effets d'achat.
+static func _contours(canvas: CanvasItem, choice: String, p: Vector2, r: float, alpha: float, plan: Auras = null) -> void:
+	var core := Color(LIGHT, alpha)
+	match choice:
+		TowerRank.WALL_BOUNCE:
+			_spark(canvas, p + Vector2(.76, 0) * r, .48 * r, core, plan)
+		TowerRank.GUIDED_SHOT:
+			_spark(canvas, p + Vector2(-.67 * cos(PI * 1.65), -.77) * r, .42 * r, core, plan)
+		TowerRank.SHORT_CIRCUIT:
+			var bolt := PackedVector2Array()
+			for v: Vector2 in [Vector2(.23, -1.05), Vector2(-.55, .10), Vector2(-.04, .10),
+					Vector2(-.25, 1.03), Vector2(.59, -.17), Vector2(.06, -.17)]:
+				bolt.append(p + r * v)
+			_polygon(canvas, bolt, core, plan)
+		TowerRank.IMPALE:
+			_spark(canvas, p + Vector2.DOWN * .57 * r, .42 * r, core, plan)
+		TowerRank.BLAZE:
+			_flame(canvas, p, r, Color(EMBER, alpha), plan)
+		TowerRank.FIRE_RING:
+			_flame(canvas, p, r * .52, Color(EMBER, alpha), plan)
+			_spark(canvas, p + Vector2(.64, -.58) * r, .34 * r, core, plan)
+		TowerRank.SKY_EYE:
+			_spark(canvas, p, .34 * r, core, plan)
+		TowerRank.TRANSFER:
+			_spark(canvas, p, .68 * r, core, plan)
+
+static func prepare_atlas(texture: Texture2D, choice: String) -> Auras:
+	var plan := Auras.new(texture, choice, tint(choice))
+	_contours(null, choice, Vector2.ZERO, 1.0, 1.0, plan)
+	return plan
+
+static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alpha := 1.0, lines_only := false) -> void:
 	var ink := Color(tint(choice), alpha)
 	var core := Color(LIGHT, alpha)
 	var width := maxf(2, r * 0.14)
@@ -69,7 +122,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 		canvas.draw_polyline(PackedVector2Array([p + Vector2(-.9, .8) * r, contact, tip]), ink, width, true)
 		canvas.draw_polyline(PackedVector2Array([tip + Vector2(.14, .54) * r, tip,
 				tip + Vector2(.55, -.13) * r]), ink, width, true)
-		_spark(canvas, contact, r * .48, core)
 	elif choice == TowerRank.GUIDED_SHOT:
 		var curve := PackedVector2Array()
 		for i in 25:
@@ -78,7 +130,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 		canvas.draw_polyline(curve, ink, width * 1.22, true)
 		for i in [3, 10, 17]:
 			canvas.draw_circle(curve[i], .15 * r, core, true, -1, true)
-		_spark(canvas, curve[-1], .42 * r, core)
 	elif choice == TowerRank.MAGNET:
 		for i in 3:
 			var a := i * TAU / 3
@@ -91,11 +142,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 	elif choice == TowerRank.SHORT_CIRCUIT:
 		for side in [0, PI]:
 			canvas.draw_arc(p, .85 * r, side - .79, side + .79, 10, ink, width, true)
-		var bolt := PackedVector2Array()
-		for v: Vector2 in [Vector2(.23, -1.05), Vector2(-.55, .10), Vector2(-.04, .10),
-				Vector2(-.25, 1.03), Vector2(.59, -.17), Vector2(.06, -.17)]:
-			bolt.append(p + r * v)
-		canvas.draw_colored_polygon(bolt, core)
 	elif choice == TowerRank.CRUSHER:
 		var shield := PackedVector2Array()
 		for v: Vector2 in [Vector2(0, -.92), Vector2(.81, -.61), Vector2(.69, .31),
@@ -115,7 +161,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 			var top := p + Vector2.DOWN * .68 * r + d * 1.47 * r
 			canvas.draw_line(top, top - d * .83 * r, ink, width * 1.88, true)
 			canvas.draw_circle(top, .13 * r, core, true, -1, true)
-		_spark(canvas, p + Vector2.DOWN * .57 * r, .42 * r, core)
 	elif choice == TowerRank.ROADBLOCK:
 		for i in [-1, 1]:
 			canvas.draw_line(p + Vector2(i * .7, -.75) * r, p + Vector2(i * .7, .85) * r, core, width, true)
@@ -123,12 +168,8 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 		for i in range(-1, 2):
 			var offset := Vector2(.56 * i, 0) * r
 			canvas.draw_line(p + offset - Vector2(.16, -.32)*r, p + offset + Vector2(.16, -.32)*r, Color("113755", alpha), width, true)
-	elif choice == TowerRank.BLAZE:
-		_flame(canvas, p, r, ink)
 	elif choice == TowerRank.FIRE_RING:
 		canvas.draw_arc(p, r * .85, 0, TAU, 44, ink, width, true)
-		_flame(canvas, p, r * .52, Color(EMBER, alpha))
-		_spark(canvas, p + Vector2(.64, -.58) * r, .34 * r, core)
 	elif choice == TowerRank.SKY_EYE:
 		for side: int in [-1, 1]:
 			var arc := PackedVector2Array()
@@ -137,7 +178,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 				arc.append(p + Vector2(x, side * .65 * (1 - x * x)) * r)
 			canvas.draw_polyline(arc, ink, width, true)
 		canvas.draw_circle(p, .42 * r, ink, true, -1, true)
-		_spark(canvas, p, .34 * r, core)
 	elif choice == TowerRank.HEADHUNTER:
 		for i in 4:
 			var a := PI * .5 * i
@@ -152,7 +192,6 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 			var tip := p + Vector2(side * .97, 0) * r
 			var d := Vector2(side * .42, .39) * r
 			canvas.draw_polyline(PackedVector2Array([tip - d, tip, tip - Vector2(d.x, -d.y)]), ink, width, true)
-		_spark(canvas, p, .68 * r, core)
 	elif choice == TowerRank.INVERSION:
 		var heart := PackedVector2Array()
 		for i in 48:
@@ -189,13 +228,15 @@ static func emblem(canvas: CanvasItem, choice: String, p: Vector2, r: float, alp
 			_spark(canvas, tip, r * 0.43, ink)
 			_spark(canvas, tip, r * 0.24, core)
 		canvas.draw_circle(origin, r * 0.21, core, true, -1, true)
-	else:
+	elif choice != TowerRank.BLAZE:
 		for side in [-1, 1]:
 			canvas.draw_arc(p + Vector2(0.39, -0.23) * side * r, r * 0.54, 0, TAU, 40, ink, width, true)
 		_spark(canvas, p, r * 0.48, core)
+	if not lines_only:
+		_contours(canvas, choice, p, r, alpha)
 
 ## Ces accents passent derrière la tour, sans modifier son apparence.
-static func aura(canvas: CanvasItem, choice: String, time: float, flash: float) -> void:
+static func aura(canvas: CanvasItem, choice: String, time: float, flash: float, plan: Auras = null) -> void:
 	var ink := tint(choice)
 	if choice == TowerRank.BLIZZARD:
 		# La tempête permanente marque déjà le pourtour du socle.
@@ -213,13 +254,18 @@ static func aura(canvas: CanvasItem, choice: String, time: float, flash: float) 
 	var pulse := 0.5 + 0.5 * sin(time * 4.2)
 	if choice not in [TowerRank.DOUBLE_SHOT, TowerRank.TEAMWORK]:
 		var count := 3 if choice in [TowerRank.BLAZE, TowerRank.FIRE_RING] else 2
+		var radius := 11 + 3 * pulse + 7 * flash
+		# Une tour occultée applique sa transparence à chaque trait de l'emblème.
+		if plan and plan.choix == choice and canvas.modulate.a == 1.0:
+			plan.dessiner(canvas, count, time, pulse, radius)
+			return
 		for j in count:
 			var angle := time * 1.5 + TAU * j / count
 			canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(1, .41))
 			canvas.draw_arc(Vector2.ZERO, 76, angle - 1.46, angle, 22, Color(ink, .8), 5, true)
 			canvas.draw_set_transform(Vector2.ZERO)
 			var pos := Vector2.from_angle(angle) * Vector2(76, 31) - Vector2(0, 7 * pulse)
-			emblem(canvas, choice, pos, 11 + 3 * pulse + 7 * flash)
+			emblem(canvas, choice, pos, radius)
 		return
 	var double := choice == TowerRank.DOUBLE_SHOT
 	for side: int in [-1, 1]:

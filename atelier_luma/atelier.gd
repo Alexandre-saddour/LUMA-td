@@ -47,8 +47,22 @@ var hauteur := Label.new()
 var legende := Label.new()
 var ouvrir := FileDialog.new()
 var valeurs := ColorRect.new()
+var _plafond := -1
+var _economie := false
+var _repos := 0
+var _fichier := ""
+var _modification := 0
+var _prochain_controle := 0
 
 func _ready() -> void:
+	# Seul l’Atelier lancé dans sa propre fenêtre pilote la boucle du moteur.
+	if get_viewport() == get_tree().root and DisplayServer.get_name() != "headless":
+		_plafond = Engine.max_fps
+		_economie = OS.low_processor_usage_mode
+		get_window().focus_entered.connect(_reveiller)
+		get_window().size_changed.connect(_reveiller)
+	else:
+		set_process(false)
 	# La carte d’essai conserve les tours du jardin, sauf au point de comparaison.
 	var plateau := jardin.layout()
 	plateau.starters.erase(socle.get_index())
@@ -60,6 +74,36 @@ func _ready() -> void:
 	_construire()
 	_mode(Famille.TOUR)
 	get_window().focus_exited.connect(_fin_comparaison)
+
+func _exit_tree() -> void:
+	if _plafond >= 0:
+		Engine.max_fps = _plafond
+		OS.low_processor_usage_mode = _economie
+		_plafond = -1
+
+func _reveiller() -> void:
+	if _plafond < 0:
+		return
+	if not _repos:
+		Engine.max_fps = _plafond
+		OS.low_processor_usage_mode = _economie
+	_repos = Time.get_ticks_msec() + 750
+
+func _process(_delta: float) -> void:
+	var maintenant := Time.get_ticks_msec()
+	if _repos and maintenant >= _repos:
+		_repos = 0
+		# Au premier plan, garder la lecture rapide des entrées. Sans changement
+		# le mode économique supprime déjà les dessins de la scène statique.
+		OS.low_processor_usage_mode = true
+		if not get_window().has_focus():
+			Engine.max_fps = mini(15, _plafond) if _plafond else 15
+	if _fichier and maintenant >= _prochain_controle:
+		_prochain_controle = maintenant + 500
+		var date := FileAccess.get_modified_time(_fichier)
+		if date and date != _modification:
+			_modification = date
+			charger(_fichier)
 
 func _boite(fond: Color, bord: Color, rayon := 25) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -169,7 +213,7 @@ void fragment() {
 	_texte(hauteur, "", Rect2(1039, 964, 297, 48), 25, MENTHE)
 	_curseur(taille, Rect2(1040, 937, 398, 26), 30, 240)
 	_curseur(decalage, Rect2(1040, 1010, 398, 26), -70, 70)
-	var gris := _bouton("Niveaux de gris", Rect2(1480, 895, 375, 60), func(): valeurs.visible = not valeurs.visible)
+	var gris := _bouton("Niveaux de gris", Rect2(1480, 895, 375, 60), _niveaux_de_gris)
 	gris.toggle_mode = true
 	_bouton("Recentrer", Rect2(1480, 974, 375, 60), func(): _mode(mode))
 	ouvrir.title = "Choisis un sprite PNG ou WebP"
@@ -180,7 +224,12 @@ void fragment() {
 	ouvrir.file_selected.connect(charger)
 	add_child(ouvrir)
 
+func _niveaux_de_gris() -> void:
+	_reveiller()
+	valeurs.visible = not valeurs.visible
+
 func charger(path: String) -> bool:
+	_reveiller()
 	if path.get_extension().to_lower() not in ["png", "webp"]:
 		info.text = "Format non pris en charge. Choisis un PNG ou un WebP."
 		return false
@@ -189,6 +238,8 @@ func charger(path: String) -> bool:
 		info.text = "Image illisible. La sélection précédente est conservée."
 		return false
 	source = ImageTexture.create_from_image(image)
+	_fichier = path
+	_modification = FileAccess.get_modified_time(path)
 	nom = path.get_file()
 	if not image.detect_alpha():
 		nom += "   •   Fond opaque"
@@ -196,6 +247,7 @@ func charger(path: String) -> bool:
 	return true
 
 func _retirer() -> void:
+	_fichier = ""
 	source = null
 	nom = ""
 	_mode(mode)
@@ -213,6 +265,7 @@ func _fin_comparaison() -> void:
 	_rafraichir()
 
 func _input(e: InputEvent) -> void:
+	_reveiller()
 	if not e is InputEventKey or e.echo:
 		return
 	if e.keycode == KEY_SPACE and not e.pressed:
@@ -227,6 +280,7 @@ func _input(e: InputEvent) -> void:
 		_mode((e.keycode - KEY_1) as Famille)
 
 func _rafraichir() -> void:
+	_reveiller()
 	var repere := apercu.reperes[mode]
 	var exemple := source == null or comparaison
 	var actif := repere.texture if exemple else source

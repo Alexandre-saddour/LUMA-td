@@ -286,9 +286,12 @@ func _jouer() -> void:
 	for i in debut.hud.atlas.pages.size():
 		debut.hud.atlas.select_map(i)
 		var page: MapAtlas.Page = debut.hud.atlas.current
-		_verifier(page.simulation.towers.count(null) == page.simulation.board.slots.size(), "Aperçu sans tour • " + page.book.level.title)
-		var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
-		_verifier(maison.texture == page.theme.outfits.serre_canopee, "Mise à jour des aperçus")
+		_verifier(page.slot_count > 0 and page.starters.is_empty(), "Aperçu sans tour • " + page.book.level.title)
+		_verifier(page.greenhouse == page.theme.outfits.serre_canopee, "Mise à jour des aperçus")
+		if page.view:
+			_verifier(page.simulation.towers.count(null) == page.simulation.board.slots.size(), "Aperçu vivant sans tour")
+			var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
+			_verifier(maison.texture == page.greenhouse, "Serre de la vue vivante")
 	_touche(KEY_ESCAPE)
 	await _suivant(2, 521)
 	_apparence("pilote_lunaire", "serre_canopee")
@@ -337,6 +340,11 @@ func _jouer() -> void:
 	_verifier(retour.session.game.state == "won" and retour.session.modal == "won", "Victoire restaurée à la réouverture")
 	retour.recommencer()
 	_touche(KEY_C)
+	_verifier(retour.session.dialogue == StoryCatalog.ASSEMBLY_UNLOCKED, "Plans d’assemblage modulaire annoncés au retour en ville après la carte 3")
+	_passer_transmission()
+	_verifier(retour.session.modal == "tech" and retour.session.highlight_tech == Research.WORKSHOP_UNLOCK,
+			"Redirection vers le Centre technique avec Assemblage modulaire en surbrillance")
+	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
 	_touche(KEY_DOWN)
 	_touche(KEY_1)

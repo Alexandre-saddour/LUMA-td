@@ -36,6 +36,26 @@ func ground_delta(a: Vector2, b: Vector2) -> Vector2:
 func distance(a: Vector2, b: Vector2) -> float:
 	return ground_delta(a, b).length()
 
+## Abscisses des traversées d’un segment. Un sommet commun compte une fois,
+## un simple contact suivi d’un retour du même côté ne compte pas.
+func crossings(a: Vector2, b: Vector2) -> PackedFloat64Array:
+	var result := PackedFloat64Array()
+	var axis := b - a
+	var last_side := 0.0
+	for i in _points.size():
+		var side := axis.cross(_points[i] - a)
+		if is_zero_approx(side):
+			continue
+		if side * last_side < 0:
+			var start := _points[i - 1]
+			var before := axis.cross(start - a)
+			var ratio := before / (before - side)
+			var along := axis.dot(start.lerp(_points[i], ratio) - a)
+			if along > 0 and along < axis.length_squared():
+				result.append(lerpf(_distances[i - 1], _distances[i], ratio))
+		last_side = side
+	return result
+
 ## Première sortie du cercle en remontant la voie. Parcourir les sommets
 ## réels évite de sauter une courte excursion hors du cercle dans un virage.
 func toward_portal(start: float, center: Vector2, radius: float) -> float:

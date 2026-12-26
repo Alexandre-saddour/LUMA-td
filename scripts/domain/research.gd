@@ -2,6 +2,8 @@ class_name Research
 extends RefCounted
 ## Le Centre technologique partage ses prérequis avec le catalogue et l’usine.
 
+signal equipment_restored
+
 const SLOTS := 2
 const EMPTY := ["", ""]
 const FACTORY_UNLOCK := "ARM_01"
@@ -9,6 +11,11 @@ const WORKSHOP_UNLOCK := "ARM_07"
 const TARGETING := "ARM_05"
 const HARMONY := "M103"
 const HARMONY_HAPPINESS := 100
+const LIVING := "M104"
+const FAMILY := "M105"
+const MASTERY := "M106"
+const THREAD := "M107"
+const CONSTELLATIONS := {LIVING: 5, FAMILY: 15, MASTERY: 25, THREAD: 35}
 
 const Definitions := preload("definitions/research_catalog.gd")
 const DOMAINS := Definitions.DOMAINS
@@ -32,9 +39,11 @@ var modules := PackedStringArray()
 var _city_completed := false
 var equipment: Dictionary[String, PackedStringArray] = {}
 var _species: Dictionary[String, Species]
+var _skins: SkinCollection
 
-func _init(species: Dictionary[String, Species]) -> void:
+func _init(species: Dictionary[String, Species], skins := SkinCollection.new()) -> void:
 	_species = species
+	_skins = skins
 
 func restore(saved: Variant = null) -> void:
 	# Une sauvegarde ou un point de départ contient déjà le solde après achat.
@@ -116,10 +125,16 @@ func update_city_reward(completed: bool) -> void:
 		modules.remove_at(modules.find(HARMONY))
 
 func can_fit(tower: String, id: String) -> bool:
-	return id in modules and tower in MODULES[id].towers
+	return id in modules and tower in MODULES[id].towers and (id not in CONSTELLATIONS or discovered(id))
 
 func loadout(tower: String) -> PackedStringArray:
 	return equipment[tower] if tower in equipment else PackedStringArray(EMPTY)
+
+func assigned_model(id: String) -> String:
+	for model in equipment:
+		if id in equipment[model]:
+			return model
+	return ""
 
 func restore_equipment(saved: Variant, slots_for := Callable()) -> void:
 	equipment.clear()
@@ -133,9 +148,12 @@ func restore_equipment(saved: Variant, slots_for := Callable()) -> void:
 			var pair := PackedStringArray(EMPTY)
 			for i in mini(limit, saved[tower].size()):
 				var id: String = saved[tower][i]
+				if id in CONSTELLATIONS and assigned_model(id):
+					continue
 				if can_fit(tower, id) and id not in pair:
 					pair[i] = id
 			equipment[tower] = pair
+	equipment_restored.emit()
 
 func observe(species: String, eliminated := false) -> void:
 	if species not in _species:
@@ -182,11 +200,13 @@ func restore_collection(counts: Variant, genetics: Variant, purchases: Variant, 
 	# Une réinitialisation technique ne supprime pas les achats de l’atelier.
 	if purchases is PackedStringArray:
 		for id in MODULES:
-			if id != HARMONY and id in purchases:
+			if id != HARMONY and id in purchases and (id not in CONSTELLATIONS or discovered(id)):
 				modules.append(id)
 	update_city_reward(_city_completed)
 
 func discovered(id: String) -> bool:
+	if id in CONSTELLATIONS:
+		return _skins.tower_count() >= CONSTELLATIONS[id]
 	if id in GEN:
 		return GEN[id].mob_id in kills
 	if id in _species:
@@ -196,6 +216,13 @@ func discovered(id: String) -> bool:
 			if req in GEN and not discovered(req):
 				return false
 	return true
+
+func next_constellation() -> int:
+	var count := _skins.tower_count()
+	for threshold in CONSTELLATIONS.values():
+		if count < threshold:
+			return threshold
+	return 0
 
 func owns(id: String) -> bool:
 	return id in learned or id in studies or id in modules

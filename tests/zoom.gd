@@ -170,9 +170,12 @@ func _verifier() -> void:
 		jeu = load("res://scenes/niveau_%02d.tscn" % i).instantiate()
 		jeu.preferences = false
 		jeu.session.sound = false
+		# Les introductions de carte réservent les entrées au dialogue.
+		jeu.session.skip_story = true
 		root.add_child(jeu)
 		jeu.set_process(false)
 		await process_frame
+		_exiger(not jeu.session.dialogue_active and not jeu.hud.dialogue_visible, "Carte disponible pour les entrées")
 		_verifier_carte()
 		_verifier_serre()
 		print("Carte %d • %d socles" % [i, jeu.session.game.board.slots.size()])

@@ -176,8 +176,7 @@ static func _resolve(combat: Combat, tower: TowerState, mob: MobState, base: int
 	_shatter(combat, tower, mob, before, base)
 	if "M075" in mods and primary and mob.is_slowed(combat.time):
 		mob.thaw()
-		combat.trigger_module(tower, "M075", mob.position, Vector2.INF, 145)
-		combat.effects.area(combat, mob.position, 145, roundi(base * .80), mob, tower)
+		combat.effects.module_blast(combat, tower, "M075", mob.position, 145, roundi(base * .80), mob)
 	_detonate_charge(combat, tower, mob)
 	# Une charge peut en allumer une autre, sans en reposer sur ses victimes.
 	if kind != Kind.CHARGE and "M077" in mods and mob.hp > 0:
@@ -206,15 +205,13 @@ static func _detonate_charge(combat: Combat, tower: TowerState, mob: MobState) -
 		return
 	m.erase("charge")
 	var owner := combat.effects.owner(m, "charge_owner")
-	combat.trigger_module(owner, "M077", mob.position, Vector2.INF, 110)
-	combat.effects.area(combat, mob.position, 110, m.bomb, null, owner, true)
+	combat.effects.module_blast(combat, owner, "M077", mob.position, 110, m.bomb)
 
 static func _shatter(combat: Combat, tower: TowerState, mob: MobState, before: int, base: int) -> void:
 	var body := mob.leader if mob.twin else mob
 	if "M024" in tower.fitted and before * 2 >= mob.max_hp and mob.hp * 2 < mob.max_hp and not body.marks.has("shattered"):
 		body.marks.shattered = true
-		combat.trigger_module(tower, "M024", mob.position, Vector2.INF, 115)
-		combat.effects.area(combat, mob.position, 115, roundi(base * .60), mob, tower)
+		combat.effects.module_blast(combat, tower, "M024", mob.position, 115, roundi(base * .60), mob)
 
 static func on_kill(combat: Combat, tower: TowerState, mob: MobState) -> void:
 	var m := mob.marks
@@ -228,8 +225,7 @@ static func on_kill(combat: Combat, tower: TowerState, mob: MobState) -> void:
 	if combat.time < m.get("burst", 0.0):
 		m.erase("burst")
 		var owner := combat.effects.owner(m, "burst_owner")
-		combat.trigger_module(owner, "M033", mob.position, Vector2.INF, 100)
-		combat.effects.area(combat, mob.position, 100, m.burst_damage, mob, owner)
+		combat.effects.module_blast(combat, owner, "M033", mob.position, 100, m.burst_damage, mob)
 
 static func _control(combat: Combat, tower: TowerState, mob: MobState, primary: bool) -> void:
 	var mods := tower.fitted
@@ -243,7 +239,10 @@ static func _control(combat: Combat, tower: TowerState, mob: MobState, primary: 
 			if mob.returning or mob.species.boss or mob.leader or mob.phase != "" or mob.is_frozen(combat.time):
 				mob.slow_down(.81, combat.time + .9)
 			else:
+				var before := mob.distance
 				mob.place(path, mob.distance - 70.2)
+				if combat.constellations.partner:
+					combat.constellations.cross(combat, mob, before)
 			combat.trigger_module(tower, "M071", mob.position, start)
 	if "M073" in mods:
 		combat.effects.mark_relay(combat, tower, mob)

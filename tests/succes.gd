@@ -74,7 +74,7 @@ func _mini_board(slot_count := 6, portal_count := 1) -> BoardLayout:
 func _test_catalogue() -> void:
 	var a := Achievements.new(Luma.campaign(), func(): return 123456789)
 	_verifier(a.total_count() == 72, "Catalogue complet de 72 succès (%d)" % a.total_count())
-	_verifier(a.campaign_species().size() == 30, "30 espèces principales de campagne")
+	_verifier(a.campaign_species().size() == 33 and a.goal("bestiaire_complet") == 33, "33 espèces principales de campagne")
 	var total_by_cat := 0
 	for cat in Achievements.CATEGORIES:
 		var ids := a.by_category(cat)
@@ -525,16 +525,17 @@ func _test_ville_science_usine_collection() -> void:
 	s.back()
 	s.back()
 
-	# Bestiaire : les 30 espèces principales (les renforts ne comptent pas)
+	# Les renforts ne comptent pas pour le bestiaire de campagne.
 	for renfort in Achievements.REINFORCEMENTS:
 		var sp_r: Species = Luma.campaign().species[renfort]
 		s.game.events.spawned.emit(MobState.new(1, sp_r, 1.0, 0.0, Vector2.ZERO))
-	_verifier(a.progress("bestiaire_complet") == 0, "Les renforts ne comptent pas pour les 30 espèces principales")
+	_verifier(a.progress("bestiaire_complet") == 0, "Les renforts ne comptent pas pour les 33 espèces principales")
 	var esp := a.campaign_species()
 	for i in esp.size():
+		_verifier(not a.is_unlocked("bestiaire_complet"), "Il reste une espèce à rencontrer")
 		var sp_c: Species = Luma.campaign().species[esp[i]]
 		s.game.events.spawned.emit(MobState.new(10 + i, sp_c, 1.0, 0.0, Vector2.ZERO))
-	_verifier(a.is_unlocked("bestiaire_complet"), "Les 30 espèces principales rencontrées")
+	_verifier(a.is_unlocked("bestiaire_complet"), "Les 33 espèces principales rencontrées")
 
 	# Laboratoire génétique : 1ère étude puis les 10 études
 	s.menu("city")
@@ -561,6 +562,9 @@ func _test_ville_science_usine_collection() -> void:
 	for id in Research.MODULES:
 		if id == Research.HARMONY:
 			continue
+		if id in Research.CONSTELLATIONS:
+			_verifier(not s.research(id), "Constellation inconnue avant les achats • " + id)
+			continue
 		_verifier(s.research(id), "Fabriquer module " + id)
 		bought_mods += 1
 		if bought_mods == 1:
@@ -568,7 +572,7 @@ func _test_ville_science_usine_collection() -> void:
 		_verifier(a.progress("tous_modules") == bought_mods + 1, "Progression de l’Atelier avec Harmonie • " + id)
 		_verifier(a.is_unlocked("tous_modules") == (bought_mods + 1 == total_modules), "Dernier module requis • " + id)
 	_verifier(a.is_unlocked("vingt_modules"), "20 modules possédés")
-	_verifier(a.is_unlocked("tous_modules"), "Collection complète de l’Atelier")
+	_verifier(not a.is_unlocked("tous_modules"), "Les Constellations restent à fabriquer")
 	s.back()
 	s.back()
 	# Réglage sur-mesure sur un socle particulier
@@ -595,6 +599,19 @@ func _test_ville_science_usine_collection() -> void:
 		s.select_skin(model + "_E")
 		s.confirm_skin()
 	_verifier(a.is_unlocked("garde_robe"), "15 skins achetés -> Garde-robe stellaire")
+	for id in SkinCollection.PRICES:
+		if not s.city.research.next_constellation():
+			break
+		if id not in s.collection.owned and id.get_slice("_", 0) in SkinCollection.TOWER_PRICES:
+			s.select_skin(id)
+			s.confirm_skin()
+	s.back()
+	s.menu("workshop")
+	for id in Research.CONSTELLATIONS:
+		_verifier(s.research(id), "Fabrication après achat des skins • " + id)
+		bought_mods += 1
+		_verifier(a.progress("tous_modules") == bought_mods + 1 and a.is_unlocked("tous_modules") == (bought_mods + 1 == total_modules), "Progression des Constellations • " + id)
+	_verifier(a.is_unlocked("tous_modules"), "Collection complète de l’Atelier")
 	s.back()
 	s.back()
 	_verifier(not a.is_unlocked("nouveau_pilote"), "Encore sur le Guide")

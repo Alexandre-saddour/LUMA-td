@@ -10,6 +10,10 @@ const SKIN_SHOP_UNLOCK_MAP := 3
 const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
 }
+const BUILDING_SKINS: Dictionary[String, String] = {
+	"phare": LIGHTHOUSE, "marche": SKIN_SHOP,
+	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
+}
 const REPAIR_TECH: Dictionary[String, String] = {
 	STRATEGIC.usine: Research.FACTORY_UNLOCK,
 	STRATEGIC.atelier: Research.WORKSHOP_UNLOCK,
@@ -48,6 +52,7 @@ var income_per_wave: int:
 	get:
 		return site_income + happiness_income
 var research: Research
+var skins := SkinCollection.new()
 var _islands: Array[Dictionary]
 var _luciole: TowerDefinition
 var targeting_unlocked: bool:
@@ -63,7 +68,7 @@ func _init(campaign: CampaignData, reveal_modules := true) -> void:
 	skin_shop_promoted = reveal_modules
 	_islands = campaign.islands
 	_luciole = campaign.luciole
-	research = Research.new(campaign.species)
+	research = Research.new(campaign.species, skins)
 	for island in _islands:
 		for site in island.sites:
 			sites[site.id] = site
@@ -123,6 +128,9 @@ func site_visible(id: String) -> bool:
 
 func visible_services() -> Array:
 	return STRATEGIC.keys().filter(func(service): return site_visible(STRATEGIC[service]))
+
+func visible_building_skins() -> Array:
+	return ["serre"] + BUILDING_SKINS.keys().filter(func(slot): return site_visible(BUILDING_SKINS[slot]))
 
 func next_repair() -> String:
 	for id in [STRATEGIC.technologie, STRATEGIC.usine]:

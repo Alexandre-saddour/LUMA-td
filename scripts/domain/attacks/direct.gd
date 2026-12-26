@@ -41,8 +41,7 @@ func _strike(combat: Combat, tower: TowerState, first: MobState, nearby: Array[M
 	for other in reflected:
 		_pierce(combat, tower, other, nearby, base, used)
 	if "M009" in mods and state.rounds % 4 == 0:
-		combat.trigger_module(tower, "M009", first.position, Vector2.INF, 105)
-		combat.effects.area(combat, first.position, 105, roundi(base * .42), first, tower)
+		combat.effects.module_blast(combat, tower, "M009", first.position, 105, roundi(base * .42), first)
 	if "M076" in mods:
 		combat.effects.react(combat, tower, first.position, damage)
 	if "M026" in mods or "M044" in mods:
@@ -73,7 +72,7 @@ func _pierce(combat: Combat, tower: TowerState, other: MobState, nearby: Array[M
 func _beam(combat: Combat, tower: TowerState, first: MobState, nearby: Array[MobState], reflected: Array[MobState],
 		base: int, origin: Vector2, aim: Vector2, rail: TowerState.RailShot, used: int) -> void:
 	var axis := aim.normalized()
-	var width: float = 39 * tower.counters.get("width", 1.0)
+	var width: float = 39 * tower.mastery * tower.counters.get("width", 1.0)
 	var aligned: Array[MobState] = []
 	var bounce := tower.specialization == TowerRank.WALL_BOUNCE
 	var count := 0

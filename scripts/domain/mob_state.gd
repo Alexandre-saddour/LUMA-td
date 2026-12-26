@@ -10,6 +10,7 @@ signal healed(amount: int, reduced: bool, now: float)
 
 const FIELD_RADIUS := 163.0
 const JUMP_DURATION := 0.94
+const HOP_DURATION := 0.6
 const WOUND_HEAL_FACTOR := .25
 const DEBUFF_MARKS := ["burn", "wound", "beacon", "charge", "burst", "window", "pulled", "block", "relay"]
 
@@ -207,12 +208,20 @@ func field_active(now: float) -> bool:
 		return false
 	match species.id:
 		"boreole", "aimantin": return true
+		"bouchon": return now < phase_end
 		"umbro": return phase == ""
 		"floe": return phase == "signal"
 		"lampion": return now >= inhibited_until and fmod(now - spawned_at, 4.0) >= 1.0
 	return false
 
-func wounded(now: float) -> void:
+func wounded(now: float, first_wound: bool) -> void:
+	if first_wound:
+		match species.id:
+			"pogo":
+				phase = "hop"
+				phase_end = now + HOP_DURATION
+			"bouchon":
+				phase_end = now + 2.0
 	if is_disabled(now):
 		return
 	match species.id:
@@ -329,7 +338,7 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 		ready_at = now + 4.0
 	if is_blocking(now):
 		speed_now = 0.0
-		if phase == "jump":
+		if phase in ["jump", "hop"]:
 			phase_end += dt
 		return
 	if phase == "jump":
@@ -340,6 +349,15 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 	if phase == "signal" or species.id == "bourgeon":
 		return
 	speed_now = _speed(dt)
+	# Pogo suit la courbe de sa voie, même en l'air. Un ralentissement
+	# réduit donc la longueur du bond sans déplacer le point de départ.
+	if phase == "hop":
+		var u := clampf(1.0 - (phase_end - now) / HOP_DURATION, 0.0, 1.0)
+		jump_height = 4.0 * u * (1.0 - u) * 64.0
+		var airborne := clampf((phase_end - now + dt) / dt, 0.0, 1.0) if dt > 0 else 0.0
+		speed_now *= 1.0 + 2.0 * airborne
+		if now >= phase_end:
+			phase = ""
 	var next := distance + speed_now * dt * (-1.0 if returning else 1.0)
 	if shortcut != Vector2.ZERO and next >= shortcut.x:
 		phase = "jump"

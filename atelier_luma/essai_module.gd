@@ -9,6 +9,7 @@ const SOUTIENS := ["M077", "M079", "M080", "M082", "M083", "M090"]
 const HARMONIE := [Vector2(0, 0), Vector2(-210, -40), Vector2(210, -40), Vector2(-124, 92), Vector2(124, 92)]
 
 var jeu: Simulation
+var skins: SkinCollection
 var tour: TowerState
 var cible: MobState
 var voisine: MobState
@@ -37,6 +38,11 @@ func _init(module: String, choix: String, avec: bool, brasier := true, combinais
 	var campagne := Luma.campaign()
 	var ville := CityState.new(campagne)
 	ville.unlock_all()
+	skins = ville.skins
+	if id in Research.CONSTELLATIONS or autre in Research.CONSTELLATIONS:
+		skins.unlock_all()
+		for nom in CityState.PLAYABLE_TOWERS:
+			skins.toggle(nom + "_A")
 	# Un premier départ au-delà du dernier essai garde la vague ouverte même
 	# sans cible (mine, construction). Les mannequins arrivent en renfort.
 	var groupe := SpawnGroup.new()
@@ -49,7 +55,13 @@ func _init(module: String, choix: String, avec: bool, brasier := true, combinais
 	niveau.waves = [vague]
 	var plan := BoardLayout.new(_piste())
 	var avec_brasier := id in ["M076", "M081"] and modele == "comete" and brasier
-	if id == "M103":
+	if id == Research.THREAD:
+		plan.add_slot(Vector2(-95, -82))
+		plan.add_slot(Vector2(95, 82))
+	elif id == Research.FAMILY:
+		plan.add_slot(Vector2(-183, 28))
+		plan.add_slot(Vector2.ZERO)
+	elif id in ["M103", Research.LIVING]:
 		for position in HARMONIE:
 			plan.add_slot(position)
 		for definition in niveau.towers:
@@ -75,7 +87,9 @@ func _init(module: String, choix: String, avec: bool, brasier := true, combinais
 		partenaire = {"canon": "M022", "givre": "M079"}.get(modele, "M001")
 	if partenaire and combinaison:
 		jeu.equip_module(modele, 1, partenaire)
-	if id == "M073":
+	if id in [Research.THREAD, Research.FAMILY]:
+		_construire(1, "luciole" if modele != "luciole" else "canon", .75 if id == Research.FAMILY else INF)
+	elif id == "M073":
 		# La couverture seule suffit. Laisser le Canon lourd au repos.
 		_construire(1, "canon")
 	elif id in ["M080", "M083"]:
@@ -86,7 +100,9 @@ func _init(module: String, choix: String, avec: bool, brasier := true, combinais
 		_construire(1, "givre", .4)
 	_construire(0, modele, .75)
 	tour = jeu.towers[0]
-	if id == "M102":
+	if id in [Research.THREAD, Research.FAMILY]:
+		tour.cooldown = INF
+	elif id == "M102":
 		tour.level = 0
 	elif avec_brasier:
 		tour.level = tour.definition.ranks.size() - 1
@@ -149,6 +165,9 @@ func _preparer() -> void:
 		"M087", "M092": _distance = rayon - 54
 		"M100": _distance = minf(204, rayon * .54)
 		"M103": _distance = 293
+		Research.LIVING: _distance = 315
+		Research.FAMILY: _distance = jeu.towers[1].normal_radius / jeu.towers[1].range_factor * 1.1
+		Research.THREAD: _distance = 169
 	var espece := "pom"
 	if id in ["M087", "M094"]:
 		espece = "boreole"
@@ -256,7 +275,11 @@ func _preparer() -> void:
 		"M085", "M093":
 			cible.haste = .28
 			duree = 315
-		"M103":
+		Research.THREAD:
+			cible.haste = 1.0
+		Research.MASTERY:
+			_limite = 8
+		"M103", Research.LIVING:
 			_limite = 100
 			duree = 392
 	if partenaire in ["M100", "M025", "M015", "M009", "M033"] and jeu.mobs.size() == 1 and id not in ["M081", "M020"]:
@@ -345,7 +368,7 @@ func _evenements() -> void:
 				if seconde.next_rank:
 					niveau_prix = seconde.level + 2
 					prix = seconde.upgrade_cost
-		"M103":
+		"M103", Research.LIVING:
 			if image in [45, 93, 141, 189]:
 				var index := 1 + (image - 45) / 48
 				_construire(index, _autres[index - 1])
@@ -473,4 +496,8 @@ func observation() -> String:
 				return "Premier exemplaire acheté"
 			return "2ᵉ exemplaire  •  Niveau %d" % (jeu.towers[1].level + 1)
 		"M103": return "%d / 5 modèles déployés" % TowerState.harmony_level(jeu.towers)
+		Research.LIVING: return "%d skins en jeu" % (jeu.towers.size() - jeu.towers.count(null))
+		Research.FAMILY: return "Portée de l’alliée  •  %d" % roundi(jeu.towers[1].radius)
+		Research.MASTERY: return "%d skins du modèle  •  %d tirs" % [skins.tower_count(modele), tirs]
+		Research.THREAD: return "Ralentissement  •  %d %%" % roundi(cible.slow * 100)
 	return "%d tir%s  •  %d cible%s à portée" % [tirs, "s" if tirs > 1 else "", en_portee(), "s" if en_portee() > 1 else ""]

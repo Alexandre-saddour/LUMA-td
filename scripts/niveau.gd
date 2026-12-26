@@ -22,6 +22,19 @@ extends Node2D
 
 const ScreenTransition := preload("res://scripts/presentation/hud/screen_transition.gd")
 const Prologue := preload("res://scripts/presentation/hud/prologue.gd")
+const DisplayCadence := preload("res://scripts/presentation/display_cadence.gd")
+const BackgroundLoad := preload("res://scripts/presentation/background_load.gd")
+
+# Une seule scène jouable, uniquement pendant la confirmation de visite.
+class Destination:
+	var chemin := ""
+	var en_cours := false
+	var scene: PackedScene
+	var fichiers_audio := PackedStringArray()
+	var pistes: Array[AudioStream] = []
+
+var _planches := preload("res://scripts/presentation/style/tower_rigs.gd").new()
+var _cadence: DisplayCadence
 var _transition: ScreenTransition
 var _prologue: Prologue
 var _arrivee := false
@@ -33,10 +46,12 @@ var session: GameSession
 var controls: LevelControls
 var _extended_sky: ExtendedSky
 var _clouds: BattleClouds
+var _combat_masque := false
 var preferences := true
 var _storage: Preferences
 var _board: BoardLayout
-var _apercus_en_charge: Dictionary[int, String] = {}
+var _destination := Destination.new()
+var _pistes_arrivee: Array[AudioStream] = []
 var _windowed_mode := Window.MODE_MAXIMIZED
 var _window_focused := true
 var _leaving := false
@@ -75,6 +90,13 @@ func _ready() -> void:
 			if _reprendre_carte(run):
 				return
 			_storage.read(session, level.id)
+	# Les aperçus, les captures et les bancs dans un SubViewport n'ont pas
+	# à modifier la cadence de l’application qui les héberge.
+	if preferences and get_viewport() == get_tree().root and DisplayServer.get_name() != "headless":
+		if not _cadence:
+			_cadence = DisplayCadence.new()
+		_cadence.attach(get_window(), session.mode_affichage)
+		hud.layout.game_fps_cap = _cadence.game_limit
 	session.started.connect(_lier_partie)
 	session.skins_changed.connect(_equiper)
 	_window_focused = DisplayServer.get_name() == "headless" or get_window().has_focus()
@@ -86,6 +108,7 @@ func _ready() -> void:
 	session.level_requested.connect(_changer_niveau)
 	controls.fullscreen_requested.connect(_toggle_fullscreen)
 	session.preferences_changed.connect(_save)
+	session.preferences_changed.connect(carte.invalider)
 	session.audio_changed.connect(_apply_audio)
 	session.achievements.unlocked.connect(_on_achievement_unlocked)
 	# La confirmation émet son retour avant que la fermeture n’efface le skin acheté.
@@ -142,6 +165,7 @@ func _ready() -> void:
 			_transition.arrive(_vignette, _bouton_depart)
 	elif not _voyage.is_empty():
 		_liberer_voyage()
+	_update_cadence()
 
 func _reprendre_carte(run: Dictionary) -> bool:
 	if scene_file_path != ProjectSettings.get_setting("application/run/main_scene") or run.get("id", "") in ["", level.id]:
@@ -172,6 +196,10 @@ func _ouvrir_sauvegarde(niveau: Node) -> void:
 		_ready()
 
 func _resize_display() -> void:
+	_occulter(false)
+	carte.invalider()
+	if _cadence:
+		_cadence.refresh_display(session.mode_affichage)
 	if _transition:
 		_transition.finish()
 	controls.reset()
@@ -206,6 +234,8 @@ func _apply_audio() -> void:
 
 func _on_focus_exited() -> void:
 	_window_focused = false
+	if _cadence:
+		_cadence.interrupt()
 	if controls:
 		controls.focus_lost()
 	if audio and session:
@@ -213,15 +243,22 @@ func _on_focus_exited() -> void:
 
 func _on_focus_entered() -> void:
 	_window_focused = true
+	if _cadence:
+		_cadence.interrupt()
+		_cadence.refresh_display(session.mode_affichage)
 	if audio and session:
 		_apply_audio()
 
 func _equiper() -> void:
 	carte.equip(session.collection, session.game)
+	_planches.configure(session, carte.skin)
 	hud.bind(session, carte.skin)
 	hud.atlas.refresh_skins(session.collection)
 
 func _save() -> void:
+	if _cadence:
+		_cadence.change_mode(session.mode_affichage)
+		hud.layout.game_fps_cap = _cadence.game_limit
 	_apply_audio()
 	_write_profile()
 
@@ -246,6 +283,8 @@ func _liberer_voyage() -> void:
 	_voyage = {}
 
 func _exit_tree() -> void:
+	if _cadence:
+		_cadence.detach()
 	if not _voyage_cible.is_empty():
 		if is_instance_valid(carte) and carte.get_parent():
 			carte.get_parent().remove_child(carte)
@@ -261,10 +300,11 @@ func _exit_tree() -> void:
 			menus.owner = null
 			_voyage_cible["menus"] = menus
 		_voyage_cible = {}
-	for chemin in _apercus_en_charge.values():
-		ResourceLoader.load_threaded_get(chemin)
-	_apercus_en_charge.clear()
 	if not Engine.is_editor_hint():
+		_destination.chemin = ""
+		_destination.scene = null
+		_destination.pistes = []
+		_planches.clear(get_tree())
 		if session and session.achievements.unlocked.is_connected(_on_achievement_unlocked):
 			session.achievements.unlocked.disconnect(_on_achievement_unlocked)
 		_write_profile()
@@ -291,14 +331,38 @@ func _toggle_fullscreen() -> void:
 	else:
 		_windowed_mode = window.mode
 		window.mode = Window.MODE_FULLSCREEN
+	if _cadence:
+		_cadence.refresh_display(session.mode_affichage)
 
 func _afficher_menu(menu: String) -> void:
+	_occulter(false)
+	carte.invalider()
+	if _cadence:
+		_cadence.interrupt()
 	if _transition:
 		_transition.settle_camera()
 	audio.set_menu(menu, session.flow.parent())
+	if menu.is_empty() and session.game:
+		_planches.configure(session, carte.skin)
 	if not menu.is_empty():
 		_write_profile()
+	_destination.chemin = destinations.get(session.pending_level, "") if menu == "switch" else ""
+	_destination.scene = null
+	_destination.fichiers_audio = PackedStringArray()
+	_destination.pistes = []
+	if _destination.chemin:
+		# L'atlas connaît le biome de la carte choisie. Une visite dans le
+		# même biome réutilise déjà les deux ressources du lecteur courant.
+		var page := hud.atlas.current if not hud.atlas.pages.is_empty() else null
+		if page and page.book.level.number == session.pending_level and page.book.level.biome != level.biome:
+			var theme: Dictionary = audio.BIOMES.get(page.book.level.biome, {})
+			if not theme.is_empty():
+				_destination.fichiers_audio = PackedStringArray([theme.score, theme.win])
+		if not _destination.en_cours:
+			_preparer_destination(get_tree(), _destination)
 	if menu != "atlas":
+		if not hud.atlas.pages.is_empty() and MenuNavigation.backdrop(session.flow) != "atlas":
+			hud.atlas.trim()
 		return
 	var atlas := hud.atlas
 	if atlas.pages.is_empty():
@@ -311,21 +375,17 @@ func _afficher_menu(menu: String) -> void:
 	atlas.refresh_record()
 
 func _preparer_voisines() -> void:
-	# Décoder les textures à l'avance, puis dessiner au plus un aperçu par
-	# image quand la rangée est immobile. Aucun niveau voisin n'est lancé.
-	for numero in hud.atlas.neighbours():
-		if not _apercus_en_charge.has(numero):
-			var chemin := destinations[numero]
-			if ResourceLoader.load_threaded_request(chemin, "PackedScene") == OK:
-				_apercus_en_charge[numero] = chemin
-	if hud.atlas.scrolling():
+	# Une seule image par trame immobile. Les scènes de repli ne sont
+	# instanciées que si leur carte devient visible.
+	if hud.atlas.scrolling() or (_transition and _transition.visible):
 		return
-	for numero in _apercus_en_charge.keys():
-		if ResourceLoader.load_threaded_get_status(_apercus_en_charge[numero]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_apercu(numero)
+	for numero in hud.atlas.neighbours():
+		if hud.atlas.add_cached(numero, destinations[numero], carte):
 			break
 
 func _apercu(numero: int) -> void:
+	if hud.atlas.add_cached(numero, destinations.get(numero, scene_file_path), carte):
+		return
 	if numero == level.number:
 		var apercu := (load(carte.scene_file_path) as PackedScene).instantiate() as MapView
 		if not apercu.skin:
@@ -342,14 +402,41 @@ func _apercu(numero: int) -> void:
 	hud.atlas.add_map(autre.get("level"), apercu, session.collection)
 	autre.free()
 
+# Une annulation ou un départ peut précéder la fin du décodage. La tâche
+# garde seulement le choix, sans référence au niveau ni attente à sa sortie.
+static func _preparer_destination(arbre: SceneTree, choix: Destination) -> void:
+	choix.en_cours = true
+	# Une validation ou une annulation dans la même trame ne doit pas
+	# lancer une seconde lecture de cette scène.
+	await arbre.process_frame
+	while choix.chemin:
+		var chemin := choix.chemin
+		if ResourceLoader.load_threaded_request(chemin, "PackedScene") != OK:
+			break
+		var scene := (await BackgroundLoad.finish(arbre, chemin)) as PackedScene
+		if chemin != choix.chemin:
+			continue
+		choix.scene = scene
+		# Le choix doit rester seul propriétaire en cas d’arrêt durant une piste.
+		scene = null
+		# Donner la priorité à la scène. L'arrivée charge normalement toute
+		# piste manquante si la confirmation précède la fin de la lecture.
+		for fichier in choix.fichiers_audio:
+			if ResourceLoader.load_threaded_request(fichier, "AudioStream") != OK:
+				break
+			var piste := (await BackgroundLoad.finish(arbre, fichier)) as AudioStream
+			if chemin != choix.chemin or not piste:
+				break
+			choix.pistes.append(piste)
+		if chemin == choix.chemin:
+			break
+	choix.en_cours = false
+
 func _instancier_niveau(numero: int, chemin := "") -> Node:
 	if chemin.is_empty():
 		chemin = destinations[numero]
-	var scene: PackedScene
-	if _apercus_en_charge.get(numero) == chemin:
-		_apercus_en_charge.erase(numero)
-		scene = ResourceLoader.load_threaded_get(chemin) as PackedScene
-	else:
+	var scene := _destination.scene if _destination.chemin == chemin else null
+	if not scene:
 		scene = load(chemin) as PackedScene
 	if not scene:
 		push_error("Niveau introuvable • %s" % chemin)
@@ -371,6 +458,8 @@ func _changer_niveau(numero: int) -> void:
 		suivant.free()
 		return
 	suivant.session.inherit_from(session)
+	# Maintenir les ressources dans le cache de Godot jusqu'au nouveau lecteur.
+	suivant._pistes_arrivee = _destination.pistes
 	_ouvrir_niveau(suivant)
 
 func _nouvelle_partie() -> void:
@@ -388,6 +477,7 @@ func _nouvelle_partie() -> void:
 	_ouvrir_niveau(jardin)
 
 func _ouvrir_niveau(suivant: Node) -> void:
+	_occulter(false)
 	suivant._arrivee = true
 	if MenuNavigation.backdrop(session.flow) == "atlas":
 		suivant._vignette = hud.atlas.picture_rect(suivant.level.number)
@@ -410,6 +500,7 @@ func _ouvrir_niveau(suivant: Node) -> void:
 	suivant.preferences = preferences
 	suivant._storage = _storage
 	suivant._windowed_mode = _windowed_mode
+	suivant._cadence = _cadence
 	_leaving = true
 	var result := get_tree().change_scene_to_node(suivant)
 	if result != OK:
@@ -435,12 +526,16 @@ func _lier_partie() -> void:
 	game.events.sold.connect(_write_profile.unbind(2))
 	game.events.launched.connect(_write_profile.unbind(1))
 	carte.bind(game, session.collection)
+	_planches.configure(session, carte.skin)
 	hud.bind(session, carte.skin)
 	audio.listen(game, carte)
+	_pistes_arrivee = []
 	actualiser(0.0)
 	_write_profile()
 
 func _input(event: InputEvent) -> void:
+	if _cadence:
+		_cadence.wake()
 	# Les événements arrivent dans le repère du viewport. Le jeu utilise le canevas centré.
 	if hud.layout.margin != Vector2.ZERO:
 		event = event.xformed_by(Transform2D(0.0, -hud.layout.margin))
@@ -450,11 +545,21 @@ func _input(event: InputEvent) -> void:
 		return
 	controls.handle(event)
 
+func _occulter(masquer: bool) -> void:
+	# La carte et le ciel partagent le canevas de Niveau. Les calques du HUD,
+	# des nuages et de la ville gardent leur visibilité et leurs transformations.
+	if _combat_masque != masquer:
+		_combat_masque = masquer
+		visible = not masquer
+	hud.city.recouvrir(masquer and hud.city.visible and session.modal != "city")
+
 func actualiser(dt: float) -> void:
 	if _leaving:
 		return
 	var delta := dt if (session.modal == "" and not (_prologue.dialogue_visible and session.game.state == "wave")) or _prologue.arriving else 0.0
-	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta)
+	var fige := delta == 0.0 and not (_transition and _transition.visible) and (
+		_combat_masque or MenuNavigation.backdrop(session.flow) == "pause")
+	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta, fige)
 	_prologue.refresh(dt)
 	hud.achievement_toast.advance(dt)
 	hud.refresh()
@@ -464,10 +569,15 @@ func actualiser(dt: float) -> void:
 		if was_visible != _transition.visible:
 			_prologue.refresh(0.0)
 			hud.refresh()
+	_occulter(not (_transition and _transition.visible) and hud.covers_battle())
 	_extended_sky.refresh(maxf(_prologue.field_depth, _transition.field_depth if _transition else 0.0),
 		_prologue.arriving and session.story_active, _prologue.arrival_settle)
+	if _planches.loading or not _planches.waiting.is_empty():
+		_planches.advance(session, hud.hover)
 
 func _process(delta: float) -> void:
+	if _cadence and session.modal.is_empty():
+		delta = _cadence.game_delta(delta)
 	var dt := minf(delta, 0.1)
 	if session.modal.is_empty():
 		hud.notices.advance(dt)
@@ -479,3 +589,8 @@ func _process(delta: float) -> void:
 	actualiser(delta)
 	if session.modal == "atlas":
 		_preparer_voisines()
+	_update_cadence()
+
+func _update_cadence() -> void:
+	if _cadence:
+		_cadence.frame(session, hud, _window_focused, _transition and _transition.visible, carte.is_visible_in_tree())

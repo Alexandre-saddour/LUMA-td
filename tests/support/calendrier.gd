@@ -75,7 +75,8 @@ func _initialize() -> void:
 		for id in famille:
 			catalogue[id] = famille[id].name
 	var file := FileAccess.open(dossier.path_join("calendrier.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify({"cartes":cartes,"catalogue":catalogue,"modeles":modeles}))
+	file.store_string(JSON.stringify({"cartes":cartes,"catalogue":catalogue,"modeles":modeles,
+		"skins":SkinCollection.PRICES}))
 	file.close()
 	print("%d ennemis • %d or" % [ennemis,total])
 	quit()

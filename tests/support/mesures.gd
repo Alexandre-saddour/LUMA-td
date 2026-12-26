@@ -29,6 +29,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	ville.restore(PackedStringArray(ville.sites.keys()))
+	ville.skins.unlock_all()
+	for modele in CityState.PLAYABLE_TOWERS:
+		ville.skins.toggle(modele + "_A")
 	ville.research.restore_collection({}, null, PackedStringArray(Research.MODULES.keys()))
 	for i in range(debut, CAS.size(), pas):
 		if filtre and i >= 17:

@@ -16,13 +16,14 @@ const RECORDS := [
 	"16", "17", "herse", "sceau", "18",
 ]
 const RENCONTRES := [
-	["pom", "filou", "carapace", "sautille", "roi"],
+	["pom", "filou", "pogo", "sautille", "roi"],
 	["meduse", "vifollet", "moussu", "lampion", "mycelios"],
 	["galeo", "figue", "chapardeur", "sablot", "sirocco"],
 	["perline", "moumoute", "glissou", "boreole", "floe"],
 	["ruchou", "carillon", "duolys", "transporteur", "azalee"],
 	["noctin", "frisson", "fourgon", "aimantin", "umbro"],
 ]
+const DUOS := {0: "carapace", 1: "bouchon", 3: "duvet"}
 var erreurs := 0
 var fichier := "user://atlas_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 
@@ -61,7 +62,11 @@ func _cartes(atlas: MapAtlas) -> void:
 		var page := atlas.current
 		var livre := page.book
 		_verifier(livre.level.number == i + 1 and page.preview != null, "Ordre et aperçu des cartes")
-		_verifier(page.view.slot_texture.resource_path.get_base_dir() == MapAtlas.PLANETS[i / 5].resource_path.get_base_dir(), "Socle du biome • " + livre.level.title)
+		_verifier(page.preview.get_size() == Vector2(832, 468), "Définition de chaque aperçu")
+		var slot_path := page.view.slot_texture.resource_path if page.view else page.slot_texture_path
+		_verifier(slot_path.get_base_dir() == MapAtlas.PLANETS[i / 5].resource_path.get_base_dir(), "Socle du biome • " + livre.level.title)
+		_verifier(page.slot_count > 0 and page.starters.is_empty(), "Socles et départ • " + livre.level.title)
+		_verifier(page.wrecks.values() == (["comete"] if i == 1 else []), "Ruines visibles • " + livre.level.title)
 		_verifier(livre.level.biome == BIOMES[i / 5], "Cinq cartes par biome")
 		_verifier(livre.level.id == "niveau_" + RECORDS[i] and page.stars == 3 - i % 4, "Record de chaque carte")
 		_verifier(atlas._session.can_visit_map_number(i + 1) and atlas._areas.has("visit"), "Carte accessible grâce à son ancien record")
@@ -74,8 +79,17 @@ func _cartes(atlas: MapAtlas) -> void:
 			_verifier(fiche.counts.size() == [8, 8, 12, 12, 15][i % 5], "Effectifs de toutes les vagues")
 		var attendus: Array = RENCONTRES[i / 5].slice(0, i % 5 + 1)
 		_verifier(atlas.entry.species.id == attendus.back() and not atlas.entry.species.strategy.is_empty(), "Découverte sélectionnée")
+		if i / 5 in DUOS:
+			attendus.insert(1, DUOS[i / 5])
+			if i % 5 == 0:
+				_verifier(livre.entries[1].counts[0] == 0 and livre.entries[1].counts[1] > 0, "Deuxième espèce dès la deuxième vague")
 		_verifier(atlas.entry.species.boss == (i % 5 == 4), "Un boss par biome")
 		_verifier(noms == attendus + livre.level.visitors.map(func(unit): return unit.id), "Espèces par ordre d’apparition • " + livre.level.title)
+		for espece in livre.level.discoveries:
+			var index := noms.find(espece.id)
+			var tag := atlas._discovery_tag(atlas._areas["mob_%d" % index])
+			for j in noms.size():
+				_verifier(tag.intersects(atlas._areas["mob_%d" % j]) == (j == index), "Étiquette sur la bonne fiche • " + espece.id)
 		for v in livre.level.waves.size():
 			maximum += livre.level.waves[v].reward
 			var total := 0
@@ -147,10 +161,13 @@ func _jouer() -> void:
 	_verifier(atlas.strategies and not jardin.hud.layout.menu_buttons("atlas").has("wave_0"), "Conseils sans zones de clic masquées")
 	_touche(KEY_S)
 	_verifier(not atlas.strategies and jardin.hud.layout.menu_buttons("atlas").has("wave_0"), "Retour aux statistiques")
-	_clic(495, 684, true)
+	var zones: Dictionary = jardin.hud.layout.menu_buttons("atlas")
+	_clic(int(zones.mob_1.get_center().x), 684, true)
+	_verifier(atlas.entry.species.id == "carapace" and atlas.entry.min_hp == 118, "Carapace au jardin dès la vague 2")
+	_clic(int(zones.mob_0.get_center().x), 684, true)
 	_verifier(atlas.entry.species.id == "pom" and atlas.entry.min_hp == s.game.mobs[0].max_hp, "PV identiques au jeu")
 	_clic(1242, 965)
-	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 45, "Les 45 Pom de la troisième vague")
+	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 44, "Les 44 Pom de la troisième vague")
 	_verifier(atlas.entry.species.health_at(s.game.level.waves[2].power) == 51, "Puissance de la troisième vague")
 	_clic(1648, 901)
 	_verifier(atlas.wave_index == -1, "Retour à toutes les vagues")
@@ -159,7 +176,7 @@ func _jouer() -> void:
 	_touche(KEY_DOWN)
 	_verifier(atlas.entry.species.id == "pom", "Navigation par espèce")
 	_clic(1500, 210, true)
-	_verifier(atlas.entry.species.id == "carapace" and atlas.entry.min_hp == 106, "Carapace dans les cratères")
+	_verifier(atlas.entry.species.id == "pogo" and atlas.entry.min_hp == 78, "Pogo dans les cratères")
 	_touche(KEY_5)
 	_verifier(atlas.entry.species.id == "roi" and atlas.entry.total == 1 and atlas.entry.max_hp == 2650, "Roi Pom au croissant")
 	_clic(970, 966)
@@ -188,14 +205,51 @@ func _jouer() -> void:
 	_clic(490, 936)
 	_verifier(current_scene.session.modal.is_empty() and current_scene.session.game.gold == 80, "Reprise de la partie")
 	for numero in range(4, 31):
+		# Les cartes 16 et 20 ont zéro étoile dans cet ancien profil.
+		# Leur transmission d'arrivée réserve les entrées jusqu'à Échap.
+		if numero in [17, 21]:
+			var actif: GameSession = current_scene.session
+			var intro := StoryCatalog.map_intro_for(actif.game.level.id)
+			_verifier(not actif.skip_story and not intro.is_empty() and actif.dialogue == intro, "Introduction de la banquise")
+			_touche(KEY_B)
+			_verifier(actif.modal.is_empty() and actif.dialogue == intro, "Pas d'atlas pendant le dialogue")
+			_touche(KEY_ESCAPE)
+			_verifier(not actif.dialogue_active and actif.profile.has_seen_story(intro), "Entrées rendues après la transmission")
 		_touche(KEY_B)
 		_verifier(current_scene.hud.hit(Vector2(960, 257)) == "map_%d" % (numero - 2), "Carte en cours au centre de la rangée")
+		if numero == 6:
+			# Annuler une autre destination pendant son chargement, puis
+			# confirmer une carte dont le thème est différent des deux autres.
+			var livre: MapAtlas = current_scene.hud.atlas
+			livre.select_number(16)
+			current_scene.session.request_level(16)
+			_verifier(current_scene._destination.fichiers_audio.size() == 2, "Thème de la banquise prévu")
+			await process_frame
+			current_scene.session.back()
+			_verifier(current_scene._destination.pistes.is_empty(), "Aucune piste retenue après annulation")
+			livre.select_number(5)
+			current_scene.actualiser(0.0)
 		_clic(1546, 257, true)
 		_clic(490, 936, true)
 		_verifier(current_scene.session.modal == "switch" and current_scene.session.pending_level == numero, "Choix du niveau %d depuis l’atlas" % numero)
+		var pistes: Array[WeakRef] = []
+		if numero == 6:
+			var limite := Time.get_ticks_msec() + 10000
+			while current_scene._destination.en_cours and Time.get_ticks_msec() < limite:
+				await process_frame
+			_verifier(current_scene._destination.pistes.size() == 2, "Boucle et fanfare prêtes pour les lucioles")
+			for i in current_scene._destination.pistes.size():
+				pistes.append(weakref(current_scene._destination.pistes[i]))
+		elif numero == 7:
+			_verifier(current_scene._destination.fichiers_audio.is_empty(), "Aucune préparation dans le même biome")
 		_touche(KEY_ENTER)
 		await process_frame
 		await process_frame
+		if numero == 6 and pistes.size() == 2:
+			var son = current_scene.audio
+			_verifier(son._score.stream == pistes[0].get_ref() and son._effects.win.stream == pistes[1].get_ref(),
+				"Le nouveau niveau reprend les pistes de la dernière sélection")
+			_verifier(current_scene._pistes_arrivee.is_empty(), "Seul le lecteur conserve les pistes après l’arrivée")
 		_verifier(current_scene.level.number == numero and current_scene.session.game.gold == 80, "Accès au niveau %d avec le solde d’origine" % numero)
 		_verifier(current_scene.session.best == 3 - (numero - 1) % 4, "Record de la carte choisie")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))

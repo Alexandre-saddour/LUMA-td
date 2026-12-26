@@ -305,7 +305,7 @@ func _jouer() -> void:
 	_glisser(centre - Vector2(351, 0))
 	_souris(centre - Vector2(351, 0), MOUSE_BUTTON_LEFT, false)
 	await _rangee(2)
-	_verifier(atlas.map_index == 2 and atlas.wave_index == 0, "Glissement sans clic ni perte de la fiche de Carapace")
+	_verifier(atlas.map_index == 2 and atlas.wave_index == 0 and atlas.entry.species.id == "pogo", "Glissement sans clic ni perte de la fiche de Pogo")
 	_doigt(centre, true)
 	_glisser(Vector2(300, 257), true)
 	_doigt(Vector2(300, 257), false, true)

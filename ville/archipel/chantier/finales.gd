@@ -44,7 +44,7 @@ func _geste(p: DECOUPE.Piece) -> bool:
 	var a := sin(PI * u)
 	match id:
 		"port-6":
-			if j not in [6, 7]:
+			if not cle.ends_with("-construit") or j not in [6, 7]:
 				return false
 			pivot = Vector2(123, 102)
 			angle = .48 * sin(TAU * u)

@@ -42,7 +42,6 @@ var model := "luciole"
 # Consulter une fiche verrouillée laisse la tour précédente sur le socle.
 var displayed_model := "luciole"
 var stats := {}
-var _locked_icons: Dictionary[Texture2D, ImageTexture] = {}
 var _factory_rows := {}
 var _factory_preview_y := 0.0
 var _assembly_style: TowerSkin
@@ -274,7 +273,7 @@ func render() -> void:
 	canvas.draw_texture_rect(FACTORY_SCENE, backdrop, false)
 	FactoryArms.draw(canvas, backdrop, _factory_arm_motion())
 	var foot := backdrop.position + backdrop.size * FACTORY_PLATFORM
-	canvas.draw_image(ResearchCanvas.PLANET, foot.x + 474, 169, 135)
+	canvas.draw_image(ResearchCanvas.THUMBNAILS.planet, foot.x + 474, 169, 135)
 	if _assembly_style:
 		_draw_factory_assembly(_assembly_style, foot)
 	else:
@@ -306,19 +305,10 @@ func render() -> void:
 func draw_locked_portrait(id: String, center: Vector2, span: float) -> void:
 	var style := canvas.tower_skin(id)
 	if style and style.icon:
-		# Une petite copie grise estompe les détails sans modifier l’icône du skin.
-		var icon := style.icon
-		if icon not in _locked_icons:
-			var image := icon.get_image()
-			image.resize(22, 22, Image.INTERPOLATE_LANCZOS)
-			# Laisser un pixel transparent autour du dessin avant le lissage des bords.
-			image = image.get_region(Rect2i(-1, -1, 24, 24))
-			image.resize(96, 96, Image.INTERPOLATE_CUBIC)
-			image.convert(Image.FORMAT_LA8)
-			_locked_icons[icon] = ImageTexture.create_from_image(image)
-		var size := icon.get_size()
+		var size := style.icon.get_size()
 		size *= 0.94 * span / maxf(size.x, size.y)
-		canvas.draw_texture_rect(_locked_icons[icon], Rect2(center - size * 0.5, size), false, Color(1, 1, 1, 0.36))
+		var texture: Texture2D = ResearchCanvas.THUMBNAILS.locked.get(style.code, style.icon)
+		canvas.draw_texture_rect(texture, Rect2(center - size * 0.5, size), false, Color(1, 1, 1, 0.36))
 	# Le glyphe de HudCanvas s’étend de −17,5 (anse comprise) à +16 en hauteur.
 	var lock_scale := span / 64.0
 	canvas.draw_glyph("lock", center + Vector2.DOWN * roundf(0.75 * lock_scale), lock_scale)

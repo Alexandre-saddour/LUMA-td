@@ -38,11 +38,14 @@ func start_wave() -> void:
 func next_width(neighbors: int) -> float:
 	return 1.0 + clampi(neighbors, 0, WIDTH_LIMIT) * WIDTH_STEP
 
-func advance(combat: Combat, path: GroundPath, mobs: Array[MobState], towers: Array[TowerState]) -> void:
+func set_context(path: GroundPath, mobs: Array[MobState], towers: Array[TowerState], now: float) -> void:
 	route = path
 	targets = mobs
 	defenses = towers
-	_now = combat.time
+	_now = now
+
+func advance(combat: Combat, path: GroundPath, mobs: Array[MobState], towers: Array[TowerState]) -> void:
+	set_context(path, mobs, towers, combat.time)
 	for mob in mobs:
 		if not mob.targetable:
 			continue
@@ -134,8 +137,9 @@ func _detonate_mines(combat: Combat) -> void:
 			for mob in targets:
 				if mob.targetable and route.distance(mob.position, mine.position) <= MINE_TRIGGER:
 					mines.remove_at(i)
-					combat.trigger_module(tower, "M055", mine.position, Vector2.INF, MINE_RADIUS)
-					BlastEffects.at(combat, tower, mine.position, MINE_RADIUS, mine.damage)
+					var radius := MINE_RADIUS * tower.mastery
+					combat.trigger_module(tower, "M055", mine.position, Vector2.INF, radius)
+					BlastEffects.at(combat, tower, mine.position, radius, mine.damage)
 					break
 
 func _tick(combat: Combat, mob: MobState) -> void:
@@ -325,6 +329,15 @@ func next_target(nearby: Array[MobState], first: MobState) -> MobState:
 				result = other
 	return result
 
+## Un rayon de module est indépendant du projectile de la tour. Appliquer
+## la maîtrise une fois, avec le même rayon pour le visuel et les victimes.
+func module_blast(combat: Combat, source: TowerState, id: String, point: Vector2,
+		radius: float, damage: int, skip: MobState = null) -> void:
+	if source:
+		radius *= source.mastery
+	combat.trigger_module(source, id, point, Vector2.INF, radius)
+	area(combat, point, radius, damage, skip, source, id == "M077")
+
 ## Une explosion peut en déclencher plusieurs autres. Résoudre chaque cercle
 ## en entier avant le suivant, sans empiler un appel par victime de la vague.
 func area(combat: Combat, point: Vector2, radius: float, damage: int, skip: MobState = null,
@@ -374,8 +387,7 @@ func react(combat: Combat, tower: TowerState, point: Vector2, damage: int) -> vo
 			if not tower:
 				tower = owner(pool, "owner")
 				damage = pool.get("power", 0)
-			combat.trigger_module(tower, "M076", pool.point, Vector2.INF, ACID_RADIUS)
-			area(combat, pool.point, ACID_RADIUS, roundi(damage * .46), null, tower)
+			module_blast(combat, tower, "M076", pool.point, ACID_RADIUS, roundi(damage * .46))
 			return
 	if not tower:
 		return

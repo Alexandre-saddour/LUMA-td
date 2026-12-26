@@ -16,6 +16,8 @@ const INTRO_RADIO := 5.2
 const REBUILD_ARRIVAL := 2.2
 const FIELD_ARRIVAL := 2.15
 const INTRO_END := FIELD_ARRIVAL + GameHud.INTRO_HUD_DURATION
+const FOCUS_DURATION := 0.85
+const FOCUS_ZOOM := 1.55
 const REPAIR := Rect2(600, 893, 720, 100)
 const NIGHT := Color(0.51, 0.56, 0.76)
 
@@ -49,6 +51,10 @@ var _slots: Array[Dictionary] = []
 var _dialogue_id := ""
 var _dialogue_line := 0
 var _dialogue_elapsed := 0.0
+var _focus_site := ""
+var _focus_from_center := Vector2.ZERO
+var _focus_from_zoom := 1.0
+var _focus_restore := false
 
 func _init(session: GameSession, hud: GameHud, terrain: MapView, audio: Node) -> void:
 	_session = session
@@ -84,6 +90,7 @@ func refresh(delta: float) -> void:
 	_dialogue_id = ""
 	_dialogue_line = 0
 	_dialogue_elapsed = 0.0
+	_clear_dialogue_focus(false)
 	_sync_dialogue_visibility()
 	visible = true
 	# Pendant l’attaque, la piste continue aussi entre deux images espacées.
@@ -129,43 +136,96 @@ func _prologue_lines(stage: String) -> PackedStringArray:
 func _lines() -> PackedStringArray:
 	return _prologue_lines(_modal)
 
+func _dialogue_lines(id: String) -> Array:
+	return StoryCatalog.lines_for(id, _session.city if _session else null)
+
+func _context_ready(context: String) -> bool:
+	match context:
+		"map_intro":
+			return _session.modal.is_empty() and _session.game and _session.game.state == "ready"
+		"map_event":
+			return _session.modal.is_empty() and _session.game and _session.game.ongoing
+		"map_victory":
+			return _session.modal == "won"
+		"city":
+			return _session.modal == "city" and not _city.carte.chantier
+		"workshop":
+			return _session.modal == "workshop"
+	return false
+
 func _ready_dialogue() -> String:
 	if _session.story_active or not _session.dialogue_active:
 		return ""
 	if transition and transition.visible:
 		return ""
-	var id := _session.dialogue
-	match StoryCatalog.context_for(id):
-		"map_intro":
-			return id if _session.modal.is_empty() and _session.game and _session.game.state == "ready" else ""
-		"map_event":
-			return id if _session.modal.is_empty() and _session.game and _session.game.ongoing else ""
-		"map_victory":
-			return id if _session.modal == "won" else ""
-		"city":
-			return id if _session.modal == "city" and not _city.carte.chantier else ""
+	for id in _session.dialogue_queue:
+		if _context_ready(StoryCatalog.context_for(id)):
+			return id
 	return ""
+
+func _current_focus_site() -> String:
+	if _dialogue_id.is_empty() or _session.modal != "city":
+		return ""
+	var lines := _dialogue_lines(_dialogue_id)
+	if _dialogue_line < 0 or _dialogue_line >= lines.size():
+		return ""
+	return str(lines[_dialogue_line].get("focus", ""))
+
+func _sync_dialogue_focus(starting := false) -> void:
+	var next_site := _current_focus_site()
+	if not next_site.is_empty() and next_site not in _city.carte.lieux:
+		_city.actualiser()
+	if next_site not in _city.carte.lieux:
+		next_site = ""
+	if starting:
+		_focus_restore = not next_site.is_empty() and _dialogue_id == StoryCatalog.MODULES_BUILDINGS_UNLOCKED
+		_focus_site = ""
+	if next_site != _focus_site:
+		_focus_site = next_site
+		_focus_elapsed = 0.0
+		_focus_from_center = _city.carte.centre
+		_focus_from_zoom = _city.carte.zoom
+
+func _clear_dialogue_focus(restore := true) -> void:
+	if restore and _focus_restore and _session.modal == "city":
+		if _session.city.islands.size() > 1:
+			_city.carte.cadrer_ile("port")
+		else:
+			_city.carte.ensemble()
+	_focus_site = ""
+	_focus_elapsed = 0.0
+	_focus_restore = false
 
 func _refresh_dialogue(delta: float) -> void:
 	var next_id := _ready_dialogue()
 	if next_id != _dialogue_id:
 		# Sur le plateau, le déclic annonce la transmission au premier affichage.
-		# Les bilans et la ville gardent leur propre accompagnement.
+		# Les bilans, la ville et l’atelier gardent leur propre accompagnement.
 		if _session.skip_story:
 			_audio.stop_story()
 		elif not next_id.is_empty() and _session.modal.is_empty():
 			_audio.play("story_radio")
+		if next_id.is_empty():
+			_clear_dialogue_focus(true)
 		_dialogue_id = next_id
 		_dialogue_line = 0
 		_dialogue_elapsed = 0.0
 		_pressed = ""
 		hover = ""
+		if not _dialogue_id.is_empty():
+			_sync_dialogue_focus(true)
 	visible = not _dialogue_id.is_empty()
 	_sync_dialogue_visibility()
 	if not visible:
 		return
-	_dialogue_elapsed += minf(delta, 0.1)
-	var lines := StoryCatalog.lines_for(_dialogue_id)
+	var step := minf(delta, 0.1)
+	_dialogue_elapsed += step
+	if not _focus_site.is_empty() and _session.modal == "city" and _focus_site in _city.carte.lieux:
+		_focus_elapsed += step
+		var progress := smoothstep(0.0, FOCUS_DURATION, _focus_elapsed)
+		var target := _city.carte.foyer(_focus_site)
+		_city.carte.placer(_focus_from_center.lerp(target, progress), lerpf(_focus_from_zoom, FOCUS_ZOOM, progress))
+	var lines := _dialogue_lines(_dialogue_id)
 	if _dialogue_line < lines.size():
 		var text: String = lines[_dialogue_line].text
 		if _dialogue_elapsed >= 1.6 + text.length() * 0.042:
@@ -177,15 +237,18 @@ func _sync_dialogue_visibility() -> void:
 	_hud.set_dialogue_visible(dialogue_visible)
 
 func _advance_dialogue() -> void:
-	var lines := StoryCatalog.lines_for(_dialogue_id)
+	var lines := _dialogue_lines(_dialogue_id)
 	_dialogue_line += 1
 	_dialogue_elapsed = 0.0
 	if _dialogue_line >= lines.size():
+		var finished_id := _dialogue_id
 		_dialogue_id = ""
 		_dialogue_line = 0
-		_session.finish_dialogue()
+		_clear_dialogue_focus(true)
+		_session.finish_dialogue(finished_id)
 		refresh(0.0)
 	else:
+		_sync_dialogue_focus(false)
 		queue_redraw()
 
 func _next_line() -> void:
@@ -297,10 +360,12 @@ func intercept(event: InputEvent) -> bool:
 			if _dialogue_elapsed >= 0.25:
 				_advance_dialogue()
 		elif event.keycode == KEY_ESCAPE:
+			var skipped_id := _dialogue_id
 			_dialogue_id = ""
 			_dialogue_line = 0
 			_dialogue_elapsed = 0.0
-			_session.skip_dialogue()
+			_clear_dialogue_focus(true)
+			_session.skip_dialogue(skipped_id)
 			refresh(0.0)
 		elif event.keycode == KEY_M:
 			_session.toggle_audio()
@@ -437,11 +502,17 @@ func _draw() -> void:
 	if not _session.story_active:
 		if _dialogue_id.is_empty():
 			return
-		var entries := StoryCatalog.lines_for(_dialogue_id)
+		var entries := _dialogue_lines(_dialogue_id)
 		if _dialogue_line >= entries.size():
 			return
 		var entry: Dictionary = entries[_dialogue_line]
 		var opacity := smoothstep(0.0, 0.32, _dialogue_elapsed)
+		if not _focus_site.is_empty() and _session.modal == "city" and _focus_site in _city.carte.lieux:
+			var point := _city.carte.ecran(_city.carte.foyer(_focus_site))
+			var base_r := clampf(_city.carte.lieux[_focus_site].taille.x * _city.carte.scale.x * 0.45, 48.0, 96.0)
+			var r := base_r + 4.5 * sin(_dialogue_elapsed * 4.2)
+			draw_arc(point, r + 4.0, 0.0, TAU, 64, Color(HUD_GOLD, 0.28 * opacity), 8.0, true)
+			draw_arc(point, r, 0.0, TAU, 64, Color(HUD_GOLD, opacity), 3.5, true)
 		var y := 869.0 + screen_margin().y
 		var side_panel := _session.modal == "won"
 		var box := Rect2(48, y - 93, 1120, 216) if side_panel else Rect2(280, y - 93, 1360, 216)

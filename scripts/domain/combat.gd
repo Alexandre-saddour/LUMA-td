@@ -13,6 +13,7 @@ var _wind_active := false
 var _towers: Array[TowerState]
 var effects := preload("res://scripts/domain/module_effects.gd").new()
 var abilities := preload("res://scripts/domain/abilities.gd").new()
+var constellations := preload("res://scripts/domain/constellations.gd").new()
 
 func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN, routes: Array[GroundPath] = []) -> void:
 	_route = path
@@ -85,6 +86,8 @@ func _protected_amount(mob: MobState, amount: int, direct: bool) -> int:
 	match mob.species.id:
 		"galeo":
 			amount = maxi(1, amount - 5)
+		"duvet":
+			amount = maxi(1, roundi(amount * (1.0 - 0.2 * mob.charges)))
 		"perline", "noctin":
 			if mob.charges > 0 and (direct or mob.species.id == "perline"):
 				mob.charges -= 1
@@ -112,6 +115,7 @@ func burn(mob: MobState, power: int, tower: TowerState, share: float, contact: D
 	return _damage(mob, amount, tower, time, false) if amount > 0 else 0
 
 func _damage(mob: MobState, amount: int, source: TowerState, now: float, flash := true) -> int:
+	var first_wound := not mob.injured
 	mob.injured = true
 	var was_charging := mob.charging
 	var before := mob.hp
@@ -128,7 +132,7 @@ func _damage(mob: MobState, amount: int, source: TowerState, now: float, flash :
 				_events.scored.emit(source)
 		_events.killed.emit(mob.leader if mob.twin else mob)
 		return amount
-	mob.wounded(now)
+	mob.wounded(now, first_wound)
 	if not was_charging and mob.charging:
 		_events.charged.emit(mob)
 	return amount
@@ -247,8 +251,10 @@ func _extra_shot(tower: TowerState, mobs: Array[MobState], key: String) -> void:
 	var nearby: Array[MobState] = []
 	var first: MobState
 	var second: MobState
+	var origin := tower.position
+	var radius := tower.radius
 	for mob in mobs:
-		if not mob.targetable or _route.distance(tower.position, mob.position) > tower.radius:
+		if not mob.targetable or _route.distance(origin, mob.position) > radius:
 			continue
 		nearby.append(mob)
 		if mob.id == shot.first:
@@ -321,8 +327,8 @@ func _advance_projectiles(dt: float) -> void:
 
 func _preferred(tower: TowerState, candidate: MobState, distance: float, current: MobState, best_distance: float) -> bool:
 	if tower.definition.attack.is_direct():
-		var pulls := candidate.species.id == "aimantin" and candidate.field_active(time)
-		var pulled := current.species.id == "aimantin" and current.field_active(time)
+		var pulls := candidate.species.id in ["aimantin", "bouchon"] and candidate.field_active(time)
+		var pulled := current.species.id in ["aimantin", "bouchon"] and current.field_active(time)
 		if pulls != pulled:
 			return pulls
 	if "M013" in tower.fitted and tower.counters.get("rounds", 0) % 2 == 1 and candidate.injured != current.injured:
@@ -355,10 +361,23 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 	# Le cercle applique au cycle suivant le rayon préparé au cycle précédent.
 	if tower.specialization == TowerRank.FIRE_RING and tower.cooldown <= 0 and "M030" in tower.fitted:
 		tower.counters.ring_width = tower.counters.get("width", 1.0)
-	var radius := tower.radius
+	var origin := tower.position
+	# Sans ennemi, conserver le suivi des modules et la pose de mines.
+	var radius := 0.0 if mobs.is_empty() else tower.radius
+	var track_visits := "M035" in tower.fitted
+	var reveal := tower.cooldown == 0 and "M091" in tower.fitted
+	# Marge pour les arrondis de Vector2 et de length(). Au bord du
+	# rectangle projeté, seule la distance au sol décide de la portée.
+	var limit_x := radius + maxf(0.001, radius * 0.000001)
+	var limit_y := limit_x * _route.y_scale
 	for mob in mobs:
+		var point := mob.position
+		if absf(point.x - origin.x) > limit_x or absf(point.y - origin.y) > limit_y:
+			if track_visits and mob.targetable:
+				effects.boundary(tower, mob, false)
+			continue
 		if not mob.targetable:
-			if mob.phase == "ghost" and "M091" in tower.fitted and tower.cooldown == 0 and _route.distance(tower.position, mob.position) <= radius:
+			if reveal and mob.phase == "ghost" and _route.distance(origin, mob.position) <= radius:
 				# Rendre la cible accessible dès la visée. L'onde créditera la
 				# coupure après avoir dépensé les charges du tir précédent.
 				mob.disable_field(time, 0)
@@ -369,8 +388,8 @@ func _activate(tower: TowerState, mobs: Array[MobState], dt: float) -> void:
 					_transfer(tower, time)
 			if not mob.targetable:
 				continue
-		var distance := _route.distance(tower.position, mob.position)
-		if "M035" in tower.fitted:
+		var distance := _route.distance(origin, mob.position)
+		if track_visits:
 			effects.boundary(tower, mob, distance <= radius)
 		if distance > radius:
 			continue

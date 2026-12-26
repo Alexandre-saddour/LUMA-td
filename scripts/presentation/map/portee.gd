@@ -5,6 +5,15 @@ extends Node2D
 @export var guider_avant_depart := false
 ## Le guidage tactique reste indépendant de la matière de la piste.
 @export var surligner_passages := false
+const FLECHE := [Vector2(-6, -9), Vector2(4, 0), Vector2(-6, 9)]
+const CHEVRON := [Vector2(-8, -12), Vector2(6, 0), Vector2(-8, 12)]
+var _fleche := PackedVector2Array(FLECHE)
+var _chevron := PackedVector2Array(CHEVRON)
+var _ouverts := 0
+var _en_vague := false
+var _couleur := Color.WHITE
+@onready var _pointilles := preload("anneau_portee.gd").new()
+@onready var _traces := Node2D.new()
 var partie: Simulation
 var skin: GameSkin
 var index := -1
@@ -13,6 +22,14 @@ var rang := 0
 var _rayon := 0.0
 var _guide := -1.0
 var _passages: Array[PackedVector2Array] = []
+
+func _ready() -> void:
+	_pointilles.name = "Pointilles"
+	_pointilles.hide()
+	add_child(_pointilles)
+	_traces.name = "Passages"
+	_traces.draw.connect(_dessiner_passages)
+	add_child(_traces)
 
 func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 	var precedent := index
@@ -43,18 +60,31 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 	var distance := -1.0
 	if guider_avant_depart and g.wave == 0 and rayon <= 0.0:
 		distance = g.time * 390.0
-	if _guide != distance:
+	var ouverts := g.open_portals
+	var en_vague := g.state == "wave"
+	if _guide != distance or _ouverts != ouverts or _en_vague != en_vague or (not surligner_passages and not en_vague):
+		_ouverts = ouverts
+		_en_vague = en_vague
 		_guide = distance
 		queue_redraw()
-	if nouvelle_carte or precedent != index or rayon != _rayon:
+	var couleur := skin.towers[type].color if type else Color.WHITE
+	if nouvelle_carte or precedent != index or rayon != _rayon or couleur != _couleur:
+		_couleur = couleur
 		_rayon = rayon
 		_passages.clear()
 		if (surligner_passages or is_inf(_rayon)) and _rayon > 0.0:
 			for route in partie.board.routes:
 				_reperer_passages(route, partie.board.slots[index])
+		_traces.queue_redraw()
+		_pointilles.visible = _rayon > 0.0 and is_finite(_rayon)
+		if _pointilles.visible:
+			_pointilles.configurer(_rayon, Color.WHITE if surligner_passages else couleur)
 		queue_redraw()
-	elif _rayon > 0.0 or not surligner_passages:
-		queue_redraw()
+	if _pointilles.visible:
+		var pose := Transform2D(partie.time * 14.0 / _rayon, Vector2.ZERO)
+		pose = pose.scaled(Vector2(1.0, partie.board.route.y_scale))
+		pose.origin = partie.board.slots[index]
+		_pointilles.transform = pose
 
 func _reperer_passages(route: GroundPath, centre: Vector2) -> void:
 	# La trajectoire et la distance sont celles du combat, bonus d’usine compris.
@@ -71,7 +101,7 @@ func _reperer_passages(route: GroundPath, centre: Vector2) -> void:
 		_passages.append(troncon)
 
 func _fleches(route: GroundPath) -> void:
-	var actif: bool = partie.state == "wave"
+	var actif := _en_vague
 	var piste: float = maxf(1, route.length - 110)
 	var nombre := clampi(roundi(piste / 323.0), 12, 27) if get_parent().zoom_enabled else 12
 	for i in (3 if actif else nombre):
@@ -79,11 +109,10 @@ func _fleches(route: GroundPath) -> void:
 		var p := route.sample(65 + s)
 		draw_set_transform(p.origin, p.get_rotation())
 		var encre := Color(indication, 0.42 if actif else 0.76)
-		draw_polyline(PackedVector2Array([Vector2(-6, -9), Vector2(4, 0), Vector2(-6, 9)]), encre, 5.5, true)
+		draw_polyline(_fleche, encre, 5.5, true)
 
 func _guider(route: GroundPath) -> void:
 	var guide := fposmod(_guide, route.length + 144.0)
-	var chevron := PackedVector2Array([Vector2(-8, -12), Vector2(6, 0), Vector2(-8, 12)])
 	for i in 3:
 		var s := guide - i * 36.0
 		var opacite := smoothstep(0, 80, minf(s, route.length - s)) * (1.0 - i * 0.25)
@@ -91,32 +120,22 @@ func _guider(route: GroundPath) -> void:
 			continue
 		var pose := route.sample(s)
 		draw_set_transform(pose.origin, pose.get_rotation())
-		draw_polyline(chevron, Color("15396b", opacite), 13.0, true)
-		draw_polyline(chevron, Color("fff190", opacite), 7.0, true)
+		draw_polyline(_chevron, Color("15396b", opacite), 13.0, true)
+		draw_polyline(_chevron, Color("fff190", opacite), 7.0, true)
 
 func _draw() -> void:
 	if not partie:
 		return
-	for i in partie.open_portals:
+	for i in _ouverts:
 		if _guide >= 0.0:
 			_guider(partie.board.routes[i])
 		elif not surligner_passages:
 			_fleches(partie.board.routes[i])
-	if _rayon <= 0.0:
-		return
-	if is_finite(_rayon):
-		_cercle()
-	draw_set_transform(Vector2.ZERO)
-	for troncon in _passages:
-		draw_polyline(troncon, Color("061f5899"), 16.0, true)
-		draw_polyline(troncon, Color("ffed70"), 9.0, true)
+	if _pointilles.visible:
+		draw_set_transform(partie.board.slots[index], 0, Vector2(1.0, partie.board.route.y_scale))
+		draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if surligner_passages else Color(_couleur, 0.17))
 
-func _cercle() -> void:
-	var couleur := skin.towers[type].color
-	draw_set_transform(partie.board.slots[index], 0, Vector2(1.0, partie.board.route.y_scale))
-	draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if surligner_passages else Color(couleur, 0.17))
-	var segments := maxi(1, roundi(TAU * _rayon / 25.0))
-	var pas := TAU / segments
-	for i in segments:
-		var debut: float = i * pas + partie.time * 14.0 / _rayon
-		draw_arc(Vector2.ZERO, _rayon, debut, debut + pas * 0.56, 4, Color.WHITE if surligner_passages else couleur, 4, true)
+func _dessiner_passages() -> void:
+	for troncon in _passages:
+		_traces.draw_polyline(troncon, Color("061f5899"), 16.0, true)
+		_traces.draw_polyline(troncon, Color("ffed70"), 9.0, true)

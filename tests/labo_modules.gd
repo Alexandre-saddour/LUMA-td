@@ -81,13 +81,14 @@ func _controles() -> void:
 	_verifier(not labo.sommaire and labo.essai.id == "M103", "Accès par le nom")
 	_touche(KEY_9)
 	_verifier(labo.essai.modele == Research.MODULES.M103.towers[8], "Neuvième modèle")
+	labo.choisir(labo.modules.size() - 1)
 	labo.examiner(labo.essai.duree)
 	_touche(KEY_A)
 	labo._process(.10)
 	_verifier(labo.defilement and labo.essai.id == "M001" and not labo.pause, "Défilement du dernier au premier module")
 	_touche(KEY_A)
 	_touche(KEY_UP)
-	_verifier(not labo.defilement and labo.essai.id == "M103", "Retour au dernier module")
+	_verifier(not labo.defilement and labo.essai.id == labo.modules[-1], "Retour au dernier module")
 
 func _soins() -> void:
 	labo.choisir(labo.modules.find("M022"), "luciole")
@@ -252,6 +253,11 @@ func _cycle(id: String, modele: String) -> void:
 	_verifier(labo.instant > 7 and labo.instant < e.duree, "Instant clé • " + nom)
 	labo.examiner(labo.instant)
 	_verifier(e.jeu.state == "wave" and not e.observation().is_empty(), "Situation • " + nom)
+	if id == Research.LIVING:
+		_verifier(e.tour.living_skins == 5, "Cinq skins représentés • " + nom)
+		for acteur in labo.carte._tours:
+			_verifier(acteur != null and not acteur._montage and acteur.base.visible,
+				"Tour entièrement assemblée à l’instant clé • " + nom)
 	if id == "M073":
 		_verifier(e.statut().begins_with("Frein") and is_equal_approx(e.cible.speed_now, e.cible.species.speed * .3115)
 				and not e.cible.marks.has("relay") and not is_finite(e.jeu.towers[1].last_shot),

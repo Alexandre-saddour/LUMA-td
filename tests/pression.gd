@@ -47,7 +47,13 @@ func _rencontres(niveau: LevelDefinition, connus: Dictionary, biome: int) -> voi
 	var composes := 0
 	var divers := 0
 	var boss := 0
-	connus[niveau.discovery] = biome
+	for espece in niveau.discoveries:
+		_verifier(espece not in connus, "Première rencontre unique • " + espece.id)
+		connus[espece] = biome
+	if niveau.discoveries.size() == 2:
+		var seconde := niveau.discoveries[1]
+		_verifier(niveau.waves[0].groups.size() == 1 and niveau.waves[1].groups[0].species == seconde
+				and niveau.waves[1].hint == seconde.guide, "Seconde découverte en vague 2 • %d" % n)
 	if n % 5:
 		_verifier(niveau.waves.front().groups.front().species == niveau.discovery, "Découverte • %d" % n)
 	for i in niveau.waves.size():
@@ -89,7 +95,9 @@ func _ronde() -> void:
 	var actuelle := Snapshot.capture(session)
 	# Sauvegarde de la variante temporaire, avec un Filou déjà sur la piste.
 	finale._species[0] = jeu.species_by_id.filou
-	jeu.step(.35)
+	jeu.step(finale._times[0])
+	_verifier(finale.spawned == 1 and jeu.mobs.size() == 1 and jeu.mobs[0].species.id == "filou",
+			"Un seul Filou avant la sauvegarde de la variante temporaire")
 	var ancienne := Snapshot.capture(session)
 	ancienne.version = 7
 	ancienne.erase("previous_round")

@@ -38,11 +38,11 @@ func restore(wallet: GoldWallet, city: CityState, skins: SkinCollection) -> void
 	wallet.balance = _gold
 	city.modules_revealed = _modules_revealed
 	city.restore(_buildings, null, _factory, _research)
+	skins.restore(_owned, _equipped, _pilot_outfits, city.happiness.total)
 	# Garder les rencontres et les éliminations de l’étude déjà payée à l’entrée.
 	# Un lancement remboursé avec les achats de la carte ne compte plus.
 	city.research.restore_collection(city.research.kills, _studies, _modules, _active_study)
 	city.research.restore_equipment(_equipment, city.module_slots)
-	skins.restore(_owned, _equipped, _pilot_outfits, city.happiness.total)
 
 func capture_state() -> Dictionary:
 	return {

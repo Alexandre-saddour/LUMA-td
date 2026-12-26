@@ -19,6 +19,10 @@ const MARKS := {
 
 static func color(id: String) -> Color:
 	match id:
+		Research.LIVING: return SKY
+		Research.FAMILY: return MINT
+		Research.MASTERY: return GOLD
+		Research.THREAD: return LILAC
 		"M001", "M024", "M033", "M055", "M077", "M083": return FIRE
 		"M005", "M008", "M009", "M013", "M030", "M081", "M102", "M103": return GOLD
 		"M011", "M016", "M017", "M020", "M022", "M068", "M079", "M090": return PINK
@@ -65,6 +69,11 @@ static func fill(tower: TowerState, id: String, game: Simulation) -> float:
 		return 1.0 if tower.discounted_upgrade else 0.0
 	if id == Research.HARMONY:
 		return float(TowerState.harmony_level(game.towers)) / TowerState.HARMONY_LIMIT
+	match id:
+		Research.LIVING: return float(tower.living_skins) / Simulation.Constellations.COLLECTION_LIMIT
+		Research.FAMILY: return float(game.constellations.relatives.size()) / Simulation.Constellations.FAMILY_LIMIT
+		Research.MASTERY: return float(tower.mastery_skins > 0)
+		Research.THREAD: return float(game.constellations.partner != null)
 	if game.state != "wave":
 		return 0.0
 	var c := tower.counters
@@ -108,6 +117,11 @@ static func label(tower: TowerState, id: String, game: Simulation, value: float)
 		return "−30 %" if value else ""
 	if id == Research.HARMONY:
 		return "+%d %%" % roundi(value * TowerState.HARMONY_LIMIT * TowerState.HARMONY_PERCENT)
+	match id:
+		Research.LIVING: return "%d / %d" % [tower.living_skins, Simulation.Constellations.COLLECTION_LIMIT]
+		Research.FAMILY: return "%d / %d" % [game.constellations.relatives.size(), Simulation.Constellations.FAMILY_LIMIT]
+		Research.MASTERY: return "+%d %%" % roundi((tower.mastery - 1.0) * 100)
+		Research.THREAD: return "%d dégâts" % roundi(game.constellations.thread_damage()) if value else "Sans lien"
 	if game.state != "wave":
 		return ""
 	var c := tower.counters

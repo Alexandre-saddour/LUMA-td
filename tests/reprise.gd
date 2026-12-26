@@ -251,7 +251,42 @@ func _opale_v4() -> void:
 	_verifier(not Snapshot.resume(s, niveau, plateau, invalide) and s.game == jeu and jeu.gold == 1883,
 		"Un état invalide ne modifie pas la partie")
 
+func _nouvelles_rencontres() -> void:
+	for id in ["pogo", "bouchon", "duvet"]:
+		var numero: int = {"pogo": 3, "bouchon": 6, "duvet": 16}[id]
+		var scene = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
+		var niveau: LevelDefinition = scene.level
+		var plateau: BoardLayout = scene.carte.layout()
+		scene.free()
+		var s := Luma.new_session()
+		s.skip_story = true
+		s.start(niveau, plateau)
+		var jeu := s.game
+		jeu.wave = 0 if id == "pogo" else 1
+		jeu.launch()
+		for i in (300 if id == "duvet" else 60):
+			jeu.step(GameSession.STEP)
+		var mob := jeu.mobs[0]
+		_verifier(mob.species.id == id and s.city.research.discovered(id), "Rencontre inscrite au laboratoire • " + id)
+		jeu._combat.hit(mob, 1)
+		for i in 12:
+			jeu.step(GameSession.STEP)
+		var suite := Luma.new_session()
+		suite.skip_story = true
+		suite.profile.wallet = GoldWallet.new(jeu.gold)
+		if not Snapshot.resume(suite, niveau, plateau, Snapshot.capture(s)):
+			_verifier(false, "Reprise de la rencontre • " + id)
+			continue
+		var copie := suite.game.mobs[0]
+		_verifier(copie.species == mob.species and copie.capture_state() == mob.capture_state(), "État du pouvoir restauré • " + id)
+		for i in 240:
+			jeu.step(GameSession.STEP)
+			suite.game.step(GameSession.STEP)
+		_verifier(copie.capture_state() == mob.capture_state() and suite.game.current_wave.spawned == jeu.current_wave.spawned,
+				"Même trajectoire et mêmes départs après la reprise • " + id)
+
 func _jouer() -> void:
+	_nouvelles_rencontres()
 	_opale_v4()
 	_succes_sniper()
 	_ancienne_campagne()

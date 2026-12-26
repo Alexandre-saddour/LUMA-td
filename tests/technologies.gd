@@ -37,6 +37,12 @@ func _toucher(debut: Vector2, fin := Vector2.ZERO) -> void:
 		root.push_input(event, true)
 	current_scene.actualiser(0.0)
 
+func _passer_transmission() -> void:
+	for _i in 4:
+		if not current_scene or not current_scene._prologue.dialogue_visible:
+			return
+		_touche(KEY_ESCAPE)
+
 func _activer(action: String) -> void:
 	var boutons: Dictionary = current_scene.hud.layout.menu_buttons("tech")
 	_verifier(action in boutons, "Commande du Centre • " + action)
@@ -121,6 +127,7 @@ func _jouer() -> void:
 	_toucher(CityView.ACTION.get_center())
 	_profil(1994, [])
 	_toucher(USINE)
+	_passer_transmission()
 	_verifier(jardin.hud.city.hit(CityView.ACTION.get_center()) == "", "Réparation de l’Usine verrouillée")
 	_toucher(CENTRE)
 	_verifier(s.modal == "tech" and jardin.hud.research_tree.visible and "port-14" not in s.city.built, "Arbre accessible sans laboratoire")
@@ -143,12 +150,14 @@ func _jouer() -> void:
 	_toucher(USINE)
 	_toucher(CityView.ACTION.get_center())
 	_toucher(USINE)
+	_passer_transmission()
 	_toucher(jardin.hud.layout.menu_buttons("factory").tech_model_givre.get_center())
 	_verifier(not s.game.build(1, "givre") and "model_givre" in jardin.hud.layout.menu_buttons("factory"), "Étude terminée, modèle à acheter")
 	_verifier(not s.buy_model("comete"), "Comète verrouillée")
 	_toucher(jardin.hud.layout.menu_buttons("factory").model_givre.get_center())
 	_profil(1049, glace)
 	_touche(KEY_ESCAPE)
+	_passer_transmission()
 	_touche(KEY_C)
 	_verifier(s.game.towers.count(null) == 15 and not s.game.build(1, "comete"), "Givre seul, aucun placement automatique")
 	_toucher(givre)

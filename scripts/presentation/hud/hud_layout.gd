@@ -16,8 +16,8 @@ const VISIBLE_TOWERS := 3
 const TOWER_STRIDE := TOWER_ROW.size.x / VISIBLE_TOWERS
 const PILOT_PORTRAIT := Rect2(36, 924, 356, 120)
 const PILOT_COLUMNS := 2
-const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
-const CITY_TABS := ["technologie", "usine", "genetique", "atelier"]
+const SKIN_TABS := ["tours", "pilote", "ville"]
+const CITY_TABS := ["serre", "phare", "marche", "technologie", "usine", "genetique", "atelier"]
 const STUDY := Rect2(460, 24, 276, 72)
 const HEADER := {
 	"city": Rect2(1476, 24, 176, 66),
@@ -43,7 +43,7 @@ const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
 const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
 const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
 const DIALOGS := {
-	"settings": Rect2(592, 204, 736, 672),
+	"settings": Rect2(560, 118, 800, 844),
 	"admin": Rect2(592, 226, 736, 628),
 	"targeting": Rect2(430, 125, 1060, 800),
 	"specialization": Rect2(410, 250, 1100, 580),
@@ -67,11 +67,12 @@ const MENUS := {
 		"resume": PANEL_PRIMARY,
 	},
 	"settings": {
-		"close": Rect2(1214, 239, 70, 70),
-		"sound": Rect2(636, 342, 648, 122),
-		"music": Rect2(636, 480, 648, 122),
-		"background": Rect2(636, 618, 648, 100),
-		"mute_background": Rect2(636, 734, 648, 100),
+		"close": Rect2(1246, 153, 70, 70),
+		"sound": Rect2(604, 256, 712, 122),
+		"music": Rect2(604, 394, 712, 122),
+		"background": Rect2(604, 532, 712, 100),
+		"mute_background": Rect2(604, 648, 712, 100),
+		"frame_rate": Rect2(604, 764, 712, 156),
 	},
 	"admin": {
 		"close": Rect2(1214, 261, 70, 70),
@@ -156,6 +157,7 @@ static func settings_slider_value(action: String, x: float) -> float:
 	return roundf(ratio * 100.0) / 100.0
 
 var services_unlocked := true
+var game_fps_cap := 60
 var _menus := MENUS.duplicate(true)
 var skin_tab := 0
 var tower_tabs: Array[String] = []
@@ -217,12 +219,12 @@ func arrange_skins(level: LevelDefinition, skin: GameSkin) -> void:
 		for id in SkinCollection.VARIANTS.pilote:
 			offers[pilot + id.trim_prefix("pilote")] = Rect2()
 	else:
-		if shows_buildings:
-			category = CITY_TABS[building_tab]
-		if shows_buildings or skin.outfits.has(category):
+		category = CITY_TABS[building_tab]
+		var is_serre := category == "serre"
+		if not is_serre or skin.outfits.has(category):
 			offers[category] = Rect2()
 			for id in SkinCollection.VARIANTS[category]:
-				if shows_buildings or skin.outfits.has(id):
+				if not is_serre or skin.outfits.has(id):
 					offers[id] = Rect2()
 
 func arrange_factory(stage_width: float, models: Array) -> void:

@@ -23,6 +23,10 @@ var _opened: Array[MobState] = []
 var _combat: Combat
 var _shop: TowerShop
 var _city: CityState
+const Constellations := preload("constellations.gd")
+var constellations: Constellations:
+	get:
+		return _combat.constellations
 
 var ongoing: bool:
 	get:
@@ -93,6 +97,14 @@ func _init(definition: LevelDefinition, layout: BoardLayout, campaign: CampaignD
 	for spec in level.waves:
 		waves.append(WaveRun.new(spec))
 	events.killed.connect(_on_killed)
+	events.built.connect(_refresh_constellations.unbind(1))
+	events.sold.connect(_refresh_constellations.unbind(2))
+	_city.skins.tower_skins_changed.connect(_refresh_constellations)
+	_city.research.equipment_restored.connect(_refresh_constellations)
+	_refresh_constellations()
+
+func _refresh_constellations() -> void:
+	constellations.refresh(board, open_portals, towers, _city)
 
 func build_cost(definition: TowerDefinition) -> int:
 	return _shop.build_cost(definition, wave > 0)
@@ -150,6 +162,10 @@ func equip_module(model: String, slot: int, id: String, local: TowerState = null
 	var pair := (local.modules if local else research.loadout(model)).duplicate()
 	if pair[slot] != id and id in pair:
 		return false
+	if id in Research.CONSTELLATIONS and pair[slot] != id:
+		var assigned := research.assigned_model(id)
+		if (assigned and assigned != model) or id in constellations.bearers:
+			return false
 	pair[slot] = "" if pair[slot] == id else id
 	if local:
 		local.custom_modules = PackedStringArray() if pair == research.loadout(model) else pair
@@ -158,6 +174,7 @@ func equip_module(model: String, slot: int, id: String, local: TowerState = null
 		for tower in towers:
 			if tower and tower.definition.id == model and tower.custom_modules == pair:
 				tower.custom_modules.clear()
+	_refresh_constellations()
 	return true
 
 func launch() -> bool:
@@ -170,6 +187,7 @@ func launch() -> bool:
 		state = "won"
 		events.finished.emit(true)
 		return true
+	_refresh_constellations()
 	for tower in towers:
 		if tower:
 			tower.prepare_wave(time)
@@ -278,6 +296,7 @@ func _end_wave() -> void:
 		events.finished.emit(true)
 	else:
 		state = "ready"
+		_refresh_constellations()
 		events.cleared.emit(wave, reward)
 
 func step(dt: float) -> void:
@@ -295,15 +314,29 @@ func step(dt: float) -> void:
 	# Y compris au premier pas après une apparition, un achat ou une vente.
 	_combat.apply_wind(mobs, towers)
 	_combat.abilities.begin_motion(mobs, time)
+	var thread_active := constellations.partner != null
+	if thread_active:
+		# Le fil peut tuer et déclencher des réactions avant l’arrivée à la serre.
+		_combat.time = time
+		_combat.effects.set_context(board.route, mobs, towers, time)
 	# Les naissances de ce pas commencent à avancer au pas suivant.
 	for i in mobs.size():
 		var mob := mobs[i]
 		if mob.hp <= 0 or (mob.summoned and mob.species.id in ["filou", "chapardeur"] and time < mob.ready_at):
 			continue
+		var start := mob.position
+		var jumping := thread_active and mob.phase == "jump"
 		mob.advance(mob.route, dt, time)
 		if mob.hp <= 0:
 			continue
 		_combat.abilities.constrain(mob, dt, time)
+		if thread_active:
+			if jumping or mob.phase == "jump":
+				constellations.cross_jump(_combat, mob, start)
+			else:
+				constellations.cross(_combat, mob, mob.previous_distance)
+			if mob.hp <= 0:
+				continue
 		Encounters.update(self, mob)
 		if mob.hp > 0 and (mob.distance <= 0 if mob.returning else mob.remaining <= 0):
 			_arrive(mob)
@@ -382,6 +415,7 @@ func restore_combat(data: Dictionary, casts: Variant) -> bool:
 	if not _combat.restore_state(data, casts, board):
 		return false
 	_combat.time = time
+	_refresh_constellations()
 	for mob in mobs:
 		if mob.inhibited_until > time:
 			_combat.watch_inhibition(mob, towers)

@@ -51,7 +51,7 @@ const CLIPS := {
 
 static func skin_purchase(id: String) -> AudioStreamWAV:
 	var slot := id.get_slice("_", 0)
-	return SKIN_PURCHASES.tours if slot in SkinCollection.TOWER_PRICES else SKIN_PURCHASES.get(slot)
+	return SKIN_PURCHASES.tours if slot in SkinCollection.TOWER_PRICES else SKIN_PURCHASES.get(slot, SKIN_PURCHASES.tours)
 
 static func cue(menu: String, kind: String) -> String:
 	if menu.is_empty():

@@ -15,8 +15,9 @@ const TOWER_CENTER := SHOWCASE_CENTER
 const FAMILY_NAME_SIZE := 22
 const FAMILY_NAME_INSET := 92
 const FAMILY_END_INSET := 16
-static var SLOTS := CityState.PLAYABLE_TOWERS + ["pilote", "serre"] + HudLayout.CITY_TABS
-const TABS := ["Tours", "Pilotes", "Serre", "Ville"]
+static var SLOTS := CityState.PLAYABLE_TOWERS + ["pilote"] + HudLayout.CITY_TABS
+const TABS := ["Tours", "Pilotes", "Ville"]
+const TAB_ICONS := ["tab0", "tab1", "tab3"]
 
 var session: GameSession
 var layout: HudLayout
@@ -43,7 +44,7 @@ var item_anim := 1.0
 var list_anim := 1.0
 
 func city_tabs() -> Array:
-	return session.city.visible_services()
+	return session.city.visible_building_skins()
 
 func groups() -> Array:
 	if layout.shows_buildings:
@@ -53,10 +54,10 @@ func groups() -> Array:
 	return layout.tower_tabs if layout.shows_towers else []
 
 func group_key(i: int) -> String:
-	return ["collection_", "pilot_", "", "building_"][layout.skin_tab] + str(i)
+	return ["collection_", "pilot_", "building_"][layout.skin_tab] + str(i)
 
 func selected() -> int:
-	return [layout.tower_tab, layout.pilot_tab, 0, layout.building_tab][layout.skin_tab]
+	return [layout.tower_tab, layout.pilot_tab, layout.building_tab][layout.skin_tab]
 
 func status(id: String) -> String:
 	var slot := id.get_slice("_", 0)
@@ -71,7 +72,7 @@ func _subject(id: String) -> String:
 	match slot:
 		"pilote": return SkinCollection.PILOTS[SkinCollection.pilot_id(id)]
 		"serre": return "Serre de Luma"
-		_ when slot in CityState.STRATEGIC: return session.city.sites[CityState.STRATEGIC[slot]].name
+		_ when slot in CityState.BUILDING_SKINS: return session.city.sites[CityState.BUILDING_SKINS[slot]].name
 	var tower := session.game.level.tower(slot)
 	return tower.display_name if tower else slot.capitalize()
 
@@ -84,7 +85,7 @@ func display_name(id: String) -> String:
 		return "Émerveillement"
 	if id.ends_with("_printemps_eternel"):
 		return "Printemps éternel"
-	if id.begins_with("serre_") or id.get_slice("_", 0) in HudLayout.CITY_TABS:
+	if id.get_slice("_", 0) in HudLayout.CITY_TABS:
 		return CityView.COLLECTIONS[id.get_slice("_", 1)]
 	return id.rsplit("_", true, 1)[1].capitalize()
 
@@ -103,8 +104,15 @@ func heading() -> String:
 		return display_name(preview)
 	return ("Pilote · " if layout.shows_pilots else "") + _subject(preview)
 
-func _draw_settled_backdrop() -> void:
-	NueesScenery.draw_settled_shop(canvas, canvas.screen_area(), canvas.screen_margin(), art.planet_texture, clock)
+func draw_scenery(moving_art: ShopArt) -> void:
+	if not session:
+		return
+	var plane := moving_art.canvas
+	var full_view := layer in ["preview", "compare"]
+	if transition_state == null or full_view:
+		NueesScenery.draw_settled_shop(plane, plane.screen_area(), plane.screen_margin(), art.planet_texture, clock)
+	if transition_state == null and not full_view and preview in layout.offers:
+		_hero_image(moving_art)
 
 func _right_header() -> void:
 	if canvas.hover == "wardrobe":
@@ -119,18 +127,18 @@ func _right_header() -> void:
 	canvas.draw_circle(plus, 15, canvas._alpha(Color("234675")), true, -1, true)
 	art.mark("plus", plus, 21, ShopArt.GOLD)
 	canvas.draw_rect(Rect2(1179, 266, 685, 2), canvas._alpha(ShopArt.LINE))
-	for i in 4:
+	for i in TABS.size():
 		var action := "tab_%d" % i
 		var r: Rect2 = base[action]
 		var x := r.get_center().x
 		var active := i == layout.skin_tab
-		art.mark("tab%d" % i, Vector2(x, 174), 56)
+		art.mark(TAB_ICONS[i], Vector2(x, 174), 56)
 		canvas.draw_label(TABS[i], x, 230, 25, HudCanvas.CYAN if active or action == canvas.hover else ShopArt.SOFT)
 		if active or action == canvas.hover:
 			canvas.draw_rounded(Rect2(x - 74, 263, 148, 5), 2, HudCanvas.CYAN if active else ShopArt.SOFT)
 
 func _section_header() -> void:
-	var title: String = ["Skins de la famille", "Tenues", "Apparences", "Apparences"][layout.skin_tab]
+	var title: String = ["Skins de la famille", "Tenues", "Apparences"][layout.skin_tab]
 	canvas.draw_label(title, 1183, 314, 28, HudCanvas.PAPER, true)
 	if layout.shows_towers:
 		var family := layout.tower_tabs[selected()]
@@ -156,12 +164,23 @@ func _section_header() -> void:
 	else:
 		art.text("%d / %d" % [owned, total], 1860, 314, 22, ShopArt.SOFT, 120, HORIZONTAL_ALIGNMENT_RIGHT)
 
+func _collection_progress() -> void:
+	var count := session.collection.tower_count()
+	var next := session.city.research.next_constellation()
+	var label := "%d / %d skins de tours achetés" % [count, next] if next else "Tous les modules découverts"
+	canvas.draw_rounded(Rect2(36, 918, 384, 116), 24, Color("071b40dc"))
+	canvas.draw_image(ResearchCanvas.ART.cat10, 78, 960, 50)
+	canvas.draw_label("Constellations", 117, 946, 24, ShopArt.GOLD, true)
+	canvas.draw_label(label, 117, 979, 19, HudCanvas.PAPER, true, 290)
+	canvas.draw_meter(Rect2(59, 1007, 338, 8), float(count) / next if next else 1.0, ShopArt.MINT)
+
 func _left_column() -> void:
 	if layout.shows_towers:
 		var family := layout.tower_tabs[selected()]
 		var model := preview.get_slice("_", 0)
 		var worn := session.collection.current(model)
 		canvas.draw_label("Familles", 48, 148, 34, HudCanvas.PAPER, true)
+		_collection_progress()
 		for i in layout.tower_tabs.size():
 			var group := layout.tower_tabs[i]
 			var key := group_key(i)
@@ -201,7 +220,7 @@ func _left_column() -> void:
 			canvas.draw_label(SkinCollection.PILOTS[group], r.position.x + 104, y, 24, ShopArt.GOLD if active else HudCanvas.PAPER, true, r.size.x - 122)
 		return
 	if layout.shows_buildings:
-		canvas.draw_label("Bâtiments", 48, 162, 36, HudCanvas.PAPER, true)
+		canvas.draw_label("Bâtiments", 48, 148, 34, HudCanvas.PAPER, true)
 		var list := groups()
 		for i in list.size():
 			var group: String = list[i]
@@ -213,40 +232,37 @@ func _left_column() -> void:
 				art.draw_active_card(r, 24)
 			elif key == canvas.hover:
 				canvas.draw_rounded(r, 24, ShopArt.HOVER)
-			art.picture(session.collection.current(group), Rect2(r.position.x + 12, y - 37, 74, 74), 0)
-			var site_name: String = session.city.sites[CityState.STRATEGIC[group]].name
-			canvas.draw_label(site_name, r.position.x + 100, y, 23, ShopArt.GOLD if active else HudCanvas.PAPER, true, r.size.x - 118)
-		canvas.draw_texture_rect(NueesScenery.ARABESQUE, Rect2(-4, 700, 440, 370), false, canvas._alpha(Color(1, 1, 1, 0.38)))
+			art.picture(session.collection.current(group), Rect2(r.position.x + 12, y - 36, 72, 72), 0)
+			canvas.draw_label(_subject(group), r.position.x + 98, y, 22, ShopArt.GOLD if active else HudCanvas.PAPER, true, r.size.x - 114)
 		return
-	# Onglet Serre : un seul bâtiment, avec arabesque sur la rive ouest.
-	canvas.draw_label("Bâtiment", 48, 162, 36, HudCanvas.PAPER, true)
-	var serre_box := Rect2(36, 208, 360, 106)
-	art.draw_active_card(serre_box, 24)
-	art.picture(session.collection.current("serre"), Rect2(serre_box.position.x + 12, serre_box.get_center().y - 38, 76, 76), 0)
-	canvas.draw_label("Serre de Luma", serre_box.position.x + 102, serre_box.get_center().y, 24, ShopArt.GOLD, true, serre_box.size.x - 120)
-	canvas.draw_texture_rect(NueesScenery.ARABESQUE, Rect2(-4, 700, 440, 370), false, canvas._alpha(Color(1, 1, 1, 0.38)))
 
-func _hero() -> void:
-	var ids := layout.offers.keys()
-	var index := ids.find(preview)
+func _hero_image(illustrations: ShopArt) -> void:
+	var plane := illustrations.canvas
 	var r: Rect2 = base["preview_" + preview]
 	var center_move := transition_state.shop_center_move if transition_state else 1.0
 	var bob_y := -13.0 * (0.5 - 0.5 * cos(clock * PI / 4.2)) * center_move
-	canvas.draw_texture_rect(NueesScenery.SOCLE, Rect2(SHOWCASE_CENTER - 302.5, 198.0 + bob_y, 605.0, 549.0), false, canvas._alpha(Color.WHITE))
+	plane.draw_texture_rect(NueesScenery.SOCLE, Rect2(SHOWCASE_CENTER - 302.5, 198.0 + bob_y, 605.0, 549.0), false, plane._alpha(Color.WHITE))
 	var arr_p := NueesScenery.spring(item_anim)
 	var arr_dy := 26.0 * (1.0 - arr_p)
 	var arr_scale := lerpf(0.88, 1.0, arr_p)
 	var arr_a := clampf(item_anim / 0.55, 0.0, 1.0)
-	var prev_alpha := canvas._draw_alpha
-	canvas._draw_alpha = prev_alpha * arr_a
+	var prev_alpha := plane._draw_alpha
+	plane._draw_alpha = prev_alpha * arr_a
 	var hero_center := r.get_center() + Vector2(0.0, bob_y + arr_dy)
 	var hero_size := r.size * arr_scale
 	var hero_box := Rect2(hero_center - hero_size * 0.5, hero_size)
 	if layout.shows_pilots:
-		art.draw_pilot_medallion(preview, hero_box)
+		illustrations.draw_pilot_medallion(preview, hero_box)
 	else:
-		art.picture(preview, hero_box, 0)
-	canvas._draw_alpha = prev_alpha
+		illustrations.picture(preview, hero_box, 0)
+	plane._draw_alpha = prev_alpha
+
+func _hero() -> void:
+	var ids := layout.offers.keys()
+	var index := ids.find(preview)
+	# Pendant le voyage, le portrait et les colonnes glissent l'un sur l'autre.
+	if transition_state:
+		_hero_image(art)
 	var overline := display_name(preview).to_upper()
 	var title := _subject(preview)
 	canvas.draw_label(overline, SHOWCASE_CENTER, 790, 22, ShopArt.GOLD, false, 560)
@@ -433,7 +449,7 @@ func _confirmation() -> void:
 func _wardrobe() -> void:
 	art.mark("hanger", Vector2(790, 131), 46, HudCanvas.CYAN)
 	canvas.draw_label("Mes skins", 948, 131, 43)
-	var free := CityState.PLAYABLE_TOWERS.size() + SkinCollection.PILOTS.size() + 1 + city_tabs().size()
+	var free := CityState.PLAYABLE_TOWERS.size() + SkinCollection.PILOTS.size() + city_tabs().size()
 	var owned := 0
 	var total := 0
 	for id: String in SkinCollection.PRICES:
@@ -453,7 +469,7 @@ func _wardrobe() -> void:
 		var active := i == bag_tab
 		canvas.draw_label(BAG_TABS[i], r.get_center().x, 223, 28, HudCanvas.CYAN if active or key == canvas.hover else ShopArt.SOFT)
 		if active:
-			canvas.draw_rounded(Rect2(r.position.x + 37, 259, 226, 5), 2, HudCanvas.CYAN)
+			canvas.draw_rounded(Rect2(r.get_center().x - 113, 259, 226, 5), 2, HudCanvas.CYAN)
 	for item in items.slice(bag_page * PAGE_SIZE, (bag_page + 1) * PAGE_SIZE):
 		var key: String = ("slot_" if bag_tab == 0 else "owned_") + item
 		var r: Rect2 = dialog[key]
@@ -495,14 +511,11 @@ func render() -> void:
 	canvas._draw_alpha = 1.0
 	canvas.move_draw(Vector2.ZERO)
 	if layer in ["preview", "compare"]:
-		_draw_settled_backdrop()
 		canvas.draw_rect(canvas.screen_area(), Color("051335cc"))
 		_showcase()
 		if session.modal == "purchase":
 			_popup()
 		return
-	if transition_state == null:
-		_draw_settled_backdrop()
 	var margin := canvas.screen_margin()
 	var side_move := transition_state.shop_side_move if transition_state else 1.0
 	var side_alpha := transition_state.shop_side_alpha if transition_state else 1.0

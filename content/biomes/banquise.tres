@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/domain/definitions/biome_roster.gd" id="roster"]
 [ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
 [ext_resource type="Resource" path="res://content/species/perline.tres" id="perline"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
 [ext_resource type="Resource" path="res://content/species/moumoute.tres" id="moumoute"]
 [ext_resource type="Resource" path="res://content/species/glissou.tres" id="glissou"]
 [ext_resource type="Resource" path="res://content/species/boreole.tres" id="boreole"]
@@ -10,4 +11,4 @@
 
 [resource]
 script = ExtResource("roster")
-units = Array[ExtResource("species")]([ExtResource("perline"), ExtResource("moumoute"), ExtResource("glissou"), ExtResource("boreole"), ExtResource("floe")])
+units = Array[ExtResource("species")]([ExtResource("perline"), ExtResource("duvet"), ExtResource("moumoute"), ExtResource("glissou"), ExtResource("boreole"), ExtResource("floe")])

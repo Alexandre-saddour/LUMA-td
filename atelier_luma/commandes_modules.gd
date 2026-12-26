@@ -69,7 +69,7 @@ func _catalogue() -> void:
 				draw_rounded(boite, 14, Color("0a2043"))
 			draw_image(ResearchCanvas.ART[id], x, y + 42, 41)
 			x += 51
-		y += 96
+		y += 87
 	zones.liste = Rect2(26, 992, 451, 61)
 	draw_frame(zones.liste, 17, SURVOL if hover == "liste" else FOND, TRAIT)
 	for i in 3:
@@ -98,8 +98,8 @@ func _liste() -> void:
 	for i in choix.size():
 		var id := choix[i]
 		var x: int = 541 + 452 * (i / lignes)
-		var y: int = 112 + 52 * (i % lignes)
-		var boite := Rect2(x, y, 435, 49)
+		var y: int = 112 + 50 * (i % lignes)
+		var boite := Rect2(x, y, 435, 48)
 		var cle := ("associer_" if labo.association else "nom_") + id
 		zones[cle] = boite
 		if id == selection or cle.trim_prefix("nom_") == hover:

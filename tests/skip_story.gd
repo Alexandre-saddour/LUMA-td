@@ -171,7 +171,52 @@ func _jouer() -> void:
 		jeu.actualiser(0.1)
 		if not jeu._transition or not jeu._transition.visible:
 			break
+	# Arc modules avec Skip story actif : ni dialogue, ni redirection forcée, ni clignotement.
 	_basculer(true)
+	s2.wallet.credit(3000)
+	s2.menu("city")
+	for i in 60:
+		jeu.actualiser(0.1)
+		if not jeu._transition or not jeu._transition.visible:
+			break
+	_verifier(s2.build_in_city("technologie") and not s2.dialogue_active, "Centre réparé sans dialogue avec Skip story")
+	s2.menu("tech")
+	_verifier(s2.research("ARM_01"), "Mécanique d’armement")
+	s2.back()
+	s2.back()
+	s2.profile.record_stars("niveau_3", 1)
+	s2.menu("city")
+	for i in 60:
+		jeu.actualiser(0.1)
+		if not jeu._transition or not jeu._transition.visible:
+			break
+	_verifier(s2.modal == "city" and not s2.dialogue_active and not jeu._prologue.dialogue_visible
+			and s2.highlight_tech.is_empty() and s2.profile.has_seen_story(StoryCatalog.ASSEMBLY_UNLOCKED),
+			"Skip story saute L1-MOD-01 sans redirection ni clignotement")
+	s2.menu("tech")
+	_verifier(s2.research("ARM_07"), "Achat ARM_07 avec Skip story")
+	s2.back()
+	jeu.actualiser(0.0)
+	_verifier(s2.modal == "city" and not s2.dialogue_active and not jeu._prologue.dialogue_visible
+			and s2.profile.has_seen_story(StoryCatalog.MODULES_BUILDINGS_UNLOCKED),
+			"Skip story saute L1-MOD-02 au retour en ville")
+	_verifier(s2.build_in_city("atelier") and s2.build_in_city("genetique") and not s2.dialogue_active,
+			"Skip story saute L1-VILLE-06 et L1-VILLE-07")
+	s2.menu("workshop")
+	_verifier(s2.research("M100") and not s2.dialogue_active and not jeu._prologue.dialogue_visible
+			and s2.profile.has_seen_story(StoryCatalog.FIRST_MODULE_CRAFTED),
+			"Skip story saute L1-MOD-03 au premier module fabriqué")
+	s2.back()
+	s2.back()
+	for i in 60:
+		jeu.actualiser(0.1)
+		if not jeu._transition or not jeu._transition.visible:
+			break
+	# Basculer Skip story en plein clignotement coupe immédiatement la surbrillance.
+	s2.highlight_tech = Research.WORKSHOP_UNLOCK
+	s2.skip_story = false
+	s2.toggle_skip_story()
+	_verifier(s2.highlight_tech.is_empty(), "Activer Skip story efface le clignotement en cours")
 	_clic(HudLayout.HEADER.pause.get_center())
 	_bouton("new_game")
 	_bouton("erase_progress")

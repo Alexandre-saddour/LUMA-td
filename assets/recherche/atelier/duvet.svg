@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<title>Duvet · Portrait</title>
+<defs>
+<linearGradient id="laine" x1="0.25" y1="0" x2="0.62" y2="0.9"><stop stop-color="#BBF4FF"/><stop offset="1" stop-color="#8BC3FF"/></linearGradient>
+<linearGradient id="boucles" x1="0.52" y1="0.17" x2="0.43" y2="1"><stop stop-color="#9FCBFF"/><stop offset="1" stop-color="#7289F5"/></linearGradient>
+<linearGradient id="toupet" x1="0.07" y1="0.05" x2="0.6" y2="0.87"><stop stop-color="#DAFBFF"/><stop offset="1" stop-color="#96D2FF"/></linearGradient>
+<linearGradient id="museau" x1="0.32" y1="0.03" x2="0.58" y2="1"><stop stop-color="#6077C0"/><stop offset="1" stop-color="#3D54A0"/></linearGradient>
+<linearGradient id="oreille" x1="0.3" y1="0.5" x2="0.5" y2="1"><stop stop-color="#4B61AE"/><stop offset="1" stop-color="#314991"/></linearGradient>
+<linearGradient id="etoile" x1="0.15" y1="0.03" x2="0.45" y2="1"><stop stop-color="#FFF490"/><stop offset="1" stop-color="#FFD64A"/></linearGradient>
+</defs>
+<g id="calque-portrait" transform="translate(-4 -17) scale(1.015)">
+<g id="calque-duvet" transform="translate(256 464) scale(0.7) translate(-343 -560.8)">
+<g id="calque-pattes">
+<g transform="translate(319 550) scale(1)">
+<ellipse cx="-110" cy="-47" rx="45" ry="56" fill="#243C86" transform="rotate(22 -110 -47)"/><ellipse cx="103" cy="-46" rx="46" ry="57" fill="#1C3279" transform="rotate(-17 103 -46)"/><path fill="#192D71" d="M-152 -21Q-153 -7 -132 5Q-94 19 -79 -23C-100 -7 -131 -6 -152 -21Z"/><path fill="#142A6D" d="M66 -26Q82 12 119 7Q139 3 147 -20C131 -8 91 -8 66 -26Z"/></g>
+
+</g>
+<g id="calque-laine">
+<path fill="url(#laine)" d="M57 238C19 155 97 64 183 89C235 -18 350 -30 410 62C481 21 554 70 554 133C621 151 624 230 571 252C606 280 601 341 569 358C595 413 559 472 479 464C462 500 422 523 367 500C326 550 246 538 207 489C147 529 79 489 77 436C-16 409 -27 291 57 238Z"/><path fill="url(#boucles)" d="M2 336C23 368 82 393 136 365C127 429 198 469 251 443C303 495 391 474 415 424C464 459 533 423 518 351Q549 351 569 331L569 358C595 413 559 472 479 464C462 500 422 523 367 500C326 550 246 538 207 489C147 529 79 489 77 436Q11 416 2 336Z"/><path fill="#D9FBFF" d="M57 238C19 155 97 64 183 89C235 -18 350 -30 410 62C338 0 249 21 201 112C126 85 61 151 57 238Z"/><path fill="#698BE8" d="M479 464C462 500 422 523 367 500C326 550 246 538 207 489C147 529 79 489 77 436C104 478 164 475 212 454C249 497 319 516 365 470C408 492 445 484 479 464Z"/><ellipse cx="112" cy="155" rx="28" ry="12" fill="#EAFFFF" transform="rotate(-35 112 155)"/><ellipse cx="150" cy="137" rx="8" ry="8" fill="#EAFFFF"/>
+</g>
+<g id="calque-portrait-duvet" transform="translate(444 270) scale(1.009)">
+<g id="calque-oreille-lointaine" transform="translate(30 -10) scale(-.84 1) rotate(7 -130 0)">
+<path fill="url(#oreille)" d="M-144 -56C-192 -25 -261 15 -241 60C-229 99 -169 107 -140 55Q-114 19 -118 -47Z"/><path fill="#2E438F" d="M-241 60C-229 99 -169 107 -140 55Q-114 19 -118 -47C-141 28 -195 94 -241 60Z"/>
+</g>
+<g id="calque-visiere-de-laine">
+<path fill="#7398EA" d="M-160 -37C-137 -117 13 -160 118 -111Q184 -104 157 -22L141 -9Z"/>
+</g>
+<g id="calque-tete">
+<path fill="url(#museau)" d="M-145 1C-143 -57 -80 -99 -9 -103C80 -111 143 -75 144 -3C148 62 81 110 -2 110C-82 110 -148 63 -145 1Z"/><path fill="#31458E" d="M-142 23C-115 70 -44 90 21 88Q103 84 139 31C116 84 57 110 -2 110Q-115 108 -142 23Z"/><path fill="#34498E" d="M-143 0C-139 -24 -123 -51 -60 -77L73 -70C45 -29 14 -25 -15 -33Q-56 10 -143 0Z"/>
+</g>
+<g id="calque-oreille-proche" transform="rotate(0 -135 -44)">
+<path fill="url(#oreille)" d="M-144 -56C-192 -25 -261 15 -241 60C-229 99 -169 107 -140 55Q-114 19 -118 -47Z"/><path fill="#2E438F" d="M-241 60C-229 99 -169 107 -140 55Q-114 19 -118 -47C-141 28 -195 94 -241 60Z"/>
+</g>
+<g id="calque-frange" transform="translate(-33 -37) rotate(-8) scale(1.06 .98)">
+<path fill="url(#toupet)" d="M-113 -47C-112 -99 -71 -120 -29 -117C12 -186 131 -167 150 -96C171 -35 118 -6 65 -34C37 10 -45 11 -68 -10C-92 -14 -112 -29 -113 -47Z"/><path fill="#E7FFFF" d="M-113 -47C-112 -99 -71 -120 -29 -117C12 -186 131 -167 150 -96C122 -146 26 -160 -12 -92Q-90 -102 -113 -47Z"/><ellipse cx="-66" cy="-88" rx="16" ry="7" fill="white" transform="rotate(-26 -66 -88)"/>
+</g>
+<g id="calque-visage" transform="translate(34 7) rotate(-7) scale(0.95)">
+<ellipse cx="-94" cy="35" rx="30" ry="19" fill="#FF9292" transform="rotate(3 -94 35)"/><ellipse cx="86" cy="35" rx="23" ry="18" fill="#FF9292" transform="rotate(-5 86 35)"/><g transform="translate(-61 0) scale(1.04 1.04)">
+<ellipse cx="0" cy="0" rx="23" ry="30" fill="#061B59"/><ellipse cx="-5.4" cy="-12" rx="8.5" ry="8.5" fill="white"/></g>
+<g transform="translate(61 0) scale(0.967 1.04)">
+<ellipse cx="0" cy="0" rx="23" ry="30" fill="#061B59"/><ellipse cx="-5.4" cy="-12" rx="8.5" ry="8.5" fill="white"/></g>
+<g transform="translate(5 26) scale(1)">
+<path fill="none" d="M-23 -4C-14 15 13 17 23 -4" stroke="#061B59" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+</g>
+
+</g>
+<g id="calque-poussieres">
+<g transform="translate(107 249) rotate(0) scale(1.025 1.076)">
+<path fill="url(#etoile)" d="M0 -40C9 -16 16 -9 40 0C16 9 9 16 0 40C-9 16 -16 9 -40 0C-16 -9 -9 -16 0 -40Z"/></g>
+<g transform="translate(295 83) rotate(0) scale(0.85 0.893)">
+<path fill="url(#etoile)" d="M0 -40C9 -16 16 -9 40 0C16 9 9 16 0 40C-9 16 -16 9 -40 0C-16 -9 -9 -16 0 -40Z"/></g>
+<g transform="translate(271 415) rotate(0) scale(0.975 1.024)">
+<path fill="url(#etoile)" d="M0 -40C9 -16 16 -9 40 0C16 9 9 16 0 40C-9 16 -16 9 -40 0C-16 -9 -9 -16 0 -40Z"/></g>
+
+</g>
+
+</g>
+
+</g>
+</svg>

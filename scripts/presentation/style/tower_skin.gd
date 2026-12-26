@@ -54,9 +54,17 @@ func is_valid() -> bool:
 func rig_path() -> String:
 	return "res://assets/skins/tours_modulaires/%s.tres" % code
 
-## La planche n'est détenue que par les acteurs et fantômes qui la dessinent.
+## Le catalogue conserve les planches utiles tant que le niveau est ouvert.
 func combat_rig() -> Rig:
-	return load(rig_path()) as Rig if code else null
+	if not code:
+		return null
+	var path := rig_path()
+	# Un glissement ou achat immédiat peut précéder la fin du chargement.
+	# Assembler les pièces sans attendre la requête du catalogue. Le script
+	# et la texture importée restent partagés entre les deux ressources.
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Rig
+	return load(path) as Rig
 
 func tracks_target() -> bool:
 	return origins.size() == 8 if code else not heads.is_empty()

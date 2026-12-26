@@ -2,6 +2,8 @@ class_name SkinCollection
 extends RefCounted
 ## Une seule apparence active par tour, par bâtiment, pour le pilote, la serre.
 
+signal tower_skins_changed
+
 const BUILDING_PRICE := 160
 const PILOT_PRICE := 240
 const DEFAULT_FAMILY := "D"
@@ -39,6 +41,8 @@ const OTHER_PRICES: Dictionary[String, int] = {
 	"pilote_tao_printemps_eternel": PILOT_PRICE, "pilote_alba_printemps_eternel": PILOT_PRICE,
 	"pilote_nils_printemps_eternel": PILOT_PRICE, "pilote_mei_printemps_eternel": PILOT_PRICE,
 	"serre_lagon": BUILDING_PRICE, "serre_canopee": BUILDING_PRICE, "serre_eclipse": BUILDING_PRICE,
+	"phare_lagon": BUILDING_PRICE, "phare_canopee": BUILDING_PRICE, "phare_eclipse": BUILDING_PRICE,
+	"marche_lagon": BUILDING_PRICE, "marche_canopee": BUILDING_PRICE, "marche_eclipse": BUILDING_PRICE,
 	"technologie_lagon": BUILDING_PRICE, "technologie_canopee": BUILDING_PRICE, "technologie_eclipse": BUILDING_PRICE,
 	"usine_lagon": BUILDING_PRICE, "usine_canopee": BUILDING_PRICE, "usine_eclipse": BUILDING_PRICE,
 	"genetique_lagon": BUILDING_PRICE, "genetique_canopee": BUILDING_PRICE, "genetique_eclipse": BUILDING_PRICE,
@@ -47,6 +51,8 @@ const OTHER_PRICES: Dictionary[String, int] = {
 const VARIANTS := {
 	"pilote": ["pilote_lunaire", "pilote_amanite", "pilote_printemps_eternel", "pilote_emerveillement"],
 	"serre": ["serre_lagon", "serre_canopee", "serre_eclipse"],
+	"phare": ["phare_lagon", "phare_canopee", "phare_eclipse"],
+	"marche": ["marche_lagon", "marche_canopee", "marche_eclipse"],
 	"technologie": ["technologie_lagon", "technologie_canopee", "technologie_eclipse"],
 	"usine": ["usine_lagon", "usine_canopee", "usine_eclipse"],
 	"genetique": ["genetique_lagon", "genetique_canopee", "genetique_eclipse"],
@@ -68,6 +74,19 @@ static func _prices() -> Dictionary[String, int]:
 var owned := PackedStringArray()
 var equipped := PackedStringArray()
 var pilot_outfits: Dictionary[String, String] = {}
+
+## Les classiques, les tenues offertes et les achats des autres rayons ne comptent pas.
+func tower_count(model := "") -> int:
+	var total := 0
+	for id in owned:
+		var tower := id.get_slice("_", 0)
+		if tower in TOWER_PRICES and id in PRICES and (not model or model == tower):
+			total += 1
+	return total
+
+func worn_tower_skin(model: String) -> String:
+	var id := current(model)
+	return id if model in TOWER_PRICES and id in PRICES and id in owned else ""
 
 static func pilot_id(outfit: String) -> String:
 	if outfit in PILOTS:
@@ -114,6 +133,7 @@ func restore(purchases: Variant, active: Variant, outfits: Variant = null, happi
 			var id := _saved_id(saved)
 			if id in owned or id in PILOTS:
 				_equip(id)
+	tower_skins_changed.emit()
 
 func pilot_outfit(pilot: String) -> String:
 	return pilot_outfits.get(pilot, pilot)
@@ -146,12 +166,15 @@ func purchase(id: String, wallet: GoldWallet) -> bool:
 		return false
 	owned.append(id)
 	_equip(id)
+	if id.get_slice("_", 0) in TOWER_PRICES:
+		tower_skins_changed.emit()
 	return true
 
 func unlock_all() -> void:
 	for id in PRICES:
 		if id not in owned:
 			owned.append(id)
+	tower_skins_changed.emit()
 
 func unlock_city_rewards(happiness: int) -> void:
 	if happiness >= CITY_REWARD_HAPPINESS:
@@ -166,4 +189,6 @@ func toggle(id: String) -> bool:
 		equipped.remove_at(equipped.find(id))
 	else:
 		_equip(id)
+	if id.get_slice("_", 0) in TOWER_PRICES:
+		tower_skins_changed.emit()
 	return true

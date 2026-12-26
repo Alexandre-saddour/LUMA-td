@@ -19,7 +19,13 @@ func preparer() -> void:
 		indices = range(11, 18)
 		course = 36.
 	elif id == "port-6":
-		indices = [5, 8]
+		if cle.ends_with("-construit"):
+			indices = [5, 8]
+		else:
+			indices = []
+			for i in pieces.size():
+				if pieces[i].mouvement == P.TOIT:
+					indices.append(i)
 		course = 39.
 	elif id in ["port-18", "ecume-4"]:
 		indices = range(pieces.size() - 10, pieces.size() - 1)

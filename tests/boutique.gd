@@ -59,10 +59,10 @@ func _economie() -> void:
 		_verifier(boss == int(niveau.number % 5 == 0), "Un boss par cinquième carte • " + nom)
 	_verifier(total == 115631, "Butin et bonus des 330 vagues")
 	var collection := SkinCollection.new()
-	var wallet := GoldWallet.new(8220)
+	var wallet := GoldWallet.new(9180)
 	for id in SkinCollection.PRICES:
 		_verifier(collection.purchase(id, wallet) and not collection.purchase(id, wallet), "Achat unique • " + id)
-	_verifier(wallet.balance == 0 and collection.owned.size() == 87 and collection.equipped.size() == 15, "87 skins pour quinze emplacements")
+	_verifier(wallet.balance == 0 and collection.owned.size() == 93 and collection.equipped.size() == 17, "93 skins pour dix-sept emplacements")
 	collection.restore(PackedStringArray(["inconnu"]), PackedStringArray(["givre"]))
 	_verifier(GoldWallet.new(-5).balance == 0 and collection.owned.is_empty() and collection.equipped.is_empty(), "Sauvegarde incohérente")
 

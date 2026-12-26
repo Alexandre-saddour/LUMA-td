@@ -308,7 +308,7 @@ func _atelier() -> void:
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
 	_verifier(s.modal == "skins" and disposition.shows_towers, "La boutique conserve son onglet précédent depuis la ville")
-	_clic(disposition.menu_buttons("skins")["tab_3"].get_center(), true)
+	_clic(disposition.menu_buttons("skins")["tab_2"].get_center(), true)
 	_clic(disposition.menu_buttons("skins")["building_%d" % HudLayout.CITY_TABS.find("atelier")].get_center(), true)
 	_verifier(disposition.shows_buildings and disposition.building_tab == HudLayout.CITY_TABS.find("atelier")
 			and disposition.offers.keys() == ["atelier", "atelier_lagon", "atelier_canopee", "atelier_eclipse"], "Sélection des apparences de l’atelier")

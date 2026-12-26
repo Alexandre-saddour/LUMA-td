@@ -45,9 +45,31 @@ var changed_at := -INF
 var _city: CityState
 ## Vide = configuration du modèle. Une paire personnalisée appartient au socle.
 var custom_modules := PackedStringArray()
-var modules: PackedStringArray:
+var configured_modules: PackedStringArray:
 	get:
 		return custom_modules if custom_modules else _city.research.loadout(definition.id)
+## Une autre tour peut déjà porter l’exemplaire unique du montage par défaut.
+var restricted_modules := PackedStringArray()
+var modules: PackedStringArray:
+	get:
+		return restricted_modules if restricted_modules else configured_modules
+
+## Valeurs dérivées de la collection et des autres socles, recalculées à la reprise.
+var mastery_skins := 0
+var living_skins := 0
+var family_bonus := false
+var mastery: float:
+	get:
+		return 1.0 + .04 * mastery_skins
+var range_factor: float:
+	get:
+		return mastery * (1.0 + .015 * living_skins) * (1.2 if family_bonus else 1.0)
+var has_constellation: bool:
+	get:
+		for id in modules:
+			if id in Research.CONSTELLATIONS:
+				return true
+		return false
 # Compteurs de tir privés à cette tour, remis à zéro entre deux vagues.
 var counters := {}
 ## Dernière impulsion par module. Les états durables restent dans les compteurs.
@@ -88,17 +110,20 @@ var rank: TowerRank:
 
 var damage: int:
 	get:
-		var base := _city.damage(definition, level)
+		var base := base_damage(level)
 		if specialization == TowerRank.HEADHUNTER:
 			base = roundi(base * (1.0 + kills * TowerRank.KILL_PERCENT * .01))
 		return _boost(base)
+
+func base_damage(at_level: int) -> int:
+	return roundi(_city.damage(definition, at_level) * mastery * (1.0 + .02 * living_skins))
 
 func _boost(base: int) -> int:
 	return roundi(base * (1.0 + TowerRank.TRANSFER_PERCENT * .01)) if boosted_until > 0 else base
 
 var next_damage: int:
 	get:
-		return _boost(_city.damage(definition, level + 1)) if next_rank else damage
+		return _boost(base_damage(level + 1)) if next_rank else damage
 
 var radius: float:
 	get:
@@ -111,14 +136,14 @@ var radius: float:
 
 var normal_radius: float:
 	get:
-		return _city.tower_radius(definition, level)
+		return _city.tower_radius(definition, level) * range_factor
 
 ## L'Usine élargit l'explosion quand le tir couvre déjà toute la carte.
 var blast_radius: float:
 	get:
 		if is_inf(rank.radius):
-			return rank.blast * (1.0 + _city.bonus_percent(definition.id, "range") / 100.0)
-		return rank.blast
+			return rank.blast * mastery * (1.0 + _city.bonus_percent(definition.id, "range") / 100.0)
+		return rank.blast * mastery
 
 ## Longue course garde un seuil fini même quand la visée est illimitée.
 var distance_reference: float:
@@ -129,7 +154,10 @@ var distance_reference: float:
 
 var period: float:
 	get:
-		return _city.firing_period(definition, level)
+		return _city.firing_period(definition, level) / mastery
+
+func ability_cooldown(choice: String) -> float:
+	return TowerRank.AUTO_COOLDOWNS[choice] / mastery
 
 var fire_dps: int:
 	get:
@@ -174,12 +202,15 @@ func prepare_wave(now := 0.0) -> void:
 	counters.clear()
 	shot_module = ""
 	triggered_at.clear()
+	sync_modules()
+	if "M005" in fitted:
+		counters.reserve_at = now + 3.0
+
+func sync_modules() -> void:
 	fitted.clear()
 	for id in modules:
 		if not id.is_empty():
 			fitted.append(id)
-	if "M005" in fitted:
-		counters.reserve_at = now + 3.0
 
 ## Les exemplaires d’un même modèle partagent une étoile de l’archipel.
 static func harmony_level(towers: Array[TowerState]) -> int:

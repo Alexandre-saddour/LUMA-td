@@ -14,7 +14,7 @@ extends Resource
 @export var fallback_tower: String
 @export_range(0.0, 1.0, 0.01) var resale_factor: float = 0.75
 @export var towers: Array[TowerDefinition]
-## Les cartes de campagne utilisent les cinq rencontres du biome, dans l’ordre.
+## Les cartes de campagne utilisent les rencontres du biome, dans l’ordre.
 @export var roster: BiomeRoster
 ## Les invités sont des espèces ordinaires rencontrées sur les îles précédentes.
 @export var visitors: Array[Species]
@@ -46,7 +46,16 @@ var _visitors: Array[Species]
 
 var discovery: Species:
 	get:
-		return roster.units[(number - 1) % 5] if roster and roster.units.size() == 5 else null
+		return roster.discovery((number - 1) % 5) if roster else null
+
+var discoveries: Array[Species]:
+	get:
+		var result: Array[Species] = []
+		if discovery:
+			result.append(discovery)
+			if (number - 1) % 5 == 0 and roster.companion:
+				result.append(roster.companion)
+		return result
 
 func _validate_property(property: Dictionary) -> void:
 	# La sauvegarde dans l’éditeur ne doit pas figer la génération de la campagne.
@@ -85,7 +94,7 @@ func validation_error() -> String:
 	if start_life < 1 or start_gold < 0 or resale_factor < 0 or resale_factor > 1:
 		return "Vie, budget ou taux de revente invalide."
 	if roster and not roster.is_valid():
-		return "Un biome doit réunir quatre espèces distinctes et un boss."
+		return "Un biome doit réunir quatre ou cinq espèces distinctes et un boss."
 	if roster:
 		var seen := {}
 		for unit in roster.units:

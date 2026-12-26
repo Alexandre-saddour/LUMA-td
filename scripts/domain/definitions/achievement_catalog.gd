@@ -345,8 +345,8 @@ const CATALOG: Dictionary[String, Dictionary] = {
 	},
 	"bestiaire_complet": {
 		"name": "Encyclopédie vivante",
-		"desc": "Rencontrer les 30 espèces principales de la campagne dans le bestiaire.",
-		"category": "science", "tier": "argent", "goal": 30, "hidden": false,
+		"desc": "Rencontrer les 33 espèces principales de la campagne dans le bestiaire.",
+		"category": "science", "tier": "argent", "goal": 33, "hidden": false,
 	},
 
 	# --- Collection et économie (7) ---

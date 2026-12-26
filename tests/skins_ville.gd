@@ -69,15 +69,16 @@ func _atelier(s: GameSession, vue: CityView) -> void:
 
 func _combinaisons(s: GameSession, vue: CityView) -> void:
 	var famille := ["classique"] + CityView.COLLECTIONS.keys()
+	var categories := CityState.BUILDING_SKINS.keys()
 	for n in 256:
-		for i in HudLayout.CITY_TABS.size():
-			var categorie: String = HudLayout.CITY_TABS[i]
-			var style: String = famille[(n >> (2*i)) & 3]
+		for i in categories.size():
+			var categorie: String = categories[i]
+			var style: String = famille[(n >> (2 * (i % 4))) & 3]
 			var skin := categorie if style == "classique" else categorie + "_" + style
 			s.collection.toggle(skin)
 		vue.bind(s, vue.skin)
-		for categorie in HudLayout.CITY_TABS:
-			var id := CityState.STRATEGIC[categorie]
+		for categorie in categories:
+			var id := CityState.BUILDING_SKINS[categorie]
 			var code := s.collection.current(categorie)
 			var site := vue.carte.sites[id]
 			var cle: String = site.skins.get(code.get_slice("_", 1), site.construit)
@@ -90,13 +91,13 @@ func _combinaisons(s: GameSession, vue: CityView) -> void:
 					trouve = true
 					break
 			_verifier(trouve, "Silhouette accessible • " + code)
-	_verifier(s.city.happiness.total == 7 and s.city.income_per_wave == 8, "Aucun cumul avec les skins")
+	_verifier(s.city.happiness.total == 8 and s.city.income_per_wave == 9, "Aucun cumul avec les skins")
 
 func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
-	jardin.session.profile.wallet = GoldWallet.new(12 * SkinCollection.BUILDING_PRICE + 1110 + 180 + Research.TECH.ARM_07.gold)
+	jardin.session.profile.wallet = GoldWallet.new(18 * SkinCollection.BUILDING_PRICE + 1110 + 180 + 85 + Research.TECH.ARM_07.gold)
 	jardin.session.profile.restore_module_access(true)
 	root.add_child(jardin)
 	current_scene = jardin
@@ -105,6 +106,7 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var vue: CityView = jardin.hud.city
 	_touche(KEY_C)
+	_passer_transmission()
 	_verifier(not vue.skins_button.has_area(), "Bouton boutique masqué dans le volet gauche avant la carte 3")
 	s.profile.record_stars("niveau_3", 1)
 	jardin.actualiser(0.0)
@@ -118,14 +120,14 @@ func _jouer() -> void:
 	_verifier(s.can_open_skin_shop and s.game.gold == avant_reparation - 180 and _relire().can_open_skin_shop, "Boutique reconstruite et sauvegardée")
 	_clic(vue.skins_button.get_center())
 	_verifier(s.modal == "skins" and jardin.hud.layout.shows_towers, "Boutique ouverte depuis la ville sur son onglet courant")
-	_boutique("tab_3")
+	_boutique("tab_2")
 	_verifier(jardin.hud.layout.shows_buildings, "Passage sur l’onglet Ville dans la boutique")
+	var categories := CityState.BUILDING_SKINS.keys()
 	for theme in CityView.COLLECTIONS:
-		for i in HudLayout.CITY_TABS.size():
-			var categorie: String = HudLayout.CITY_TABS[i]
+		for categorie: String in categories:
 			var id: String = categorie + "_" + theme
-			var lieu := CityState.STRATEGIC[categorie]
-			_boutique("building_%d" % i)
+			var lieu := CityState.BUILDING_SKINS[categorie]
+			_boutique("building_%d" % HudLayout.CITY_TABS.find(categorie))
 			_boutique("pick_" + id)
 			_boutique("preview_" + id)
 			_boutique("skin_" + id)
@@ -135,13 +137,20 @@ func _jouer() -> void:
 			_verifier(not jardin.audio._effects.purchase.playing, "Achat en mode silencieux • " + id)
 			var profil := _relire()
 			_verifier(profil.collection.current(categorie) == id and profil.wallet.balance == avant - SkinCollection.BUILDING_PRICE, "Achat enregistré • " + id)
-			_verifier(vue.carte.cle_batiment(lieu) == vue.carte.sites[lieu].ruine, "Ruine conservée • " + id)
+			var attendu_carte: String = vue.carte.sites[lieu].skins[theme] if lieu in s.city.built else vue.carte.sites[lieu].ruine
+			_verifier(vue.carte.cle_batiment(lieu) == attendu_carte, "État sur la carte • " + id)
 			_verifier(vue.carte.cle_batiment(lieu, true) == vue.carte.sites[lieu].skins[theme], "Aperçu • " + id)
 	_touche(KEY_ESCAPE)
 	_passer_transmission()
-	_verifier(s.game.gold == 1110 + Research.TECH.ARM_07.gold and s.collection.owned.size() == 12, "Douze skins de ville")
-	for i in HudLayout.CITY_TABS.size():
-		var id := CityState.STRATEGIC[HudLayout.CITY_TABS[i]]
+	_verifier(s.game.gold == 1110 + 85 + Research.TECH.ARM_07.gold and s.collection.owned.size() == 18, "Dix-huit skins de ville")
+	vue.activer("lieu_" + CityState.LIGHTHOUSE)
+	vue.activer("valider")
+	_verifier(vue.carte.cle_batiment(CityState.LIGHTHOUSE) == vue.carte.sites[CityState.LIGHTHOUSE].skins.eclipse, "Phare habillé après réparation")
+	var strategiques := CityState.STRATEGIC.keys()
+	for i in strategiques.size():
+		var categorie: String = strategiques[i]
+		var id := CityState.STRATEGIC[categorie]
+		var tab_index := HudLayout.CITY_TABS.find(categorie)
 		_clic(vue._raccourci(i).get_center(), true)
 		_clic(vue.ACTION.get_center())
 		_verifier(vue.carte.cle_batiment(id) == vue.carte.sites[id].skins.eclipse, "Skin affiché après réparation")
@@ -152,8 +161,8 @@ func _jouer() -> void:
 		_touche(KEY_C)
 		_passer_transmission()
 		_touche(KEY_S)
-		_boutique("building_%d" % i)
-		_verifier(jardin.hud.layout.building_tab == i, "Sélection de la catégorie de bâtiment")
+		_boutique("building_%d" % tab_index)
+		_verifier(jardin.hud.layout.building_tab == tab_index, "Sélection de la catégorie de bâtiment")
 		_touche(KEY_1 + i)
 		_touche(KEY_S)
 	_touche(KEY_S)
@@ -164,12 +173,13 @@ func _jouer() -> void:
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
 	_verifier(jardin.hud.layout.shows_towers and jardin.hud.layout.tower_tab == 1, "Réouverture depuis la ville conserve l’onglet et la famille")
-	_boutique("tab_3")
-	_boutique("building_3")
+	_boutique("tab_2")
+	_boutique("building_%d" % HudLayout.CITY_TABS.find("atelier"))
 	_touche(KEY_ESCAPE)
 	_verifier(s.game.gold == 0 and s.collection.current("technologie") == "technologie"
 			and s.collection.current("usine") == "usine_lagon" and s.collection.current("genetique") == "genetique_canopee"
-			and s.collection.current("atelier") == "atelier_eclipse", "Mélange gratuit et classique")
+			and s.collection.current("atelier") == "atelier_eclipse"
+			and s.collection.current("phare") == "phare_eclipse" and s.collection.current("marche") == "marche_eclipse", "Mélange gratuit et classique")
 	_atelier(s, vue)
 	_combinaisons(s, vue)
 	_touche(KEY_C)
@@ -180,7 +190,8 @@ func _jouer() -> void:
 	s = current_scene.session
 	_passer_transmission()
 	_verifier(s.collection.current("usine") == "usine_eclipse" and s.collection.current("atelier") == "atelier_eclipse"
-			and s.city.built.size() == 5 and s.can_open_skin_shop and s.game.gold == 0, "Ville sur le volcan")
+			and s.collection.current("phare") == "phare_eclipse" and s.collection.current("marche") == "marche_eclipse"
+			and s.city.built.size() == 6 and s.can_open_skin_shop and s.game.gold == 0, "Ville sur le volcan")
 	_touche(KEY_C)
 	_clic(current_scene.hud.city._raccourci(1).get_center())
 	_verifier(s.modal == "factory", "Usine sur la dernière carte")
@@ -194,5 +205,5 @@ func _jouer() -> void:
 	var vide := _relire()
 	_verifier(vide.collection.owned.is_empty() and vide.collection.equipped.is_empty() and vide.city.built.is_empty(), "Effacement de la ville et des skins")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Skins de l’archipel • 12 achats • 256 combinaisons • %d erreur(s)" % erreurs)
+	print("Skins de l’archipel • 18 achats • 256 combinaisons • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

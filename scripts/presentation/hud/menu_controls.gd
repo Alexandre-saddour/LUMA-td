@@ -25,6 +25,10 @@ func handle_key(key: int, shift: bool, pressed: bool) -> bool:
 		actions.append("back")
 		if _hud.hover.ends_with("_mute"):
 			_hud.hover = _hud.hover.trim_suffix("_mute")
+		if key in [KEY_LEFT, KEY_RIGHT] and _hud.hover == "frame_rate":
+			_session.cycle_display_mode(-1 if key == KEY_LEFT else 1)
+			feedback.emit("focus")
+			return true
 		if key in [KEY_LEFT, KEY_RIGHT] and _hud.hover in HudLayout.SETTINGS_SLIDERS:
 			var delta := GameSession.VOLUME_STEP * (2.0 if shift else 1.0)
 			if key == KEY_LEFT:
@@ -172,6 +176,10 @@ func activate(id: String) -> bool:
 		"mute_background":
 			_session.toggle_mute_in_background()
 			enabled = _session.mute_in_background
+		"frame_rate" when _session.modal == "settings":
+			_session.cycle_display_mode()
+			feedback.emit("focus")
+			return true
 		"free_purchases":
 			_session.toggle_admin()
 			enabled = _session.wallet.admin

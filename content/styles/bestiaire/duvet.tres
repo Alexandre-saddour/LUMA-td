@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CreatureSkin" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/style/creature_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_petit.webp" id="duvet_petit"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_petit_surprise.webp" id="duvet_petit_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_petit_stable.webp" id="duvet_petit_stable"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_petit_stable_surprise.webp" id="duvet_petit_stable_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_moyen.webp" id="duvet_moyen"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_moyen_surprise.webp" id="duvet_moyen_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_moyen_stable.webp" id="duvet_moyen_stable"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_moyen_stable_surprise.webp" id="duvet_moyen_stable_surprise"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_grand.webp" id="duvet_grand"]
+[ext_resource type="Texture2D" path="res://assets/bestiaire/duvet_grand_surprise.webp" id="duvet_grand_surprise"]
+
+[resource]
+script = ExtResource("skin")
+right = ExtResource("duvet_petit")
+hit = ExtResource("duvet_petit_surprise")
+pivot = Vector2(128, 132)
+width = 92.0
+bar_width = 74.0
+hit_height = 26.0
+projectile_height = 26.0
+variants = Dictionary[String, Texture2D]({
+"duvet_petit_stable": ExtResource("duvet_petit_stable"),
+"duvet_petit_stable_surprise": ExtResource("duvet_petit_stable_surprise"),
+"duvet_moyen": ExtResource("duvet_moyen"),
+"duvet_moyen_surprise": ExtResource("duvet_moyen_surprise"),
+"duvet_moyen_stable": ExtResource("duvet_moyen_stable"),
+"duvet_moyen_stable_surprise": ExtResource("duvet_moyen_stable_surprise"),
+"duvet_grand": ExtResource("duvet_grand"),
+"duvet_grand_surprise": ExtResource("duvet_grand_surprise")
+})
+portraits = Dictionary[String, Texture2D]({
+"Petite laine stabilisée": ExtResource("duvet_petit_stable"),
+"Laine épaisse": ExtResource("duvet_moyen"),
+"Laine épaisse stabilisée": ExtResource("duvet_moyen_stable"),
+"Pleine croissance": ExtResource("duvet_grand")
+})

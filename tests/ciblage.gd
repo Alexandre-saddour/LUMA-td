@@ -69,6 +69,57 @@ func _combat() -> void:
 	_verifier(not givre.can_target and not givre.target and loin.hp == 910, "Givre ne vise personne en particulier")
 	_verifier(premier.hp == 47 and proche.hp == 54 and faible.hp == 17 and fort.hp == 119, "Impulsion sur les quatre ennemis")
 
+func _limites() -> void:
+	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
+	var ville := CityState.new(Luma.campaign())
+	var tour := TowerState.new(0, Vector2.ZERO, NIVEAU.tower("luciole"), ville)
+	tour.cooldown = 1.0
+	var cible := _ennemi(Vector2.ZERO, 210, 80, 80)
+	for projection in [0.125, 0.8, 0.9, 1.0, 1.27]:
+		var route := GroundPath.new(courbe, projection)
+		var combat := Combat.new(route, MatchEvents.new())
+		for angle in 16:
+			var axe := Vector2.from_angle(angle * TAU / 16)
+			for ecart in [-0.001, -0.00001, 0.0, 0.00001, 0.001]:
+				cible.position = axe * (tour.radius + ecart) * Vector2(1, projection)
+				var dedans := route.distance(tour.position, cible.position) <= tour.radius
+				combat.resolve(0, 1, [cible], [tour])
+				_verifier((tour.target == cible) == dedans, "Le bord projeté suit la distance au sol")
+
+	var combat := Combat.new(GroundPath.new(courbe, 0.9), MatchEvents.new())
+	tour.fitted = PackedStringArray(["M035"])
+	cible.position = Vector2(tour.radius, 0)
+	combat.resolve(0, 1, [cible], [tour])
+	_verifier(tour.counters.visits[cible.id] == "inside", "Déjà-vu inclut le bord exact en recharge")
+	cible.position = Vector2(0, -1000)
+	cible.phase = "ghost"
+	combat.resolve(0, 1, [cible], [tour])
+	_verifier(tour.counters.visits[cible.id] == "inside", "La phase fantôme ne compte pas comme sortie")
+	cible.phase = ""
+	combat.resolve(0, 1, [cible], [tour])
+	_verifier(tour.counters.visits[cible.id] == "left", "Déjà-vu voit la sortie lointaine en recharge")
+
+	# Les deux corps partagent leurs PV. Une égalité parfaite garde le dernier candidat.
+	tour.fitted.clear()
+	tour.level = 4
+	tour.specialization = TowerRank.DOUBLE_SHOT
+	cible.position = Vector2(5, 0)
+	var jumelle := _ennemi(Vector2(-5, 0), 211, 80, 80)
+	jumelle.distance = cible.distance
+	jumelle.leader = cible
+	jumelle.twin = true
+	var autre := _ennemi(Vector2(24, 0), 100, 80, 80)
+	combat.resolve(0, 1, [autre, cible, jumelle], [tour])
+	_verifier(tour.target == jumelle and tour.second_target == autre, "Tir double sépare les groupes de PV")
+	combat.resolve(0, 1, [jumelle, autre, cible], [tour])
+	_verifier(tour.target == cible and tour.second_target == autre, "Départage stable dans l’ordre inverse")
+	var premiere := TowerState.new(1, Vector2.ZERO, NIVEAU.tower("luciole"), ville)
+	var suivante := TowerState.new(2, Vector2.ZERO, NIVEAU.tower("luciole"), ville)
+	cible.hp = 1
+	combat.resolve(0, 1, [autre, cible, jumelle], [premiere, suivante])
+	_verifier(premiere.target == jumelle and cible.hp == 0 and suivante.target == autre,
+			"Une élimination retire les deux corps des choix de la tour suivante dans le même pas")
+
 func _strategiques() -> void:
 	# Espèces de test isolées. Les créatures de la campagne restent inchangées.
 	var courbe := PackedVector2Array([Vector2.ZERO, Vector2(1000, 0)])
@@ -200,6 +251,7 @@ func _commandes() -> void:
 	var menu := hud.layout.menu_buttons("targeting")
 	_verifier(g.build(1, "luciole") and g.build(2, "luciole") and g.build(3, "givre") and g.build(6, "comete"), "Déploiement")
 	_deblocage()
+	_verifier(session.modal.is_empty() and not session.dialogue_active, "Retour sur la carte après l’achat")
 	session.launch()
 	session.advance(0.5)
 	session.select_slot(1)
@@ -298,6 +350,7 @@ func _commandes() -> void:
 
 func _jouer() -> void:
 	_combat()
+	_limites()
 	_strategiques()
 	_ancien_profil()
 	var profil := Luma.new_session()
@@ -305,6 +358,8 @@ func _jouer() -> void:
 	profil.profile.record_visit("niveau_2")
 	profil.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	profil.sound = false
+	# La ville équipée annonce les modules à la visite. Garder les deux Échap pour les menus.
+	profil.skip_story = true
 	_verifier(stockage.save(profil, NIVEAU.id) == OK, "Profil de test isolé")
 	var debut := JARDIN.instantiate()
 	debut._storage = stockage

@@ -32,7 +32,7 @@ static func fire_ring(combat: Combat, tower: TowerState, first: MobState, nearby
 		if "M081" in tower.fitted and state.get("missed", false):
 			for side in [-1, 1]:
 				var center := tower.position + Vector2(100 * side, 0)
-				var radius := 95.0
+				var radius := 95.0 * tower.mastery
 				state.rings[side] = {"damage": roundi(tower.damage * Projectile.FLANK_POWER), "point": center, "radius": radius,
 						"contacts": _keep_contacts(previous.get(side, {}).get("contacts", {}), nearby)}
 				combat.trigger_module(tower, "M081", center, Vector2.INF, radius)

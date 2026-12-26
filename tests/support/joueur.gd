@@ -63,7 +63,7 @@ func _payer(s: GameSession, id: String, reserve: int) -> bool:
 		return false
 	if g.gold < avant:
 		var famille := "lieu" if id in s.city.sites else "tech" if id in Research.TECH else "étude" if id in Research.GEN else "module" if id in Research.MODULES else "modèle" if id in Research.TOWERS else "usine"
-		achats.append([famille, id, avant - g.gold])
+		achats.append(["skin" if id in SkinCollection.PRICES else famille, id, avant - g.gold])
 		purchases += avant - g.gold
 	return true
 
@@ -131,6 +131,8 @@ func _investir(s: GameSession, reserve: int) -> void:
 				route.append("%s %s %d" % [modele,stat,i+1])
 	route += lieux
 	route += Research.TECH.keys()
+	if optimise:
+		route += _skins_for_workshop(s)
 	for id in route:
 		if not _payer(s, id, reserve):
 			break
