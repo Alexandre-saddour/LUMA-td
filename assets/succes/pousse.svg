@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 60 40">
+  <defs>
+    <linearGradient id="feuille" x1=".2" y1=".05" x2=".35" y2="1">
+      <stop stop-color="#f8ff79"/><stop offset=".42" stop-color="#9ef143"/>
+      <stop offset=".78" stop-color="#42d35a"/><stop offset="1" stop-color="#058260"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#feuille)" stroke="#ffed94" stroke-width="2.4" d="M25 35L24 30C4 32-1 16 4 13Q18 7 28 20C30 5 48-1 56 4C61 16 49 30 33 27L32 35Q28 39 25 35Z"/>
+  <path d="M26 35Q25 23 11 18Q23 19 28 26Q33 12 49 8Q31 18 31 35Q29 37 26 35Z" fill="#087f5a"/>
+  <path d="M28 34Q30 18 48 9Q29 16 28 30Q24 20 12 18Q26 23 28 34Z" fill="#dcff7a"/>
+  <path d="M4 15Q14 8 24 18Q14 14 4 15M32 15Q37 2 53 5Q38 7 32 15" fill="#ffffdd"/>
+</svg>

@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="sun" x2=".28" y2="1">
+    <stop stop-color="#fffdd5"/><stop offset=".38" stop-color="#ffe855"/><stop offset=".68" stop-color="#ffad15"/><stop offset="1" stop-color="#e45224"/>
+  </linearGradient>
+  <linearGradient id="sky" x2=".18" y2="1">
+    <stop stop-color="#c1fff8"/><stop offset=".38" stop-color="#21f0fa"/><stop offset=".74" stop-color="#0097f4"/><stop offset="1" stop-color="#1248cd"/>
+  </linearGradient>
+  <linearGradient id="plum" x2="0" y2="1">
+    <stop stop-color="#9765f4"/><stop offset=".53" stop-color="#5836b5"/><stop offset="1" stop-color="#232365"/>
+  </linearGradient>
+  <linearGradient id="leaf" x2=".2" y2="1">
+    <stop stop-color="#eff75b"/><stop offset=".54" stop-color="#79ed58"/><stop offset="1" stop-color="#009572"/>
+  </linearGradient>
+  <linearGradient id="coral" x2=".38" y2="1">
+    <stop stop-color="#ffb57e"/><stop offset=".38" stop-color="#ff6568"/><stop offset=".72" stop-color="#ef2366"/><stop offset="1" stop-color="#97215e"/>
+  </linearGradient>
+  <linearGradient id="steel" x2=".38" y2="1">
+    <stop stop-color="#fff"/><stop offset=".36" stop-color="#c8f4ff"/><stop offset=".83" stop-color="#4999ee"/><stop offset="1" stop-color="#4f57b9"/>
+  </linearGradient>
+</defs>
+<!-- Étendard de la première victoire -->
+<g transform="translate(0 0)" stroke="#ffedac" stroke-width="4" stroke-linejoin="round">
+  <path d="M22 116L27 17" stroke-width="12"/><path d="M22 116L27 17" stroke="#ad5139" stroke-width="6"/>
+  <path d="M30 22C60 1 77 44 117 21L100 46L115 65C77 88 64 41 29 68Z" fill="url(#coral)"/>
+  <path d="M33 25Q54 15 73 31Q51 23 33 33ZM59 29L65 40L77 46L64 47L57 57L53 44L42 39L54 38Z" stroke="none" fill="#ffffcd"/>
+  <circle cx="27" cy="14" r="9" fill="url(#sun)"/>
+</g>
+<!-- Îlot flottant -->
+<g transform="translate(128 0)">
+  <path d="M6 48Q9 20 64 20T122 48L103 85L68 113L28 95Z" stroke="#fff1bc" stroke-width="4" fill="url(#plum)"/>
+  <path d="M9 49L45 69L68 110L27 91Z" fill="#5592ff"/><path d="M104 79L68 110L85 64L117 45Z" fill="#203572"/>
+  <path d="M8 53C4 19 119 11 121 46L110 62L100 57L92 68L75 67L62 80L40 66L22 68Z" fill="#087364"/>
+  <path d="M7 45C9 13 117 14 121 43Q115 60 97 55L89 62L74 60Q61 76 48 61Q25 66 23 56Q9 57 7 45" fill="url(#leaf)" stroke="#fffcb4" stroke-width="3"/>
+  <path d="M35 55Q52 54 62 61L63 94L52 86L42 93Z" fill="url(#sky)"/>
+  <path d="M40 56L47 82L47 57M53 61L58 87L58 61" fill="#c6fffe"/>
+</g>
+<!-- Crête de la déferlante -->
+<g transform="translate(256 0)" stroke-linejoin="round">
+  <path fill="url(#sky)" stroke="#e0ffff" stroke-width="5" d="M5 88C28 82 24 31 66 22C103 14 119 45 108 62C106 44 77 43 79 65Q83 90 122 73Q102 113 68 108Q30 108 5 88Z"/>
+  <path fill="#1342b6" d="M18 90C47 77 46 46 72 43C45 57 67 106 108 89Q74 117 18 90Z"/>
+  <path fill="#95ffff" d="M16 86Q46 27 66 29C44 42 39 85 16 86M40 92Q64 103 83 99Q62 111 40 92"/>
+  <path fill="#fff" d="M36 49C45 29 52 35 58 22Q64 10 76 17Q90 10 99 23C110 21 117 32 114 40Q122 57 106 62C111 53 99 45 94 52Q91 37 78 44Q67 27 57 43Q47 37 36 49Z"/>
+  <circle cx="29" cy="26" r="7" fill="#cbffff"/><circle cx="44" cy="13" r="4" fill="#fff"/>
+</g>
+<!-- Glaçon transparent avec arêtes de givre -->
+<g transform="translate(384 0)" stroke-linejoin="round">
+  <path d="M9 26L26 10L103 10L120 27L120 100L102 118L26 118L9 101Z" fill="#4ddffe" fill-opacity=".26" stroke="#e3ffff" stroke-width="5"/>
+  <path d="M11 28L28 13H102L118 28L95 24L93 36L83 24L38 25L22 39L20 89L11 99Z" fill="#99ffff"/>
+  <path d="M118 33L105 55L104 92L88 102L25 105L12 97L27 116H100L118 99Z" fill="url(#sky)"/>
+  <path d="M20 33L35 17H62L20 58ZM114 66L80 108L98 105L115 89Z" fill="#fff" opacity=".65"/>
+  <path d="M27 29L36 24H85M20 76V51" stroke="white" fill="none" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- Engrenage -->
+<g transform="translate(0 128)">
+  <path fill="url(#sun)" stroke="#fff2b0" stroke-width="3" stroke-linejoin="round" fill-rule="evenodd" d="M104 48L106 53L122 53L122 75L106 75L104 80L101 86L113 97L97 113L86 101L80 104L75 106L75 122L53 122L53 106L48 104L42 101L31 113L15 97L27 86L24 80L22 75L6 75L6 53L22 53L24 48L27 42L15 31L31 15L42 27L48 24L53 22L53 6L75 6L75 22L80 24L86 27L97 15L113 31L101 42ZM40 64A24 24 0 1 0 88 64A24 24 0 1 0 40 64Z"/>
+  <circle cx="64" cy="64" r="30" fill="none" stroke="#bd581b" stroke-width="4"/>
+  <path d="M29 66Q30 30 65 29" fill="none" stroke="#fff8b0" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- Clé -->
+<g transform="translate(128 128)">
+  <path fill="url(#steel)" stroke="#ebfffc" stroke-width="5" d="M83 11L67 28L71 46L91 49L109 32Q118 65 82 69L41 115C24 129 1 108 16 88L60 49Q53 18 83 11Z"/>
+  <path fill="#224790" d="M25 92L59 62L69 72L37 106Q22 112 25 92"/>
+  <circle cx="33" cy="97" r="6" fill="#fadb49"/>
+</g>
+<!-- Pages de l'encyclopédie -->
+<g transform="translate(256 128)" stroke-linejoin="round">
+  <path fill="url(#plum)" stroke="#ffdd8f" stroke-width="4" d="M6 38Q30 25 64 45Q91 24 122 38V104Q92 97 64 114Q39 98 6 104Z"/>
+  <path fill="#ffb642" d="M11 32Q37 27 64 44Q91 27 117 32V96Q87 93 64 108Q42 93 11 96"/>
+  <path fill="#fff5c8" d="M14 28Q45 21 64 44Q83 21 114 28L112 91Q87 86 64 104Q41 86 16 91Z"/>
+  <path fill="#efb570" d="M64 44Q65 26 104 21Q76 31 64 104Q52 31 24 21Q63 26 64 44"/>
+  <path fill="#ff5573" d="M84 87L99 83V113L91 104L84 115Z"/>
+</g>
+<!-- Loupe de terrain -->
+<g transform="translate(384 128)">
+  <path stroke="#ffdb83" stroke-width="26" stroke-linecap="round" d="M82 82L110 110"/>
+  <path stroke="#7041bb" stroke-width="15" stroke-linecap="round" d="M82 82L110 110"/>
+  <circle cx="51" cy="51" r="42" stroke="#fff5ce" stroke-width="16" fill="#36dcff" fill-opacity=".14"/>
+  <circle cx="51" cy="51" r="42" stroke="url(#sun)" stroke-width="10" fill="none"/>
+  <path d="M22 48Q25 26 45 24" stroke="white" stroke-width="8" stroke-linecap="round" fill="none"/>
+</g>
+<!-- Couronne du roi Pom -->
+<g transform="translate(0 256)" stroke-linejoin="round">
+  <path fill="url(#sun)" stroke="#fff4b6" stroke-width="5" d="M19 93Q5 40 14 35Q22 26 39 48Q52 17 64 17Q76 17 89 48Q106 26 114 35Q123 40 109 93Z"/>
+  <path d="M44 62L64 32L84 62L64 83Z" fill="#be5423"/>
+  <path d="M49 60L64 37L79 60L64 79Z" fill="url(#sky)" stroke="#fff9ba" stroke-width="3"/>
+  <path d="M17 86Q64 68 111 86Q121 104 109 104Q64 88 19 104Q7 104 17 86" stroke="#fff2b0" stroke-width="4" fill="url(#sun)"/>
+</g>
+<!-- Coffre et couvercle -->
+<g transform="translate(128 256)">
+  <path d="M6 38H122L112 91Q64 107 16 91Z" fill="url(#plum)" stroke="#ffedac" stroke-width="4"/>
+  <path d="M12 43H116L110 64Q64 76 18 64Z" fill="#9328b1"/>
+  <path d="M17 39H32L37 95L23 92ZM96 39H111L105 92L91 95Z" fill="url(#sun)"/>
+  <path d="M8 41Q64 50 120 41" fill="none" stroke="#ffc122" stroke-width="10"/>
+  <rect x="47" y="38" width="34" height="39" rx="8" fill="url(#sun)" stroke="#fff5aa" stroke-width="3"/>
+  <circle cx="64" cy="53" r="7" fill="#4a277d"/><path d="M64 54L59 68H69Z" fill="#4a277d"/>
+</g>
+<g transform="translate(256 256)">
+  <path d="M9 85Q3 41 34 39H94Q125 41 119 85Z" fill="url(#coral)" stroke="#ffedac" stroke-width="5"/>
+  <path d="M15 83Q11 43 37 40H49Q30 49 32 83M113 83Q117 43 91 40H79Q98 49 96 83" fill="url(#sun)"/>
+  <path d="M6 85Q64 65 122 85Q64 108 6 85" fill="#65265a" stroke="#ffd14f" stroke-width="5"/>
+</g>
+<!-- Croche -->
+<g transform="translate(384 256)">
+  <path fill="url(#coral)" stroke="#ffedac" stroke-width="5" d="M38 81V25L112 9V85C110 111 72 109 72 92C72 81 86 74 99 76V41L52 52V98C52 119 10 126 10 103Q9 84 38 81Z"/>
+</g>
+<!-- Casquette du tacticien -->
+<g transform="translate(0 384)">
+  <path d="M11 68Q9 19 64 20Q119 19 117 68L109 86H19Z" fill="url(#sky)" stroke="#fff7be" stroke-width="5"/>
+  <path d="M42 67Q42 29 60 22Q22 24 20 64M86 67Q86 29 68 22Q106 24 108 64" fill="#2842a4"/>
+  <path d="M12 66Q64 50 116 66V83H12Z" stroke="#ffeea2" stroke-width="5" fill="#262260"/>
+  <path d="M11 82Q64 66 117 82Q106 115 64 100Q22 115 11 82" stroke="#ffdd86" stroke-width="4" fill="url(#plum)"/>
+  <path d="M64 30L71 46L90 55L71 62L64 79L57 62L38 55L57 46Z" fill="url(#sun)" stroke="#fff4a8" stroke-width="4"/>
+</g>
+<!-- Bon de commande -->
+<g transform="translate(128 384)">
+  <path d="M20 6H108V120L93 109L78 120L64 109L50 120L35 109L20 120Z" fill="#fff5cd" stroke="#ffcc5e" stroke-width="4"/>
+  <path d="M32 27H96M32 45H72M32 62H88" stroke="#b28872" stroke-width="9"/>
+  <path d="M39 81L58 96L93 61" stroke="#14bd87" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<!-- Remparts de la Citadelle -->
+<g transform="translate(256 384)" stroke-linejoin="round">
+  <path d="M38 80V43L64 7L90 43V80Z" stroke="#ffea95" stroke-width="5" fill="url(#coral)"/>
+  <path d="M45 42H83V104H45Z" fill="url(#steel)" stroke="#fffadf" stroke-width="3"/>
+  <path d="M8 99V49L24 25L40 49V63H88V49L104 25L120 49V99Q60 128 8 99Z" fill="url(#steel)" stroke="#fff4bf" stroke-width="4"/>
+  <path d="M5 51L24 22L43 51ZM85 51L104 22L123 51Z" fill="url(#plum)" stroke="#ffe592" stroke-width="4"/>
+  <path d="M23 63V79M105 63V79M64 46V56" stroke="#313783" stroke-width="9"/>
+  <path d="M46 109V93A18 18 0 0 1 82 93V109Z" fill="#293073" stroke="#ffc239" stroke-width="4"/>
+  <path d="M54 109V94A10 10 0 0 1 74 94V109Z" fill="url(#sun)"/>
+  <path d="M11 97Q64 115 117 97" fill="none" stroke="#ffcf48" stroke-width="5"/>
+</g>
+<!-- Dernier cœur -->
+<g transform="translate(384 384)">
+  <path fill="url(#coral)" stroke="#ffeb9b" stroke-width="5" d="M64 112C-46 51 24-19 64 33C104-19 174 51 64 112Z"/>
+  <path d="M20 45Q23 29 40 30" stroke="#fff4cb" stroke-linecap="round" stroke-width="8" fill="none"/>
+  <g fill="#4d1748">
+    <ellipse cx="42" cy="61" rx="7" ry="9"/><ellipse cx="86" cy="61" rx="7" ry="9"/>
+    <ellipse cx="64" cy="74" rx="6" ry="8"/>
+  </g>
+  <path d="M35 49L45 44M83 44L93 49" stroke="#4d1748" stroke-linecap="round" stroke-width="5"/>
+  <circle cx="40" cy="58" r="2.7" fill="#fff"/><circle cx="84" cy="58" r="2.7" fill="#fff"/>
+</g>
+</svg>

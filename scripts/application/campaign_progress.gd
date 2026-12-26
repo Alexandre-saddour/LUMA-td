@@ -37,15 +37,19 @@ func sequence(profile: PlayerProfile, skip_story: bool) -> String:
 		return profile.prologue
 	if profile.prologue == "intro":
 		profile.prologue = "defend"
+		profile.mark_story_seen(StoryCatalog.PROLOGUE_INTRO)
 	else:
-		complete_lighthouse(profile)
+		complete_lighthouse(profile, true)
 	return ""
 
-func complete_lighthouse(profile: PlayerProfile) -> bool:
+func complete_lighthouse(profile: PlayerProfile, skipped := false) -> bool:
 	var city := profile.city
 	if CityState.LIGHTHOUSE not in city.built and not city.build(CityState.LIGHTHOUSE, profile.wallet, true):
 		return false
 	profile.collection.unlock_city_rewards(city.happiness.total)
 	profile.prologue = "complete"
+	profile.mark_story_seen(StoryCatalog.PROLOGUE_RETURN)
+	if skipped:
+		profile.mark_story_seen(StoryCatalog.LIGHTHOUSE_RESTORED)
 	profile.achievements.on_city_changed(city)
 	return true

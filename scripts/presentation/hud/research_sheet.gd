@@ -331,7 +331,7 @@ func _action_button() -> void:
 	var action := ""
 	if ui.tower:
 		action = "tech_return"
-		title = "Voir les tours" if ui.from_catalog else "Retour à la recherche"
+		title = "Retour à la recherche"
 	elif ui.research.owns(ui.selected_id):
 		canvas.draw_rounded(button_rect, 21, Color("10445a"))
 		var status := "Fabriqué" if module else ("Étude terminée" if genetic else "Terminée")

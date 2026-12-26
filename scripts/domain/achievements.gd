@@ -26,6 +26,10 @@ const _BOSS_ACHIEVEMENTS: Dictionary[String, String] = {
 	"umbro": "boss_umbro",
 }
 
+const _KILL_ACHIEVEMENTS := [
+	"eliminations_100", "eliminations_1000", "eliminations_5000", "eliminations_15000",
+]
+
 const _INT_COUNTERS := [
 	"kills", "waves", "thieves", "figues", "buds",
 	"frozen", "impales", "headhunter_best", "max_gold",
@@ -289,14 +293,9 @@ func on_mob_spawned(city: CityState) -> void:
 
 func on_mob_killed(game: Simulation, mob: MobState) -> void:
 	counters.kills += 1
-	if counters.kills >= 100:
-		_unlock("eliminations_100")
-	if counters.kills >= 1000:
-		_unlock("eliminations_1000")
-	if counters.kills >= 5000:
-		_unlock("eliminations_5000")
-	if counters.kills >= 15000:
-		_unlock("eliminations_15000")
+	for id: String in _KILL_ACHIEVEMENTS:
+		if counters.kills >= goal(id):
+			_unlock(id)
 
 	var kind := mob.species.id
 	if _BOSS_ACHIEVEMENTS.has(kind):

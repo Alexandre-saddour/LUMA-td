@@ -11,9 +11,9 @@ var workshop := WorkshopPanel.new(ui)
 var factory := FactoryList.new(ui, sheet)
 
 const INITIAL := {"ARM": "ARM_01", "CHI": "CHI_04", "ENE": "ENE_01"}
-const CATALOG := Rect2(203, 122, 1514, 836)
+const DIALOG := Rect2(203, 122, 1514, 836)
 const RESET := Rect2(580, 358, 760, 363)
-const WINDOWS := {"catalog": CATALOG, "reset": RESET, "zoom": CATALOG, "related": CATALOG, "bestiary": CATALOG}
+const WINDOWS := {"reset": RESET, "zoom": DIALOG, "related": DIALOG, "bestiary": DIALOG}
 
 var _layout: HudLayout
 var _areas: Dictionary
@@ -57,7 +57,6 @@ func refresh(session: GameSession, theme_data: GameSkin, layout: HudLayout, targ
 		if session.city.research.active_study or ui.session != session:
 			lab.specimen = session.city.research.active_study
 		ui.expanded = false
-		ui.from_catalog = false
 		_clear_notice()
 	ui.session = session
 	_layout = layout
@@ -108,12 +107,12 @@ func _arrange() -> void:
 		factory.reset_assembly()
 	if ui.active_page != "factory" and (_dialog != "zoom" or not ui.tower):
 		_release_portrait()
-	ui.buttons = {
-		"back": Rect2(36, 36, 66, 66),
-		"tech_expand": Rect2(ui.stage_width() - 102, 36, 66, 66),
-	}
+	if ui.active_page not in ["lab", "workshop"]:
+		ui.expanded = false
+	ui.buttons = {"back": Rect2(36, 36, 66, 66)}
+	if ui.active_page in ["lab", "workshop"]:
+		ui.buttons.tech_expand = Rect2(ui.stage_width() - 102, 36, 66, 66)
 	if not ui.expanded:
-		ui.buttons.tech_catalog = Rect2(1336, 36, 239, 66)
 		var i := 0
 		for page in ui.pages():
 			if page != ui.active_page:
@@ -127,7 +126,7 @@ func _arrange() -> void:
 	elif ui.active_page == "factory":
 		factory.arrange(_layout)
 	else:
-		if not ui.session.city.tech_visible(ui.tech):
+		if not ui.session.city.tech_visible(ui.tech) or ui.session.city.tech_locked(ui.tech):
 			ui.tech = INITIAL.ARM
 		if ui.session.take_chemistry_reveal():
 			ui.reveal.start(true)
@@ -150,12 +149,6 @@ func _arrange() -> void:
 			var ids := ui.session.campaign.species.keys()
 			for key in lab.bestiary:
 				_areas["tech_select_" + key] = _bestiary_cell(ids.find(lab.bestiary[key].id))
-		"catalog":
-			_areas.tech_close = Rect2(1615, 160, 58, 58)
-			var catalog := ui.catalog()
-			for i in catalog.size():
-				var id: String = catalog[i]
-				_areas["tech_tower_" + id] = Rect2(251 + i % 2 * 716, 280 + floori(i / 2.0) * 124, 702, 111)
 		"related":
 			_areas.tech_close = Rect2(1615, 160, 58, 58)
 			for i in sheet.related_ids.size():
@@ -170,6 +163,8 @@ func _arrange() -> void:
 
 func _position_research() -> void:
 	for id in ui.shown_nodes():
+		if ui.session.city.tech_locked(id):
+			continue
 		var r := ui.ribbon(id)
 		var top := ui.tech_position(id).y - 48
 		ui.buttons["tech_select_" + id] = Rect2(r.position.x, top, r.size.x, r.end.y - top)
@@ -204,7 +199,7 @@ func hit(point: Vector2) -> String:
 func _select(id: String) -> void:
 	var page := "workshop"
 	if id in Research.TECH:
-		if not ui.session.city.tech_visible(id):
+		if not ui.session.city.tech_visible(id) or ui.session.city.tech_locked(id):
 			return
 		page = "tech"
 	elif id in Research.GEN or id in lab.bestiary:
@@ -240,13 +235,11 @@ func _switch(page: String) -> void:
 		_areas = _layout.menu_buttons(page)
 		ui.session.change_research_building(page)
 	ui.tower = ""
-	ui.from_catalog = false
 	_dialog = ""
 
 func _stop_tracking() -> void:
 	ui.tower = ""
-	_dialog = "catalog" if ui.from_catalog else ""
-	ui.from_catalog = false
+	_dialog = ""
 
 func _study() -> void:
 	var before := ui.research.completed()
@@ -274,6 +267,7 @@ func _study() -> void:
 func activate(action: String) -> void:
 	if action not in _areas or ui.session.modal != ui.active_page:
 		return
+	var previous_page := ui.active_page
 	_clear_notice()
 	match action:
 		"tech_close", "tech_cancel":
@@ -286,7 +280,6 @@ func activate(action: String) -> void:
 		"tech_bestiary":
 			lab.studies_open = false
 			_dialog = "bestiary"
-		"tech_catalog": _dialog = "catalog"
 		"tech_reset": _dialog = "reset"
 		"tech_confirm":
 			ui.session.reset_research()
@@ -350,23 +343,20 @@ func activate(action: String) -> void:
 			ui.tower = ""
 		"back":
 			ui.session.back()
-			feedback.emit("ui")
 			return
 		"tech_return", "tech_untrack": _stop_tracking()
 		"tech_required", "tech_next": _select(sheet.first_link)
 		_ when action.begins_with("tech_tower_"):
-			var id := action.trim_prefix("tech_tower_")
-			if ui.active_page == "factory":
-				_select(id)
-			else:
-				ui.tower = id
-				ui.from_catalog = _dialog == "catalog"
-				_dialog = ""
+			ui.tower = action.trim_prefix("tech_tower_")
+			_dialog = ""
 		_ when action.begins_with("tech_tab_"):
 			_select(_selection[action.trim_prefix("tech_tab_")])
 		_ when action.begins_with("tech_select_") or action.begins_with("tech_link_"):
 			_select(action.trim_prefix("tech_select_").trim_prefix("tech_link_"))
-	if action not in ["tech_study", "tech_validate"] and not action.begins_with("model_") and not action.begins_with("improve_"):
+	if action == "tech_confirm":
+		feedback.emit("reset")
+	elif previous_page == ui.active_page and action not in ["tech_study", "tech_validate"] \
+			and not action.begins_with("model_") and not action.begins_with("improve_") and not action.begins_with("tech_fit_"):
 		feedback.emit("ui")
 	hover = ""
 	_arrange()
@@ -376,6 +366,8 @@ func _neighbor(direction: Vector2) -> String:
 	var best := ui.tech
 	var distance := INF
 	for id in ui.shown_nodes():
+		if ui.session.city.tech_locked(id):
+			continue
 		var delta := ui.tech_position(id) - ui.tech_position(ui.tech)
 		var advance := delta.dot(direction)
 		var score := advance + absf(delta.cross(direction)) * 1.35
@@ -400,9 +392,6 @@ func key(code: int, shift: bool, focus: String) -> String:
 		return ""
 	var directions := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_DOWN: Vector2.DOWN, KEY_UP: Vector2.UP}
 	if not _dialog:
-		if code == KEY_T and not ui.expanded:
-			activate("tech_catalog")
-			return ""
 		var number := code - (KEY_KP_1 if code >= KEY_KP_1 else KEY_1)
 		if ui.active_page == "tech" and number in [0, 1, 2]:
 			var domain: String = ResearchCanvas.TABS.keys()[number]
@@ -497,7 +486,6 @@ func _draw() -> void:
 		draw_close_button(_areas.tech_close, "tech_close")
 		match _dialog:
 			"zoom": _zoom()
-			"catalog": _catalog()
 			"reset": _reset()
 			"related": _related()
 			"bestiary": _bestiary_view()
@@ -516,26 +504,6 @@ func _dialog_title(icon: String, title: String, y: int) -> void:
 	var w := ui.width(title, 41)
 	ui.art(icon, Vector2(952 - w * .5, y), 55)
 	draw_label(title, 995, y, 41)
-
-func _catalog() -> void:
-	var ready := ui.unlocked_towers()
-	var catalog := ui.catalog()
-	_dialog_title("livre", "Tours débloquées · %d / %d" % [ready.size(), catalog.size()], 191)
-	draw_label("Choisis une tour pour consulter ses recherches requises.", 960, 247, 24, ResearchCanvas.LIGHT)
-	for id in catalog:
-		var info: Dictionary = Research.TOWERS[id]
-		var complete: bool = id in ready
-		var action: String = "tech_tower_" + id
-		var r: Rect2 = _areas[action]
-		ui.box(r, action, Color("193c6c99"), Color("37dca7") if complete else Color("193c6c99"), 18)
-		if ui.active_page == "factory" and not complete:
-			factory.draw_locked_portrait(id, r.position + Vector2(70, 55), 84)
-			draw_label(info.name, r.position.x + 136, r.get_center().y, 29, PAPER, true, 430)
-			continue
-		draw_tower_portrait(id, r.position + Vector2(70, 55), 84)
-		draw_label(info.name, r.position.x + 136, r.position.y + 38, 29, PAPER, true, 430)
-		draw_label(info.cat, r.position.x + 136, r.position.y + 78, 22, ResearchCanvas.LIGHT, true, 400)
-		ui.art("acquis" if complete else "attente", Vector2(r.end.x - 39, r.get_center().y), 36)
 
 func _related() -> void:
 	_dialog_title("ARM_07", "Modules associés · %d" % sheet.related_ids.size(), 191)

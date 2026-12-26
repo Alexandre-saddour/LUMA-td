@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="768" viewBox="0 0 384 256">
+  <defs>
+    <linearGradient id="lagon" x1=".7" y1="0" x2=".42" y2="1">
+      <stop stop-color="#bafffa"/><stop offset=".18" stop-color="#37f8f2"/><stop offset=".49" stop-color="#00b8ed"/>
+      <stop offset=".79" stop-color="#3464d9"/><stop offset="1" stop-color="#6024a8"/>
+    </linearGradient>
+    <linearGradient id="aube" x1=".65" y1="0" x2=".49" y2="1">
+      <stop stop-color="#fffab4"/><stop offset=".23" stop-color="#ffce55"/><stop offset=".53" stop-color="#ff7952"/>
+      <stop offset=".79" stop-color="#ef437d"/><stop offset="1" stop-color="#a43eaa"/>
+    </linearGradient>
+    <linearGradient id="nacre" x2=".12" y2="1">
+      <stop stop-color="#fffabd"/><stop offset=".49" stop-color="#fffceb"/><stop offset="1" stop-color="#fec999"/>
+    </linearGradient>
+    <linearGradient id="reflet" x1=".6" y1="0" x2=".24" y2="1">
+      <stop stop-color="#ffc348"/><stop offset=".55" stop-color="#fffeb1"/><stop offset="1" stop-color="#ea8024"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 0)" stroke-linejoin="round">
+    <!-- Dos et ventre -->
+    <path d="M22 54Q48 76 86 43C135 0 189 0 210 40C228 76 195 113 146 113Q62 111 18 70Z" fill="url(#lagon)" stroke="#fff1a7" stroke-width="4"/>
+    <path d="M44 76C102 116 147 85 213 62Q208 108 148 111Q89 112 44 76Z" fill="url(#nacre)"/>
+    <path d="M103 96Q121 104 126 109M130 94Q150 100 154 110M154 87Q174 93 178 104M178 78Q195 83 198 92" fill="none" stroke="#f8af75" stroke-width="3" stroke-linecap="round"/>
+    <path d="M31 68C93 93 94 48 137 42Q111 46 100 69C90 85 58 92 31 68Z" fill="#0968d5" opacity=".56"/>
+    <path d="M31 61C66 81 86 38 116 27C92 39 85 78 49 69Q110 95 126 68Q132 59 145 62C126 63 129 105 53 73Z" fill="#ffffff" opacity=".18"/>
+    <path d="M125 23C146 8 179 8 198 29C171 13 153 15 125 23Z" fill="white"/>
+    <path d="M173 69Q196 82 214 61M172 65L169 72" fill="none" stroke="#1b2457" stroke-width="4.3" stroke-linecap="round"/>
+    <ellipse cx="136" cy="72" rx="12" ry="6.8" fill="#ff81a2"/>
+    <ellipse cx="148" cy="56" rx="10.4" ry="12.2" fill="#19184a"/>
+    <circle cx="151" cy="52.5" r="4.2" fill="white"/><circle cx="144" cy="61" r="1.9" fill="#6aecff"/>
+    <ellipse cx="179" cy="28" rx="12" ry="4.5" fill="#fffef0" transform="rotate(15 179 28)"/>
+    <circle cx="197" cy="35" r="3" fill="white"/>
+    <!-- Une carte du ciel sur le flanc -->
+    <path d="M54 68L83 67L96 49L110 52L125 34" fill="none" stroke="#fffadd" stroke-width="1.7"/>
+    <g fill="#fffcbd">
+      <circle cx="54" cy="68" r="3.1"/><circle cx="83" cy="67" r="3.8"/><circle cx="110" cy="52" r="3"/>
+      <circle cx="75" cy="76" r="1.9"/><circle cx="118" cy="44" r="1.5"/><circle cx="122" cy="64" r="2.6"/>
+      <path d="M96 35Q98 46 109 49Q98 51 96 62Q94 51 83 49Q94 46 96 35ZM125 24Q126 33 135 34Q126 35 125 44Q124 35 115 34Q124 33 125 24Z"/>
+    </g>
+    <!-- Nageoire caudale, charnière en 294,65 -->
+    <path d="M306 58C275 58 292 9 228 8Q251 17 251 37Q250 58 276 64Q242 69 238 96Q237 111 229 118C291 118 278 71 306 72Z" fill="url(#lagon)" stroke="#ffeca0" stroke-width="4"/>
+    <path d="M244 15C270 42 254 52 284 59Q265 51 261 33Q259 22 244 15M240 110C271 106 256 84 279 72C252 84 263 94 240 110" fill="#ffffff" opacity=".73"/>
+    <path d="M233 10Q263 17 271 40M232 117Q268 112 275 86" stroke="url(#reflet)" stroke-width="4" fill="none"/>
+    <!-- Nageoire pectorale, charnière en 364,37 -->
+    <path d="M356 31C329 38 341 69 312 77Q357 98 376 49Q383 25 356 31Z" fill="url(#lagon)" stroke="#ffefa5" stroke-width="4"/>
+    <path d="M317 78Q352 82 366 49Q349 72 317 78" fill="url(#reflet)"/>
+  </g>
+  <g transform="translate(0 128)" stroke-linejoin="round">
+    <!-- Dos et ventre -->
+    <path d="M22 54Q48 76 86 43C135 0 189 0 210 40C228 76 195 113 146 113Q62 111 18 70Z" fill="url(#aube)" stroke="#fff1a7" stroke-width="4"/>
+    <path d="M44 76C102 116 147 85 213 62Q208 108 148 111Q89 112 44 76Z" fill="url(#nacre)"/>
+    <path d="M103 96Q121 104 126 109M130 94Q150 100 154 110M154 87Q174 93 178 104M178 78Q195 83 198 92" fill="none" stroke="#f8af75" stroke-width="3" stroke-linecap="round"/>
+    <path d="M31 68C93 93 94 48 137 42Q111 46 100 69C90 85 58 92 31 68Z" fill="#fb3c5a" opacity=".56"/>
+    <path d="M31 61C66 81 86 38 116 27C92 39 85 78 49 69Q110 95 126 68Q132 59 145 62C126 63 129 105 53 73Z" fill="#ffffff" opacity=".18"/>
+    <path d="M125 23C146 8 179 8 198 29C171 13 153 15 125 23Z" fill="white"/>
+    <path d="M173 69Q196 82 214 61M172 65L169 72" fill="none" stroke="#1b2457" stroke-width="4.3" stroke-linecap="round"/>
+    <ellipse cx="136" cy="72" rx="12" ry="6.8" fill="#ff81a2"/>
+    <ellipse cx="148" cy="56" rx="10.4" ry="12.2" fill="#19184a"/>
+    <circle cx="151" cy="52.5" r="4.2" fill="white"/><circle cx="144" cy="61" r="1.9" fill="#6aecff"/>
+    <ellipse cx="179" cy="28" rx="12" ry="4.5" fill="#fffef0" transform="rotate(15 179 28)"/>
+    <circle cx="197" cy="35" r="3" fill="white"/>
+    <!-- Une carte du ciel sur le flanc -->
+    <path d="M54 68L83 67L96 49L110 52L125 34" fill="none" stroke="#fffadd" stroke-width="1.7"/>
+    <g fill="#fffcbd">
+      <circle cx="54" cy="68" r="3.1"/><circle cx="83" cy="67" r="3.8"/><circle cx="110" cy="52" r="3"/>
+      <circle cx="75" cy="76" r="1.9"/><circle cx="118" cy="44" r="1.5"/><circle cx="122" cy="64" r="2.6"/>
+      <path d="M96 35Q98 46 109 49Q98 51 96 62Q94 51 83 49Q94 46 96 35ZM125 24Q126 33 135 34Q126 35 125 44Q124 35 115 34Q124 33 125 24Z"/>
+    </g>
+    <!-- Nageoire caudale, charnière en 294,65 -->
+    <path d="M306 58C275 58 292 9 228 8Q251 17 251 37Q250 58 276 64Q242 69 238 96Q237 111 229 118C291 118 278 71 306 72Z" fill="url(#aube)" stroke="#ffeca0" stroke-width="4"/>
+    <path d="M244 15C270 42 254 52 284 59Q265 51 261 33Q259 22 244 15M240 110C271 106 256 84 279 72C252 84 263 94 240 110" fill="#ffffff" opacity=".73"/>
+    <path d="M233 10Q263 17 271 40M232 117Q268 112 275 86" stroke="url(#reflet)" stroke-width="4" fill="none"/>
+    <!-- Nageoire pectorale, charnière en 364,37 -->
+    <path d="M356 31C329 38 341 69 312 77Q357 98 376 49Q383 25 356 31Z" fill="url(#aube)" stroke="#ffefa5" stroke-width="4"/>
+    <path d="M317 78Q352 82 366 49Q349 72 317 78" fill="url(#reflet)"/>
+  </g>
+</svg>

@@ -15,6 +15,7 @@ var _menus: MenuControls
 var _pressed := {}
 var _finger := -1
 var _pinch := {}
+var _slider_tick_ms := 0
 
 var hover_slot: int:
 	get:
@@ -42,6 +43,9 @@ func _on_building_clicked(id: String) -> void:
 			return
 
 func reset() -> void:
+	if _pressed and not _pressed.get("slider", "").is_empty():
+		_session.preferences_changed.emit()
+	_hud.active_slider = ""
 	_hud.atlas.stop_scroll()
 	_hud.achievements_panel.stop_scroll()
 	_hud.towers.stop_scroll()
@@ -64,8 +68,12 @@ func focus_lost() -> void:
 		_session.menu("pause")
 
 func handle(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.pressed:
 		if event.alt_pressed or event.ctrl_pressed or event.meta_pressed:
+			return
+		if event.echo:
+			if _session.modal == "settings" and event.keycode in [KEY_LEFT, KEY_RIGHT] and _hud.hover in HudLayout.SETTINGS_SLIDERS:
+				_menus.handle_key(event.keycode, event.shift_pressed, not _pressed.is_empty())
 			return
 		# La rangée des chiffres doit aussi répondre sur un clavier AZERTY.
 		var code: int = event.physical_keycode
@@ -119,6 +127,17 @@ func handle(event: InputEvent) -> void:
 			match event.button_index:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT: _wheel_row(row, -1, event.factor)
 				MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT: _wheel_row(row, 1, event.factor)
+		elif event.pressed and not _pressed and _session.modal == "settings" and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var target := _hud.hit(event.position)
+			var slider := target.trim_suffix("_mute")
+			if slider in HudLayout.SETTINGS_SLIDERS:
+				var delta := GameSession.VOLUME_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else -GameSession.VOLUME_STEP
+				if slider == "sound":
+					_session.step_sound_volume(delta)
+					if _session.sound:
+						feedback.emit("focus")
+				else:
+					_session.step_music_volume(delta)
 		elif event.pressed and not _pressed and _session.modal == "achievements":
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				_hud.achievements_panel.scroll(-140.0 * maxf(event.factor, 0.25))
@@ -186,7 +205,10 @@ func _apply_zoom(factor: float, point: Vector2, anchor: Vector2) -> void:
 		_hud.city.carte.zoomer(factor, point, anchor)
 		_hud.city.queue_redraw()
 	else:
+		var before := _zoom()
 		_hud.camera.agrandir(factor, point, anchor)
+		if not is_equal_approx(before, _zoom()):
+			feedback.emit("zoom")
 
 func _zoom_at(point: Vector2, factor: float) -> void:
 	_apply_zoom(factor, point, _anchor(point))
@@ -218,7 +240,28 @@ func _target(point: Vector2) -> String:
 		return "pad%d" % slot
 	return "city" if _session.can_visit_city and _map.greenhouse_at(point) else ""
 
+func _update_slider(slider: String, point: Vector2, commit: bool) -> void:
+	var value := HudLayout.settings_slider_value(slider, point.x)
+	var before := _session.sound_volume if slider == "sound" else _session.music_volume
+	if slider == "sound":
+		_session.set_sound_volume(value, commit)
+	else:
+		_session.set_music_volume(value, commit)
+	if slider == "sound" and _session.sound:
+		var now := Time.get_ticks_msec()
+		var changed := not is_equal_approx(before, value)
+		if (changed and now - _slider_tick_ms >= 110) or (commit and now - _slider_tick_ms >= 90):
+			_slider_tick_ms = now
+			feedback.emit("focus")
+
 func _hover(point: Vector2, touch: bool) -> void:
+	if _pressed and not _pressed.get("slider", "").is_empty():
+		var slider: String = _pressed.slider
+		_hud.hover = slider
+		_update_slider(slider, point, false)
+		if not touch:
+			Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+		return
 	if _pressed and _session.modal == "factory" and point.distance_to(_pressed.point) > 22:
 		_pressed["cancelled"] = true
 	if _pressed and not _pressed.drag and (_pressed.movable or _pressed.row or _pressed.get("ach_drag", false)):
@@ -275,6 +318,17 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 		return
 	_hover(point, touch)
 	if pressed:
+		if not middle and _session.modal == "settings" and _hud.hover in HudLayout.SETTINGS_SLIDERS:
+			var slider := _hud.hover
+			_pressed = {
+				"point": point, "latest": point, "id": slider, "drag": false,
+				"movable": false, "middle": false, "pan": false, "row": null, "slider": slider,
+			}
+			_hud.active_slider = slider
+			_update_slider(slider, point, false)
+			if not touch:
+				Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+			return
 		if _hud.hover.is_empty() and _hud.over_study(point):
 			return
 		# Un clic sur le cadenas ou « Toute la zone » conserve la sélection.
@@ -298,6 +352,16 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 		}
 		return
 	if _pressed:
+		var slider: String = _pressed.get("slider", "")
+		if not slider.is_empty():
+			_hud.active_slider = ""
+			_update_slider(slider, point, true)
+			_pressed = {}
+			if touch:
+				leave()
+			else:
+				_hover(point, false)
+			return
 		if _pressed.row and (_pressed.pan or _pressed.row is CardRow):
 			_pressed.row.end_drag()
 		if _pressed.pan:
@@ -322,12 +386,15 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 func _key(key: int, shift: bool) -> void:
 	if key in [KEY_F, KEY_M]:
 		if _session.modal not in ["skins", "purchase"]:
-			_action("full" if key == KEY_F else "sound")
+			_action("full" if key == KEY_F else "mute")
 		return
 	if _session.modal in ["skins", "purchase"]:
 		_hud.hover = _hud.shop.key(key, shift, _hud.hover)
 		return
+	var focus := _hud.hover
 	if _menus.handle_key(key, shift, not _pressed.is_empty()):
+		if _hud.hover and _hud.hover != focus and _session.modal != "pilots":
+			feedback.emit("focus")
 		return
 	if _session.modal in GameSession.CITY_MENUS:
 		if not _pressed or key in [KEY_ESCAPE, KEY_C]:
@@ -354,14 +421,21 @@ func _key(key: int, shift: bool) -> void:
 		_action("back" if _session.modal == "achievements" else "achievements")
 		return
 	if _session.modal == "atlas":
+		var before := _hud.atlas.navigation()
+		var wave := _hud.atlas.wave_index
 		var action := _hud.atlas.key_action(key, shift)
 		if action:
 			_action(action)
+		elif before != _hud.atlas.navigation() or wave != _hud.atlas.wave_index:
+			feedback.emit("page" if before[0] != _hud.atlas.map_index else "focus")
 		return
 	if _session.modal == "achievements":
+		var before := _hud.achievements_panel.navigation()
 		var action := _hud.achievements_panel.key_action(key, shift)
 		if action:
 			_action(action)
+		elif before != _hud.achievements_panel.navigation():
+			feedback.emit("page")
 		return
 	if _session.modal == "switch" and key in [KEY_ENTER, KEY_KP_ENTER]:
 		_action("change")
@@ -378,9 +452,6 @@ func _key(key: int, shift: bool) -> void:
 			var index := actions.find(_hud.hover)
 			var first := actions.size() - 1 if shift else 0
 			_hud.hover = actions[posmod(index + (-1 if shift else 1), actions.size()) if index >= 0 else first]
-		return
-	if key == KEY_S and _session.modal in ["", "pause", "won", "lost"]:
-		_action("skins")
 		return
 	if (key >= KEY_1 and key <= KEY_9) or (key >= KEY_KP_1 and key <= KEY_KP_9):
 		var index := key - (KEY_KP_1 if key >= KEY_KP_1 else KEY_1)
@@ -419,6 +490,7 @@ func _key(key: int, shift: bool) -> void:
 			_hud.hover = "pad%d" % (0 if hover_slot < 0 else posmod(hover_slot + direction, count))
 			if _hud.camera:
 				_hud.camera.suivre(_session.game.board.slots[hover_slot])
+			feedback.emit("focus")
 		KEY_ENTER, KEY_KP_ENTER:
 			if not _pressed and (hover_slot >= 0 or _hud.hover in _hud.combat_actions()):
 				_action(_hud.hover)
@@ -430,20 +502,27 @@ func _action(id: String) -> void:
 		_hud.shop.activate(id)
 		_hud.hover = ""
 		return
+	if _session.modal == "achievements" and id.begins_with(AchievementsPanel.REPLAY):
+		_hud.achievement_toast.replay(id.trim_prefix(AchievementsPanel.REPLAY))
+		return
 	if id != "sell":
 		_session.cancel_sale()
 	if _session.modal == "atlas" and _hud.atlas.activate(id):
-		feedback.emit("ui")
+		feedback.emit("page" if id.begins_with("map_") or id.begins_with("biome_") or id.begins_with("atlas_") else "focus")
 		return
 	if _session.modal == "achievements" and _hud.achievements_panel.activate(id):
-		feedback.emit("ui")
+		feedback.emit("page")
 		return
 	if _menus.activate(id):
 		return
 	match id:
 		"full": fullscreen_requested.emit()
-		"pause", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting": _session.menu(id)
-		_ when id in GameSession.CITY_MENUS: _session.menu(id)
+		"pause", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting":
+			_session.menu(id)
+			return
+		_ when id in GameSession.CITY_MENUS:
+			_session.menu(id)
+			return
 		_ when _session.modal in GameSession.CITY_MENUS and (id.begins_with("tech_") or id.begins_with("model_") or id.begins_with("improve_")):
 			_hud.research_tree.activate(id)
 			_hud.hover = ""
@@ -461,8 +540,13 @@ func _action(id: String) -> void:
 			else:
 				_action("level%d" % number)
 			return
-		"resume": _session.menu("")
-		"restart": restart_requested.emit()
+		"resume", "restart":
+			if id == "resume":
+				_session.menu("")
+			else:
+				restart_requested.emit()
+			feedback.emit("resume")
+			return
 		"continue":
 			_session.continue_campaign()
 			return
@@ -478,10 +562,18 @@ func _action(id: String) -> void:
 		"change":
 			_session.confirm_level()
 			return
-		"back": _session.back()
+		"back":
+			var page := _session.modal
+			_session.back()
+			if page not in GameSession.CITY_MENUS:
+				feedback.emit("back")
+			return
 		"tower_prev": _hud.towers.scroll(-1)
 		"tower_next": _hud.towers.scroll(1)
-		"speed": _session.cycle_speed()
+		"speed":
+			_session.cycle_speed()
+			feedback.emit("speed")
+			return
 		"zoom_in", "zoom_out", "overview":
 			if not _hud.camera or _session.modal != "":
 				return
@@ -495,6 +587,8 @@ func _action(id: String) -> void:
 				_hud.camera.agrandir(_zoom() + step, center, anchor)
 				if hover_slot >= 0:
 					_hud.camera.suivre(_session.game.board.slots[hover_slot])
+			feedback.emit("zoom")
+			return
 		_:
 			if _session.modal == "city":
 				_hud.city.activer(id)

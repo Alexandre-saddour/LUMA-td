@@ -160,6 +160,10 @@ func run() -> void:
 			and not s.build_in_city("genetique") and s.wallet.balance == balance, "Laboratoire verrouillé sans Assemblage modulaire")
 	s.menu("tech")
 	level.actualiser(0)
+	check(s.city.tech_locked("ARM_07") and "tech_select_ARM_07" not in tree._areas and not s.research("ARM_07"),
+			"Assemblage modulaire verrouillé avant la fin de la carte 3")
+	s.profile.record_stars("niveau_3", 1)
+	tree._arrange()
 	click("tech_select_ARM_07")
 	check("building" in tree.sheet.sections and tree.sheet._building_rects.has_all(["port-8", "port-14"]),
 			"L’Atelier et le Laboratoire sont associés à Assemblage modulaire")

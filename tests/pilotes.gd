@@ -92,6 +92,7 @@ func _jouer() -> void:
 	_clic(choix.close.get_center())
 	_verifier(s.modal.is_empty() and jardin.hud.layout.skin_tab == 0, "Fermeture sans ouvrir la boutique")
 	_profil("pilote_lunaire", 0)
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_boutique("tab_1")
 	_boutique("pilot_1")
@@ -133,6 +134,7 @@ func _jouer() -> void:
 	_touche(KEY_1)
 	_profil("pilote_mei", 0)
 	_touche(KEY_S)
+	_touche(KEY_C)
 	var suite := BOIS.instantiate()
 	suite._storage = stockage
 	change_scene_to_node(suite)
@@ -141,6 +143,7 @@ func _jouer() -> void:
 	suite.set_process(false)
 	s = suite.session
 	_profil("pilote_mei", 0)
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
 	_verifier(suite.hud.layout.pilot_tab == 5, "L’onglet s’ouvre sur le pilote équipé")
@@ -148,6 +151,7 @@ func _jouer() -> void:
 	_touche(KEY_2)
 	_profil("pilote_nils_lunaire", 0)
 	_touche(KEY_S)
+	_touche(KEY_C)
 	s.launch()
 	s.advance(0.1)
 	var temps := s.game.time
@@ -172,7 +176,9 @@ func _jouer() -> void:
 			break
 	_verifier(s.modal == "lost", "Défaite sans défense")
 	_profil("pilote_mei", 0)
-	s.advance(GameSession.RETRY_DELAY)
+	s.advance(10.0)
+	_verifier(s.modal == "lost", "Aucune relance automatique après la défaite")
+	current_scene._relancer_niveau()
 	_verifier(s.game.life == 12 and s.game.wave == 0 and s.collection.current("pilote") == "pilote_mei", "Restauration du pilote au point de départ")
 	_toucher(99, 967)
 	_touche(KEY_5)
@@ -181,6 +187,7 @@ func _jouer() -> void:
 	# Printemps éternel utilise le même achat, avec un identifiant à deux mots.
 	var solde_printemps := SkinCollection.PILOTS.size() * SkinCollection.PILOT_PRICE
 	s.wallet.credit(solde_printemps)
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_boutique("tab_1")
 	for i in SkinCollection.PILOTS.size():
@@ -202,6 +209,7 @@ func _jouer() -> void:
 	_boutique("pilot_4")
 	_touche(KEY_3)
 	_touche(KEY_S)
+	_touche(KEY_C)
 	_profil("pilote_nils_amanite", 0)
 	# Une tenue de récompense ne peut être achetée, même avec la gratuité Admin.
 	var admin := GoldWallet.new(100000)
@@ -222,6 +230,7 @@ func _jouer() -> void:
 		_verifier(lu.city.happiness.total == 100 and Array(recompenses).all(func(id): return id in lu.collection.owned) and lu.services_unlocked and lu.skip_story == skip, "Six récompenses offertes au chargement")
 		_verifier(lu.collection.current("pilote") == "pilote_nils_amanite", "Tenue active préservée")
 	s.start(s.game.level, s.game.board)
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_boutique("tab_1")
 	for i in SkinCollection.PILOTS.size():
@@ -232,6 +241,7 @@ func _jouer() -> void:
 		_verifier(suite.hud.skin.pilot_texture(id).get_size() == Vector2(512, 512), "Portrait en jeu • " + id)
 		_verifier(s.collection.pilot_outfit(SkinCollection.pilot_id(id)) == id, "Tenue mémorisée • " + id)
 	_touche(KEY_S)
+	_touche(KEY_C)
 	s.skip_story = true
 	suite._changer_niveau(1)
 	await process_frame

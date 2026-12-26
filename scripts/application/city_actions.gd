@@ -39,14 +39,15 @@ func build_in_city(id: String) -> bool:
 		return false
 	profile.collection.unlock_city_rewards(city.happiness.total)
 	achievements.on_city_changed(city)
-	changed.emit("build")
+	# La piste du chantier accompagne déjà la réparation.
+	changed.emit("")
 	return true
 
 func _using_building(building: String) -> bool:
 	return _flow.current == building and CITY_MENUS[building] in city.built
 
 func research(id: String) -> bool:
-	if id in Research.TECH and not city.tech_visible(id):
+	if id in Research.TECH and (not city.tech_visible(id) or city.tech_locked(id)):
 		return false
 	var building := "tech"
 	var cue := "study_complete"

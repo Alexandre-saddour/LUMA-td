@@ -6,6 +6,7 @@ signal menu_changed(name: String)
 signal level_requested(number: int)
 signal started
 signal preferences_changed
+signal audio_changed
 signal skins_changed
 signal feedback(cue: String)
 
@@ -27,7 +28,8 @@ signal purchases_unlocked
 
 const STEP := 1.0 / 60.0
 const MAX_SPEED := 5
-const RETRY_DELAY := 5.0
+const DEFAULT_VOLUME := 1.0
+const VOLUME_STEP := 0.05
 const STORY_MENUS := CampaignProgress.SEQUENCES
 const CITY_MENUS := CityActions.CITY_MENUS
 
@@ -42,9 +44,42 @@ var modal: String:
 	get:
 		return flow.current
 var speed := 1
-var sound := true
-var music := false
+var sound_volume := DEFAULT_VOLUME:
+	set(value):
+		sound_volume = _quantize_volume(value)
+		if sound_volume > 0.0:
+			_saved_sound_volume = sound_volume
+var music_volume := 0.0:
+	set(value):
+		music_volume = _quantize_volume(value)
+		if music_volume > 0.0:
+			_saved_music_volume = music_volume
+var _saved_sound_volume := DEFAULT_VOLUME
+var _saved_music_volume := DEFAULT_VOLUME
+var _muted_channels := {}
+var sound: bool:
+	get:
+		return sound_volume > 0.0
+	set(value):
+		if value:
+			if sound_volume <= 0.0:
+				sound_volume = _saved_sound_volume if _saved_sound_volume > 0.0 else DEFAULT_VOLUME
+		else:
+			sound_volume = 0.0
+var music: bool:
+	get:
+		return music_volume > 0.0
+	set(value):
+		if value:
+			if music_volume <= 0.0:
+				music_volume = _saved_music_volume if _saved_music_volume > 0.0 else DEFAULT_VOLUME
+		else:
+			music_volume = 0.0
+var audio_enabled: bool:
+	get:
+		return sound or music
 var run_in_background := false
+var mute_in_background := false
 var skip_story := false
 var auto_victory := false:
 	set(value):
@@ -77,7 +112,15 @@ var pending_level: int:
 	get:
 		return progress.pending_level
 var pending_skin := ""
-var retry_in := 0.0
+var dialogue_queue: Array[String] = []
+
+var dialogue: String:
+	get:
+		return dialogue_queue[0] if not dialogue_queue.is_empty() else ""
+
+var dialogue_active: bool:
+	get:
+		return not dialogue_queue.is_empty()
 
 var _checkpoint: LevelCheckpoint
 var _sell_timeout := 0.0
@@ -107,6 +150,10 @@ var can_open_skin_shop: bool:
 	get:
 		return services_unlocked and CityState.SKIN_SHOP in city.built
 
+var shows_skin_shortcut: bool:
+	get:
+		return services_unlocked and (can_open_skin_shop or city.skin_shop_promoted)
+
 var story_active: bool:
 	get:
 		return modal in STORY_MENUS
@@ -130,9 +177,13 @@ func prepare_profile(level_id: String) -> void:
 
 ## À appeler sur la session de destination avant le démarrage du niveau.
 func inherit_from(previous: GameSession, new_game := false) -> void:
-	sound = previous.sound
-	music = previous.music
+	_saved_sound_volume = previous._saved_sound_volume
+	_saved_music_volume = previous._saved_music_volume
+	sound_volume = previous.sound_volume
+	music_volume = previous.music_volume
+	_muted_channels = previous._muted_channels.duplicate()
 	run_in_background = previous.run_in_background
+	mute_in_background = previous.mute_in_background
 	skip_story = previous.skip_story
 	auto_victory = previous.auto_victory
 	if new_game:
@@ -205,16 +256,18 @@ func start(level: LevelDefinition, board: BoardLayout, restored: Simulation = nu
 	game.events.cleared.connect(_on_clear)
 	game.events.finished.connect(_on_finish)
 	speed = restored_speed
-	retry_in = 0.0
 	pending_skin = ""
 	_reserve = 0.0
 	cancel()
+	dialogue_queue.clear()
 	flow.reset()
 	if not _enter_prologue():
 		match game.state:
 			"wave": flow.replace("pause")
 			"won": flow.replace("won")
 			_: flow.replace("")
+		if game.state == "ready" and game.wave == 0:
+			queue_dialogue(StoryCatalog.map_intro_for(level.id))
 	started.emit()
 
 ## Point d’entrée des séquences du prologue, y compris à la reprise d’une sauvegarde.
@@ -226,13 +279,9 @@ func _enter_prologue() -> bool:
 	return true
 
 func advance(dt: float) -> void:
-	if modal == "lost":
-		# Le bilan reste consultable. Ouvrir un autre menu suspend le décompte.
-		retry_in = maxf(0.0, retry_in - dt)
-		if is_zero_approx(retry_in):
-			start(game.level, game.board)
-		return
 	if modal != "":
+		return
+	if dialogue_active and StoryCatalog.context_for(dialogue) == "map_event":
 		return
 	if confirm_sell:
 		_sell_timeout -= dt
@@ -246,6 +295,8 @@ func advance(dt: float) -> void:
 func menu(name: String) -> void:
 	if story_active:
 		return
+	if name == "skins" and modal != "city":
+		return
 	if name in ["skins", "purchase"] and not can_open_skin_shop:
 		if services_unlocked:
 			_refuse(Refusal.MARKET_CLOSED)
@@ -256,6 +307,8 @@ func _on_activity_changed() -> void:
 	if modal != "switch":
 		progress.pending_level = 0
 	cancel_sale()
+	if modal == "city" and _citadel_defeated() and StoryCatalog.FINAL_VICTORY not in dialogue_queue:
+		_queue_city_epilogue()
 	menu_changed.emit(modal)
 
 func back() -> void:
@@ -266,7 +319,81 @@ func back() -> void:
 	flow.back()
 
 func build_in_city(id: String) -> bool:
-	return can_visit_city and _city_actions.build_in_city(id)
+	if not can_visit_city:
+		return false
+	var completed_before := _completed_island_count()
+	if not _city_actions.build_in_city(id):
+		return false
+	var seen_before := profile.seen_stories.size()
+	_queue_city_build_dialogues(CityState.STRATEGIC.get(id, id), completed_before)
+	if profile.seen_stories.size() != seen_before:
+		preferences_changed.emit()
+	return true
+
+func queue_dialogue(id: String) -> bool:
+	if id.is_empty() or not StoryCatalog.has_scene(id) or profile.has_seen_story(id) or id in dialogue_queue:
+		return false
+	if skip_story:
+		profile.mark_story_seen(id)
+		return false
+	dialogue_queue.append(id)
+	return true
+
+func finish_dialogue() -> void:
+	if dialogue_queue.is_empty():
+		return
+	var finished: String = dialogue_queue.pop_front()
+	profile.mark_story_seen(finished)
+	if finished == StoryCatalog.FINAL_VICTORY:
+		flow.enter_over(self, "won" if game and game.state == "won" else "", "city")
+		_queue_city_epilogue()
+	preferences_changed.emit()
+
+func skip_dialogue() -> void:
+	finish_dialogue()
+
+func clear_dialogues(mark_seen := true) -> void:
+	var finished_final := StoryCatalog.FINAL_VICTORY in dialogue_queue
+	if mark_seen:
+		for id in dialogue_queue:
+			profile.mark_story_seen(id)
+	dialogue_queue.clear()
+	if mark_seen and finished_final:
+		_queue_city_epilogue()
+
+func _completed_island_count() -> int:
+	var count := 0
+	for info in city.happiness.get("islands", {}).values():
+		if info.count == info.capacity:
+			count += 1
+	return count
+
+func _all_city_sites_built() -> bool:
+	return not city.sites.is_empty() and city.built.size() == city.sites.size()
+
+func _citadel_defeated() -> bool:
+	return StoryCatalog.FINAL_LEVEL in profile.records or profile.has_seen_story(StoryCatalog.FINAL_VICTORY)
+
+func _queue_city_epilogue() -> void:
+	queue_dialogue(StoryCatalog.CITY_RETURN_AFTER_FINAL)
+	if _all_city_sites_built():
+		queue_dialogue(StoryCatalog.ALL_BUILDINGS_RESTORED)
+	queue_dialogue(StoryCatalog.CAMPAIGN_EPILOGUE)
+
+func _queue_city_build_dialogues(site_id: String, completed_before: int) -> void:
+	var site: Dictionary = city.sites.get(site_id, {})
+	var specific := StoryCatalog.building_scene_for(site_id)
+	if not specific.is_empty():
+		if specific != StoryCatalog.SHUTTLE_STATION or CityState.LIGHTHOUSE in city.built:
+			queue_dialogue(specific)
+	if site_id == CityState.LIGHTHOUSE and "port-4" in city.built:
+		queue_dialogue(StoryCatalog.SHUTTLE_STATION)
+	if site.get("role", "") == "Population":
+		queue_dialogue(StoryCatalog.FIRST_HOUSE)
+	if _completed_island_count() > completed_before:
+		queue_dialogue(StoryCatalog.FIRST_ISLAND)
+	if _citadel_defeated() and _all_city_sites_built():
+		queue_dialogue(StoryCatalog.ALL_BUILDINGS_RESTORED)
 
 func take_chemistry_reveal() -> bool:
 	if modal != "tech" or not city.chemistry_pending:
@@ -279,6 +406,7 @@ func finish_intro() -> void:
 	if modal != "intro" or profile.prologue != "intro":
 		return
 	profile.prologue = "defend"
+	profile.mark_story_seen(StoryCatalog.PROLOGUE_INTRO)
 	flow.replace("")
 	preferences_changed.emit()
 
@@ -288,12 +416,12 @@ func rebuild_lighthouse() -> bool:
 	if not progress.complete_lighthouse(profile):
 		return false
 	preferences_changed.emit()
-	feedback.emit("build")
 	return true
 
 func finish_reconstruction() -> void:
 	if modal == "rebuild" and services_unlocked:
 		flow.enter_over(self, "won" if game.state == "won" else "", "city")
+		queue_dialogue(StoryCatalog.LIGHTHOUSE_RESTORED)
 
 func research(id: String) -> bool:
 	return can_visit_city and _city_actions.research(id)
@@ -370,18 +498,87 @@ func confirm_skin() -> void:
 func cycle_speed() -> void:
 	speed = speed % MAX_SPEED + 1
 
+static func _quantize_volume(value: float) -> float:
+	return roundf(clampf(value, 0.0, 1.0) * 100.0) / 100.0
+
+func restore_audio(sound_on: bool, sound_vol: float, music_on: bool, music_vol: float) -> void:
+	_muted_channels.clear()
+	var s_vol := _quantize_volume(sound_vol)
+	var m_vol := _quantize_volume(music_vol)
+	_saved_sound_volume = s_vol if s_vol > 0.0 else DEFAULT_VOLUME
+	_saved_music_volume = m_vol if m_vol > 0.0 else DEFAULT_VOLUME
+	sound_volume = s_vol if sound_on else 0.0
+	music_volume = m_vol if music_on else 0.0
+
+func remembered_sound_volume() -> float:
+	return sound_volume if sound else _saved_sound_volume
+
+func remembered_music_volume() -> float:
+	return music_volume if music else _saved_music_volume
+
+func set_sound_volume(value: float, persist := true) -> void:
+	_muted_channels.clear()
+	var next := _quantize_volume(value)
+	var changed := not is_equal_approx(sound_volume, next)
+	sound_volume = next
+	if changed:
+		audio_changed.emit()
+	if persist:
+		preferences_changed.emit()
+
+func set_music_volume(value: float, persist := true) -> void:
+	_muted_channels.clear()
+	var next := _quantize_volume(value)
+	var changed := not is_equal_approx(music_volume, next)
+	music_volume = next
+	if changed:
+		audio_changed.emit()
+	if persist:
+		preferences_changed.emit()
+
+func step_sound_volume(delta: float) -> void:
+	set_sound_volume(sound_volume + delta, true)
+
+func step_music_volume(delta: float) -> void:
+	set_music_volume(music_volume + delta, true)
+
 func toggle_sound() -> void:
+	_muted_channels.clear()
 	sound = not sound
+	audio_changed.emit()
 	preferences_changed.emit()
 
 func toggle_music() -> void:
+	_muted_channels.clear()
 	music = not music
-	if music:
-		sound = true
+	audio_changed.emit()
+	preferences_changed.emit()
+
+func toggle_audio() -> void:
+	if audio_enabled:
+		_muted_channels = {"sound": sound, "music": music}
+		sound = false
+		music = false
+	else:
+		var restore_sound: bool = _muted_channels.get("sound", true)
+		var restore_music: bool = _muted_channels.get("music", false)
+		_muted_channels.clear()
+		if not restore_sound and not restore_music:
+			restore_sound = true
+		if restore_sound:
+			sound = true
+		if restore_music:
+			music = true
+	audio_changed.emit()
 	preferences_changed.emit()
 
 func toggle_run_in_background() -> void:
 	run_in_background = not run_in_background
+	preferences_changed.emit()
+
+func toggle_mute_in_background() -> void:
+	mute_in_background = not mute_in_background
+	audio_changed.emit()
 	preferences_changed.emit()
 
 func toggle_admin() -> void:
@@ -407,9 +604,12 @@ func unlock_all_purchases() -> void:
 
 func toggle_skip_story() -> void:
 	skip_story = not skip_story
-	if skip_story and story_active:
-		_enter_prologue()
-		flow.replace("won" if game.state == "won" else "")
+	if skip_story:
+		if story_active:
+			_enter_prologue()
+			flow.replace("won" if game.state == "won" else "")
+		if dialogue_active:
+			clear_dialogues(true)
 	preferences_changed.emit()
 
 func toggle_auto_victory() -> void:
@@ -491,7 +691,11 @@ func repair() -> void:
 	cancel_sale()
 	var slot := chosen
 	if game.repair(slot):
-		tower_repaired.emit(game.towers[slot])
+		var repaired := game.towers[slot]
+		if broken.id == "comete" and not city.owns_model(broken.id) and services_unlocked:
+			if queue_dialogue(StoryCatalog.COMET_REPAIRED) or skip_story:
+				preferences_changed.emit()
+		tower_repaired.emit(repaired)
 	else:
 		_refuse(Refusal.MISSING_GOLD, broken, game.repair_cost(slot) - game.gold)
 
@@ -564,7 +768,7 @@ func apply_priority_to_model() -> void:
 	preferences_changed.emit()
 	targeting_saved.emit(model)
 	back()
-	feedback.emit("select")
+	feedback.emit("confirm")
 
 func sell() -> void:
 	if modal != "" or not selected:
@@ -597,21 +801,31 @@ func _on_clear(_number: int, _reward: int) -> void:
 	achievements.on_wave_cleared(game)
 	preferences_changed.emit()
 
+func restore_checkpoint() -> void:
+	if not _checkpoint:
+		return
+	_checkpoint.restore(wallet, city, collection)
+	if game:
+		profile.apply_defaults(game.towers)
+	skins_changed.emit()
+	profile.sync_achievements()
+
 func _on_finish(won: bool) -> void:
 	if won:
 		progress.victory(profile, game)
 		achievements.on_match_finished(game, true, profile.full_records)
 	else:
-		_checkpoint.restore(wallet, city, collection)
-		profile.apply_defaults(game.towers)
-		skins_changed.emit()
+		restore_checkpoint()
 		achievements.on_match_finished(game, false, profile.full_records)
 		profile.sync_achievements()
-		retry_in = RETRY_DELAY
 	cancel()
 	flow.reset()
 	if not (won and _enter_prologue()):
 		menu(game.state)
+		if won:
+			var victory_story := StoryCatalog.map_victory_for(game.level.id)
+			if not queue_dialogue(victory_story) and skip_story and game.level.id == StoryCatalog.FINAL_LEVEL:
+				_queue_city_epilogue()
 	preferences_changed.emit()
 
 func change_research_building(page: String) -> void:

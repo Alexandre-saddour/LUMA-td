@@ -215,6 +215,7 @@ func _catalogue(stockage: Preferences) -> void:
 	_clic("tech_model_luciole")
 	_clic("back")
 	_verifier(not s.build_in_city("genetique") and not s.city.site_visible("port-14"), "L’Usine seule ne révèle pas le Laboratoire")
+	s.profile.record_stars("niveau_3", 1)
 	s.menu("tech")
 	_verifier(s.research("ARM_07"), "Assemblage modulaire")
 	s.back()
@@ -227,20 +228,20 @@ func _catalogue(stockage: Preferences) -> void:
 			and s.game.gold == budget - Research.TECH.ARM_07.gold, "Aucun achat d’emplacement sans Atelier")
 	_clic("tech_stat_range")
 	_verifier("improve_luciole_range" in arbre._areas, "Les autres améliorations restent disponibles")
-	_clic("tech_expand")
+	_verifier("tech_expand" not in arbre._areas and not arbre.ui.expanded, "Bouton d’agrandissement absent de l’Usine")
 	_clic("tech_model_givre")
 	_verifier(not arbre.ui.expanded and arbre.factory.model == "givre" and arbre.factory.displayed_model == "luciole"
 			and not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01",
-			"Consulter Givre depuis la vue agrandie conserve Luciole sur le socle")
+			"Consulter Givre conserve Luciole sur le socle")
 	_verifier(arbre.sheet.description.is_empty() and "tech_stat_range" not in arbre._areas
 			and "improve_luciole_range" not in arbre._areas and "model_givre" not in arbre._areas
 			and "tech_link_CHI_02" in arbre._areas and "tech_link_CHI_04" in arbre._areas,
 			"Seuls les prérequis sont accessibles sur la fiche verrouillée")
-	_clic("tech_catalog")
-	_clic("tech_tower_sniper")
+	_verifier("tech_catalog" not in arbre._areas, "Bouton catalogue absent de l’Usine")
+	_clic("tech_model_sniper")
 	_verifier(arbre.factory.model == "sniper" and arbre.factory.displayed_model == "luciole"
 			and "tech_link_ARM_04" in arbre._areas and not arbre.factory.assembly_active(),
-			"Le catalogue de l’Usine respecte le verrouillage")
+			"La sélection à l’Usine respecte le verrouillage")
 	_clic("tech_model_givre")
 	for id in nouveaux:
 		_verifier(s.city.needs_research(id) and not s.buy_model(id), "Étude requise • " + id)
@@ -267,7 +268,7 @@ func _catalogue(stockage: Preferences) -> void:
 	_clic("tech_model_artillerie")
 	_clic("tech_next_item")
 	_verifier(niveau.hud.research_tree.factory.model == "iem", "Navigation directe de l’Artillerie à la Tour IEM")
-	_verifier(arbre.ui.unlocked_towers() == ["luciole"], "Les recherches seules ne révèlent pas les portraits")
+	_verifier(Research.CATALOG.filter(s.city.owns_model) == ["luciole"], "Les recherches seules ne révèlent pas les portraits")
 	for id in nouveaux:
 		var precedente := arbre.factory.displayed_model
 		_clic("tech_model_" + id)
@@ -285,7 +286,7 @@ func _catalogue(stockage: Preferences) -> void:
 		_clic(commande)
 		_verifier(s.city.owns_model(id) and not s.buy_model(id), "Achat unique • " + id)
 		_verifier(arbre.factory.displayed_model == id and arbre.factory.assembly_active()
-				and id in arbre.ui.unlocked_towers() and not arbre.sheet.description.is_empty(),
+				and s.city.owns_model(id) and not arbre.sheet.description.is_empty(),
 				"Portrait, assemblage et description dès l’achat • " + id)
 		var actions := layout.menu_buttons("factory")
 		_verifier(commande not in actions and "tech_stat_range" in actions and ("improve_%s_range" % id in actions) == (s.game.gold >= s.city.upgrade_price(id, "range")), "Modèle améliorable • " + id)

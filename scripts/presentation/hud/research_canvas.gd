@@ -218,7 +218,6 @@ var active_page := ""
 var selected_id := ""
 var tech := "ARM_01"
 var tower := ""
-var from_catalog := false
 var specimen: Species
 var buttons := {}
 var _hover_scale := 0.0
@@ -256,14 +255,30 @@ func lines(value: String, px: int, width: float, font: Font = HudCanvas.HUD_FONT
 	return lines
 
 func art(id: String, p: Vector2, width: float, opacity := 1.0) -> void:
+	if id == "verrouille":
+		_draw_lock_badge(p, width, opacity)
+		return
 	canvas.draw_image(ART[id] if id in ART else HudCanvas.SYMBOLS[id], p.x, p.y, width, opacity)
 
+func _draw_lock_badge(center: Vector2, diameter: float, alpha: float) -> void:
+	var r := diameter * 0.5
+	canvas.draw_circle(center, r, Color("051b42", alpha), true, -1, true)
+	canvas.draw_circle(center, r * (20.0 / 23.0), Color("8daac7", alpha), true, -1, true)
+	canvas.draw_circle(center, r * (18.0 / 23.0), Color("15375f", alpha), true, -1, true)
+	var s := diameter / 48.0
+	canvas.draw_arc(center + Vector2(0, -3.5) * s, 6.2 * s, PI, TAU, 18, Color("f8feff", alpha), 3.2 * s, true)
+	canvas.draw_rounded(Rect2(center + Vector2(-9.0, -3.5) * s, Vector2(18.0, 14.5) * s), maxi(2, roundi(3.0 * s)), Color("f8feff", alpha))
+	canvas.draw_circle(center + Vector2(0, 3.2) * s, 2.3 * s, Color("15375f", alpha), true, -1, true)
+
 func can_purchase(id: String) -> bool:
-	return (id not in Research.TECH or session.city.tech_visible(id)) and research.can_learn(id) and session.wallet.can_afford(Research.entry(id).gold)
+	return (id not in Research.TECH or (session.city.tech_visible(id) and not session.city.tech_locked(id))) \
+		and research.can_learn(id) and session.wallet.can_afford(Research.entry(id).gold)
 
 func status(id: String) -> String:
 	if research.owns(id):
 		return "acquis"
+	if id in Research.TECH and session.city.tech_locked(id):
+		return "verrouille"
 	return "disponible" if can_purchase(id) else "attente"
 
 func box(rect: Rect2, key: String, fill := Color("103563"), edge := Color("28568b"), radius := 16) -> void:
@@ -302,14 +317,6 @@ func page_tab_rect(index: int) -> Rect2:
 func _building_icon(page: String, p: Vector2, width: float) -> void:
 	art(PAGES[page][1], p, width)
 
-func catalog() -> Array:
-	return Research.CATALOG.filter(session.city.model_visible)
-
-func unlocked_towers() -> Array:
-	if active_page == "factory":
-		return catalog().filter(session.city.owns_model)
-	return research.completed().filter(session.city.model_visible)
-
 func header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
 	var margin := canvas.screen_margin()
 	canvas.move_draw(Vector2(-margin.x, 0))
@@ -319,17 +326,13 @@ func header(areas: Dictionary, gold: int, page: String, wide: bool) -> void:
 	_building_icon(page, Vector2(144, 69), 49)
 	canvas.draw_label(PAGES[page][2], 184, 69, 42, HudCanvas.PAPER, true, 870)
 	canvas.move_draw(Vector2(margin.x, 0))
-	var expand: Rect2 = areas.tech_expand
-	box(expand, "tech_expand", Color("09245266"), Color("a8d7fc66"), 33)
-	art("cadrer" if not wide else "moins", expand.get_center(), 32)
+	if areas.has("tech_expand"):
+		var expand: Rect2 = areas.tech_expand
+		box(expand, "tech_expand", Color("09245266"), Color("a8d7fc66"), 33)
+		art("cadrer" if not wide else "moins", expand.get_center(), 32)
 	if wide:
 		return
 	# Navigation et ressources communes aux quatre bâtiments.
-	var catalog: Rect2 = areas.tech_catalog
-	box(catalog, "tech_catalog", Color("17335d"), Color("17335d"), 18)
-	art("livre", catalog.position + Vector2(30, 33), 37)
-	canvas.draw_label("Tours", catalog.position.x + 57, 69, 25, HudCanvas.PAPER, true)
-	canvas.draw_label("%d / %d" % [unlocked_towers().size(), catalog().size()], catalog.end.x - 45, 69, 23, LIGHT)
 	var balance := Rect2(1738, 36, 146, 66)
 	canvas.draw_rounded(balance, 33, Color("071b40"))
 	canvas.draw_coin(balance.position + Vector2(28, 33), 34)
@@ -413,7 +416,8 @@ func links(selected: String) -> void:
 					path = PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b])
 			if not req.begins_with("CHI"):
 				path = _round_corners(path)
-			var color := MINT if research.owns(req) else (Color("ffe184") if selected == id else Color("81aeda"))
+			var locked_target := session.city.tech_locked(id)
+			var color := Color("5f7da6", 0.65) if locked_target else (MINT if research.owns(req) else (Color("ffe184") if selected == id else Color("81aeda")))
 			var width := 3.6 if selected == id else 2.8
 			if reveal.visible and (id in reveal.arrivals or id == reveal.origin):
 				reveal.draw_link(id, path, color, width)
@@ -446,33 +450,35 @@ func ribbon(id: String) -> Rect2:
 
 func medal(id: String, p: Vector2, span: float, selected: bool, route := false, alpha := 1.0) -> void:
 	var state := status(id)
-	var color := MINT if state == "acquis" else (HudCanvas.CYAN if state == "disponible" else Color("8faed9"))
-	if route:
+	var locked := state == "verrouille"
+	var color := MINT if state == "acquis" else (HudCanvas.CYAN if state == "disponible" else Color("5f7da6") if locked else Color("8faed9"))
+	if route and not locked:
 		color = Color("ffe184")
 	var radius := span * .5
-	if selected:
+	if selected and not locked:
 		for i in range(4, 0, -1):
 			canvas.draw_circle(p, radius + i * 5, Color(0.24, 0.87, 0.97, .035 * alpha), true, -1, true)
 		canvas.draw_arc(p, radius + 7, 0, TAU, 96, Color(HudCanvas.CYAN, alpha), 3, true)
 		color = HudCanvas.CYAN
 	canvas.draw_circle(p, radius, Color("0c2752") if state != "acquis" else Color("0b3e60"), true, -1, true)
-	canvas.draw_circle(p - Vector2(0, 3), radius - 4, Color("124d80") if selected else Color("163865"), true, -1, true)
+	canvas.draw_circle(p - Vector2(0, 3), radius - 4, Color("124d80") if (selected and not locked) else Color("102a4e") if locked else Color("163865"), true, -1, true)
 	canvas.draw_arc(p, radius, 0, TAU, 96, Color(color, alpha), 2.6, true)
-	art(id, p, span * .75, alpha)
-	art(state, p + Vector2.ONE * span * .33, span * .32, alpha)
+	art(id, p, span * .75, alpha * (0.45 if locked else 1.0))
+	art(state, p + Vector2.ONE * span * .33, span * (0.35 if locked else 0.32), alpha)
 
 func node(id: String, selected: bool, direct: Array, path: Array) -> void:
-	var lit := canvas.hover == "tech_select_" + id
-	var route := id in direct
+	var locked := session.city.tech_locked(id)
+	var lit := not locked and canvas.hover == "tech_select_" + id
+	var route := not locked and id in direct
 	var target := route and not path.is_empty()
-	var relay := id in path
+	var relay := not locked and id in path
 	var p := tech_position(id)
 	var alpha := .62 if not path.is_empty() and not (lit or target or relay) else 1.0
 	var span := 82.0 + (3.0 * _hover_scale if lit else 0.0)
 	if reveal.visible:
 		span *= reveal.medal_scale(id)
 		p += reveal.recoil(id)
-	medal(id, p, span, selected or lit, route or relay, alpha)
+	medal(id, p, span, (selected and not locked) or lit, route or relay, alpha)
 	var rect := ribbon(id)
 	var previous_alpha := canvas._draw_alpha
 	if reveal.visible:
@@ -480,7 +486,7 @@ func node(id: String, selected: bool, direct: Array, path: Array) -> void:
 		canvas._draw_alpha *= opacity
 		rect.position.y -= 12.0 * (1.0 - opacity)
 	var fill := Color("071e47ac")
-	var ink := HudCanvas.PAPER
+	var ink := Color("8faed9") if locked else HudCanvas.PAPER
 	if selected:
 		fill = ACTION_COLOR
 		ink = HudCanvas.NAVY

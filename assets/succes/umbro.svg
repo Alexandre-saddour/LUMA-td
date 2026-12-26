@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="minuit" x1=".2" y1="0" x2=".45" y2="1">
+      <stop stop-color="#6548ba"/><stop offset=".48" stop-color="#402387"/><stop offset="1" stop-color="#231346"/>
+    </linearGradient>
+    <linearGradient id="oreille" x1=".45" y1=".1" x2=".5" y2="1">
+      <stop stop-color="#ff79de"/><stop offset="1" stop-color="#ad23c0"/>
+    </linearGradient>
+    <linearGradient id="iris" x1=".3" y1=".3" x2=".55" y2="1">
+      <stop stop-color="#291236"/><stop offset=".6" stop-color="#421239"/><stop offset="1" stop-color="#9f4584"/>
+    </linearGradient>
+    <radialGradient id="masque" cx=".49" cy=".35" r=".75">
+      <stop stop-color="#f8daff"/><stop offset=".62" stop-color="#c88aee"/><stop offset="1" stop-color="#9650dc"/>
+    </radialGradient>
+    <linearGradient id="lune" x1=".3" x2=".6" y2="1">
+      <stop stop-color="#e7fffb"/><stop offset=".52" stop-color="#02fffc"/><stop offset="1" stop-color="#00b6f5"/>
+    </linearGradient>
+  </defs>
+  <path d="M22 76Q21 64 28 51C21 42 21 19 27 15Q30 11 49 29Q64 25 79 29Q98 11 101 15C107 19 107 42 100 51Q107 64 106 76C105 99 84 108 64 108C44 108 23 99 22 76Z" fill="url(#minuit)" stroke="#ffdb91" stroke-width="2.8"/>
+  <path d="M31 47Q27 36 30 23Q33 22 44 34ZM84 34Q96 22 98 23Q101 36 97 47Z" fill="url(#oreille)"/>
+  <path d="M26 39Q22 26 28 16Q34 16 42 25Q30 18 29 20Q25 23 26 39M102 39Q106 26 100 16Q94 16 86 25Q98 18 99 20Q103 23 102 39" fill="#ba79fa"/>
+  <path d="M24 63Q23 97 64 98Q105 97 104 63Q110 103 64 107Q18 103 24 63" fill="#201343"/>
+  <path d="M64 46C34 31 18 67 34 85C45 99 83 99 94 85C110 67 94 31 64 46Z" fill="url(#masque)"/>
+  <ellipse cx="46.5" cy="61" rx="14.8" ry="15.3" fill="#fff5da"/>
+  <ellipse cx="81.5" cy="61" rx="14.8" ry="15.3" fill="#fff5da"/>
+  <g fill="url(#iris)">
+    <ellipse cx="51" cy="61" rx="9" ry="11.5"/>
+    <ellipse cx="77" cy="61" rx="9" ry="11.5"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="48" cy="58.5" r="3.3"/><circle cx="75" cy="58.5" r="3.3"/>
+    <circle cx="54" cy="66" r="1.5"/><circle cx="80" cy="66" r="1.5"/>
+  </g>
+  <path fill="#270f41" d="M35 42Q35 38 40 40L61 51Q65 58 57 56Q38 49 35 42M93 42Q93 38 88 40L67 51Q63 58 71 56Q90 49 93 42"/>
+  <ellipse cx="40" cy="78" rx="6.8" ry="4.3" fill="#ff75b1"/>
+  <ellipse cx="88" cy="78" rx="6.8" ry="4.3" fill="#ff75b1"/>
+  <path d="M50 74Q64 77 78 74C80 80 74 92 64 92C54 92 48 80 50 74Z" fill="#301036"/>
+  <path d="M55 87Q64 78 73 87Q64 97 55 87" fill="#ff4c74"/>
+  <path d="M52 75L60 76L57 83ZM76 75L68 76L71 83Z" fill="#fffdf3"/>
+  <circle cx="64" cy="30" r="17.5" fill="#2a1044"/>
+  <circle cx="64" cy="27.5" r="13" fill="#331043"/>
+  <ellipse cx="60" cy="23" rx="6" ry="3" transform="rotate(-32 60 23)" fill="#9754a7"/>
+  <path d="M53 15C31 33 51 49 64 47C77 49 97 33 75 15C86 42 42 42 53 15Z" fill="#088dc3"/>
+  <path d="M54 14C37 21 39 44 64 44C89 44 91 21 74 14C88 40 40 40 54 14Z" fill="url(#lune)"/>
+  <path d="M64 93Q67 103 77 104Q67 105 64 116Q61 105 51 104Q61 103 64 93" fill="url(#lune)"/>
+  <path d="M64 98L66 104L64 110L62 104Z" fill="#fff"/>
+</svg>

@@ -20,7 +20,7 @@ const SKIN_TABS := ["tours", "pilote", "serre", "ville"]
 const CITY_TABS := ["technologie", "usine", "genetique", "atelier"]
 const STUDY := Rect2(460, 24, 276, 72)
 const HEADER := {
-	"city": Rect2(1328, 24, 176, 66), "skins": Rect2(1510, 24, 148, 66),
+	"city": Rect2(1476, 24, 176, 66),
 	"sound": Rect2(1670, 24, 66, 66), "speed": Rect2(1740, 24, 66, 66),
 	"pause": Rect2(1818, 24, 66, 66),
 }
@@ -36,12 +36,14 @@ const PRIORITY_NAMES := {
 	TowerState.LEAST_HP: "Moins de PV", TowerState.MOST_HP: "Plus de PV",
 }
 const SPECIALIZATION_ACTIONS := ["specialize_a", "specialize_b"]
+const SETTINGS_SLIDERS := ["sound", "music"]
+const SETTINGS_SLIDER_KNOB := 16.0
 const START := Rect2(1540, 924, 344, 120)
 const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
 const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
 const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
 const DIALOGS := {
-	"settings": Rect2(592, 284, 736, 512),
+	"settings": Rect2(592, 204, 736, 672),
 	"admin": Rect2(592, 226, 736, 628),
 	"targeting": Rect2(430, 125, 1060, 800),
 	"specialization": Rect2(410, 250, 1100, 580),
@@ -49,6 +51,7 @@ const DIALOGS := {
 	"switch": Rect2(542, 301.5, 836, 441),
 	"reset_error": Rect2(542, 301.5, 836, 441),
 }
+const RESULT_CITY := Rect2(1342, 874, 542, 78)
 const RESULT_LEFT := Rect2(1342, 966, 264, 78)
 const RESULT_RIGHT := Rect2(1620, 966, 264, 78)
 const MENUS := {
@@ -64,10 +67,11 @@ const MENUS := {
 		"resume": PANEL_PRIMARY,
 	},
 	"settings": {
-		"close": Rect2(1214, 319, 70, 70),
-		"sound": Rect2(636, 422, 648, 100),
-		"music": Rect2(636, 538, 648, 100),
-		"background": Rect2(636, 654, 648, 100),
+		"close": Rect2(1214, 239, 70, 70),
+		"sound": Rect2(636, 342, 648, 122),
+		"music": Rect2(636, 480, 648, 122),
+		"background": Rect2(636, 618, 648, 100),
+		"mute_background": Rect2(636, 734, 648, 100),
 	},
 	"admin": {
 		"close": Rect2(1214, 261, 70, 70),
@@ -103,7 +107,7 @@ const MENUS := {
 		"city": RESULT_LEFT, "restart": RESULT_RIGHT,
 	},
 	"won": {
-		"close": PANEL_CLOSE,
+		"city": RESULT_CITY,
 		"restart": PANEL_PRIMARY,
 	},
 }
@@ -131,6 +135,25 @@ var visible_area: Rect2:
 
 static func margins(viewport_size: Vector2) -> Vector2:
 	return ((viewport_size - REFERENCE_SIZE) * 0.5).max(Vector2.ZERO)
+
+static func settings_mute_rect(action: String) -> Rect2:
+	var rect: Rect2 = MENUS.settings[action]
+	return Rect2(rect.position.x + 20.0, rect.get_center().y - 34.0, 68.0, 68.0)
+
+static func settings_slider_track(action: String) -> Rect2:
+	var rect: Rect2 = MENUS.settings[action]
+	return Rect2(rect.position.x + 100.0, rect.position.y + 77.0, rect.size.x - 126.0, 16.0)
+
+static func settings_slider_x(action: String, value: float) -> float:
+	var track := settings_slider_track(action)
+	var pad := SETTINGS_SLIDER_KNOB
+	return lerpf(track.position.x + pad, track.end.x - pad, clampf(value, 0.0, 1.0))
+
+static func settings_slider_value(action: String, x: float) -> float:
+	var track := settings_slider_track(action)
+	var pad := SETTINGS_SLIDER_KNOB
+	var ratio := clampf((x - (track.position.x + pad)) / maxf(1.0, track.size.x - pad * 2.0), 0.0, 1.0)
+	return roundf(ratio * 100.0) / 100.0
 
 var services_unlocked := true
 var _menus := MENUS.duplicate(true)
@@ -227,7 +250,7 @@ func menu_buttons(modal: String) -> Dictionary:
 	if modal == "lost":
 		return {"restart": PANEL_PRIMARY}
 	var available := buttons.duplicate()
-	available.erase("close")
+	available.erase("city")
 	return available
 
 func menu_shape(modal: String, action: String) -> ButtonShape:
@@ -251,8 +274,13 @@ func tower_arrow_at(point: Vector2) -> String:
 func hit(p: Vector2, modal: String, ready: bool, selected: bool, broken := false) -> String:
 	if modal != "":
 		var point := p - Vector2(margin.x, 0) if modal in SIDE_MENUS else p
+		if modal == "settings":
+			for id in SETTINGS_SLIDERS:
+				var rect: Rect2 = MENUS.settings[id]
+				if Rect2(rect.position.x, rect.position.y, 92.0, rect.size.y).grow(2).has_point(point):
+					return id + "_mute"
 		var action := _find_action(point, menu_buttons(modal))
-		return "city" if action == "back" and modal == "won" else action
+		return action
 	if p.y + margin.y < 120.0:
 		return _find_action(p - Vector2(margin.x, -margin.y), HEADER)
 	if PILOT_PORTRAIT.has_point(p - Vector2(-margin.x, margin.y)):

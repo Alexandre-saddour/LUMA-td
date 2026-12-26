@@ -3,6 +3,7 @@ extends HudCanvas
 ## Les menus restent dans le repère du jeu, même en gros plan sur une île.
 
 signal batiment_clique(identifiant: String)
+signal feedback(cue: String)
 
 const COLLECTIONS := {"lagon": "Lagon", "canopee": "Canopée", "eclipse": "Éclipse"}
 const RACCOURCIS := {"technologie": "Centre", "usine": "Usine", "genetique": "Labo", "atelier": "Atelier"}
@@ -33,6 +34,7 @@ const CARTE := preload("res://ville/archipel/carte.gd")
 
 var selection := ""
 var transitioning_out := false
+var dialogue_visible := false
 var _map_layer: CanvasLayer
 var _in_transition := false
 var _hud_move := 1.0
@@ -83,6 +85,7 @@ var _session: GameSession
 var _ville: CityState
 var _repares := PackedStringArray()
 var _raccourcis: Array = []
+var _affiche_skins := false
 var _volet := VOLET
 var skins_button := Rect2()
 var _total_lieux := 0
@@ -233,9 +236,10 @@ func _raccourcis_visibles() -> Array:
 func _synchroniser() -> void:
 	_repares = _ville.built.duplicate()
 	_raccourcis = _raccourcis_visibles()
-	var hauteur := PAS_RACCOURCI * (_raccourcis.size() + 1) + 12
+	_affiche_skins = _session != null and _session.shows_skin_shortcut
+	var hauteur := PAS_RACCOURCI * (_raccourcis.size() + int(_affiche_skins)) + 12
 	_volet = Rect2(VOLET.position, Vector2(VOLET.size.x, hauteur))
-	skins_button = _raccourci(_raccourcis.size())
+	skins_button = _raccourci(_raccourcis.size()) if _affiche_skins else Rect2()
 	_total_lieux = _ville.sites.keys().filter(_ville.site_visible).size()
 	carte.configurer(_ville, _session.collection)
 	if _marque not in carte.lieux or _marque in _repares:
@@ -249,7 +253,7 @@ func _synchroniser() -> void:
 	queue_redraw()
 
 func actualiser() -> void:
-	if _ville != _session.city or _repares != _ville.built or _raccourcis != _raccourcis_visibles():
+	if _ville != _session.city or _repares != _ville.built or _raccourcis != _raccourcis_visibles() or _affiche_skins != _session.shows_skin_shortcut:
 		_ville = _session.city
 		_synchroniser()
 	queue_redraw()
@@ -319,6 +323,8 @@ func _action_possible() -> bool:
 	return selection != "" and not _ville.repair_locked(selection) and (selection not in _repares or _service())
 
 func hit(point: Vector2) -> String:
+	if dialogue_visible:
+		return ""
 	var margin := screen_margin()
 	var right := point - Vector2(margin.x, 0)
 	var top_left := point + margin
@@ -372,7 +378,7 @@ func hit(point: Vector2) -> String:
 	for i in _raccourcis.size():
 		if _raccourci(i).has_point(left_rail):
 			return "lieu_" + CityState.STRATEGIC[_raccourcis[i]]
-	if skins_button.has_point(left_rail):
+	if skins_button.has_area() and skins_button.has_point(left_rail):
 		return "skins"
 	if selection.is_empty():
 		if OBJECTIF.has_point(dock):
@@ -464,6 +470,9 @@ func activer(id: String) -> void:
 	if carte.chantier:
 		carte.terminer_reparation()
 	var avant := carte.transform
+	var ancien_panneau := panneau
+	var ancienne_selection := selection
+	var ancienne_page := _liste_page
 	match id:
 		"bilan", "lieux", "iles":
 			_retour_lieux = false
@@ -535,6 +544,20 @@ func activer(id: String) -> void:
 				carte.cadrer_ile(_liste_ile)
 	if carte.transform != avant and id not in ["agrandir", "reduire"]:
 		_recadrage += 1
+	# Un service ou un chantier qui s'ouvre prend en charge son propre son.
+	if _session.modal == "city" and id != "valider":
+		if id == "fermer" or (id in ["deselectionner", ""] and ancienne_selection):
+			feedback.emit("back")
+		elif panneau and panneau != ancien_panneau:
+			feedback.emit("city_report" if panneau == "bilan" else "city_panel")
+		elif _liste_page != ancienne_page:
+			feedback.emit("page")
+		elif id.begins_with("lieu_"):
+			feedback.emit("city_select")
+		elif id in ["agrandir", "reduire"] and carte.transform != avant:
+			feedback.emit("city_zoom")
+		elif id in ["cadrer", "centrer_fiche", "ensemble", "objectif"] or id.begins_with("ile_"):
+			feedback.emit("city_travel")
 	queue_redraw()
 
 func clavier(touche: int, maj: bool) -> void:
@@ -569,6 +592,7 @@ func clavier(touche: int, maj: bool) -> void:
 			var debut := 0 if pas > 0 else ordre.size() - 1
 			var index := posmod(ordre.find(selection) + pas, ordre.size()) if selection != "" else debut
 			_choisir(ordre[index], false)
+			feedback.emit("city_select")
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if selection.is_empty():
 				activer("objectif")
@@ -641,22 +665,23 @@ func _navigation(left_shift := 0.0, right_shift := 0.0, bottom_shift := 0.0) -> 
 			draw_rounded(bouton, HudLayout.NAV_RADIUS, Color("265586"))
 		_illustration(carte.cle_batiment(id), c - Vector2(0, 17), 68, 64)
 		draw_label(RACCOURCIS[categorie_id], c.x, c.y + 35, 22, HUD_INK, false, 100)
-	draw_rect(Rect2(_volet.position.x + 18, skins_button.position.y - 6, _volet.size.x - 36, 1), _alpha(HUD_LINE))
-	var c_skins := skins_button.get_center()
-	if selection == CityState.SKIN_SHOP or hover == "skins":
-		draw_rounded(skins_button, HudLayout.NAV_RADIUS, Color("265586"))
-	_illustration(carte.cle_batiment(CityState.SKIN_SHOP), c_skins - Vector2(0, 17), 68, 64)
-	if _session.can_open_skin_shop:
-		draw_label("Skins", c_skins.x, c_skins.y + 35, 22, HUD_INK, false, 100)
-	else:
-		draw_label("À réparer", c_skins.x, c_skins.y + 35, 20, HUD_GOLD, false, 100)
+	if skins_button.has_area():
+		draw_rect(Rect2(_volet.position.x + 18, skins_button.position.y - 6, _volet.size.x - 36, 1), _alpha(HUD_LINE))
+		var c_skins := skins_button.get_center()
+		if selection == CityState.SKIN_SHOP or hover == "skins":
+			draw_rounded(skins_button, HudLayout.NAV_RADIUS, Color("265586"))
+		_illustration(carte.cle_batiment(CityState.SKIN_SHOP), c_skins - Vector2(0, 17), 68, 64)
+		if _session.can_open_skin_shop:
+			draw_label("Skins", c_skins.x, c_skins.y + 35, 22, HUD_INK, false, 100)
+		else:
+			draw_label("À réparer", c_skins.x, c_skins.y + 35, 20, HUD_GOLD, false, 100)
 	move_draw(Vector2(margin.x + right_shift, -margin.y))
 	if carte.zoom > 1:
 		_hud_glass(MINI, 22)
 		carte.apercu(self, MINI.grow(-12), _draw_alpha)
 		_highlight(MINI, "mini", 18)
 	move_draw(Vector2(-margin.x, margin.y + bottom_shift))
-	if _ville.islands.size() > 1 and selection.is_empty():
+	if not dialogue_visible and _ville.islands.size() > 1 and selection.is_empty():
 		_hud_glass(ILES, 24)
 		_symbol("flot", 54, 991, 34)
 		draw_label("Archipel", 102, 1008, 26, HUD_INK, true, 213)
@@ -674,15 +699,6 @@ func _objectif() -> void:
 		var site := carte.sites[prochain]
 		titre = _ville.happiness.islands[carte.lieux[prochain].ile].name
 		texte = "Prochaine réparation • " + site.name
-		if _ville.islands.size() == 1:
-			var cible := "le phare et la gare"
-			if "port-1" in _repares:
-				cible = "la gare"
-			elif "port-4" in _repares:
-				cible = "le phare"
-			texte = "Répare %s pour ouvrir une traversée." % cible
-		elif site.has("participeADecouverte"):
-			texte = "Prochaine traversée • " + site.name + " à réparer."
 		action = "Repérer"
 		if _marque == prochain:
 			titre = site.name
@@ -690,7 +706,7 @@ func _objectif() -> void:
 			action = "Fiche"
 		var requis := _ville.repair_requirement(prochain)
 		if requis in Research.TECH:
-			texte = "Étudie « %s » au Centre." % Research.TECH[requis].name
+			texte = "%s • Étudie « %s » au Centre." % [site.name, Research.TECH[requis].name]
 		cle = carte.cle_batiment(prochain, true)
 	_hud_glass(OBJECTIF, 30)
 	_illustration(cle, Vector2(504, 987), 84, 84)
@@ -950,11 +966,12 @@ func _draw() -> void:
 		_draw_alpha = _drawer_hud_alpha
 	_bandeau(top_shift, bottom_shift)
 	_navigation(left_shift, right_shift, bottom_shift)
-	move_draw(Vector2(0, margin.y + bottom_shift))
-	if selection.is_empty():
-		_objectif()
-	else:
-		_selection()
+	if not dialogue_visible:
+		move_draw(Vector2(0, margin.y + bottom_shift))
+		if selection.is_empty():
+			_objectif()
+		else:
+			_selection()
 	if not _in_transition and not _exiting_panel.is_empty():
 		_side_cloud_anchor_x = margin.x
 		_side_cloud_alpha = 1.0
@@ -976,7 +993,8 @@ func _draw() -> void:
 	move_draw(Vector2.ZERO)
 	if _session.modal != "city" or _in_transition or not _exiting_panel.is_empty():
 		return
-	_repere()
+	if not dialogue_visible:
+		_repere()
 	if _temps > 0:
 		# Laisser l'axe du chantier et la bannière de succès dégagés.
 		move_draw(-margin)

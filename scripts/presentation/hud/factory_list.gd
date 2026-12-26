@@ -2,6 +2,8 @@ class_name FactoryList
 extends RefCounted
 ## L’usine utilise les tarifs, les modèles et les paliers de la ville.
 
+signal piece_placed(index: int, last: bool)
+
 var ui: ResearchCanvas
 var canvas: HudCanvas
 var sheet: ResearchSheet
@@ -184,7 +186,14 @@ func _prepare_factory_assembly() -> void:
 func advance_assembly(dt: float) -> bool:
 	if not assembly_active():
 		return false
+	var previous := _assembly_elapsed
 	_assembly_elapsed = minf(_assembly_elapsed + dt, _assembly_duration)
+	# Si une image couvre plusieurs contacts, seul le dernier est encore visible.
+	for i in range(_assembly_order.size() - 1, -1, -1):
+		var contact := _assembly_piece_start(i) + ASSEMBLY_PIECE_TIME * AssemblyMotion.IMPACT
+		if previous < contact and contact <= _assembly_elapsed:
+			piece_placed.emit(i, i == _assembly_order.size() - 1)
+			break
 	if _assembly_elapsed >= ASSEMBLY_START:
 		_assembly_previous = null
 	if not assembly_active():

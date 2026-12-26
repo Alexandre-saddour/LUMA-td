@@ -2,6 +2,8 @@ extends Node2D
 ## La carte partage le repère du HUD. Sa transformation n’affecte jamais le terrain de combat.
 
 signal zoom_modifie
+signal debut_chantier(son: AudioStreamWAV, temps: float)
+signal fin_chantier
 
 const DONNEES := preload("res://ville/archipel/archipel.tres")
 const DESSIN := preload("res://ville/archipel/illustrations.gd")
@@ -82,9 +84,7 @@ func _activer_ambiance() -> void:
 
 func _exit_tree() -> void:
 	ambiance.mecanismes.fermer()
-	if chantier:
-		chantier.fermer()
-		chantier = null
+	_fermer_chantier()
 	if _chargement:
 		_chargement.terminer_chargement(false)
 		_chargement = null
@@ -100,12 +100,16 @@ func animer_reparation(id: String, prologue := false) -> void:
 	queue_redraw()
 	set_process(true)
 
-func terminer_reparation() -> void:
+func _fermer_chantier() -> void:
 	if chantier:
 		chantier.fermer()
+		chantier = null
+		fin_chantier.emit()
+
+func terminer_reparation() -> void:
+	_fermer_chantier()
 	_apres_batiment = 0
 	_retour_zoom = 0.0
-	chantier = null
 	queue_redraw()
 	zoom_modifie.emit()
 
@@ -146,7 +150,12 @@ func _avancer_chantier(delta: float) -> void:
 	if not chantier.pret and not _chargement:
 		_chargement = chantier
 		_chargement.charger()
+	# Le chargement peut retenir l'horloge à zéro pendant plusieurs images.
+	var avant := chantier.temps
 	chantier.avancer(delta)
+	if avant <= 0.0 and chantier.temps > 0.0 and chantier.temps < RECONSTRUCTION.FIN:
+		if chantier.premier_plan and chantier.premier_plan.is_visible_in_tree():
+			debut_chantier.emit(chantier.son, chantier.temps)
 	if chantier.temps >= RECONSTRUCTION.RETOUR and _retour_zoom > 0.0:
 		_depart_roue = transform
 		placer(_retour_centre, _retour_zoom)

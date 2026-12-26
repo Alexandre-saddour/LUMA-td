@@ -38,6 +38,7 @@ var _storage: Preferences
 var _board: BoardLayout
 var _apercus_en_charge: Dictionary[int, String] = {}
 var _windowed_mode := Window.MODE_MAXIMIZED
+var _window_focused := true
 var _leaving := false
 var _save_elapsed := 0.0
 var _save_pending := false
@@ -76,21 +77,34 @@ func _ready() -> void:
 			_storage.read(session, level.id)
 	session.started.connect(_lier_partie)
 	session.skins_changed.connect(_equiper)
+	_window_focused = DisplayServer.get_name() == "headless" or get_window().has_focus()
 	_apply_audio()
 	controls = LevelControls.new(session, carte, hud)
-	controls.restart_requested.connect(recommencer)
+	controls.restart_requested.connect(_relancer_niveau)
 	controls.new_game_requested.connect(_nouvelle_partie)
 	session.configure_destinations(level.number, destinations.keys())
 	session.level_requested.connect(_changer_niveau)
 	controls.fullscreen_requested.connect(_toggle_fullscreen)
 	session.preferences_changed.connect(_save)
+	session.audio_changed.connect(_apply_audio)
 	session.achievements.unlocked.connect(_on_achievement_unlocked)
-	session.feedback.connect(audio.play)
+	# La confirmation émet son retour avant que la fermeture n’efface le skin acheté.
+	session.feedback.connect(func(cue: String): audio.play(cue, session.pending_skin))
 	controls.feedback.connect(audio.play)
+	hud.city.feedback.connect(audio.play)
+	hud.city.carte.debut_chantier.connect(audio.play_construction)
+	hud.city.carte.fin_chantier.connect(audio.stop_construction)
 	hud.shop.feedback.connect(audio.play)
+	hud.achievement_toast.replay_started.connect(audio.play.bind("replay"))
+	hud.achievement_toast.awarded.connect(audio.play)
+	hud.get_node("Menus").star_earned.connect(audio.reveal_star)
 	hud.research_tree.feedback.connect(audio.play)
+	hud.research_tree.factory.piece_placed.connect(audio.place_piece)
+	hud.research_tree.ui.reveal.medal_arrived.connect(audio.reveal_medal)
+	hud.research_tree.ui.reveal.comet_launched.connect(audio.play.bind("comet"))
 	session.menu_changed.connect(_afficher_menu)
-	get_window().focus_exited.connect(controls.focus_lost)
+	get_window().focus_exited.connect(_on_focus_exited)
+	get_window().focus_entered.connect(_on_focus_entered)
 	get_window().mouse_exited.connect(controls.leave)
 	# Le serveur sans écran fournit une fenêtre fictive carrée. Les simulations
 	# automatisées utilisent le format de référence sauf si elles fixent leur taille.
@@ -110,11 +124,17 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless" or not _voyage.is_empty():
 		_transition = ScreenTransition.new(hud, carte)
 		$Interface.add_child(_transition)
+		_prologue.transition = _transition
 	get_viewport().size_changed.connect(_resize_display)
 	_resize_display()
 	if run.is_empty() or not _storage.resume(session, level, _board, run):
+		if run.get("id") == level.id and run.get("data") is Dictionary and run.data.has("checkpoint"):
+			var saved_cp := LevelCheckpoint.new(session.wallet, session.city, session.collection)
+			if saved_cp.restore_state(run.data.checkpoint):
+				saved_cp.restore(session.wallet, session.city, session.collection)
 		recommencer()
 	if _transition and _arrivee and not session.story_active:
+		audio.play("travel")
 		if not _voyage.is_empty():
 			_transition.arrive_upward(_voyage)
 			_voyage = {}
@@ -180,8 +200,21 @@ func _configuration_error() -> String:
 	return carte.skin.validation_error(level)
 
 func _apply_audio() -> void:
-	audio.enable(session.sound)
-	audio.music(session.music)
+	audio.set_sound_volume(session.sound_volume)
+	audio.set_music_volume(session.music_volume)
+	audio.set_background_muted(session.mute_in_background and not _window_focused)
+
+func _on_focus_exited() -> void:
+	_window_focused = false
+	if controls:
+		controls.focus_lost()
+	if audio and session:
+		_apply_audio()
+
+func _on_focus_entered() -> void:
+	_window_focused = true
+	if audio and session:
+		_apply_audio()
 
 func _equiper() -> void:
 	carte.equip(session.collection, session.game)
@@ -239,7 +272,16 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_liberer_voyage()
-	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_on_focus_exited()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_on_focus_entered()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		_on_focus_exited()
+		_write_profile()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_on_focus_entered()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_write_profile()
 
 func _toggle_fullscreen() -> void:
@@ -253,7 +295,7 @@ func _toggle_fullscreen() -> void:
 func _afficher_menu(menu: String) -> void:
 	if _transition:
 		_transition.settle_camera()
-	audio.pause(not menu.is_empty())
+	audio.set_menu(menu, session.flow.parent())
 	if not menu.is_empty():
 		_write_profile()
 	if menu != "atlas":
@@ -376,6 +418,11 @@ func _ouvrir_niveau(suivant: Node) -> void:
 		suivant.free()
 		push_error("Changement de niveau impossible • %s" % error_string(result))
 
+func _relancer_niveau() -> void:
+	if session.game and session.game.ongoing:
+		session.restore_checkpoint()
+	recommencer()
+
 func recommencer() -> void:
 	session.start(level, _board)
 
@@ -389,7 +436,7 @@ func _lier_partie() -> void:
 	game.events.launched.connect(_write_profile.unbind(1))
 	carte.bind(game, session.collection)
 	hud.bind(session, carte.skin)
-	audio.listen(game.events, carte.skin)
+	audio.listen(game, carte)
 	actualiser(0.0)
 	_write_profile()
 
@@ -406,13 +453,17 @@ func _input(event: InputEvent) -> void:
 func actualiser(dt: float) -> void:
 	if _leaving:
 		return
-	var delta := dt if session.modal == "" or _prologue.arriving else 0.0
+	var delta := dt if (session.modal == "" and not (_prologue.dialogue_visible and session.game.state == "wave")) or _prologue.arriving else 0.0
 	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta)
 	_prologue.refresh(dt)
 	hud.achievement_toast.advance(dt)
 	hud.refresh()
 	if _transition:
+		var was_visible := _transition.visible
 		_transition.refresh(session, dt)
+		if was_visible != _transition.visible:
+			_prologue.refresh(0.0)
+			hud.refresh()
 	_extended_sky.refresh(maxf(_prologue.field_depth, _transition.field_depth if _transition else 0.0),
 		_prologue.arriving and session.story_active, _prologue.arrival_settle)
 
@@ -420,9 +471,7 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	if session.modal.is_empty():
 		hud.notices.advance(dt)
-	# Le décompte reprend lorsque le bilan est de nouveau visible.
-	if session.modal != "lost" or not _transition or not _transition.returning_from_city():
-		session.advance(dt)
+	session.advance(dt)
 	if session.game.state == "wave" and session.modal.is_empty() and preferences:
 		_save_elapsed += delta
 	if _save_pending or _save_elapsed >= 5.0:

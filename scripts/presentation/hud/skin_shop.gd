@@ -292,6 +292,8 @@ func _cycle(step: int) -> void:
 func _choose(id: String) -> void:
 	var state := gallery.status(id)
 	if state in ["done", "locked"]:
+		if state == "locked":
+			feedback.emit("invalid")
 		return
 	gallery.chosen[_group_id()] = id
 	gallery.session.select_skin(id)
@@ -304,8 +306,10 @@ func activate(action: String) -> void:
 	if action.is_empty() or gallery.session.modal not in ["skins", "purchase"]:
 		return
 	gallery.notice = ""
+	var cue := "shop_select"
 	if action in ["back", "close"]:
 		_back()
+		cue = "back"
 	elif gallery.session.modal == "purchase":
 		if action == "confirm_skin":
 			var id := gallery.session.pending_skin
@@ -317,12 +321,15 @@ func activate(action: String) -> void:
 	elif action not in gallery.layout.menu_buttons("skins"):
 		return
 	elif action in ["wallet", "wardrobe"]:
+		cue = "shop_wallet" if action == "wallet" else "shop_bag"
 		gallery.layer = action
 		gallery.bag_tab = 0
 		gallery.bag_page = 0
 	elif action in ["bag_previous", "bag_next"]:
+		cue = "page"
 		gallery.bag_page = posmod(gallery.bag_page + (1 if action == "bag_next" else -1), ceili(float(gallery.items.size()) / ShopGallery.PAGE_SIZE))
 	elif action.begins_with("bag_"):
+		cue = "shop_tab"
 		gallery.bag_tab = action.get_slice("_", 1).to_int()
 		gallery.bag_page = 0
 	elif action.begins_with("slot_"):
@@ -338,22 +345,27 @@ func activate(action: String) -> void:
 		var id := action.trim_prefix("pick_")
 		if gallery.preview == id:
 			gallery.layer = "preview"
+			cue = "shop_preview"
 		gallery.chosen[_group_id()] = id
 	elif action == "enlarge" or action.begins_with("preview_"):
 		gallery.layer = "preview"
+		cue = "shop_preview"
 	elif action == "compare":
 		gallery.layer = "compare"
+		cue = "shop_preview"
 	elif action.begins_with("skin_"):
 		_choose(gallery.preview)
 		_arrange()
 		return
 	elif action.begins_with("tab_"):
 		select_tab(action.get_slice("_", 1).to_int())
+		feedback.emit("shop_tab")
 		return
 	else:
 		_select_group(action.get_slice("_", 1).to_int())
+		feedback.emit("shop_tab")
 		return
-	feedback.emit("ui")
+	feedback.emit(cue)
 	_arrange()
 
 func key(code: int, shift: bool, focus: String) -> String:
@@ -364,6 +376,7 @@ func key(code: int, shift: bool, focus: String) -> String:
 	var arrow := code in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]
 	if code == KEY_I and gallery.session.modal == "skins":
 		gallery.layer = "" if gallery.layer == "wardrobe" else "wardrobe"
+		feedback.emit("shop_bag" if gallery.layer else "back")
 		gallery.bag_tab = 0
 		gallery.bag_page = 0
 		_arrange()
@@ -404,6 +417,7 @@ func key(code: int, shift: bool, focus: String) -> String:
 			if shift:
 				gallery.chosen[_group_id()] = id
 				gallery.layer = "preview"
+				feedback.emit("shop_preview")
 				_arrange()
 			elif gallery.status(id) == "locked":
 				feedback.emit("invalid")

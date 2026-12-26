@@ -1,31 +1,35 @@
 extends HudCanvas
 ## Les transmissions suivent le temps de présentation, même pendant la pause du jeu.
 
-const INTRO := [
-	"Ici Port-Croissant… Si quelqu’un reçoit ce message…",
-	"La ville est tombée. Nous avons dû évacuer.",
-	"Ils arrivent sur la dernière serre.",
-	"S’il vous plaît… protégez-la.",
+# Temps et direction des trois détonations de story_explosion.wav.
+const FLASHES := [
+	{"at": 0.20, "x": 0.26, "strength": 0.62},
+	{"at": 1.80, "x": 0.73, "strength": 0.80},
+	{"at": 3.55, "x": 0.48, "strength": 1.00},
 ]
-const RETURN := [
-	"Tu as réussi…",
-	"Je ne pensais pas qu’il resterait encore quelque chose de la ville.",
-	"Essaie de remettre le phare en marche. Peut-être que quelqu’un nous verra.",
-]
-const EXPLOSIONS := [0.12, 0.82, 1.53]
-const ARRIVAL := 2.2
+const FLASH_DURATION := 0.48
+const HALO := preload("../vfx/pose/halo.tres")
+const INLINE_ICONS := {
+	"{usine}": preload("res://assets/recherche/hud/usine-icone.svg"),
+}
+const INTRO_RADIO := 5.2
+const REBUILD_ARRIVAL := 2.2
 const FIELD_ARRIVAL := 2.15
 const INTRO_END := FIELD_ARRIVAL + GameHud.INTRO_HUD_DURATION
 const REPAIR := Rect2(600, 893, 720, 100)
 const NIGHT := Color(0.51, 0.56, 0.76)
 
+var transition: CanvasItem
 var field_depth := 0.0
 var arriving: bool:
 	get:
-		return _modal == "intro" and _line_index == INTRO.size()
+		return _modal == "intro" and _line_index == _prologue_lines("intro").size()
 var arrival_settle: float:
 	get:
 		return smoothstep(FIELD_ARRIVAL, FIELD_ARRIVAL + 0.35, _elapsed) if arriving else 0.0
+var dialogue_visible: bool:
+	get:
+		return not _session.story_active and not _dialogue_id.is_empty()
 
 var _session: GameSession
 var _hud: GameHud
@@ -36,13 +40,15 @@ var _modal := ""
 var _elapsed := 0.0
 var _focus_elapsed := 0.0
 var _line_index := -1
-var _explosion := 0
 var _pressed := ""
 var _restored := false
 var _repair_center := Vector2.ZERO
 var _repair_zoom := 1.0
 var _field_end := Transform2D.IDENTITY
 var _slots: Array[Dictionary] = []
+var _dialogue_id := ""
+var _dialogue_line := 0
+var _dialogue_elapsed := 0.0
 
 func _init(session: GameSession, hud: GameHud, terrain: MapView, audio: Node) -> void:
 	_session = session
@@ -66,23 +72,26 @@ func refresh(delta: float) -> void:
 		_elapsed = 0.0
 		_focus_elapsed = 0.0
 		_line_index = -1
-		_explosion = 0
+		if _modal == "intro" and not _session.skip_story:
+			_audio.play("story_explosion")
 		_pressed = ""
 		hover = ""
 		_restored = false
-		visible = _session.story_active
 		_city.carte.modulate = NIGHT if _modal == "rebuild" else Color.WHITE
-	if not visible:
+	if not _session.story_active:
+		_refresh_dialogue(delta)
 		return
-	_elapsed += minf(delta, 0.1)
-	if _modal == "intro" and _line_index == -1:
-		while _explosion < EXPLOSIONS.size() and _elapsed >= EXPLOSIONS[_explosion]:
-			_audio.play("story_explosion")
-			_explosion += 1
+	_dialogue_id = ""
+	_dialogue_line = 0
+	_dialogue_elapsed = 0.0
+	_sync_dialogue_visibility()
+	visible = true
+	# Pendant l’attaque, la piste continue aussi entre deux images espacées.
+	_elapsed += delta if _modal == "intro" and _line_index == -1 else minf(delta, 0.1)
 	if _line_index == -1:
 		if _modal == "rebuild":
-			_city.carte.placer(_city.carte.cadre.get_center(), lerpf(1.16, 1.0, smoothstep(0.0, ARRIVAL, _elapsed)))
-		if _elapsed >= ARRIVAL:
+			_city.carte.placer(_city.carte.cadre.get_center(), lerpf(1.16, 1.0, smoothstep(0.0, REBUILD_ARRIVAL, _elapsed)))
+		if _elapsed >= (INTRO_RADIO if _modal == "intro" else REBUILD_ARRIVAL):
 			_next_line()
 	elif _line_index < _lines().size():
 		if _elapsed >= 1.6 + _lines()[_line_index].length() * 0.042:
@@ -114,8 +123,70 @@ func refresh(delta: float) -> void:
 				return
 	queue_redraw()
 
-func _lines() -> Array:
-	return INTRO if _modal == "intro" else RETURN
+func _prologue_lines(stage: String) -> PackedStringArray:
+	return StoryCatalog.texts_for(StoryCatalog.PROLOGUE_INTRO if stage == "intro" else StoryCatalog.PROLOGUE_RETURN)
+
+func _lines() -> PackedStringArray:
+	return _prologue_lines(_modal)
+
+func _ready_dialogue() -> String:
+	if _session.story_active or not _session.dialogue_active:
+		return ""
+	if transition and transition.visible:
+		return ""
+	var id := _session.dialogue
+	match StoryCatalog.context_for(id):
+		"map_intro":
+			return id if _session.modal.is_empty() and _session.game and _session.game.state == "ready" else ""
+		"map_event":
+			return id if _session.modal.is_empty() and _session.game and _session.game.ongoing else ""
+		"map_victory":
+			return id if _session.modal == "won" else ""
+		"city":
+			return id if _session.modal == "city" and not _city.carte.chantier else ""
+	return ""
+
+func _refresh_dialogue(delta: float) -> void:
+	var next_id := _ready_dialogue()
+	if next_id != _dialogue_id:
+		# Sur le plateau, le déclic annonce la transmission au premier affichage.
+		# Les bilans et la ville gardent leur propre accompagnement.
+		if _session.skip_story:
+			_audio.stop_story()
+		elif not next_id.is_empty() and _session.modal.is_empty():
+			_audio.play("story_radio")
+		_dialogue_id = next_id
+		_dialogue_line = 0
+		_dialogue_elapsed = 0.0
+		_pressed = ""
+		hover = ""
+	visible = not _dialogue_id.is_empty()
+	_sync_dialogue_visibility()
+	if not visible:
+		return
+	_dialogue_elapsed += minf(delta, 0.1)
+	var lines := StoryCatalog.lines_for(_dialogue_id)
+	if _dialogue_line < lines.size():
+		var text: String = lines[_dialogue_line].text
+		if _dialogue_elapsed >= 1.6 + text.length() * 0.042:
+			_advance_dialogue()
+			return
+	queue_redraw()
+
+func _sync_dialogue_visibility() -> void:
+	_hud.set_dialogue_visible(dialogue_visible)
+
+func _advance_dialogue() -> void:
+	var lines := StoryCatalog.lines_for(_dialogue_id)
+	_dialogue_line += 1
+	_dialogue_elapsed = 0.0
+	if _dialogue_line >= lines.size():
+		_dialogue_id = ""
+		_dialogue_line = 0
+		_session.finish_dialogue()
+		refresh(0.0)
+	else:
+		queue_redraw()
 
 func _next_line() -> void:
 	_line_index += 1
@@ -169,7 +240,7 @@ func _reset_arrival() -> void:
 	_hud.intro_arrival(-1.0)
 
 func _repair_ready() -> bool:
-	return _modal == "rebuild" and _line_index == RETURN.size() and not _session.services_unlocked
+	return _modal == "rebuild" and _line_index == _prologue_lines("rebuild").size() and not _session.services_unlocked
 
 func _repair_hit(point: Vector2) -> bool:
 	return REPAIR.has_point(point - Vector2(0, screen_margin().y)) \
@@ -184,52 +255,205 @@ func _activate() -> void:
 		_next_line()
 
 func intercept(event: InputEvent) -> bool:
-	if not _session.story_active:
+	if _session.story_active:
+		if _modal != _session.modal:
+			refresh(0.0)
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.alt_pressed or event.ctrl_pressed or event.meta_pressed:
+				return true
+			if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+				_activate()
+			elif event.keycode == KEY_M:
+				_session.toggle_audio()
+		elif event is InputEventMouseMotion:
+			hover = "repair" if _repair_ready() and _repair_hit(event.position) else ""
+			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover else Input.CURSOR_ARROW)
+		elif event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			if event is InputEventScreenTouch and event.canceled:
+				_pressed = ""
+				return true
+			var action := ""
+			if _repair_ready():
+				action = "repair" if _repair_hit(event.position) else ""
+			elif _line_index >= 0 and _line_index < _lines().size():
+				action = "advance"
+			if event.pressed:
+				_pressed = action
+			elif action != "" and action == _pressed:
+				_pressed = ""
+				_activate()
+			else:
+				_pressed = ""
+		return true
+	var active_id := _ready_dialogue()
+	if active_id.is_empty():
 		return false
-	if _modal != _session.modal:
+	if _dialogue_id != active_id:
 		refresh(0.0)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.alt_pressed or event.ctrl_pressed or event.meta_pressed:
 			return true
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			_activate()
+			if _dialogue_elapsed >= 0.25:
+				_advance_dialogue()
+		elif event.keycode == KEY_ESCAPE:
+			_dialogue_id = ""
+			_dialogue_line = 0
+			_dialogue_elapsed = 0.0
+			_session.skip_dialogue()
+			refresh(0.0)
 		elif event.keycode == KEY_M:
-			_session.toggle_sound()
+			_session.toggle_audio()
 	elif event is InputEventMouseMotion:
-		hover = "repair" if _repair_ready() and _repair_hit(event.position) else ""
-		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover else Input.CURSOR_ARROW)
+		hover = ""
+		_hud.hover = ""
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	elif event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
 		if event is InputEventScreenTouch and event.canceled:
 			_pressed = ""
 			return true
-		var action := ""
-		if _repair_ready():
-			action = "repair" if _repair_hit(event.position) else ""
-		elif _line_index >= 0 and _line_index < _lines().size():
-			action = "advance"
 		if event.pressed:
-			_pressed = action
-		elif action != "" and action == _pressed:
+			_pressed = "advance"
+		elif _pressed == "advance":
 			_pressed = ""
-			_activate()
+			if _dialogue_elapsed >= 0.25:
+				_advance_dialogue()
 		else:
 			_pressed = ""
 	return true
 
-func _radio(center: Vector2, width: float, opacity: float) -> void:
+func _radio(center: Vector2, width: float, opacity: float, header := "TRANSMISSION RADIO", clock := -1.0) -> void:
+	var t := _elapsed if clock < 0.0 else clock
 	var accent := Color(HUD_SKY, opacity)
 	var left := center.x - width * 0.5
 	for i in 12:
-		var length := 5.0 + 14.0 * absf(sin(i * 1.9 + _elapsed * 5.0))
+		var length := 5.0 + 14.0 * absf(sin(i * 1.9 + t * 5.0))
 		var x := left + i * 7.0
 		draw_line(Vector2(x, center.y - length * 0.5), Vector2(x, center.y + length * 0.5), accent, 3.0, true)
-	draw_label("TRANSMISSION RADIO", left + 106, center.y, 23, accent, true)
-	draw_line(Vector2(left + 370, center.y), Vector2(center.x + width * 0.5, center.y), Color(HUD_SKY, opacity * 0.28), 2.0)
+	draw_label(header, left + 106, center.y, 23, accent, true)
+	var header_w := HUD_FONT.get_string_size(header, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+	var line_x := left + 106.0 + header_w + 22.0
+	if line_x < center.x + width * 0.5:
+		draw_line(Vector2(line_x, center.y), Vector2(center.x + width * 0.5, center.y), Color(HUD_SKY, opacity * 0.28), 2.0)
+
+func _has_inline_icon(text: String) -> bool:
+	for token in INLINE_ICONS:
+		if token in text:
+			return true
+	return false
+
+func _token_width(token: String, px: int) -> float:
+	if token in INLINE_ICONS:
+		return px * 1.45
+	return HUD_FONT.get_string_size(token, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+func _rich_line_width(tokens: PackedStringArray, px: int) -> float:
+	var space_w := HUD_FONT.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var total := 0.0
+	for i in tokens.size():
+		if i > 0:
+			total += space_w
+		total += _token_width(tokens[i], px)
+	return total
+
+func _wrap_rich_lines(value: String, width: float, px: int) -> Array[PackedStringArray]:
+	var words := value.split(" ", false)
+	var space_w := HUD_FONT.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var total := _rich_line_width(words, px)
+	var target := total * 0.5 if total > width else width
+	var lines: Array[PackedStringArray] = []
+	var line := PackedStringArray()
+	var line_w := 0.0
+	for word in words:
+		var word_w := _token_width(word, px)
+		var next_w := word_w if line.is_empty() else line_w + space_w + word_w
+		var split := lines.is_empty() and total - line_w <= width and absf(next_w - target) > absf(line_w - target)
+		if not line.is_empty() and (next_w > width or split):
+			lines.append(line)
+			line = PackedStringArray([word])
+			line_w = word_w
+		else:
+			line.append(word)
+			line_w = next_w
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+func _draw_dialogue_text(text: String, center: Vector2, opacity: float, max_width := 1240.0) -> void:
+	var ink := Color(PAPER, opacity)
+	if not _has_inline_icon(text):
+		if HUD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x <= max_width:
+			draw_label(text, center.x, center.y, 38, ink, false, max_width)
+			return
+		var px := 31 if _paragraph_lines(text, max_width, 31).size() <= 2 else 26
+		draw_paragraph(text, center, max_width, px, ink)
+		return
+	var words := text.split(" ", false)
+	var px := 38
+	var lines: Array[PackedStringArray] = [words]
+	if _rich_line_width(words, 38) > max_width:
+		lines = _wrap_rich_lines(text, max_width, 31)
+		px = 31
+		if lines.size() > 2:
+			px = 26
+			lines = _wrap_rich_lines(text, max_width, 26)
+	var space_w := HUD_FONT.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var step_y := px + 8.0
+	for i in lines.size():
+		var tokens := lines[i]
+		var y := center.y + (i - (lines.size() - 1) * 0.5) * step_y
+		var x := center.x - _rich_line_width(tokens, px) * 0.5
+		for j in tokens.size():
+			if j > 0:
+				x += space_w
+			var token := tokens[j]
+			var w := _token_width(token, px)
+			if token in INLINE_ICONS:
+				draw_image(INLINE_ICONS[token], x + w * 0.5, y - px * 0.06, w, opacity)
+			else:
+				draw_label(token, x, y, px, ink, true)
+			x += w
+
+func _draw_flash(area: Rect2) -> void:
+	for flash in FLASHES:
+		var age: float = _elapsed - flash.at
+		if age < 0.0 or age >= FLASH_DURATION:
+			continue
+		var center := area.position + area.size * Vector2(flash.x, 0.53)
+		var strength: float = flash.strength * smoothstep(0.0, 0.025, age)
+		# Le cœur de l’éclair s’éteint vite, sa lumière ambrée se dissipe plus lentement.
+		var fade := smoothstep(0.04, FLASH_DURATION, age)
+		var glow := area.size * lerpf(2.05, 2.55, fade)
+		draw_texture_rect(HALO, Rect2(center - glow * 0.5, glow), false, Color(1.0, 0.55, 0.26, strength * 0.58 * (1.0 - fade)))
+		var burst := smoothstep(0.05, 0.23, age)
+		var core := area.size * lerpf(0.92, 1.4, burst)
+		draw_texture_rect(HALO, Rect2(center - core * 0.5, core), false, Color(1.0, 0.90, 0.72, strength * 0.54 * (1.0 - burst)))
+		return
 
 func _draw() -> void:
 	if not visible:
 		return
 	move_draw(Vector2.ZERO)
+	if not _session.story_active:
+		if _dialogue_id.is_empty():
+			return
+		var entries := StoryCatalog.lines_for(_dialogue_id)
+		if _dialogue_line >= entries.size():
+			return
+		var entry: Dictionary = entries[_dialogue_line]
+		var opacity := smoothstep(0.0, 0.32, _dialogue_elapsed)
+		var y := 869.0 + screen_margin().y
+		var side_panel := _session.modal == "won"
+		var box := Rect2(48, y - 93, 1120, 216) if side_panel else Rect2(280, y - 93, 1360, 216)
+		var cx := box.get_center().x
+		draw_rounded(box, 22, Color(0.015, 0.04, 0.10, 0.94 * opacity), 0, false)
+		draw_rounded(box, 22, Color(HUD_SKY, opacity * 0.28), 2, false)
+		var speaker: String = entry.speaker
+		var header := "TRANSMISSION RADIO" if speaker == "Voix à la radio" else "TRANSMISSION RADIO  ·  " + speaker.to_upper()
+		_radio(Vector2(cx, y - 55), box.size.x - 200.0, opacity, header, _dialogue_elapsed)
+		_draw_dialogue_text(entry.text, Vector2(cx, y + 15), opacity, box.size.x - 120.0)
+		draw_label("Clic ou Espace pour avancer  ·  Échap pour passer", cx, y + 88, 22, Color(HUD_MUTED, opacity * 0.8))
+		return
 	if arriving:
 		var area := screen_area()
 		var opacity := 1.0 - smoothstep(0.0, 0.64, _elapsed)
@@ -242,9 +466,12 @@ func _draw() -> void:
 			draw_rect(Rect2(area.position.x, area.end.y - height, area.size.x, height), Color.BLACK)
 		return
 	if _modal == "intro":
-		draw_rect(screen_area(), Color.BLACK)
+		var area := screen_area()
+		draw_rect(area, Color.BLACK)
+		if _line_index < 0:
+			_draw_flash(area)
 	else:
-		var fade := 1.0 - smoothstep(0.0, ARRIVAL * 0.8, _elapsed) if _line_index == -1 else 0.0
+		var fade := 1.0 - smoothstep(0.0, REBUILD_ARRIVAL * 0.8, _elapsed) if _line_index == -1 else 0.0
 		draw_rect(screen_area(), Color(0.015, 0.025, 0.07, fade))
 		draw_label("Port-Croissant", 960, 82 - screen_margin().y, 42, Color(PAPER, 1.0 - fade))
 	if _line_index < 0:

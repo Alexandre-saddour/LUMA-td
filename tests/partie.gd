@@ -30,9 +30,39 @@ func _clic(p: Vector2, touche := false) -> void:
 			root.push_input(souris, true)
 	jeu.actualiser(0.0)
 
-func _touche(code: int) -> void:
+func _glisser_barre(debut: Vector2, fin: Vector2, touche := false) -> void:
+	if touche:
+		var appui := InputEventScreenTouch.new()
+		appui.position = debut
+		appui.pressed = true
+		root.push_input(appui, true)
+		var glisse := InputEventScreenDrag.new()
+		glisse.position = fin
+		root.push_input(glisse, true)
+		var relache := InputEventScreenTouch.new()
+		relache.position = fin
+		relache.pressed = false
+		root.push_input(relache, true)
+	else:
+		var appui := InputEventMouseButton.new()
+		appui.position = debut
+		appui.button_index = MOUSE_BUTTON_LEFT
+		appui.pressed = true
+		root.push_input(appui, true)
+		var glisse := InputEventMouseMotion.new()
+		glisse.position = fin
+		root.push_input(glisse, true)
+		var relache := InputEventMouseButton.new()
+		relache.position = fin
+		relache.button_index = MOUSE_BUTTON_LEFT
+		relache.pressed = false
+		root.push_input(relache, true)
+	jeu.actualiser(0.0)
+
+func _touche(code: int, maj := false) -> void:
 	var evenement := InputEventKey.new()
 	evenement.keycode = code
+	evenement.shift_pressed = maj
 	evenement.pressed = true
 	root.push_input(evenement, true)
 	jeu.actualiser(0.0)
@@ -121,9 +151,7 @@ func _jouer() -> void:
 	_verifier(not jeu.session.confirm_sell and jeu.session.game.towers[1] != null and "entre deux vagues" in jeu.hud.notices.label, "Vente refusée pendant la vague")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_S)
-	var message: String = jeu.hud.notices.label
-	_verifier(jeu.session.modal.is_empty() and not jeu.session.can_open_skin_shop
-		and "Maison du marché" in message and "skins" not in message.to_lower(), "La maison du marché en ruine reste fermée pendant la vague sans révéler son service")
+	_verifier(jeu.session.modal.is_empty() and not jeu.session.can_open_skin_shop, "La boutique reste inaccessible depuis le terrain pendant la vague")
 	jeu.session.advance(0.7)
 	var cadre_combat: Transform2D = jeu.carte.transform
 	_clic(HudLayout.START.get_center())
@@ -142,37 +170,94 @@ func _jouer() -> void:
 	_clic(boutons.resume.get_center())
 	jeu.session.advance(1.0)
 	_verifier(jeu.session.modal == "settings" and jeu.session.game.time == horloge, "Les paramètres bloquent le jeu et les boutons de pause")
-	_clic(reglages.sound.get_center())
-	_verifier(jeu.session.sound and not jeu.session.music, "Son activé à la souris")
-	_clic(reglages.music.get_center(), true)
-	_verifier(jeu.session.music, "Musique activée au toucher")
-	_verifier(not jeu.session.run_in_background, "Jeu en arrière-plan désactivé par défaut")
+	var piste_son := HudLayout.settings_slider_track("sound")
+	var piste_musique := HudLayout.settings_slider_track("music")
+	_clic(Vector2(HudLayout.settings_slider_x("sound", 0.50), piste_son.get_center().y))
+	_verifier(jeu.session.sound and is_equal_approx(jeu.session.sound_volume, 0.50) and not jeu.session.music, "Volume des sons réglé à la souris")
+	_glisser_barre(
+		Vector2(HudLayout.settings_slider_x("sound", 0.50), piste_son.get_center().y),
+		Vector2(HudLayout.settings_slider_x("sound", 0.75), piste_son.get_center().y),
+		false,
+	)
+	_verifier(is_equal_approx(jeu.session.sound_volume, 0.75) and not jeu.session.music, "Glissement de la barre de volume des sons à la souris")
+	_glisser_barre(
+		Vector2(HudLayout.settings_slider_x("music", 0.20), piste_musique.get_center().y),
+		Vector2(HudLayout.settings_slider_x("music", 0.60), piste_musique.get_center().y),
+		true,
+	)
+	_verifier(jeu.session.music and is_equal_approx(jeu.session.music_volume, 0.60) and is_equal_approx(jeu.session.sound_volume, 0.75),
+		"Volume de la musique réglé au toucher indépendamment des sons")
+	_clic(HudLayout.settings_mute_rect("sound").get_center())
+	_verifier(not jeu.session.sound and jeu.session.music and is_equal_approx(jeu.session.music_volume, 0.60),
+		"Icône muet des sons laisse la musique active")
+	_clic(HudLayout.settings_mute_rect("sound").get_center())
+	_verifier(jeu.session.sound and is_equal_approx(jeu.session.sound_volume, 0.75),
+		"Réactivation des sons restaure le volume précédent")
+	var molette_bas := InputEventMouseButton.new()
+	molette_bas.position = piste_son.get_center()
+	molette_bas.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	molette_bas.pressed = true
+	root.push_input(molette_bas, true)
+	var molette_haut := InputEventMouseButton.new()
+	molette_haut.position = piste_musique.get_center()
+	molette_haut.button_index = MOUSE_BUTTON_WHEEL_UP
+	molette_haut.pressed = true
+	root.push_input(molette_haut, true)
+	jeu.actualiser(0.0)
+	_verifier(is_equal_approx(jeu.session.sound_volume, 0.70) and is_equal_approx(jeu.session.music_volume, 0.65),
+		"Molette sur les barres de volume")
+	_verifier(not jeu.session.run_in_background and not jeu.session.mute_in_background, "Options d’arrière-plan désactivées par défaut")
 	_clic(reglages.background.get_center())
 	_verifier(jeu.session.run_in_background, "Jeu en arrière-plan activé à la souris")
 	_clic(reglages.background.get_center(), true)
 	_verifier(not jeu.session.run_in_background, "Jeu en arrière-plan désactivé au toucher")
-	_clic(reglages.music.get_center())
-	_clic(reglages.sound.get_center())
+	_clic(reglages.mute_background.get_center())
+	_verifier(jeu.session.mute_in_background, "Muet en arrière-plan activé à la souris")
+	_clic(reglages.mute_background.get_center(), true)
+	_verifier(not jeu.session.mute_in_background, "Muet en arrière-plan désactivé au toucher")
+	_clic(HudLayout.settings_mute_rect("music").get_center(), true)
+	_clic(HudLayout.settings_mute_rect("sound").get_center())
 	_clic(reglages.close.get_center())
 	_verifier(jeu.session.modal == "pause" and not jeu.session.sound and not jeu.session.music, "Retour à la pause par la croix")
 	_touche(KEY_TAB)
 	_touche(KEY_ENTER)
 	_verifier(jeu.session.modal == "settings", "Paramètres au clavier")
-	_verifier(reglages.size() == 4, "Son, musique, arrière-plan et fermeture dans les paramètres")
-	for i in 3:
-		_touche(KEY_TAB)
+	_verifier(reglages.size() == 5, "Sons, musique, arrière-plan, muet en arrière-plan et fermeture dans les paramètres")
+	_touche(KEY_TAB)
+	_touche(KEY_RIGHT)
+	_verifier(is_equal_approx(jeu.session.sound_volume, 0.05), "Volume des sons augmenté au clavier")
+	_touche(KEY_RIGHT, true)
+	_verifier(is_equal_approx(jeu.session.sound_volume, 0.15), "Pas rapide Maj+Droite sur le volume des sons")
+	_touche(KEY_SPACE)
+	_verifier(not jeu.session.sound, "Coupure des sons par Espace au clavier")
+	_touche(KEY_TAB)
+	_touche(KEY_RIGHT, true)
+	_verifier(is_equal_approx(jeu.session.music_volume, 0.10), "Volume de la musique réglé au clavier")
+	_touche(KEY_SPACE)
+	_verifier(not jeu.session.music, "Coupure de la musique par Espace au clavier")
+	_touche(KEY_TAB)
 	_touche(KEY_SPACE)
 	_verifier(jeu.session.run_in_background, "Jeu en arrière-plan activé au clavier")
+	_touche(KEY_TAB)
+	_touche(KEY_SPACE)
+	_verifier(jeu.session.mute_in_background, "Muet en arrière-plan activé au clavier")
 	var pref_path := "user://partie_bg_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var pref := Preferences.new(pref_path)
-	_verifier(pref.save(jeu.session, jeu.level.id) == OK, "Sauvegarde du réglage arrière-plan")
+	jeu.session.set_sound_volume(0.80)
+	jeu.session.set_music_volume(0.35)
+	_verifier(pref.save(jeu.session, jeu.level.id) == OK, "Sauvegarde des réglages arrière-plan et des volumes")
 	var relu := Luma.new_session()
 	pref.read(relu, jeu.level.id)
-	_verifier(relu.run_in_background, "Relecture du réglage arrière-plan")
+	_verifier(relu.run_in_background and relu.mute_in_background and is_equal_approx(relu.sound_volume, 0.80) and is_equal_approx(relu.music_volume, 0.35),
+		"Relecture des réglages arrière-plan et des volumes")
 	_verifier(pref.reset_progress() == OK, "Réinitialisation conserve les paramètres")
 	var apres_reset := Luma.new_session()
 	pref.read(apres_reset, jeu.level.id)
-	_verifier(apres_reset.run_in_background, "Réglage arrière-plan conservé après nouvelle partie")
+	_verifier(apres_reset.run_in_background and apres_reset.mute_in_background and is_equal_approx(apres_reset.sound_volume, 0.80) and is_equal_approx(apres_reset.music_volume, 0.35),
+		"Réglages arrière-plan et volumes conservés après nouvelle partie")
+	jeu.session.set_sound_volume(0.0)
+	jeu.session.set_music_volume(0.0)
+	jeu.session.toggle_mute_in_background()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(pref_path))
 	_touche(KEY_ESCAPE)
 	_touche(KEY_TAB)
@@ -235,22 +320,35 @@ func _jouer() -> void:
 		print("Vague %d • %d cœurs • %d or" % [jeu.session.game.wave, jeu.session.game.life, jeu.session.game.gold])
 	_verifier(jeu.session.modal == "won" and jeu.session.game.life == 12 and jeu.session.game.gold == 1002 and jeu.session.best == 3, "Victoire parfaite")
 	_verifier(vus.keys() == ["pom"] and jeu.session.game.defeated == 444, "Seuls les 444 Pom du jardin")
-	for point in [Vector2(1474, 821), Vector2(1752, 821), Vector2(1613, 903)]:
-		_verifier(jeu.hud.hit(point).is_empty(), "Aucun bouton de service sur la victoire")
+	_verifier(jeu.hud.hit(HudLayout.PANEL_CLOSE.get_center()).is_empty(), "Aucune croix sur le bilan de victoire")
+	for point in [Vector2(1474, 821), Vector2(1752, 821)]:
+		_verifier(jeu.hud.hit(point).is_empty(), "Aucun ancien bouton de service sur la victoire")
+	var victoire: Dictionary = jeu.hud.layout.menu_buttons("won")
+	_verifier(victoire.has("city") and not victoire.has("close"), "Bouton Ma ville sans croix sur la victoire")
+	_clic(victoire.city.get_center(), true)
+	_verifier(jeu.session.modal == "city", "Ville depuis le bouton du bilan de victoire")
+	_touche(KEY_ESCAPE)
+	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 1002, "Retour à la victoire sans construire")
 	_touche(KEY_C)
-	_verifier(jeu.session.modal == "city", "Ville depuis la victoire")
+	_verifier(jeu.session.modal == "city", "Ville depuis la victoire au clavier")
 	_touche(KEY_ESCAPE)
 	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 1002, "Retour à la victoire sans construire")
 	_touche(KEY_S)
-	_verifier(jeu.session.modal == "city" and jeu.hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique depuis la victoire")
-	_clic(jeu.hud.city._bouton_fiche().get_center())
-	_verifier(jeu.session.can_open_skin_shop and jeu.session.game.gold == 822, "Déblocage de la boutique")
+	_verifier(jeu.session.modal == "won", "Pas d’accès direct à la boutique depuis la victoire")
 	_touche(KEY_C)
 	_touche(KEY_S)
-	_verifier(jeu.session.modal == "skins", "Boutique depuis la victoire")
+	_verifier(jeu.session.modal == "city" and jeu.hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique dans la ville")
+	_clic(jeu.hud.city._bouton_fiche().get_center())
+	_verifier(jeu.session.can_open_skin_shop and jeu.session.game.gold == 822, "Déblocage de la boutique")
+	_touche(KEY_S)
+	_verifier(jeu.session.modal == "skins", "Boutique ouverte depuis la ville")
 	_touche(KEY_DOWN) # Les veilleurs du port
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
+	_touche(KEY_ESCAPE)
+	_verifier(jeu.session.modal == "city", "Retour à la ville après achat")
+	if jeu.session.dialogue_active:
+		_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
 	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 802, "Achat après la victoire")
 	_touche(KEY_B)
@@ -279,8 +377,7 @@ func _jouer() -> void:
 	_clic(CityView.RETOUR.get_center(), true)
 	_verifier(jeu.session.modal == "lost", "Retour au résultat après la visite")
 	_touche(KEY_S)
-	_touche(KEY_S)
-	_verifier(jeu.session.modal == "lost", "Retour à la défaite")
+	_verifier(jeu.session.modal == "lost", "Pas d’accès direct à la boutique depuis la défaite")
 	_touche(KEY_B)
 	_verifier(jeu.session.modal == "atlas" and jeu.hud.atlas.current.stars == 3, "Bestiaire après la défaite et record conservé")
 	_touche(KEY_B)

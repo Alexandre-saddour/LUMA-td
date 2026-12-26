@@ -2,6 +2,7 @@ class_name AchievementBadge
 extends RefCounted
 ## Dessin vectoriel partagé des médailles, paliers et icônes de catégories de succès.
 
+const AA := preload("../vfx/succes/contour.gd")
 const TIER_STYLES := {
 	"bronze": {
 		"label": "BRONZE",
@@ -76,7 +77,7 @@ static func draw_medallion(canvas: HudCanvas, center: Vector2, radius: float,
 	else:
 		draw_category_icon(canvas, center, radius * 0.56, category, icon_color, Color(accent.r, accent.g, accent.b, (0.95 if unlocked else 0.45) * alpha))
 
-static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, category: String, primary: Color, accent: Color) -> void:
+static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, category: String, primary: Color, accent: Color, scale := Vector2.ONE) -> void:
 	match category:
 		"campagne":
 			# Étoile à 5 branches
@@ -85,7 +86,7 @@ static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, cat
 				var a := -PI * 0.5 + i * PI / 5.0
 				var dist := r * (1.0 if i % 2 == 0 else 0.44)
 				pts.append(center + Vector2.from_angle(a) * dist)
-			canvas.draw_colored_polygon(pts, primary)
+			AA.solid(canvas, pts, primary, scale)
 		"combat":
 			# Bouclier tactique + éclat
 			var shield := PackedVector2Array([
@@ -96,10 +97,10 @@ static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, cat
 				center + Vector2(-r * 0.72, r * 0.22),
 				center + Vector2(-r * 0.82, -r * 0.62),
 			])
-			canvas.draw_colored_polygon(shield, Color(accent.r, accent.g, accent.b, accent.a * 0.35))
+			AA.solid(canvas, shield, Color(accent.r, accent.g, accent.b, accent.a * 0.35), scale)
 			shield.append(shield[0])
 			canvas.draw_polyline(shield, primary, maxf(2.0, r * 0.15), true)
-			NueesScenery.draw_star_gleam(canvas, center, r * 0.54, primary)
+			AA.solid(canvas, NueesScenery.gleam_points(center, r * 0.54), primary, scale)
 		"arsenal":
 			# Tourelle / prisme de visée
 			canvas.draw_arc(center, r * 0.68, 0.0, TAU, 32, primary, maxf(2.0, r * 0.15), true)
@@ -115,7 +116,7 @@ static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, cat
 				center + Vector2(r * 0.46, r * 0.88),
 				center + Vector2(-r * 0.46, r * 0.88),
 			])
-			canvas.draw_colored_polygon(tower, primary)
+			AA.solid(canvas, tower, primary, scale)
 			canvas.draw_circle(center + Vector2(0, -r * 0.54), r * 0.28, accent, true, -1, true)
 			var w := maxf(1.8, r * 0.12)
 			canvas.draw_hud_line(center + Vector2(-r * 0.92, -r * 0.62), center + Vector2(-r * 0.44, -r * 0.54), accent, w)
@@ -144,16 +145,16 @@ static func draw_category_icon(canvas: HudCanvas, center: Vector2, r: float, cat
 				center + Vector2(0, r * 0.96),
 				center + Vector2(-r * 0.96, -r * 0.12),
 			])
-			canvas.draw_colored_polygon(gem, Color(accent.r, accent.g, accent.b, accent.a * 0.35))
+			AA.solid(canvas, gem, Color(accent.r, accent.g, accent.b, accent.a * 0.35), scale)
 			gem.append(gem[0])
 			canvas.draw_polyline(gem, primary, maxf(1.8, r * 0.13), true)
 			canvas.draw_line(center + Vector2(-r * 0.92, -r * 0.12), center + Vector2(r * 0.92, -r * 0.12), primary, maxf(1.4, r * 0.09), true)
 			canvas.draw_line(center + Vector2(-r * 0.36, -r * 0.12), center + Vector2(0, r * 0.92), primary, maxf(1.2, r * 0.08), true)
 			canvas.draw_line(center + Vector2(r * 0.36, -r * 0.12), center + Vector2(0, r * 0.92), primary, maxf(1.2, r * 0.08), true)
 		_:
-			draw_trophy_glyph(canvas, center, r / 18.0, primary)
+			draw_trophy_glyph(canvas, center, r / 18.0, primary, scale)
 
-static func draw_trophy_glyph(canvas: HudCanvas, center: Vector2, scale_factor := 1.0, ink := HudCanvas.HUD_GOLD) -> void:
+static func draw_trophy_glyph(canvas: HudCanvas, center: Vector2, scale_factor := 1.0, ink := HudCanvas.HUD_GOLD, scale := Vector2.ONE) -> void:
 	var r := 18.0 * scale_factor
 	# Coupe du trophée
 	var cup := PackedVector2Array([
@@ -164,7 +165,7 @@ static func draw_trophy_glyph(canvas: HudCanvas, center: Vector2, scale_factor :
 		center + Vector2(-r * 0.18, r * 0.34),
 		center + Vector2(-r * 0.52, r * 0.05),
 	])
-	canvas.draw_colored_polygon(cup, ink)
+	AA.solid(canvas, cup, ink, scale)
 	# Anses latérales
 	var w := maxf(2.0, 2.8 * scale_factor)
 	canvas.draw_arc(center + Vector2(-r * 0.64, -r * 0.42), r * 0.34, PI * 0.42, PI * 1.58, 12, ink, w, true)

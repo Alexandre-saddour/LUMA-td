@@ -8,18 +8,26 @@ var city: CityState
 var collection := SkinCollection.new()
 var achievements: Achievements
 var prologue := "complete"
+var seen_stories := PackedStringArray()
 var records: Dictionary[String, int] = {}
 ## Les étoiles de l’atlas incluent les victoires automatiques. Les succès
 ## gardent le meilleur résultat obtenu en jouant toutes les vagues de la carte.
 var full_records: Dictionary[String, int] = {}
 var visited_maps := PackedStringArray()
 var _first_map: String
+var _assembly_unlock_maps := PackedStringArray()
+var _skin_shop_unlock_maps := PackedStringArray()
 var all_maps_unlocked := false
 var target_defaults: Dictionary[String, String] = {}
 var strategic_models := PackedStringArray()
 
 func _init(campaign: CampaignData, clock: Callable) -> void:
 	_first_map = campaign.level_ids.get(1, "")
+	for number in campaign.level_ids:
+		if number >= CityState.WORKSHOP_UNLOCK_MAP:
+			_assembly_unlock_maps.append(campaign.level_ids[number])
+		if number >= CityState.SKIN_SHOP_UNLOCK_MAP:
+			_skin_shop_unlock_maps.append(campaign.level_ids[number])
 	record_visit(_first_map)
 	city = CityState.new(campaign, false)
 	achievements = Achievements.new(campaign, clock)
@@ -33,6 +41,48 @@ func record_stars(id: String, stars: int, full_run := false) -> void:
 		records[id] = stars
 	if full_run and stars > full_records.get(id, 0):
 		full_records[id] = stars
+	if stars > 0 and id in _assembly_unlock_maps:
+		city.assembly_unlocked = true
+	if stars > 0 and id in _skin_shop_unlock_maps:
+		city.skin_shop_promoted = true
+
+func has_seen_story(id: String) -> bool:
+	return id in seen_stories
+
+func mark_story_seen(id: String) -> void:
+	if not id.is_empty() and id not in seen_stories:
+		seen_stories.append(id)
+
+func restore_stories(saved: Variant) -> void:
+	seen_stories.clear()
+	if saved is PackedStringArray:
+		for id in saved:
+			mark_story_seen(id)
+
+## Les sauvegardes antérieures à l’intégration narrative ne rejouent pas les jalons déjà franchis.
+func seed_legacy_stories() -> void:
+	mark_story_seen(StoryCatalog.PROLOGUE_INTRO)
+	mark_story_seen(StoryCatalog.PROLOGUE_RETURN)
+	if CityState.LIGHTHOUSE in city.built:
+		mark_story_seen(StoryCatalog.LIGHTHOUSE_RESTORED)
+	if "niveau_2" in records or city.owns_model("comete"):
+		mark_story_seen(StoryCatalog.COMET_REPAIRED)
+	for id in records:
+		mark_story_seen(StoryCatalog.map_intro_for(id))
+		mark_story_seen(StoryCatalog.map_victory_for(id))
+	for id in city.built:
+		mark_story_seen(StoryCatalog.building_scene_for(id))
+		if city.sites.get(id, {}).get("role", "") == "Population":
+			mark_story_seen(StoryCatalog.FIRST_HOUSE)
+	for info in city.happiness.get("islands", {}).values():
+		if info.count == info.capacity:
+			mark_story_seen(StoryCatalog.FIRST_ISLAND)
+			break
+	if StoryCatalog.FINAL_LEVEL in records:
+		mark_story_seen(StoryCatalog.CITY_RETURN_AFTER_FINAL)
+		mark_story_seen(StoryCatalog.CAMPAIGN_EPILOGUE)
+		if not city.sites.is_empty() and city.built.size() == city.sites.size():
+			mark_story_seen(StoryCatalog.ALL_BUILDINGS_RESTORED)
 
 func restore_progress(stage: Variant, visited: Variant, scores: Dictionary[String, int],
 		last_map: Variant, unlocked: bool, completed: Dictionary) -> void:
@@ -43,6 +93,8 @@ func restore_progress(stage: Variant, visited: Variant, scores: Dictionary[Strin
 	prologue = stage if stage in ["intro", "defend", "rebuild", "complete"] else "complete"
 	all_maps_unlocked = unlocked
 	city.modules_revealed = unlocked
+	city.assembly_unlocked = unlocked
+	city.skin_shop_promoted = unlocked
 	if visited is PackedStringArray:
 		for id in visited:
 			record_visit(id)
@@ -67,6 +119,8 @@ func restore_module_access(revealed: bool) -> void:
 		if id == Research.WORKSHOP_UNLOCK or (id not in Research.INITIAL_TECH and not id.begins_with("CHI_")):
 			city.modules_revealed = true
 			break
+	if city.modules_revealed:
+		city.assembly_unlocked = true
 
 func sync_achievements(grant := false) -> void:
 	achievements.sync_profile(city, collection, full_records, wallet, target_defaults, true, grant)

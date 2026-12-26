@@ -416,18 +416,15 @@ func _source(screen: String) -> HudLayout.ButtonShape:
 		var panel: String = _detail[0] if _modal == "city" else ""
 		return _hud.city.building_shape(GameSession.CITY_MENUS[screen], _click, panel)
 	if _modal == "city" and screen == "skins":
-		var shortcut := HudLayout.ButtonShape.new(_hud.city.skins_button, HudLayout.NAV_RADIUS, Vector2.LEFT)
-		if not _click.is_finite() or shortcut.bounds(_hud.layout.margin).has_point(_click):
-			return shortcut
+		if _hud.city.skins_button.has_area():
+			var shortcut := HudLayout.ButtonShape.new(_hud.city.skins_button, HudLayout.NAV_RADIUS, Vector2.LEFT)
+			if not _click.is_finite() or shortcut.bounds(_hud.layout.margin).has_point(_click):
+				return shortcut
 		return _hud.city.building_shape(CityState.SKIN_SHOP, _click, _detail[0])
 	var layout := _hud.layout
 	var button := layout.menu_shape(_modal, screen)
 	if screen == "city" and _click.is_finite() and button and not button.bounds(layout.margin).grow(4).has_point(_click):
-		var shortcut := layout.menu_shape(_modal, "skins")
-		if shortcut and shortcut.bounds(layout.margin).has_point(_click):
-			return shortcut
-		# La croix de victoire et la serre ouvrent aussi la ville.
-		return layout.menu_shape(_modal, "close") if _modal == "won" else null
+		return null
 	return button
 
 func _button(screen: String, returning: bool) -> void:
@@ -531,7 +528,7 @@ func returning_from_city() -> bool:
 	return visible and _effect == CITY and _returning
 
 func _city_route(before: String, after: String) -> bool:
-	return (before == "city" and after in ["", "lost"]) or (after == "city" and before in ["", "lost"])
+	return (before == "city" and after in ["", "won", "lost"]) or (after == "city" and before in ["", "won", "lost"])
 
 func _navigate(before: String, after: String, level: int) -> void:
 	if after in HudLayout.DIALOGS:

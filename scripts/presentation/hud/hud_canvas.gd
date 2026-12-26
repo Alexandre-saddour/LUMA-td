@@ -289,16 +289,6 @@ func _gold_balance(origin: Vector2, amount: int) -> void:
 	draw_coin(origin + Vector2(49, 37), 49)
 	draw_label(format_money(amount) + " or", origin.x + 169, origin.y + 39, 38, YELLOW, false, 174)
 
-func _skins_button(rect: Rect2, available: bool) -> void:
-	if available:
-		_hud_nav(rect, "skins", "tee", "Skins")
-		return
-	if hover == "skins":
-		draw_rounded(rect, HudLayout.NAV_RADIUS, Color("2b5687a3"))
-	var center := rect.get_center()
-	draw_glyph("lock", Vector2(rect.position.x + 30, center.y), 0.8)
-	draw_label("À réparer", rect.position.x + 52, center.y, 23, HUD_GOLD, true, rect.size.x - 59)
-
 func _city_button(rect: Rect2, available: bool) -> void:
 	draw_pill(rect, 16, "card" if available else "dim", available and hover == "city")
 	var c := rect.get_center()
@@ -369,6 +359,14 @@ func draw_glyph(symbol: String, center: Vector2, scale_factor := 1.0) -> void:
 			draw_hud_line(Vector2(15, -17), Vector2(15, 6), PAPER, 4)
 			draw_circle(Vector2(-13, 11), 7, PAPER, true, -1, true)
 			draw_circle(Vector2(10, 6), 7, PAPER, true, -1, true)
+		"music_muted":
+			var muted_ink := Color(PALE, 0.48)
+			draw_hud_line(Vector2(-8, 11), Vector2(-8, -12), muted_ink, 4)
+			draw_hud_line(Vector2(-8, -12), Vector2(15, -17), muted_ink, 6)
+			draw_hud_line(Vector2(15, -17), Vector2(15, 6), muted_ink, 4)
+			draw_circle(Vector2(-13, 11), 7, _alpha(muted_ink), true, -1, true)
+			draw_circle(Vector2(10, 6), 7, _alpha(muted_ink), true, -1, true)
+			draw_hud_line(Vector2(-17, -17), Vector2(17, 17), PAPER, 4.5)
 		"lock":
 			draw_arc(Vector2(0, -5), 10, PI, TAU, 18, _alpha(PALE), 5, true)
 			draw_rounded(Rect2(-15, -6, 30, 22), 5, PALE)

@@ -104,23 +104,23 @@ const CATALOG: Dictionary[String, Dictionary] = {
 	},
 	"eliminations_100": {
 		"name": "Première escarmouche",
-		"desc": "Éliminer 100 créatures au total.",
-		"category": "combat", "tier": "bronze", "goal": 100, "hidden": false,
+		"desc": "Éliminer 500 créatures au total.",
+		"category": "combat", "tier": "bronze", "goal": 500, "hidden": false,
 	},
 	"eliminations_1000": {
 		"name": "Défenseur aguerri",
-		"desc": "Éliminer 1 000 créatures au total.",
-		"category": "combat", "tier": "bronze", "goal": 1000, "hidden": false,
+		"desc": "Éliminer 3 000 créatures au total.",
+		"category": "combat", "tier": "bronze", "goal": 3000, "hidden": false,
 	},
 	"eliminations_5000": {
 		"name": "Vétéran des remparts",
-		"desc": "Éliminer 5 000 créatures au total.",
-		"category": "combat", "tier": "argent", "goal": 5000, "hidden": false,
+		"desc": "Éliminer 10 000 créatures au total.",
+		"category": "combat", "tier": "argent", "goal": 10000, "hidden": false,
 	},
 	"eliminations_15000": {
 		"name": "Légende de LUMA",
-		"desc": "Éliminer 15 000 créatures au total.",
-		"category": "combat", "tier": "or", "goal": 15000, "hidden": false,
+		"desc": "Éliminer 25 000 créatures au total.",
+		"category": "combat", "tier": "or", "goal": 25000, "hidden": false,
 	},
 	"vagues_50": {
 		"name": "Garde constante",

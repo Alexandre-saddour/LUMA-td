@@ -19,7 +19,32 @@ func handle_key(key: int, shift: bool, pressed: bool) -> bool:
 	if _session.modal == "specialization":
 		_specialization_key(key, shift, pressed)
 		return true
-	if _session.modal in ["pause", "settings", "admin"]:
+	if _session.modal == "settings":
+		var actions := _hud.layout.menu_buttons("settings").keys()
+		actions.erase("close")
+		actions.append("back")
+		if _hud.hover.ends_with("_mute"):
+			_hud.hover = _hud.hover.trim_suffix("_mute")
+		if key in [KEY_LEFT, KEY_RIGHT] and _hud.hover in HudLayout.SETTINGS_SLIDERS:
+			var delta := GameSession.VOLUME_STEP * (2.0 if shift else 1.0)
+			if key == KEY_LEFT:
+				delta = -delta
+			if _hud.hover == "sound":
+				_session.step_sound_volume(delta)
+				if _session.sound:
+					feedback.emit("focus")
+			else:
+				_session.step_music_volume(delta)
+			return true
+		if key in [KEY_UP, KEY_DOWN, KEY_TAB]:
+			var step := -1 if key == KEY_UP or (key == KEY_TAB and shift) else 1
+			var index := actions.find(_hud.hover)
+			_hud.hover = actions[posmod(index + step, actions.size()) if index >= 0 else 0]
+			return true
+		if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			action_requested.emit(_hud.hover if _hud.hover in actions else "back")
+			return true
+	if _session.modal in ["pause", "admin"]:
 		var actions := _hud.layout.menu_buttons(_session.modal).keys()
 		actions.erase("close")
 		actions.append("back")
@@ -34,6 +59,7 @@ func handle_key(key: int, shift: bool, pressed: bool) -> bool:
 			return true
 	if _session.modal == "pilots":
 		var pilots := SkinCollection.PILOTS.keys()
+		var before := _hud.layout.pilot_choice
 		match key:
 			KEY_ESCAPE, KEY_P: action_requested.emit("back")
 			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_TAB:
@@ -51,6 +77,8 @@ func handle_key(key: int, shift: bool, pressed: bool) -> bool:
 				_hud.layout.pilot_choice = pilots[key - KEY_1]
 			_ when key >= KEY_KP_1 and key < KEY_KP_1 + pilots.size():
 				_hud.layout.pilot_choice = pilots[key - KEY_KP_1]
+		if before != _hud.layout.pilot_choice:
+			feedback.emit("focus")
 		return true
 	return false
 
@@ -123,13 +151,36 @@ func _specialization_key(key: int, shift: bool, pressed: bool) -> void:
 				action_requested.emit(_hud.hover)
 
 func activate(id: String) -> bool:
+	var enabled: bool
 	match id:
-		"sound": _session.toggle_sound()
-		"music": _session.toggle_music()
-		"background": _session.toggle_run_in_background()
-		"free_purchases": _session.toggle_admin()
-		"skip_story": _session.toggle_skip_story()
-		"auto_victory": _session.toggle_auto_victory()
+		"mute":
+			_session.toggle_audio()
+			enabled = _session.audio_enabled
+		"sound", "sound_mute":
+			if _session.modal == "settings" or id == "sound_mute":
+				_session.toggle_sound()
+				enabled = _session.sound
+			else:
+				_session.toggle_audio()
+				enabled = _session.audio_enabled
+		"music", "music_mute":
+			_session.toggle_music()
+			enabled = _session.music
+		"background":
+			_session.toggle_run_in_background()
+			enabled = _session.run_in_background
+		"mute_background":
+			_session.toggle_mute_in_background()
+			enabled = _session.mute_in_background
+		"free_purchases":
+			_session.toggle_admin()
+			enabled = _session.wallet.admin
+		"skip_story":
+			_session.toggle_skip_story()
+			enabled = _session.skip_story
+		"auto_victory":
+			_session.toggle_auto_victory()
+			enabled = _session.auto_victory
 		"unlock_all":
 			_session.unlock_all_purchases()
 			return true
@@ -147,21 +198,21 @@ func activate(id: String) -> bool:
 			return true
 		_ when id in SkinCollection.PILOTS and _session.modal == "pilots":
 			_hud.layout.pilot_choice = id
+			feedback.emit("focus")
 			return true
 		"apply_pilot":
 			_session.select_pilot(_hud.layout.pilot_choice)
 			return true
 		"skins":
+			if _session.modal != "city":
+				return true
 			if not _session.can_open_skin_shop:
-				if not _session.can_visit_city:
-					_session.menu(id)
-					return true
-				if _session.modal != "city":
-					_session.menu("city")
-				if _session.modal == "city":
+				if _session.shows_skin_shortcut:
+					feedback.emit("city_travel")
 					_hud.city.reperer_boutique()
 				return true
 			_session.menu(id)
+			return true
 		_: return false
-	feedback.emit("ui")
+	feedback.emit("toggle_on" if enabled else "toggle_off")
 	return true

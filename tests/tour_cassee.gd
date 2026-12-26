@@ -71,7 +71,8 @@ func _tester() -> void:
 	s.toggle_admin()
 	_verifier(g.repair_cost(slot) == 113, "Retour au tarif normal")
 
-	# Réparation réussie même si Comète n’est pas débloquée à l’usine.
+	# Réparation réussie même si Comète n’est pas débloquée à l’usine : message d’histoire avec icône d’usine.
+	s.skip_story = false
 	s.wallet.credit(50)
 	scene.actualiser(0.0)
 	_verifier(g.gold == 150 and g.can_repair(slot), "Solde suffisant pour réparer")
@@ -81,8 +82,23 @@ func _tester() -> void:
 	_verifier(g.gold == 37 and g.towers[slot].paid == 113 and g.tower_spending == 113, "Coût de 113 or débité et comptabilisé")
 	_verifier(s.selected == g.towers[slot] and s.selected_broken == null, "La tour réparée reste sélectionnée")
 	_verifier(scene.carte._ruines[slot] == null and scene.carte._tours[slot] != null, "L’acteur cassé laisse place à la tour Comète")
-	_verifier(scene.hud.notices.label.contains("usine"), "Bandeau d’incitation à débloquer Comète à l’usine")
+	_verifier(s.dialogue == StoryCatalog.COMET_REPAIRED and scene._prologue.dialogue_visible, "Message d’histoire affiché à la réparation de Comète")
+	_verifier("{usine}" in StoryCatalog.lines_for(StoryCatalog.COMET_REPAIRED)[0].text, "Icône d’usine insérée dans le texte du dialogue")
+	_verifier(scene.hud.notices.label.is_empty(), "Pas de bandeau en haut en doublon du message d’histoire")
+	s.finish_dialogue()
+	scene.actualiser(0.0)
+	_verifier(not scene._prologue.dialogue_visible and s.profile.has_seen_story(StoryCatalog.COMET_REPAIRED), "Fin du dialogue enregistrée")
 	_verifier(g.refund(slot) == 113, "Remboursement intégral avant la vague 1")
+
+	# Avec Skip story activé, aucun dialogue bloquant à la réparation.
+	var s_skip := Luma.new_session()
+	s_skip.skip_story = true
+	s_skip.profile.prologue = "complete"
+	s_skip.profile.wallet = GoldWallet.new(150)
+	s_skip.start(g.level, g.board)
+	s_skip.select_slot(slot)
+	s_skip.repair()
+	_verifier(not s_skip.dialogue_active and s_skip.profile.has_seen_story(StoryCatalog.COMET_REPAIRED), "Skip story ignore le dialogue de Comète")
 
 	# Amélioration possible jusqu’au plafond de base malgré le verrou d’usine.
 	s.wallet.credit(500)

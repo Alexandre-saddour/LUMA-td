@@ -57,19 +57,14 @@ func _basculer(actif: bool, clavier := false) -> void:
 
 func _acces(ouverts: bool) -> void:
 	var hud: GameHud = current_scene.hud
-	for action in ["city", "skins"]:
-		var point: Vector2 = HudLayout.HEADER[action].get_center()
-		_verifier((hud.hit(point) == action) == ouverts and (action in hud.combat_actions()) == ouverts, "Accès " + action)
-		_clic(point)
-		if ouverts:
-			var reconstruction: bool = action == "skins" and not current_scene.session.can_open_skin_shop
-			_verifier(current_scene.session.modal == ("city" if reconstruction else action), "Ouverture de " + action)
-			if reconstruction:
-				_verifier(hud.city.panneau == "fiche" and hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique")
-				_touche(KEY_C)
-			else:
-				_touche(KEY_ESCAPE)
-		_verifier(current_scene.session.modal.is_empty(), "Retour au combat")
+	_verifier(not HudLayout.HEADER.has("skins") and "skins" not in hud.combat_actions(), "Aucun bouton Skins dans le bandeau de jeu")
+	var point: Vector2 = HudLayout.HEADER.city.get_center()
+	_verifier((hud.hit(point) == "city") == ouverts and ("city" in hud.combat_actions()) == ouverts, "Accès city")
+	_clic(point)
+	if ouverts:
+		_verifier(current_scene.session.modal == "city", "Ouverture de city")
+		_touche(KEY_ESCAPE)
+	_verifier(current_scene.session.modal.is_empty(), "Retour au combat")
 
 func _perdre_sans_ville() -> void:
 	var s: GameSession = current_scene.session
@@ -130,10 +125,13 @@ func _jouer() -> void:
 	_verifier(not jeu.hud.city.carte.chantier, "Pas de montage ni d'attente pour le phare avec Skip story")
 	var lu := _profil()
 	_verifier(stockage.resume(lu, s.game.level, s.game.board, stockage.active_run()) and lu.modal == "won" and lu.services_unlocked and lu.city.built == s.city.built and lu.skip_story, "Victoire et phare restaurés")
-	_touche(KEY_S)
+	_touche(KEY_C)
+	_verifier(not s.shows_skin_shortcut and not jeu.hud.city.skins_button.has_area(), "Bouton Skins absent du volet gauche avant la carte 3")
+	jeu.hud.city.activer("lieu_" + CityState.SKIN_SHOP)
 	var prix_boutique: int = s.city.sites[CityState.SKIN_SHOP].coutOr
 	_touche(KEY_ENTER)
 	_verifier(s.can_open_skin_shop and s.game.gold == 1101 - prix_boutique and _profil().can_open_skin_shop, "Boutique débloquée et sauvegardée après la première victoire")
+	_verifier(jeu.hud.city.skins_button.has_area(), "Bouton Skins affiché après réparation")
 	_verifier(jeu.hud.city.carte.chantier != null, "Les réparations volontaires restent animées avec Skip story")
 	_touche(KEY_ENTER)
 	_verifier(s.modal == "skins", "Ouverture de la boutique réparée")
@@ -148,6 +146,31 @@ func _jouer() -> void:
 	_acces(true)
 	_basculer(false)
 	_acces(true)
+	# Dialogue d’histoire sur la carte et en ville : masquer le bandeau inférieur sans superposition.
+	var s2: GameSession = jeu.session
+	_verifier(s2.queue_dialogue(StoryCatalog.map_intro_for("niveau_croissant")), "Dialogue sur carte mis en file")
+	jeu.actualiser(0.0)
+	_verifier(jeu._prologue.dialogue_visible and jeu.hud.dialogue_visible and not jeu.hud.towers.visible and jeu.hud.hit(HudLayout.HEADER.city.get_center()).is_empty(),
+			"Dialogue sur carte masque le bandeau inférieur et bloque les clics dessous")
+	_touche(KEY_ESCAPE)
+	_verifier(not jeu._prologue.dialogue_visible and not jeu.hud.dialogue_visible and jeu.hud.towers.visible,
+			"Fin du dialogue sur carte restaure les cartes de tours")
+	s2.menu("city")
+	_verifier(s2.queue_dialogue(StoryCatalog.building_scene_for("port-2")), "Dialogue en ville mis en file")
+	for i in 60:
+		jeu.actualiser(0.1)
+		if not jeu._transition or not jeu._transition.visible:
+			break
+	_verifier(jeu._prologue.dialogue_visible and jeu.hud.city.dialogue_visible and jeu.hud.city.hit(CityView.REPERER.get_center()).is_empty(),
+			"Dialogue en ville masque la barre d’objectif dessous")
+	_touche(KEY_ESCAPE)
+	_verifier(not jeu._prologue.dialogue_visible and not jeu.hud.city.dialogue_visible and jeu.hud.city.hit(CityView.REPERER.get_center()) == "objectif",
+			"Fin du dialogue en ville restaure la barre d’objectif")
+	s2.back()
+	for i in 60:
+		jeu.actualiser(0.1)
+		if not jeu._transition or not jeu._transition.visible:
+			break
 	_basculer(true)
 	_clic(HudLayout.HEADER.pause.get_center())
 	_bouton("new_game")

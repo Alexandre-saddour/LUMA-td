@@ -23,8 +23,12 @@ func _courbe(usine: FactoryList) -> void:
 func _repartition() -> void:
 	var styles := R.SPECTACLES
 	_verifier(styles.size() == 44, "Une mise en scène définie pour chaque lieu")
-	for style in [R.PLAN, R.ETOILE, R.LIVRAISON, R.MECANOS, R.BATISSEURS]:
+	for style in [R.PHARE, R.PLAN, R.ETOILE, R.LIVRAISON, R.MECANOS, R.BATISSEURS]:
 		_verifier(style in styles.values(), "Style utilisé • " + style.resource_path)
+		var son: AudioStreamWAV = R.SONS[style]
+		_verifier(son.resource_path.get_file().get_basename() == style.resource_path.get_file().get_basename()
+			and son.stereo and son.format == AudioStreamWAV.FORMAT_16_BITS
+			and son.get_length() > R.RETOUR and son.get_length() <= R.FIN, "Son du chantier • " + style.resource_path)
 	_verifier(styles[CityState.LIGHTHOUSE] == R.PHARE and styles.values().count(R.PHARE) == 1, "Le phare a son propre signal")
 	_verifier(styles["port-2"] == R.BATISSEURS and styles["port-4"] == R.LIVRAISON, "Boulangerie et gare")
 	_verifier(styles["port-10"] == R.MECANOS and styles["port-19"] == R.ETOILE, "Usine et jardin botanique")
@@ -91,6 +95,9 @@ func _jouer() -> void:
 	_courbe(jeu.hud.research_tree.factory)
 	var ville: CityView = jeu.hud.city
 	var carte := ville.carte
+	var lecteur: AudioStreamPlayer = jeu.audio._construction
+	var departs: Array[AudioStreamWAV] = []
+	carte.debut_chantier.connect(func(son: AudioStreamWAV, _temps: float): departs.append(son))
 	s.menu("city")
 	jeu.actualiser(0.0)
 	ville.activer("lieu_port-2")
@@ -108,10 +115,14 @@ func _jouer() -> void:
 	_verifier(carte.chantier != null and carte.chantier.id == "port-2" and ville.panneau == "", "Validation depuis la fiche")
 	_verifier(s.wallet.balance == solde - s.city.sites["port-2"].coutOr and not s.build_in_city("port-2"), "Achat immédiat et unique")
 	carte.rapprocher()
+	# Simuler une préparation plus longue que l'approche de la caméra.
+	carte._process(0.35)
 	_attendre(carte)
 	var variation := carte.chantier.spectacle.variation
 	var premier_plan := carte.chantier.premier_plan
+	_verifier(departs.is_empty(), "Aucun son pour les refus ou pendant la préparation")
 	carte._process(0.72)
+	_verifier(departs == [R.SONS[R.BATISSEURS]] and not lecteur.playing, "Bâtisseurs en mode silencieux")
 	_verifier(variation == carte.chantier.spectacle.variation and premier_plan.is_visible_in_tree(), "Trajectoire stable et calques visibles")
 	_verifier(carte.zoom > 1 and carte.chantier.temps > 0 and carte.chantier.pieces.size() == 19, "La boulangerie se monte au premier plan")
 	for i in 120:
@@ -124,6 +135,9 @@ func _jouer() -> void:
 	ville.bind(s, ville.skin)
 	_verifier(not carte.chantier, "Relecture de la ville sans rejouer les travaux")
 
+	s.toggle_sound()
+	s.skip_story = true
+	departs.clear()
 	ville.activer("lieu_port-3")
 	ville.activer("valider")
 	carte._process(0.01)
@@ -131,11 +145,19 @@ func _jouer() -> void:
 	ville.activer("valider")
 	_attendre(carte)
 	_verifier(carte.chantier.id == "port-5" and carte.chantier.pieces.size() == 9, "La dernière réparation prend la main")
+	carte._process(0.20)
+	_verifier(departs.is_empty() and not lecteur.playing, "Ni chantier annulé, ni son avant la première image")
+	carte._process(0.04)
+	_verifier(lecteur.playing and lecteur.stream == R.SONS[R.ETOILE], "Réparation volontaire audible avec Skip story")
+	s.toggle_sound()
+	_verifier(not lecteur.playing, "Coupure immédiate du chantier")
+	s.toggle_sound()
 	carte.rapprocher()
 	carte.placer(carte.foyer("port-2"), 2.0)
 	var manuel := carte.transform
 	for i in 145:
 		carte._process(1.0 / 60)
+	_verifier(departs == [R.SONS[R.ETOILE]] and not lecteur.playing, "Un seul départ par animation")
 	_verifier(carte.transform.is_equal_approx(manuel), "Respect du déplacement manuel")
 
 	s.collection.unlock_all()
@@ -144,13 +166,20 @@ func _jouer() -> void:
 	ville.activer("valider")
 	_attendre(carte)
 	_verifier(carte.chantier.cle == carte.sites["port-13"].skins.lagon, "Apparence équipée pendant le chantier")
+	carte._process(0.25)
+	_verifier(lecteur.playing and lecteur.stream == R.SONS[R.PLAN], "Même son pour le Centre Lagon")
 	ville.activer("valider")
+	_verifier(not lecteur.playing, "Le son s'arrête à l'ouverture du service")
 	_verifier(not carte.chantier and s.modal == "tech", "Service utilisable pendant l'animation")
+	# Laisser le serveur audio libérer les lectures avant de détruire le niveau.
+	s.toggle_sound()
+	await create_timer(0.25).timeout
 	s.back()
 	ville.activer("lieu_port-4")
 	ville.activer("valider")
 	carte._process(0.01)
 	_verifier(carte.chantier != null and s.city.islands.size() == 1, "Sortie pendant la préparation de la gare")
 	jeu.free()
+	await process_frame
 	print("Déroulement des réparations • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))

@@ -121,6 +121,7 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var theme: GameSkin = jardin.carte.skin
 	_verifier(theme.towers.luciole == THEME.tower_variant("luciole_A") and s.game.build(1, "luciole"), "Ancien skin conservé")
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_verifier(jardin.hud.layout.offers.keys()[0] == "luciole_D", "Les petits pilotes en premier")
 	_boutique("collection_2")
@@ -158,6 +159,7 @@ func _jouer() -> void:
 	_verifier(theme.towers.luciole == THEME.towers.luciole and _relire().collection.current("luciole") == "luciole_D", "Retour au classique")
 	_boutique("skin_" + CIEL[0])
 	_touche(KEY_S)
+	_touche(KEY_C)
 	_verifier(s.game.gold == 0 and _relire().collection.current("luciole") == CIEL[0], "Rééquipement gratuit et sauvegardé")
 	_rangs()
 	_rayon()

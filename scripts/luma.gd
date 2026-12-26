@@ -48,8 +48,8 @@ static func _load_campaign() -> CampaignData:
 static func _island_rules(island: Dictionary) -> Dictionary:
 	var sites: Array[Dictionary] = []
 	for site in island.sites:
-		var rules := {"id": site.id, "name": site.name, "coutOr": int(site.coutOr),
-			"bonheur": int(site.bonheur), "orParVague": int(site.orParVague)}
+		var rules := {"id": site.id, "name": site.name, "role": site.get("role", ""),
+			"coutOr": int(site.coutOr), "bonheur": int(site.bonheur), "orParVague": int(site.orParVague)}
 		rules.make_read_only()
 		sites.append(rules)
 	sites.make_read_only()

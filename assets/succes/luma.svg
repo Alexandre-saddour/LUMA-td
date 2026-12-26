@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="ocean" cx=".35" cy=".2" r=".8">
+      <stop stop-color="#89fff1"/><stop offset=".42" stop-color="#1cdeda"/>
+      <stop offset=".72" stop-color="#069ddc"/><stop offset="1" stop-color="#305edd"/>
+    </radialGradient>
+    <linearGradient id="ciel" x2=".28" y2="1">
+      <stop stop-color="#d8ffbc"/><stop offset=".49" stop-color="#42ffc1"/><stop offset="1" stop-color="#03b6d2"/>
+    </linearGradient>
+    <linearGradient id="nuit" x1="0" x2=".5" y2="1">
+      <stop stop-color="#087de1"/><stop offset="1" stop-color="#5423a5"/>
+    </linearGradient>
+    <linearGradient id="anneau" x1="0" y1=".5" x2=".98" y2=".25">
+      <stop stop-color="#ff9f39"/><stop offset=".12" stop-color="#fff794"/>
+      <stop offset=".29" stop-color="#fffef2"/><stop offset=".52" stop-color="#ffdc60"/>
+      <stop offset=".86" stop-color="#ffaa29"/><stop offset="1" stop-color="#fff38d"/>
+    </linearGradient>
+    <clipPath id="globe"><circle cx="64" cy="69" r="41.5"/></clipPath>
+  </defs>
+  <!-- La moitié lointaine de l'anneau disparaît derrière le globe. -->
+  <path d="M5 93C3 73 79 41 110 43C131 44 125 64 115 69L107 64C127 37 25 75 13 98Z" fill="#e98431" stroke="#ffed93" stroke-width="2.5"/>
+  <circle cx="64" cy="69" r="42.5" fill="#102457" stroke="#ffe99d" stroke-width="3.5"/>
+  <g clip-path="url(#globe)">
+    <circle cx="64" cy="69" r="41.5" fill="url(#ocean)"/>
+    <path d="M19 65C29 54 35 65 45 52C55 38 76 51 82 25L81 18H20Z" fill="url(#ciel)"/>
+    <path d="M20 64C37 56 33 70 48 54C59 43 75 57 86 31C81 56 64 48 50 63C36 77 35 66 18 74Z" fill="#60ffda"/>
+    <path d="M28 103C38 77 70 97 82 82C90 71 99 84 108 63V117H36Z" fill="url(#nuit)"/>
+    <path d="M46 118C66 94 77 108 89 93Q98 82 109 88V119Z" fill="#427fff"/>
+    <path d="M55 108C69 99 77 104 89 92Q98 83 105 85Q98 90 91 97Q86 104 55 108Z" fill="#10d6e5"/>
+    <path fill="#1579b0" d="M28 40Q61 20 77 37Q64 39 63 44Q42 36 28 50Z" opacity=".34"/>
+    <path d="M23 79C18 27 78 8 102 53C81 21 25 34 23 79Z" fill="#d3fff2"/>
+    <path d="M34 96Q96 84 110 59L106 73Q101 88 43 104Z" fill="#211465" opacity=".56"/>
+    <ellipse cx="39" cy="45" rx="9" ry="3.9" fill="#fffde9" transform="rotate(-36 39 45)"/>
+    <circle cx="30" cy="55" r="2.2" fill="#c6fff7"/>
+  </g>
+  <!-- Le sourire suit l'inclinaison de l'orbite. -->
+  <g transform="rotate(-15 65 65)">
+    <ellipse cx="43" cy="70" rx="6" ry="3.4" fill="#ff8287"/>
+    <ellipse cx="86" cy="70" rx="6" ry="3.4" fill="#ff8287"/>
+    <g fill="#152158">
+      <ellipse cx="47" cy="62" rx="5.6" ry="6.8"/>
+      <ellipse cx="82" cy="62" rx="5.6" ry="6.8"/>
+      <path d="M58 65Q65 67 71 65C74 64 74 75 65 75C56 75 55 64 58 65Z"/>
+    </g>
+    <circle cx="45" cy="59.5" r="2.1" fill="#fff"/>
+    <circle cx="80" cy="59.5" r="2.1" fill="#fff"/>
+    <path d="M60 71Q65 68 70 71Q65 77 60 71" fill="#ff8073"/>
+  </g>
+  <path d="M4 91Q4 84 21 72L22 80C-12 105 73 83 107 60Q119 51 111 47Q123 47 123 55C125 76 44 107 15 104Q3 103 4 91Z" fill="#e07b2d" stroke="#ffec94" stroke-width="2.1"/>
+  <path d="M4 90Q6 82 21 73L22 79C-14 106 86 77 111 56Q116 52 112 48Q122 49 122 55C117 75 35 104 12 100Q3 99 4 90Z" fill="url(#anneau)"/>
+  <path d="M10 89Q4 102 76 78Q17 102 10 94Q8 92 10 89Z" fill="#fff"/>
+</svg>

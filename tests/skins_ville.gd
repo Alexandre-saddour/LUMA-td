@@ -22,6 +22,10 @@ func _touche(code: int) -> void:
 	root.push_input(event, true)
 	current_scene.actualiser(0.0)
 
+func _passer_transmission() -> void:
+	if current_scene._prologue.dialogue_visible:
+		_touche(KEY_ESCAPE)
+
 func _clic(p: Vector2, tactile := false) -> void:
 	for presse in [true, false]:
 		var event = InputEventScreenTouch.new() if tactile else InputEventMouseButton.new()
@@ -101,6 +105,10 @@ func _jouer() -> void:
 	var s: GameSession = jardin.session
 	var vue: CityView = jardin.hud.city
 	_touche(KEY_C)
+	_verifier(not vue.skins_button.has_area(), "Bouton boutique masqué dans le volet gauche avant la carte 3")
+	s.profile.record_stars("niveau_3", 1)
+	jardin.actualiser(0.0)
+	_verifier(vue.skins_button.has_area(), "Bouton boutique proposé dans le volet gauche après la carte 3")
 	_clic(vue.skins_button.get_center())
 	_verifier(s.modal == "city" and vue.panneau == "fiche" and vue.selection == CityState.SKIN_SHOP, "Le raccourci indique la boutique à reconstruire")
 	var maison := vue.carte.sites[CityState.SKIN_SHOP]
@@ -124,11 +132,13 @@ func _jouer() -> void:
 			var avant := s.game.gold
 			_verifier(s.pending_skin == id and id not in s.collection.owned, "Confirmation • " + id)
 			_boutique("confirm_skin")
+			_verifier(not jardin.audio._effects.purchase.playing, "Achat en mode silencieux • " + id)
 			var profil := _relire()
 			_verifier(profil.collection.current(categorie) == id and profil.wallet.balance == avant - SkinCollection.BUILDING_PRICE, "Achat enregistré • " + id)
 			_verifier(vue.carte.cle_batiment(lieu) == vue.carte.sites[lieu].ruine, "Ruine conservée • " + id)
 			_verifier(vue.carte.cle_batiment(lieu, true) == vue.carte.sites[lieu].skins[theme], "Aperçu • " + id)
 	_touche(KEY_ESCAPE)
+	_passer_transmission()
 	_verifier(s.game.gold == 1110 + Research.TECH.ARM_07.gold and s.collection.owned.size() == 12, "Douze skins de ville")
 	for i in HudLayout.CITY_TABS.size():
 		var id := CityState.STRATEGIC[HudLayout.CITY_TABS[i]]
@@ -140,6 +150,7 @@ func _jouer() -> void:
 		if s.modal == "tech":
 			_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation de l’Usine et de l’Atelier")
 		_touche(KEY_C)
+		_passer_transmission()
 		_touche(KEY_S)
 		_boutique("building_%d" % i)
 		_verifier(jardin.hud.layout.building_tab == i, "Sélection de la catégorie de bâtiment")
@@ -167,6 +178,7 @@ func _jouer() -> void:
 	await process_frame
 	await process_frame
 	s = current_scene.session
+	_passer_transmission()
 	_verifier(s.collection.current("usine") == "usine_eclipse" and s.collection.current("atelier") == "atelier_eclipse"
 			and s.city.built.size() == 5 and s.can_open_skin_shop and s.game.gold == 0, "Ville sur le volcan")
 	_touche(KEY_C)

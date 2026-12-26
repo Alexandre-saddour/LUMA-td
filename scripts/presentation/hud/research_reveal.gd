@@ -3,6 +3,8 @@ extends Node2D
 ## Le calque additif ne couvre que les médaillons en cours d'apparition.
 
 signal updated
+signal medal_arrived(index: int)
+signal comet_launched
 
 const MODULES := {
 	"ARM_06": 0.70, "ARM_08": 1.10,
@@ -53,7 +55,16 @@ func finish() -> void:
 	updated.emit()
 
 func advance(dt: float) -> void:
+	var previous := elapsed
 	elapsed += dt
+	var departure := _comet_start()
+	if previous < departure and departure <= elapsed and elapsed < _comet_end():
+		comet_launched.emit()
+	var times := arrivals.values()
+	for i in range(times.size() - 1, -1, -1):
+		if previous < times[i] and times[i] <= elapsed:
+			medal_arrived.emit(i)
+			break
 	if elapsed >= DURATION:
 		finish()
 	else:
@@ -128,15 +139,19 @@ func draw_link(id: String, path: PackedVector2Array, color: Color, width: float)
 	if age < 0:
 		NueesScenery.draw_star_gleam(canvas, path[-1], 13.0, Color("fff3a3"))
 
+func _comet_start() -> float:
+	return (CHEMISTRY.CHI_06 if chemistry else MODULES.ARM_08) + 0.08
+
+func _comet_end() -> float:
+	return CHEMISTRY.CHI_05 if chemistry else MODULES.ENE_05
+
 func draw_comet() -> void:
 	# Deux trajets dans les espaces libres, sans créer de faux prérequis.
-	var departure := CHEMISTRY.CHI_06 if chemistry else MODULES.ARM_08
-	var target := "CHI_05" if chemistry else "ENE_05"
-	var t := inverse_lerp(departure + 0.08, arrivals[target], elapsed)
+	var t := inverse_lerp(_comet_start(), _comet_end(), elapsed)
 	if t <= 0.0 or t >= 1.0:
 		return
 	var a := ui.tech_position("CHI_04" if chemistry else "ARM_08")
-	var b := ui.tech_position(target)
+	var b := ui.tech_position("CHI_05" if chemistry else "ENE_05")
 	var tint := HudCanvas.HUD_MINT if chemistry else HudCanvas.HUD_SKY
 	var canvas := ui.canvas
 	var path := PackedVector2Array()

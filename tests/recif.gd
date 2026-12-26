@@ -44,6 +44,7 @@ func _jouer() -> void:
 	_verifier(s.collection.owned == reprise and s.collection.equipped == reprise, "Migration sans doublon")
 	for i in TOURS.size():
 		_verifier(s.game.build(i, TOURS[i]), "Construction • " + TOURS[i])
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_touche(KEY_UP)
 	_verifier(grille.offers.size() == TOURS.size() and grille.tower_tabs[grille.tower_tab] == "H", "Navigation vers la Fanfare")
@@ -79,6 +80,7 @@ func _jouer() -> void:
 		var attendu: String = reprise[i] if i < 3 else TOURS[i] + ("_D" if i == 8 else "_H")
 		_verifier(profil.collection.current(TOURS[i]) == attendu, "Mélange de familles • " + attendu)
 	_touche(KEY_S)
+	_touche(KEY_C)
 	for i in TOURS.size():
 		var style := theme.towers[TOURS[i]]
 		var acteur: Node2D = niveau.carte._tours[i]

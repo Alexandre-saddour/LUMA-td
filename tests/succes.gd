@@ -194,19 +194,21 @@ func _test_boss_et_combat() -> void:
 	g.events.killed.emit(close)
 	_verifier(a.is_unlocked("juste_a_temps"), "Élimination à <= 120 unités de la porte")
 
-	# Éliminations cumulées (100, 1000, 5000, 15000)
-	a.counters.kills = 99
+	# Éliminations cumulées (500, 3 000, 10 000, 25 000)
+	a.counters.kills = 498
 	g.events.killed.emit(g.reinforce(pom_sp, 200.0))
-	_verifier(a.is_unlocked("eliminations_100") and not a.is_unlocked("eliminations_1000"), "Palier 100 éliminations")
-	a.counters.kills = 999
+	_verifier(not a.is_unlocked("eliminations_100"), "Sous 500 éliminations")
 	g.events.killed.emit(g.reinforce(pom_sp, 200.0))
-	_verifier(a.is_unlocked("eliminations_1000"), "Palier 1 000 éliminations")
-	a.counters.kills = 4999
+	_verifier(a.is_unlocked("eliminations_100") and not a.is_unlocked("eliminations_1000"), "Palier 500 éliminations")
+	a.counters.kills = 2999
 	g.events.killed.emit(g.reinforce(pom_sp, 200.0))
-	_verifier(a.is_unlocked("eliminations_5000"), "Palier 5 000 éliminations")
-	a.counters.kills = 14999
+	_verifier(a.is_unlocked("eliminations_1000") and not a.is_unlocked("eliminations_5000"), "Palier 3 000 éliminations")
+	a.counters.kills = 9999
 	g.events.killed.emit(g.reinforce(pom_sp, 200.0))
-	_verifier(a.is_unlocked("eliminations_15000"), "Palier 15 000 éliminations")
+	_verifier(a.is_unlocked("eliminations_5000") and not a.is_unlocked("eliminations_15000"), "Palier 10 000 éliminations")
+	a.counters.kills = 24999
+	g.events.killed.emit(g.reinforce(pom_sp, 200.0))
+	_verifier(a.is_unlocked("eliminations_15000"), "Palier 25 000 éliminations")
 
 	# Trésorier & Trésor de l'archipel (via or gagné)
 	_verifier(not a.is_unlocked("tresorier"), "Sous 2 500 or au départ")
@@ -469,6 +471,8 @@ func _test_ville_science_usine_collection() -> void:
 	s.menu("tech")
 	_verifier(s.research("ARM_01"), "Première recherche ARM_01")
 	_verifier(a.is_unlocked("premiere_recherche") and not a.is_unlocked("branche_complete"), "Première découverte")
+	_verifier(not s.research("ARM_07"), "Assemblage modulaire verrouillé avant la fin de la carte 3")
+	s.profile.record_stars("niveau_3", 1)
 	_verifier(s.research("ARM_07"), "Assemblage modulaire")
 	s.back()
 	_verifier(s.build_in_city("usine") and s.build_in_city("genetique"), "Usine et Laboratoire")
@@ -575,7 +579,6 @@ func _test_ville_science_usine_collection() -> void:
 	_verifier(s.equip_module("luciole", 0, "M004", true), "Montage personnalisé sur socle")
 	_verifier(a.is_unlocked("sur_mesure"), "Réglage sur-mesure débloqué")
 	s.back()
-	s.back()
 
 	# Boutique de skins : premier_skin, famille_complete (9), garde_robe (15), nouveau_pilote
 	s.menu("skins")
@@ -592,6 +595,7 @@ func _test_ville_science_usine_collection() -> void:
 		s.select_skin(model + "_E")
 		s.confirm_skin()
 	_verifier(a.is_unlocked("garde_robe"), "15 skins achetés -> Garde-robe stellaire")
+	s.back()
 	s.back()
 	_verifier(not a.is_unlocked("nouveau_pilote"), "Encore sur le Guide")
 	s.menu("pilots")
@@ -684,8 +688,10 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 		s.launch()
 		_fin_vague(s)
 	_verifier(s.game.state == "won" and s.city.built == PackedStringArray([CityState.LIGHTHOUSE]), "Victoire du Jardin avec Skip story")
-	for id in ["premiere_victoire", "sans_faute", "sans_vente", "tout_luciole", "phare_allume", "eliminations_100"]:
+	for id in ["premiere_victoire", "sans_faute", "sans_vente", "tout_luciole", "phare_allume"]:
 		_verifier(s.achievements.is_unlocked(id), "Succès du Jardin (Skip story) • " + id)
+	_verifier(not s.achievements.is_unlocked("eliminations_100") and s.achievements.progress("eliminations_100") == s.achievements.counters.kills,
+		"Première escarmouche reste en cours après le Jardin")
 
 	# 2) Relecture disque : succès et compteurs conservés
 	var relu := Luma.new_session()

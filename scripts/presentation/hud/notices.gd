@@ -81,8 +81,11 @@ func _placed(model: TowerDefinition, loan: int) -> void:
 		_notify("%s en place !" % model.display_name, false, 1.3)
 
 func _repaired(tower: TowerState) -> void:
+	if _session.dialogue_active:
+		clear()
+		return
 	var title := tower.definition.display_name
-	if not _session.city.owns_model(tower.definition.id) and _session.services_unlocked:
+	if tower.definition.id != "comete" and not _session.city.owns_model(tower.definition.id) and _session.services_unlocked:
 		_notify("%s réparée !   •   Débloque-la à l’usine pour en poser d’autres." % title, false, 3.6)
 	else:
 		_notify("%s réparée !" % title, false, 1.8)

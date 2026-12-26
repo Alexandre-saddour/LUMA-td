@@ -107,6 +107,7 @@ func _parcourir() -> void:
 	jeu.preferences = false
 	var s: GameSession = jeu.session
 	s.sound = false
+	s.skip_story = true
 	s.profile.wallet = GoldWallet.new(1000)
 	s.profile.record_visit("niveau_2")
 	s.city.restore(PackedStringArray(["port-13", "port-10", CityState.SKIN_SHOP]))
@@ -244,10 +245,13 @@ func _parcourir() -> void:
 	var origine_terrain: Vector2 = jeu.carte.position
 	_verifier(not jeu._clouds._horizon_layer.visible and not jeu._clouds._cumulus_layer.visible, "Aucun nuage affiché en combat hors transition")
 	_clavier(KEY_S)
-	_verifier(transition.visible and transition._effect == Transition.NUEES and not transition._returning, "Transition Nuées depuis le combat")
+	_verifier(s.modal.is_empty() and not transition.visible, "Boutique inaccessible directement depuis le combat")
+	_clavier(KEY_C)
+	_avancer(75)
+	_clavier(KEY_S)
+	_verifier(transition.visible and transition._effect == Transition.NUEES and transition._nuees_from_city and not transition._returning, "Transition Nuées depuis la ville")
 	_avancer(18)
 	var etat_entree := transition._nuees_state
-	_verifier(jeu.carte.position.y > origine_terrain.y and jeu.carte.modulate.a < 0.9, "L’île descend et s’efface pendant la transition Nuées")
 	_verifier(etat_entree.west_layers[3] > etat_entree.west_layers[0] and etat_entree.east_layers[3] > etat_entree.east_layers[0], "Glissement étagé des nuages verticaux aligné sur les plans horizontaux")
 	var rive_avant := etat_entree.west_layers[0]
 	_clavier(KEY_ESCAPE)
@@ -270,9 +274,11 @@ func _parcourir() -> void:
 	_clavier(KEY_ESCAPE)
 	_clavier(KEY_ESCAPE)
 	_clavier(KEY_ESCAPE)
-	_verifier(transition.visible and transition._effect == Transition.NUEES and transition._returning and hud.shop.transitioning_out, "Retour Nuées vers le combat")
+	_verifier(transition.visible and transition._effect == Transition.NUEES and transition._returning and hud.shop.transitioning_out, "Retour Nuées vers la ville")
 	_avancer(75)
-	_verifier(not transition.visible and not hud.shop.visible and not jeu._clouds._horizon_layer.visible and not jeu._clouds._cumulus_layer.visible and jeu.carte.position.is_equal_approx(origine_terrain) and jeu.carte.modulate.a == 1.0 and jeu.carte.get_node("Decor/Planete").visible and not jeu._extended_sky.transition_locked and jeu._extended_sky.position == Vector2.ZERO, "Combat entièrement rétabli après le retour Nuées")
+	_clavier(KEY_C)
+	_avancer(75)
+	_verifier(not transition.visible and not hud.shop.visible and not jeu._clouds._horizon_layer.visible and not jeu._clouds._cumulus_layer.visible and jeu.carte.position.is_equal_approx(origine_terrain) and jeu.carte.modulate.a == 1.0 and jeu.carte.get_node("Decor/Planete").visible and not jeu._extended_sky.transition_locked and jeu._extended_sky.position == Vector2.ZERO, "Combat entièrement rétabli après le retour")
 	s.game.state = "won"
 	s.game.wave = s.game.waves.size()
 	s.game.events.finished.emit(true)
@@ -285,23 +291,24 @@ func _parcourir() -> void:
 	await _dessiner()
 	_avancer()
 	_verifier(menus.visible and menus.position.x == 0.0 and menus._celebration > 0.4, "Animation des étoiles de victoire")
-	_clavier(KEY_S)
-	var centre := Rect2(HudLayout.REFERENCE_SIZE * 0.5 - Vector2(28, 28), Vector2(56, 56))
-	_bouton(centre, 28, false, "Ouverture de la boutique au clavier depuis le centre")
-	_avancer()
-	root.size = Vector2i(1280, 900)
-	await _dessiner()
+	_clic(hud.layout.menu_buttons("won").city.get_center() + Vector2(hud.layout.margin.x, 0), true)
+	_verifier(s.modal == "city" and transition._effect == Transition.CITY and not transition._returning, "Même voyage vers la ville depuis la victoire")
+	if not transition._city_state:
+		quit(1)
+		return
+	_avancer(18)
+	var rideau_victoire := transition._city_state.ribbon_t
 	_clavier(KEY_ESCAPE)
-	_bouton(centre, 28, true, "Retour au centre après redimensionnement")
-	_avancer()
-	root.size = Vector2i(1500, 720)
-	await _dessiner()
+	_verifier(s.modal == "won" and transition._returning and not menus.visible and is_equal_approx(transition._city_state.ribbon_t, rideau_victoire), "Demi-tour victoire ↔ ville sans saut ni panneau devant les nuages")
+	_avancer(75)
+	_verifier(menus.visible and not hud.city.visible and not transition.visible, "Retour au bilan de victoire")
+	_clavier(KEY_S)
+	_verifier(s.modal == "won" and not transition.visible, "Boutique inaccessible directement depuis la victoire")
 	jeu.recommencer()
 	_avancer()
 	_verifier(not menus.visible and s.game.ongoing, "Reprise du jeu après les résultats")
 	s.game.state = "lost"
 	s.menu("lost")
-	s.retry_in = 0.5
 	_avancer()
 	_clic(hud.layout.menu_buttons("lost").city.get_center() + Vector2(hud.layout.margin.x, 0), true)
 	_verifier(s.modal == "city" and transition._effect == Transition.CITY and not transition._returning, "Même voyage vers la ville depuis la défaite")
@@ -315,10 +322,11 @@ func _parcourir() -> void:
 	for i in 75:
 		jeu._process(1.0 / 60.0)
 	_verifier(menus.visible and not hud.city.visible and not transition.visible, "Retour au bilan de défaite")
-	_verifier(s.retry_in > 0.0 and s.retry_in < 0.5, "Décompte repris après le retour de la ville")
+	_verifier(s.modal == "lost" and s.game.state == "lost", "Le bilan de défaite reste ouvert sans relance automatique")
 	s.game.state = "ready"
 	s.menu("")
 	_avancer()
+	s.profile.record_stars("niveau_3", 1)
 	s.menu("city")
 	s.menu("tech")
 	_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation du Laboratoire")

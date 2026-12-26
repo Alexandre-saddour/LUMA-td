@@ -14,6 +14,16 @@ const DUREE_POSE := DESSIN.DUREE_POSE
 const FIN := 1.68
 const RETOUR := 1.35
 
+# Chaque piste est calée sur le temps du dessin, à partir de la première image.
+const SONS := {
+	PHARE: preload("res://assets/audio/chantier/phare.wav"),
+	PLAN: preload("res://assets/audio/chantier/plan.wav"),
+	ETOILE: preload("res://assets/audio/chantier/etoile.wav"),
+	LIVRAISON: preload("res://assets/audio/chantier/livraison.wav"),
+	MECANOS: preload("res://assets/audio/chantier/mecanos.wav"),
+	BATISSEURS: preload("res://assets/audio/chantier/batisseurs.wav"),
+}
+
 const SPECTACLES := {
 	"port-1": PHARE, "port-2": BATISSEURS, "port-3": PLAN, "port-4": LIVRAISON,
 	"port-5": ETOILE, "port-6": BATISSEURS, "port-7": LIVRAISON, "port-8": MECANOS,
@@ -38,6 +48,7 @@ var pieces: Array[DECOUPE.Piece] = []
 var tache := -1
 var pret := false
 var spectacle: DESSIN
+var son: AudioStreamWAV
 var premier_plan: Node2D
 var _scene: Node2D
 var _fond: ShaderMaterial
@@ -49,7 +60,9 @@ func _init(site: Dictionary, dessin: String, prologue: bool) -> void:
 	cle = dessin
 	ruine = site.ruine
 	temps = -0.06 if prologue else -0.23
-	spectacle = SPECTACLES.get(id, PLAN).new()
+	var style: GDScript = SPECTACLES.get(id, PLAN)
+	spectacle = style.new()
+	son = SONS[style]
 	spectacle.id = id
 	spectacle.cle = cle
 

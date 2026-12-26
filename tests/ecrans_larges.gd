@@ -38,8 +38,6 @@ func _touche(code: int) -> void:
 	jeu.actualiser(0.0)
 
 func _boutique(marge: Vector2) -> void:
-	_clic(HudLayout.HEADER.skins.get_center() + Vector2(marge.x, -marge.y))
-	_verifier(jeu.session.modal == "skins", "Boutique accessible")
 	var zones: Dictionary = jeu.hud.layout.menu_buttons("skins")
 	_clic(zones.tab_0.get_center() + Vector2(marge.x, 0))
 	if jeu.hud.shop.gallery.preview == "comete_D":
@@ -57,7 +55,7 @@ func _boutique(marge: Vector2) -> void:
 	_verifier(jeu.hud.shop.gallery.layer.is_empty(), "Retour aux familles")
 	_verifier(jeu.hud.hit(Vector2(1832, 73) + Vector2(marge.x, 0)) != "back", "Ancienne croix de la boutique inactive")
 	_clic(zones.close.get_center() - Vector2(marge.x, 0), true)
-	_verifier(jeu.session.modal.is_empty(), "Fermeture de la boutique")
+	_verifier(jeu.session.modal == "city", "Fermeture de la boutique vers la ville")
 
 func _ville(marge: Vector2) -> void:
 	_clic(HudLayout.HEADER.city.get_center() + Vector2(marge.x, -marge.y))
@@ -65,8 +63,7 @@ func _ville(marge: Vector2) -> void:
 	var vue: CityView = jeu.hud.city
 	_clic(vue.skins_button.get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "skins", "Boutique accessible depuis la gauche de la ville")
-	_clic(jeu.hud.layout.menu_buttons("skins").close.get_center() - Vector2(marge.x, 0))
-	_verifier(jeu.session.modal == "city", "Retour de la boutique vers la ville")
+	_boutique(marge)
 	_clic(CityView.BILAN.get_center() - Vector2(0, marge.y))
 	_verifier(vue.panneau == "bilan" and is_equal_approx(vue.panel_area().end.x, 1920 + marge.x), "Panneau de bonheur au bord de l’écran")
 	_clic(HudLayout.PANEL_CLOSE.get_center() + Vector2(marge.x, 0))
@@ -82,8 +79,9 @@ func _ville(marge: Vector2) -> void:
 	_clic(vue._raccourci(0).get_center() - Vector2(marge.x, 0))
 	_verifier(jeu.session.modal == "tech", "Centre technique accessible")
 	var zones: Dictionary = jeu.hud.layout.menu_buttons("tech")
-	_clic(zones.tech_catalog.get_center() + Vector2(marge.x, 0))
-	_verifier(jeu.hud.research_tree._dialog == "catalog", "Catalogue de recherche")
+	_verifier("tech_catalog" not in zones, "Bouton catalogue supprimé du Centre technique")
+	_clic(zones.tech_reset.get_center())
+	_verifier(jeu.hud.research_tree._dialog == "reset", "Fenêtre modale de réinitialisation")
 	_clic(zones.tech_close.get_center())
 	_verifier(jeu.hud.hit(Vector2(1851, 69) + Vector2(marge.x, 0)).is_empty(), "Ancienne croix inactive")
 	_clic(zones.back.get_center() - Vector2(marge.x, 0))
@@ -110,7 +108,6 @@ func _format(taille: Vector2i) -> void:
 	for i in jeu.session.game.board.slots.size():
 		var point: Vector2 = jeu.carte.to_global(jeu.session.game.board.slots[i])
 		_verifier(terrain.grow(-42).has_point(point) and jeu.controls._target(point) == "pad%d" % i, "Socle %d accessible" % i)
-	_boutique(marge)
 	_ville(marge)
 	var cadre: Transform2D = jeu.carte.transform
 	_clic(HudLayout.HEADER.pause.get_center() + Vector2(marge.x, -marge.y))

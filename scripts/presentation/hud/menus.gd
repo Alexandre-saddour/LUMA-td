@@ -1,9 +1,14 @@
 extends HudCanvas
 ## Les menus se superposent au bandeau, même lorsque la simulation est en pause.
 
+signal star_earned(index: int)
+
+const STAR_TIMES := [0.26, 0.375, 0.49]
+
 var _session: GameSession
 var _layout: HudLayout
 var in_full := false
+var _active_slider := ""
 var _side := ""
 var _last_side := ""
 var _exiting_side := ""
@@ -24,12 +29,13 @@ func _ready() -> void:
 	set_process(false)
 	z_index = 1 # La confirmation de voyage passe devant l’atlas.
 
-func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, target: String, full: bool) -> void:
+func refresh(session: GameSession, theme_data: GameSkin, boxes: HudLayout, target: String, full: bool, slider := "") -> void:
 	_session = session
 	skin = theme_data
 	_layout = boxes
 	hover = target
 	in_full = full
+	_active_slider = slider
 	if session.game.state != "won":
 		_celebration = 0.0
 		set_process(false)
@@ -143,9 +149,42 @@ func _settings() -> void:
 	var buttons := _layout.menu_buttons("settings")
 	draw_label("Paramètres", buttons.sound.position.x, buttons.close.get_center().y, 46, PAPER, true)
 	draw_close_button(buttons.close)
-	_setting("sound", "Son activé" if _session.sound else "Son coupé", _session.sound, "son" if _session.sound else "muet")
-	_setting("music", "Musique activée" if _session.music else "Musique coupée", _session.music, "music")
+	_volume_setting("sound", "Sons", _session.sound_volume, "son", "muet")
+	_volume_setting("music", "Musique", _session.music_volume, "music", "music_muted")
 	_setting("background", "Jeu en arrière-plan", _session.run_in_background, "window", "Continuer en changeant de fenêtre")
+	_setting("mute_background", "Muet en arrière-plan", _session.mute_in_background, "muet", "Couper le son en changeant de fenêtre")
+
+func _volume_setting(action: String, caption: String, volume: float, icon_on: String, icon_off: String) -> void:
+	var rect: Rect2 = _layout.menu_buttons("settings")[action]
+	var active := volume > 0.0
+	var dragging := _active_slider == action
+	var bar_lit := dragging or hover == action
+	var mute_lit := not dragging and hover == action + "_mute"
+	var mute_box := HudLayout.settings_mute_rect(action)
+	var track := HudLayout.settings_slider_track(action)
+	var knob_x := HudLayout.settings_slider_x(action, volume)
+	var knob := Vector2(knob_x, track.get_center().y)
+	draw_pill(rect, 20, "selected" if active else "card", bar_lit or mute_lit)
+	var mute_fill := Color("17649a") if (mute_lit and active) else Color("174679") if mute_lit else Color("0b3a66") if active else Color("0a2850")
+	var mute_edge := CYAN if mute_lit else Color(CYAN, 0.45) if active else EDGE
+	draw_frame(mute_box, 18, mute_fill, mute_edge, 2)
+	draw_glyph(icon_on if active else icon_off, mute_box.get_center(), 0.92)
+	var title_y := rect.position.y + 39.0
+	draw_label(caption, track.position.x, title_y, 31, PAPER, true, track.size.x - 110.0)
+	var percent := "%d %%" % roundi(volume * 100.0)
+	draw_text_at(percent, track.end.x, title_y + 31.0 * 0.34, 27, CYAN if active else PALE, 110.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_frame(track, 8, NAVY, Color(CYAN, 0.5) if (active and bar_lit) else EDGE, 2)
+	if active:
+		var fill_w := maxf(track.size.y, knob_x - track.position.x + 6.0)
+		draw_rounded(Rect2(track.position, Vector2(minf(fill_w, track.size.x), track.size.y)), 8, CYAN.lightened(0.14) if bar_lit else CYAN)
+	var radius := (HudLayout.SETTINGS_SLIDER_KNOB + 2.5) if bar_lit else HudLayout.SETTINGS_SLIDER_KNOB
+	if dragging:
+		draw_circle(knob, radius + 6.0, Color(CYAN, 0.22), true, -1, true)
+	draw_circle(knob + Vector2(0, 2), radius, Color("02153670"), true, -1, true)
+	draw_circle(knob, radius, PAPER if active else PALE, true, -1, true)
+	draw_arc(knob, radius, 0, TAU, 48, CYAN if (active or bar_lit) else EDGE, 3.0 if bar_lit else 2.5, true)
+	if active:
+		draw_circle(knob, 5.5 if dragging else 4.5, NAVY, true, -1, true)
 
 func _admin() -> void:
 	var buttons := _layout.menu_buttons("admin")
@@ -331,13 +370,12 @@ func _toggle(rect: Rect2, enabled: bool) -> void:
 
 func _side_header(title: String, wallet := true) -> void:
 	var active_side := _side if not _side.is_empty() else _exiting_side
+	var has_close := active_side not in ["won", "lost"]
 	_hud_side_panel()
-	draw_label(title, 1342, 57, 34, HUD_INK, true, 280 if wallet else 456)
+	draw_label(title, 1342, 57, 34, HUD_INK, true, (280 if has_close else 356) if wallet else 456)
 	if wallet:
-		_hud_wallet(Rect2(1630, 29, 172, 56), _session.wallet.balance)
-	if active_side == "won" and _session.services_unlocked:
-		_hud_close(HudLayout.PANEL_CLOSE, "city")
-	elif active_side not in ["won", "lost"]:
+		_hud_wallet(Rect2(1630 if has_close else 1712, 29, 172, 56), _session.wallet.balance)
+	if has_close:
 		_hud_close(HudLayout.PANEL_CLOSE, "back")
 
 func _side_button(action: String, caption: String, primary := false, disabled := false, icon := "") -> void:
@@ -395,15 +433,20 @@ func _pilots() -> void:
 	_side_button("apply_pilot", ("Garder " if choice == active else "Choisir ") + SkinCollection.PILOTS[choice], true)
 
 func _process(delta: float) -> void:
+	var before := _celebration
 	_celebration = minf(1.0, _celebration + minf(delta, 0.04))
 	set_process(_celebration < 1.0)
 	if _side == "won":
+		var game := _session.game
+		for i in game.level.stars(game.life):
+			if before < STAR_TIMES[i] and _celebration >= STAR_TIMES[i]:
+				star_earned.emit(i)
 		queue_redraw()
 
 func _star(index: int, earned: bool) -> void:
 	var center := Vector2(1613 + (index - 1) * 92, 361)
 	var width := 75.0 if index == 1 else 58.0
-	var t := clampf((_celebration - 0.26 - index * 0.115) / 0.39, 0.0, 1.0)
+	var t := clampf((_celebration - STAR_TIMES[index]) / 0.39, 0.0, 1.0)
 	if not earned or t == 0.0:
 		draw_image(skin.images.etoile, center.x, center.y, width, 0.22)
 		return
@@ -447,8 +490,10 @@ func _result(g: Simulation) -> void:
 	else:
 		var hint := g.last_leak.defeat_hint if g.last_leak and g.last_leak.defeat_hint else g.level.defeat_hint
 		_hud_wrap(hint.replace("\n", " "), Vector2(1342, 610), 542, 23, HUD_MUTED, 3)
-		draw_label("Or restauré %s · Reprise dans %d s" % [format_money(g.gold), ceili(_session.retry_in)], 1342, 744, 24, HUD_GOLD, true, 542)
+		draw_label("Or restauré %s or" % format_money(g.gold), 1342, 744, 24, HUD_GOLD, true, 542)
 	if won:
+		if _session.services_unlocked:
+			_side_button("city", "Ma ville", false, false, "ville")
 		if _session.next_level > 0:
 			_side_button("restart", "Rejouer", false, false, "relancer")
 			_side_button("continue", "Continuer", true, false, "lancer")

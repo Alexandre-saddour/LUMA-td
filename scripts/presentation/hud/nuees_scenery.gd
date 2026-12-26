@@ -316,6 +316,9 @@ static func ease_in_out(t: float) -> float:
 static func draw_star_gleam(canvas: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
 	if radius <= 0.2 or color.a <= 0.005:
 		return
+	canvas.draw_colored_polygon(gleam_points(center, radius), color)
+
+static func gleam_points(center: Vector2, radius: float) -> PackedVector2Array:
 	var rx := radius * 0.82
 	var pts := PackedVector2Array()
 	var steps := 5
@@ -332,7 +335,7 @@ static func draw_star_gleam(canvas: CanvasItem, center: Vector2, radius: float, 
 			var inv := 1.0 - t
 			var p: Vector2 = inv * inv * q[0] + 2.0 * inv * t * q[1] + t * t * q[2]
 			pts.append(center + p)
-	canvas.draw_colored_polygon(pts, color)
+	return pts
 
 static func _draw_wide_band(canvas: CanvasItem, tex: Texture2D, x: float, y: float, w: float, h: float, alpha: float, area: Rect2) -> void:
 	if alpha <= 0.004:

@@ -24,8 +24,10 @@ func allows(session: GameSession, name: String) -> bool:
 			return true
 		_ when name in CityActions.CITY_MENUS:
 			return current == "city" and session.can_visit_city and CityActions.CITY_MENUS[name] in session.city.built
-		"skins", "purchase":
-			return session.can_open_skin_shop
+		"skins":
+			return current == "city" and session.can_visit_city and session.can_open_skin_shop
+		"purchase":
+			return current == "skins" and session.can_visit_city and session.can_open_skin_shop
 		"admin":
 			return current == "pause"
 		"switch", "pilots":

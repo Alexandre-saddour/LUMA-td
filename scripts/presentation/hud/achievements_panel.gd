@@ -2,6 +2,10 @@ class_name AchievementsPanel
 extends HudCanvas
 ## Écran plein cadre des succès : synthèse, filtres par catégorie et état, grille défilante.
 
+const Medal := preload("../vfx/succes/medal.gd")
+const AA := preload("../vfx/succes/contour.gd")
+const REPLAY := "ach_replay_"
+const REPLAY_AREA := Rect2(10, 8, 112, 158)
 const SKY := preload("res://assets/ciel.webp")
 const STARS := preload("res://assets/etoiles.webp")
 
@@ -40,6 +44,7 @@ const FILTER_LABELS := {"all": "Tous", "unlocked": "Obtenus", "locked": "À fair
 var category := "tous"
 var filter_mode := "all"
 
+var _presenting := false
 var _session: GameSession
 var _areas: Dictionary = {}
 var _clip: Control
@@ -58,6 +63,7 @@ func _ready() -> void:
 	_clip.size = GRID_AREA.size + Vector2(CLIP_PAD * 2.0, CLIP_PAD * 2.0)
 	add_child(_clip)
 	_list = HudCanvas.new()
+	_list.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.position = Vector2.ZERO
 	_list.size = _clip.size
@@ -71,7 +77,8 @@ func setup(session: GameSession, layout: HudLayout, theme: GameSkin) -> void:
 	_areas = layout.menu_buttons("achievements")
 	_rebuild()
 
-func refresh(target: String) -> void:
+func refresh(target: String, presenting := false) -> void:
+	_presenting = presenting
 	hover = target
 	_list.hover = target
 	if _session:
@@ -151,6 +158,17 @@ func _arrange() -> void:
 		_areas.ach_scroll = SCROLLBAR.grow_individual(10.0, 0.0, 10.0, 0.0)
 
 func hit(point: Vector2) -> String:
+	# La position de la médaille suit le défilement réel, y compris pendant
+	# l'inertie. La zone rognée en haut et en bas ignore toujours les clics.
+	if GRID_AREA.has_point(point):
+		var local := point - GRID_AREA.position + Vector2(0, _scroll)
+		var col := floori(local.x / (CARD_WIDTH + COL_GAP))
+		var row := floori(local.y / ROW_STRIDE)
+		var index := row * COLUMNS + col
+		if index < _items.size() and _session.achievements.is_unlocked(_items[index]):
+			var origin := Vector2(col * (CARD_WIDTH + COL_GAP), row * ROW_STRIDE)
+			if REPLAY_AREA.has_point(local - origin):
+				return REPLAY + _items[index]
 	for action in _areas:
 		if _areas[action].grow(3.0).has_point(point):
 			return "back" if action == "close" else action
@@ -277,7 +295,8 @@ func _draw() -> void:
 	draw_label("%d / %d débloqués   ·   %d %%" % [done, total, pct], 170, 96, 24, CYAN, true, 350.0)
 
 	# Bandeau de synthèse : barre globale + décompte par palier
-	_draw_summary(a, done, total)
+	if not _presenting:
+		_draw_summary(a, done, total)
 
 	# Bouton Retour (identique à l’atlas)
 	draw_pill(RETURN_BTN, 37, "dark", hover == "back")
@@ -405,13 +424,20 @@ func _draw_card(rect: Rect2, id: String, a: Achievements) -> void:
 
 	# Médaille de gauche
 	var medal_center := Vector2(rect.position.x + 68.0, rect.get_center().y)
-	AchievementBadge.draw_medallion(_list, medal_center, 40.0, info.category, tier, unlocked, secret_locked, 1.0 if unlocked else 0.78, 0.25 if unlocked else 0.0)
 	if unlocked:
-		var badge := medal_center + Vector2(28.0, 28.0)
-		_list.draw_circle(badge, 14.0, HUD_MINT, true, -1, true)
-		_list.draw_circle(badge, 11.0, NAVY, true, -1, true)
-		_list.draw_glyph("check", badge, 0.45)
-	elif not secret_locked:
+		var lit := hover == REPLAY + id
+		medal_center.y -= 16.
+		Medal.draw(_list, id, medal_center, 45. if lit else 41., 1.)
+		var button := Rect2(medal_center + Vector2(-47, 57), Vector2(94, 31))
+		_list.draw_rounded(button, 15, accent if lit else Color(NAVY, .94))
+		_list.draw_rounded(button, 15, Color(accent, .85), 1)
+		var ink := NAVY if lit else rim
+		var p := button.get_center() - Vector2(30, 0)
+		AA.solid(_list, PackedVector2Array([p + Vector2(-4, -6), p + Vector2(6, 0), p + Vector2(-4, 6)]), ink)
+		_list.draw_label("Revoir", p.x + 39, p.y, 17, ink)
+	else:
+		AchievementBadge.draw_medallion(_list, medal_center, 40., info.category, tier, false, secret_locked, .78)
+	if not unlocked and not secret_locked:
 		var badge := medal_center + Vector2(28.0, 28.0)
 		_list.draw_circle(badge, 14.0, Color("11294f"), true, -1, true)
 		_list.draw_glyph("lock", badge, 0.45)

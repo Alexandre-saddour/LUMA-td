@@ -46,11 +46,19 @@ func _relire() -> GameSession:
 
 func _regles() -> void:
 	var debut := CityState.new(Luma.campaign(), false)
+	_verifier(debut.next_repair() == CityState.STRATEGIC.technologie, "Premier objectif : Centre technologique")
 	var fonds := GoldWallet.new(694)
 	_verifier(not debut.site_visible("port-14") and not debut.build("genetique", fonds)
 			and fonds.balance == 694, "Laboratoire masqué au départ, sans débit")
-	_verifier(debut.build("technologie", fonds) and debut.research.learn("ARM_01", fonds)
+	_verifier(debut.build("technologie", fonds) and debut.next_repair() == CityState.STRATEGIC.usine, "Deuxième objectif : Usine après le Centre")
+	_verifier(debut.research.learn("ARM_01", fonds)
 			and debut.research.learn("ARM_07", fonds), "Assemblage modulaire sans Usine")
+	_verifier(debut.next_repair() == CityState.STRATEGIC.usine, "Usine reste le deuxième objectif après Mécanique d’armement")
+	var test_usine := CityState.new(Luma.campaign(), false)
+	var bourse := GoldWallet.new(2000)
+	_verifier(test_usine.build("port-1", bourse) and test_usine.build("technologie", bourse)
+			and test_usine.research.learn("ARM_01", bourse) and test_usine.build("usine", bourse), "Phare, Centre et Usine réparés")
+	_verifier(test_usine.next_repair() == "port-2", "Après le Centre et l’Usine, aucun objectif de traversée vers les autres îles")
 	_verifier(not debut.repair_locked("genetique") and not debut.build("port-14", fonds)
 			and fonds.balance == 234, "Laboratoire débloqué, sans découvert")
 	fonds.credit(1)
@@ -254,6 +262,7 @@ func _parcours() -> void:
 						and lu.city.built == PackedStringArray(["port-13", id]) and lu.city.research.owns("ARM_07"),
 						"Laboratoire ouvert et sauvegardé après Assemblage, avant l’Usine et l’Atelier")
 			if s.modal == "tech":
+				s.profile.record_stars("niveau_3", 1)
 				s.wallet.credit(Research.TECH.ARM_01.gold + Research.TECH.ARM_07.gold)
 				_verifier(s.research("ARM_01") and s.research("ARM_07"), "Préparation de l’Usine et de l’Atelier")
 			_touche(KEY_C)
@@ -316,6 +325,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
+	jardin.session.skip_story = true
 	jardin.session.profile.wallet = GoldWallet.new(23085)
 	root.add_child(jardin)
 	current_scene = jardin
@@ -328,7 +338,10 @@ func _jouer() -> void:
 	_clic(acces)
 	_verifier(vue._raccourcis == ["technologie"] and vue.carte.lieux.size() == 18 and "port-14" not in vue.carte.lieux,
 			"Laboratoire et Atelier masqués avant la découverte des modules")
-	_verifier(vue.hit(vue._raccourci(1).get_center()) == "skins", "Boutique sous le Centre")
+	_verifier(not vue.skins_button.has_area() and vue.hit(vue._raccourci(1).get_center()) != "skins", "Bouton Skins absent avant la carte 3")
+	s.profile.record_stars("niveau_3", 1)
+	jardin.actualiser(0.0)
+	_verifier(vue.skins_button.has_area() and vue.hit(vue._raccourci(1).get_center()) == "skins", "Boutique proposée sous le Centre après la carte 3")
 	s.profile.restore_module_access(true)
 	jardin.actualiser(0.0)
 	_verifier(vue.hit(vue._raccourci(1).get_center()) == "lieu_port-14" and vue.hit(vue._raccourci(2).get_center()) == "lieu_port-8", "Labo et Atelier accessibles après la découverte")

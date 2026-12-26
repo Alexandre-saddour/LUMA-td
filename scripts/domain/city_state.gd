@@ -4,6 +4,8 @@ extends RefCounted
 
 const LIGHTHOUSE := "port-1"
 const SKIN_SHOP := "port-6"
+const WORKSHOP_UNLOCK_MAP := 3
+const SKIN_SHOP_UNLOCK_MAP := 3
 # Les réparations utilisent les clés du plan, y compris pour les bâtiments sans skins.
 const STRATEGIC: Dictionary[String, String] = {
 	"technologie": "port-13", "usine": "port-10", "genetique": "port-14", "atelier": "port-8",
@@ -34,6 +36,8 @@ const GOLD_PER_THRESHOLD := 25
 
 var built := PackedStringArray()
 var modules_revealed: bool
+var assembly_unlocked: bool
+var skin_shop_promoted: bool
 var chemistry_pending := false
 var islands: Array[Dictionary] = []
 var sites: Dictionary[String, Dictionary] = {}
@@ -55,6 +59,8 @@ var factory: Dictionary[String, Dictionary] = {}
 
 func _init(campaign: CampaignData, reveal_modules := true) -> void:
 	modules_revealed = reveal_modules
+	assembly_unlocked = reveal_modules
+	skin_shop_promoted = reveal_modules
 	_islands = campaign.islands
 	_luciole = campaign.luciole
 	research = Research.new(campaign.species)
@@ -106,6 +112,9 @@ func tech_visible(id: String) -> bool:
 		return STRATEGIC.genetique in built
 	return modules_revealed
 
+func tech_locked(id: String) -> bool:
+	return id == Research.WORKSHOP_UNLOCK and not assembly_unlocked and not modules_revealed and not research.owns(id)
+
 func site_visible(id: String) -> bool:
 	if REPAIR_TECH.get(id) == Research.WORKSHOP_UNLOCK:
 		# Un bâtiment déjà réparé reste accessible sur les anciens profils.
@@ -116,15 +125,15 @@ func visible_services() -> Array:
 	return STRATEGIC.keys().filter(func(service): return site_visible(STRATEGIC[service]))
 
 func next_repair() -> String:
-	if islands.size() < _islands.size():
-		var next: Dictionary = _islands[islands.size()]
-		for id in next.needs:
-			if id not in built:
-				return id
-	for id in sites:
-		if id not in built and site_visible(id):
-			var required := repair_requirement(id)
-			return required if required in sites else id
+	for id in [STRATEGIC.technologie, STRATEGIC.usine]:
+		if id not in built and site_visible(id) and islands.any(func(island): return sites.get(id) in island.sites):
+			return id
+	for island in islands:
+		for site in island.sites:
+			var id: String = site.id
+			if id not in built and site_visible(id):
+				var required := repair_requirement(id)
+				return required if required in sites else id
 	return ""
 
 func restore(saved: Variant, legacy_tech: Variant = null,
@@ -138,6 +147,8 @@ func restore(saved: Variant, legacy_tech: Variant = null,
 	if STRATEGIC.genetique not in built:
 		chemistry_pending = false
 	_restore_research(saved_research, legacy_tech)
+	if research.owns(Research.WORKSHOP_UNLOCK) or STRATEGIC.atelier in built or STRATEGIC.genetique in built:
+		assembly_unlocked = true
 	factory.clear()
 	if STRATEGIC.usine in built and saved_factory is Dictionary:
 		for tower in ALL_TOWERS:
@@ -173,6 +184,8 @@ func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 
 func unlock_all() -> void:
 	modules_revealed = true
+	assembly_unlocked = true
+	skin_shop_promoted = true
 	chemistry_pending = false
 	_rebuild(PackedStringArray(sites.keys()))
 	research.unlock_all()

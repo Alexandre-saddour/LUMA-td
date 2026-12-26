@@ -68,23 +68,15 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 		var key: String = "tech_select_" + id
 		_verifier(key in boutons and niveau.hud.hit(ResearchCanvas.NODES[id]) == key, "Médaillon accessible • " + id)
 		_verifier(niveau.hud.hit(centre.ui.ribbon(id).get_center()) == key, "Libellé accessible • " + id)
-	_activer("tech_expand")
-	_verifier(centre.ui.expanded and "tech_study" not in boutons and "tech_catalog" not in boutons, "Vue agrandie sans fiche latérale")
+	_verifier("tech_expand" not in boutons and not centre.ui.expanded, "Bouton d’agrandissement absent du Centre technique")
 	_activer("tech_select_CHI_04")
 	_activer("tech_select_ARM_01")
-	_activer("tech_expand")
-	_verifier(not centre.ui.expanded and centre.ui.tech == "ARM_01" and "tech_catalog" in boutons, "Retour à la fiche depuis la vue agrandie")
 	_touche(KEY_2)
 	_verifier(centre.ui.tech == "CHI_04", "Le raccourci de Chimie reprend la dernière sélection")
 	_touche(KEY_RIGHT)
 	_verifier(centre.ui.tech == "CHI_05", "Déplacement vers le voisin de droite")
 	_activer("back")
 	_verifier(niveau.session.modal == "city", "La flèche ferme le Centre après une sélection")
-	niveau.session.menu("tech")
-	niveau.actualiser(0.0)
-	_activer("tech_expand")
-	_activer("back", true)
-	_verifier(niveau.session.modal == "city", "La flèche ferme aussi la vue agrandie")
 	niveau.session.menu("tech")
 	niveau.actualiser(0.0)
 	_activer("tech_select_CHI_04")
@@ -95,11 +87,13 @@ func _panneau(niveau, boutons: Dictionary) -> void:
 	_activer("tech_required")
 	_verifier(centre.ui.tech == "ARM_03" and "tech_study" not in boutons, "Voir le prérequis sans l’acheter")
 	_touche(KEY_T)
+	_verifier("tech_catalog" not in boutons and centre._dialog.is_empty(), "Bouton et fenêtre catalogue supprimés")
 	_activer("tech_tower_artillerie", true)
 	_verifier(centre.ui.tower == "artillerie" and centre.sheet.first_link == "ARM_02" and centre.sheet.path("artillerie").size() == 3, "Trois prérequis directs, mécanique acquise")
 	_verifier("tech_study" not in boutons and "tech_next" in boutons and "tech_link_CHI_01" in boutons, "Suivi sans achat, avec prérequis croisés")
 	_activer("tech_return")
-	_verifier(boutons.size() == Research.CATALOG.size() + 1 and "tech_close" in boutons, "Retour au catalogue d’origine")
+	_verifier(centre.ui.tech == "ARM_03" and centre.ui.tower.is_empty() and centre._dialog.is_empty(), "Retour à la recherche d’origine")
+	_activer("tech_select_CHI_04")
 	_activer("tech_tower_givre")
 	_activer("tech_next")
 	_verifier(centre.ui.tech == "CHI_02" and centre.ui.tower.is_empty(), "La prochaine étape ouvre sa recherche")
@@ -140,10 +134,17 @@ func _cascade(centre: ResearchTree, boutons: Dictionary, ordre: Array) -> void:
 	var ui := centre.ui
 	var initial := ui.nodes().size() - ordre.size()
 	var apparues := 0
+	var notes: Array[int] = []
+	var cometes: Array[float] = []
+	var noter := func(index: int): notes.append(index)
+	var passage := func(): cometes.append(ui.reveal.elapsed)
+	ui.reveal.medal_arrived.connect(noter)
+	ui.reveal.comet_launched.connect(passage)
 	for i in 30:
 		var visibles := ui.shown_nodes()
 		var total := visibles.size() - initial
 		_verifier(total == apparues or total == apparues + 1, "Une seule nouvelle recherche à la fois")
+		_verifier(notes == range(total), "Une note à l’apparition de chaque médaillon")
 		apparues = total
 		for j in ordre.size():
 			var id: String = ordre[j]
@@ -154,6 +155,9 @@ func _cascade(centre: ResearchTree, boutons: Dictionary, ordre: Array) -> void:
 			_activer("tech_select_" + ordre[0], true)
 			_verifier(ui.tech == ordre[0] and ui.reveal.visible, "Sélection tactile pendant la cascade")
 		centre._process(0.10)
+	ui.reveal.medal_arrived.disconnect(noter)
+	ui.reveal.comet_launched.disconnect(passage)
+	_verifier(cometes.size() == 1 and absf(cometes[0] - (1.98 if ui.reveal.chemistry else 1.18)) < 0.1, "Un son au départ de la comète")
 	_verifier(apparues == 5 and not ui.reveal.visible and not centre.is_processing(), "Les cinq médaillons sont en place et l’animation s’arrête")
 
 func _regles() -> void:
@@ -198,21 +202,29 @@ func _jouer() -> void:
 	_verifier(centre.ui.pages() == ["tech"] and centre.sheet.related_ids.is_empty(), "Seul l’onglet Technique apparaît avant la réparation de l’Usine")
 	_verifier("tech_page_factory" not in boutons and niveau.hud.hit(Vector2(1747, 178)).is_empty(), "Aucun accès à l’Usine avant sa réparation")
 	for id in Research.TECH:
-		_verifier(("tech_select_" + id in boutons) == (id in Research.INITIAL_TECH), "Visibilité initiale • " + id)
-		if not s.city.tech_visible(id):
+		var cliquable: bool = id in Research.INITIAL_TECH and id != Research.WORKSHOP_UNLOCK
+		_verifier(("tech_select_" + id in boutons) == cliquable, "Visibilité initiale • " + id)
+		if not s.city.tech_visible(id) or s.city.tech_locked(id):
 			_verifier(not s.research(id) and s.game.gold == 520, "Aucun achat anticipé • " + id)
-	for id in centre.ui.catalog():
+	_verifier(s.city.tech_locked(Research.WORKSHOP_UNLOCK) and centre.ui.status(Research.WORKSHOP_UNLOCK) == "verrouille"
+			and niveau.hud.hit(centre.ui.tech_position(Research.WORKSHOP_UNLOCK)).is_empty(),
+			"Assemblage modulaire verrouillé avec cadenas avant la fin de la carte 3")
+	_activer("tech_select_ARM_04")
+	_touche(KEY_DOWN)
+	_verifier(centre.ui.tech != Research.WORKSHOP_UNLOCK, "Navigation clavier ignore Assemblage modulaire verrouillé")
+	_activer("tech_select_ARM_01")
+	var visibles := Research.CATALOG.filter(s.city.model_visible)
+	for id in visibles:
 		for req in centre.sheet.path(id):
 			_verifier(req in Research.INITIAL_TECH, "Tour accessible avant les modules • " + id)
 	_verifier(arbre.progress("ARM", centre.ui.nodes().keys()) == {"count": 1, "total": 6}, "Compteur initial")
-	_verifier(not _relire().city.modules_revealed and "tech_tab_CHI" in boutons, "Arbre compact après relecture")
-	_activer("tech_catalog")
-	_verifier("tech_tower_inhibitrice" not in boutons and centre.ui.catalog().size() == 8, "Tour inhibitrice masquée avant le Laboratoire")
+	_verifier(not _relire().city.modules_revealed and _relire().city.tech_locked(Research.WORKSHOP_UNLOCK) and "tech_tab_CHI" in boutons, "Arbre compact et verrou conservés après relecture")
+	_verifier("tech_catalog" not in boutons and "inhibitrice" not in visibles and visibles.size() == 8, "Catalogue supprimé et tour inhibitrice masquée avant le Laboratoire")
+	_activer("tech_select_CHI_04")
 	_activer("tech_tower_givre")
-	_verifier("tech_link_CHI_02" in boutons and "tech_next" in boutons, "Le catalogue donne accès à la Chimie des tours")
+	_verifier("tech_link_CHI_02" in boutons and "tech_next" in boutons, "La fiche tour donne accès à la Chimie des tours")
 	_verifier(arbre.progress("CHI", centre.ui.nodes().keys()) == {"count": 0, "total": 3}, "Trois recherches de Chimie au départ")
 	_activer("tech_return")
-	_activer("tech_close")
 	s.back()
 	_verifier(not s.build_in_city("genetique") and s.game.gold == 520, "Mécanique seule ne débloque pas le Laboratoire")
 	_verifier(s.build_in_city("usine"), "Reconstruction après étude")
@@ -222,13 +234,14 @@ func _jouer() -> void:
 	s.back()
 	_verifier(not s.build_in_city("atelier"), "Atelier réservé à la découverte")
 	s.profile.record_stars("niveau_2", 3)
-	_verifier(not s.city.modules_revealed, "Pas de découverte à la deuxième victoire")
+	_verifier(not s.city.modules_revealed and s.city.tech_locked(Research.WORKSHOP_UNLOCK), "Pas de déblocage d’Assemblage modulaire à la deuxième victoire")
 	s.profile.record_stars("niveau_3", 1)
-	_verifier(not s.city.modules_revealed, "La victoire sur la carte 3 ne révèle pas les modules")
+	_verifier(not s.city.modules_revealed and not s.city.tech_locked(Research.WORKSHOP_UNLOCK), "La victoire sur la carte 3 débloque Assemblage modulaire sans révéler les modules")
 	_verifier(not s.build_in_city("genetique") and s.game.gold == 235, "L’Usine ne remplace pas Assemblage modulaire")
 	s.wallet.credit(Research.TECH.ARM_07.gold)
 	s.menu("tech")
 	niveau.actualiser(0)
+	_verifier("tech_select_ARM_07" in boutons and centre.ui.status(Research.WORKSHOP_UNLOCK) == "disponible", "Assemblage modulaire cliquable après la carte 3")
 	_activer("tech_select_ARM_07")
 	_activer("tech_study")
 	_verifier(s.city.modules_revealed and s.game.gold == 235 and s.city.site_visible("port-14"),
@@ -280,14 +293,18 @@ func _jouer() -> void:
 	_activer("tech_select_ENE_02", true)
 	_activer("tech_study")
 	_verifier(arbre.completed() == ["luciole", "iem"], "Tour IEM étudiée après les deux recherches")
-	_activer("tech_catalog")
-	_verifier(boutons.size() == 10 and "tech_study" not in boutons, "Neuf fiches et une fermeture sans clic à travers la fenêtre")
+	_verifier("tech_catalog" not in boutons, "Aucun bouton catalogue après la réparation du Laboratoire")
 	for id in Research.CATALOG:
+		var reqs: Array = Research.TOWERS[id].req
+		if reqs.is_empty():
+			continue
+		_activer("tech_select_" + reqs[0])
 		_activer("tech_tower_" + id)
-		_verifier(("req" in niveau.hud.research_tree.sheet.sections) == not Research.TOWERS[id].req.is_empty(), "Section des prérequis de la tour • " + id)
-		for req in Research.TOWERS[id].req:
+		_verifier("req" in niveau.hud.research_tree.sheet.sections, "Section des prérequis de la tour • " + id)
+		for req in reqs:
 			_verifier("tech_link_" + req in boutons, "Lien de la fiche de " + id)
 		_touche(KEY_ESCAPE)
+	_activer("tech_select_ARM_03")
 	_activer("tech_tower_comete")
 	_activer("tech_link_ARM_03")
 	_activer("tech_study")

@@ -134,9 +134,9 @@ func _parcourir() -> void:
 	niveau.set_process(false)
 	hud = niveau.hud
 	await process_frame
-	session.launch()
-	session.advance(.5)
-	var temps := session.game.time
+	_touche(KEY_S)
+	_verifier(session.modal.is_empty(), "Boutique inaccessible depuis le terrain")
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_catalogue()
 	_bouton("tab_0")
@@ -225,7 +225,9 @@ func _parcourir() -> void:
 	_bouton("wardrobe")
 	_bouton("back")
 	_bouton("close")
-	_verifier(session.modal.is_empty() and session.game.time == temps, "Retour à la même vague")
+	_verifier(session.modal == "city", "Retour à la ville depuis la boutique")
+	_touche(KEY_C)
+	_verifier(session.modal.is_empty(), "Retour sur le terrain")
 	niveau.queue_free()
 	await process_frame
 	print("Boutique • 113 fiches, 30 portraits, 4 serres, 15 emplacements • %d erreur(s)" % erreurs)

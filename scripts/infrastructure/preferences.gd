@@ -82,9 +82,18 @@ func read(session: GameSession, level_id: String) -> void:
 	var loaded := config.load(_path) == OK
 	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
 	if loaded:
-		session.sound = config.get_value("audio", "sons", true)
-		session.music = config.get_value("audio", "musique", false)
+		var sound_on: bool = config.get_value("audio", "sons", true) == true
+		var music_on: bool = config.get_value("audio", "musique", false) == true
+		var sound_vol: Variant = config.get_value("audio", "volume_sons", GameSession.DEFAULT_VOLUME)
+		var music_vol: Variant = config.get_value("audio", "volume_musique", GameSession.DEFAULT_VOLUME)
+		session.restore_audio(
+			sound_on,
+			float(sound_vol) if sound_vol is float or sound_vol is int else GameSession.DEFAULT_VOLUME,
+			music_on,
+			float(music_vol) if music_vol is float or music_vol is int else GameSession.DEFAULT_VOLUME,
+		)
 		session.run_in_background = config.get_value("parametres", "arriere_plan", false)
+		session.mute_in_background = config.get_value("parametres", "muet_arriere_plan", false) == true
 		session.skip_story = config.get_value("parametres", "skip_story", false)
 		session.auto_victory = config.get_value("parametres", "auto_victory", config.get_value("parametres", "one_wave_victory", false))
 	profile.achievements.restore_profile(
@@ -116,6 +125,10 @@ func read(session: GameSession, level_id: String) -> void:
 	profile.restore_module_access(config.get_value("collection", "assembly_discovered", false) == true)
 	profile.city.chemistry_pending = CityState.STRATEGIC.genetique in profile.city.built \
 			and config.get_value("collection", "chemistry_pending", false) == true
+	if config.has_section_key("collection", "histoire"):
+		profile.restore_stories(config.get_value("collection", "histoire", PackedStringArray()))
+	elif loaded and profile.prologue == "complete":
+		profile.seed_legacy_stories()
 	profile.sync_achievements(not profile.all_maps_unlocked and not session.auto_victory)
 
 func save(session: GameSession, level_id: String) -> Error:
@@ -126,7 +139,10 @@ func save(session: GameSession, level_id: String) -> Error:
 		return result
 	config.set_value("audio", "sons", session.sound)
 	config.set_value("audio", "musique", session.music)
+	config.set_value("audio", "volume_sons", session.remembered_sound_volume())
+	config.set_value("audio", "volume_musique", session.remembered_music_volume())
 	config.set_value("parametres", "arriere_plan", session.run_in_background)
+	config.set_value("parametres", "muet_arriere_plan", session.mute_in_background)
 	config.set_value("parametres", "skip_story", session.skip_story)
 	config.set_value("parametres", "auto_victory", session.auto_victory)
 	if config.has_section_key("parametres", "one_wave_victory"):
@@ -141,6 +157,7 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("collection", "ciblage_strategique", profile.strategic_models)
 	config.set_value("collection", "ville", profile.city.built)
 	config.set_value("collection", "prologue", profile.prologue)
+	config.set_value("collection", "histoire", profile.seen_stories)
 	config.set_value("collection", "cartes_visitees", profile.visited_maps)
 	config.set_value("collection", "cartes_debloquees", profile.all_maps_unlocked)
 	if config.has_section_key("collection", "commerces"):

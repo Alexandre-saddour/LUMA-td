@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="240" viewBox="0 0 48 60">
+  <defs>
+    <linearGradient id="velours" x1=".4" x2=".7" y2="1">
+      <stop stop-color="#8450d0"/><stop offset=".35" stop-color="#361e6f"/><stop offset="1" stop-color="#241357"/>
+    </linearGradient>
+    <linearGradient id="membrane" x1=".5" y1=".1" x2=".6" y2=".9">
+      <stop stop-color="#96fff6"/><stop offset=".35" stop-color="#00f2f8"/><stop offset="1" stop-color="#077ee4"/>
+    </linearGradient>
+  </defs>
+  <path d="M45 31Q35 29 34 10Q16-1 2 24Q17 19 16 39Q30 34 31 54L45 47Z" stroke="#ffe199" stroke-width="2.6" stroke-linejoin="round" fill="url(#velours)"/>
+  <path d="M6 22Q18 17 18 37Q31 33 32 51L42 45L42 35Q32 31 28 15Q19 11 6 22" fill="url(#membrane)"/>
+  <path fill="#1452b1" d="M28 15Q14 21 18 37Q18 25 30 21Z"/>
+  <path fill="#cb95fa" d="M6 18Q19 3 33 11Q16 9 6 18"/>
+</svg>

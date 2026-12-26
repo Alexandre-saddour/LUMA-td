@@ -61,6 +61,12 @@ func _apparence(pilote: String, serre: String) -> void:
 	_verifier(collection.current("serre") == serre and maison.texture == theme.outfits[serre], "Serre • " + serre)
 	_verifier(maison.texture.get_size() == theme.outfits.serre.get_size(), "Dimensions de la serre inchangées")
 
+func _passer_transmission() -> void:
+	for _i in 10:
+		if not current_scene or not current_scene._prologue.dialogue_visible:
+			return
+		_touche(KEY_ESCAPE)
+
 func _debloquer_tours() -> void:
 	var s: GameSession = current_scene.session
 	var avant := s.game.gold
@@ -71,16 +77,19 @@ func _debloquer_tours() -> void:
 	_toucher(roundi(centre.x), roundi(centre.y))
 	_toucher(1437, 988)
 	_toucher(roundi(centre.x), roundi(centre.y))
+	_passer_transmission()
 	for action in ["tech_study", "tech_select_ARM_03", "tech_study", "tech_tab_CHI", "tech_select_CHI_01", "tech_study",
 			"tech_select_CHI_02", "tech_study", "tech_select_CHI_04", "tech_study"]:
 		var rect: Rect2 = current_scene.hud.layout.menu_buttons("tech")[action]
 		_toucher(roundi(rect.get_center().x), roundi(rect.get_center().y))
 	_verifier(s.modal == "tech" and s.city.research.completed() == ["luciole", "comete", "givre"], "Deux études terminées au Centre")
 	_touche(KEY_ESCAPE)
+	_passer_transmission()
 	var usine: Vector2 = current_scene.hud.city._raccourci(1).get_center()
 	_toucher(roundi(usine.x), roundi(usine.y))
 	_toucher(1437, 988)
 	_toucher(roundi(usine.x), roundi(usine.y))
+	_passer_transmission()
 	for id in ["comete", "givre"]:
 		var choix: Rect2 = current_scene.hud.layout.menu_buttons("factory")["tech_model_" + id]
 		_toucher(roundi(choix.get_center().x), roundi(choix.get_center().y))
@@ -88,6 +97,7 @@ func _debloquer_tours() -> void:
 		_toucher(roundi(bouton.get_center().x), roundi(bouton.get_center().y))
 	_verifier(s.modal == "factory" and s.city.factory.size() == 2, "Achat des deux modèles à l’usine")
 	_touche(KEY_ESCAPE)
+	_passer_transmission()
 	_touche(KEY_ESCAPE)
 	_solde(avant - 1895)
 
@@ -123,8 +133,8 @@ func _intro() -> void:
 	_verifier(s.modal.is_empty() and s.profile.prologue == "defend" and not s.services_unlocked, "Arrivée au Jardin")
 	_verifier(hud.towers.get_parent().position.is_equal_approx(hud.layout.tower_row_area().position) and hud.hit(HudLayout.START.get_center()) == "start", "Commandes à leur emplacement final")
 	_verifier(not ciel._arrival and ciel._terrain.material == ciel._terrain_material, "Illustration de jeu restaurée au cadrage final")
-	for action in ["city", "skins"]:
-		_verifier(current_scene.hud.hit(HudLayout.HEADER[action].get_center()).is_empty() and action not in current_scene.hud.combat_actions(), "Commande masquée • " + action)
+	_verifier(current_scene.hud.hit(HudLayout.HEADER.city.get_center()).is_empty() and "city" not in current_scene.hud.combat_actions(), "Commande masquée • city")
+	_verifier(not HudLayout.HEADER.has("skins") and "skins" not in current_scene.hud.combat_actions(), "Bouton skins absent en combat")
 	s.menu("city")
 	s.menu("skins")
 	_touche(KEY_C)
@@ -137,7 +147,9 @@ func _intro() -> void:
 	reprise.game.state = "lost"
 	reprise.game.events.finished.emit(false)
 	_verifier(reprise.modal == "lost" and not reprise.can_visit_city and not reprise.services_unlocked, "Défaite avant le déblocage")
-	reprise.advance(GameSession.RETRY_DELAY)
+	reprise.advance(10.0)
+	_verifier(reprise.modal == "lost", "Aucune relance automatique avant le choix du joueur")
+	reprise.start(reprise.game.level, reprise.game.board)
 	_verifier(reprise.modal.is_empty() and reprise.profile.prologue == "defend", "Nouvel essai directement au Jardin")
 	s.menu("atlas")
 	current_scene.hud.atlas.select_number(2)
@@ -160,7 +172,12 @@ func _phare() -> void:
 		if current_scene._prologue._repair_ready():
 			break
 	var avant := s.game.gold
+	var sons: Array[String] = []
+	var relever := func(son: String): sons.append(son)
+	s.feedback.connect(relever)
 	_toucher(960, 942)
+	s.feedback.disconnect(relever)
+	_verifier("build" not in sons, "Le phare se rallume sans confirmation d'achat de tour")
 	_verifier(s.city.built == PackedStringArray([CityState.LIGHTHOUSE]) and s.services_unlocked and s.game.gold == avant, "Phare reconstruit gratuitement")
 	var chantier = current_scene.hud.city.carte.chantier
 	_verifier(chantier != null and chantier.id == CityState.LIGHTHOUSE, "Montage du phare après la validation du prologue")
@@ -173,6 +190,7 @@ func _phare() -> void:
 		current_scene.actualiser(0.1)
 	var carte_ville = current_scene.hud.city.carte
 	_verifier(not carte_ville.chantier, "La reconstruction est terminée au retour en ville")
+	_passer_transmission()
 	_verifier(s.modal == "city" and current_scene.hud.city.visible and not current_scene._prologue.visible and s.city.income_per_wave == 1, "Le joueur reste en ville devant le phare reconstruit")
 	_verifier(is_equal_approx(carte_ville.zoom, 1.55) and Rect2(300, 180, 1320, 720).has_point(carte_ville.ecran(carte_ville.foyer(CityState.LIGHTHOUSE))), "Caméra maintenue sur le phare")
 	_touche(KEY_ESCAPE)
@@ -198,6 +216,7 @@ func _victoire(plan: Array, solde: int) -> void:
 	_verifier(s.game.state == "won" and s.game.life == 12, "Victoire • " + s.game.level.title)
 	if s.profile.prologue == "rebuild":
 		_phare()
+	_passer_transmission()
 	_verifier(s.modal == "won", "Bilan de victoire")
 	_verifier(not s.city.modules_revealed, "Les victoires seules ne révèlent pas les modules")
 	_solde(solde)
@@ -237,10 +256,14 @@ func _jouer() -> void:
 	_victoire(PLAN_JARDIN, 1101)
 	_touche(KEY_B)
 	_touche(KEY_ESCAPE)
-	_touche(KEY_S)
-	_verifier(debut.session.modal == "city" and debut.hud.city.selection == CityState.SKIN_SHOP, "Boutique à reconstruire après la première victoire")
-	_touche(KEY_ENTER)
 	_touche(KEY_C)
+	_verifier(not debut.session.shows_skin_shortcut and not debut.hud.city.skins_button.has_area(), "Boutique non proposée dans le volet gauche avant la carte 3")
+	_touche(KEY_S)
+	_verifier(debut.session.modal == "city" and debut.hud.city.selection.is_empty(), "Raccourci S inactif avant réparation ou carte 3")
+	debut.hud.city.activer("lieu_" + CityState.SKIN_SHOP)
+	_verifier(debut.session.modal == "city" and debut.hud.city.selection == CityState.SKIN_SHOP, "Maison du marché réparable directement sur l’île")
+	_touche(KEY_ENTER)
+	_verifier(debut.session.can_open_skin_shop and debut.hud.city.skins_button.has_area(), "Bouton Skins visible une fois la boutique réparée")
 	_touche(KEY_S)
 	_touche(KEY_TAB)
 	_touche(KEY_2)
@@ -257,6 +280,8 @@ func _jouer() -> void:
 	_solde(521)
 	_apparence("pilote_lunaire", "serre_canopee")
 	_touche(KEY_S)
+	_passer_transmission()
+	_touche(KEY_C)
 	_touche(KEY_B)
 	for i in debut.hud.atlas.pages.size():
 		debut.hud.atlas.select_map(i)
@@ -268,6 +293,7 @@ func _jouer() -> void:
 	await _suivant(2, 521)
 	_apparence("pilote_lunaire", "serre_canopee")
 	_victoire(PLAN_OPALE, 1447)
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
 	_touche(KEY_3)
@@ -285,6 +311,7 @@ func _jouer() -> void:
 	_touche(KEY_2)
 	_solde(1047)
 	_touche(KEY_ESCAPE)
+	_touche(KEY_C)
 	var rejouer: Vector2 = current_scene.hud.layout.menu_buttons("won").restart.get_center()
 	_toucher(roundi(rejouer.x), roundi(rejouer.y))
 	_victoire(PLAN_OPALE, 1973)
@@ -293,6 +320,7 @@ func _jouer() -> void:
 	# Les quatre apparences ont coûté 800. Rejouer le sillon permet
 	# de financer les deux modèles dès la troisième carte.
 	_victoire(PLAN_CRATERES, 1476)
+	_verifier(current_scene.session.city.skin_shop_promoted, "Boutique proposée après la victoire sur la carte 3")
 	_verifier(not current_scene.hud.layout.menu_buttons("won").has("new_game"), "Nouvelle partie absente de la victoire")
 	_verifier(stockage.records().size() == 3, "Les trois records sont conservés")
 	var retour := CRATERES.instantiate()
@@ -308,12 +336,14 @@ func _jouer() -> void:
 	retour.set_process(false)
 	_verifier(retour.session.game.state == "won" and retour.session.modal == "won", "Victoire restaurée à la réouverture")
 	retour.recommencer()
+	_touche(KEY_C)
 	_touche(KEY_S)
 	_touche(KEY_DOWN)
 	_touche(KEY_1)
 	_touche(KEY_ENTER)
 	_verifier(retour.session.collection.current("luciole") == "luciole_A", "Skin équipé avant la remise à zéro")
 	_touche(KEY_ESCAPE)
+	_touche(KEY_C)
 	_verifier(retour.session.game.build(2, "comete"), "Défense avant réinitialisation")
 	_touche(KEY_V)
 	_touche(KEY_SPACE)
