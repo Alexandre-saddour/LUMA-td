@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUMA · Les études de cartes</title>
+<style>
+@font-face{font-family:Nunito;src:url(../../assets/Nunito.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--menthe:#83f1dc;--fond:#070d20}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;color:#e4edff;background:var(--fond);font:16px Nunito,system-ui,sans-serif}
+header,footer,nav,label{display:flex;align-items:center;gap:8px}
+header,footer{padding:14px 2vw;background:#0d1832;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:1px solid #29395c}
+footer{border-top:1px solid #29395c;font-size:14px;color:#b8c5e0}
+strong{font-size:13px;font-weight:850;letter-spacing:.13em;color:var(--menthe)}
+button,select{font:inherit;font-weight:750;border:none;border-radius:10px;background:#1a2c4d;padding:.53em .9em;cursor:pointer;color:#f0f5ff;min-height:38px}
+button:hover,select:hover{background:#30496b}
+button[aria-pressed=true]{color:var(--fond);background:var(--menthe)}
+:focus-visible{outline:2px solid #ffcf69}
+#compte{font-variant-numeric:tabular-nums;font-size:14px;min-width:55px;text-align:right}
+main{display:grid;place-items:center;min-height:0;overflow:hidden}
+#cadre{position:relative;max-width:100%;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;--part:50%}
+img,#masque,input{position:absolute;inset:0;height:100%;width:100%;margin:0}
+img{pointer-events:none}
+#masque{clip-path:inset(0 calc(100% - var(--part)) 0 0)}
+input{opacity:0;cursor:ew-resize}
+#ligne{position:absolute;left:var(--part);top:0;bottom:0;background:var(--menthe);width:2px;box-shadow:0 0 4px #071733;pointer-events:none}
+#ligne b{position:absolute;top:76%;left:1px;transform:translate(-50%,-50%);background:var(--fond);color:var(--menthe);border-radius:50%;border:2px solid;display:grid;place-items:center;width:42px;height:42px;font-size:24px}
+input:focus-visible + #ligne b{outline:3px solid #ffcf69}
+.tag{position:absolute;top:14px;background:#061332ed;font-weight:bold;font-size:14px;padding:.42em .86em;border-radius:9px;pointer-events:none}
+#avant{left:16px}
+#apres{right:16px;color:var(--menthe)}
+#cadre:not(.mix) :is(#ligne,.tag,input){display:none}
+@media(max-width:1060px){header,footer{justify-content:center;padding:8px}strong,footer span{display:none}body{font-size:14px}}
+@media(max-width:680px){nav{gap:4px}select{max-width:57vw}button,select{padding:.44em .55em}#compte{min-width:auto}.tag{font-size:11px}}
+</style>
+<header>
+  <strong>LUMA　/　LABO</strong>
+  <nav aria-label="Études">
+    <button id="precedent" aria-label="Étude précédente">←</button>
+    <select id="liste" aria-label="Choisir une étude"></select>
+    <button id="suivant" aria-label="Étude suivante">→</button>
+    <span id="compte"></span>
+  </nav>
+  <nav id="vues" aria-label="Affichage">
+    <button>Reconstruction</button><button>Comparer</button><button>Référence</button>
+  </nav>
+</header>
+<main>
+  <div id="cadre">
+    <img id="rendu" alt="Reconstruction Godot">
+    <div id="masque"><img id="original" alt="Image fournie"></div>
+    <span id="avant" class="tag">Référence</span><span id="apres" class="tag">Reconstruction</span>
+    <input id="partage" type="range" min="0" max="100" step=".1" value="50" aria-label="Part de la référence">
+    <div id="ligne"><b>↔</b></div>
+  </div>
+</main>
+<footer>
+  <label>Rendu Godot
+    <select id="couche" aria-label="Calques de la reconstruction">
+      <option value="Reconstruction">Complet</option><option value="Sans-socles">Sans socles</option><option value="Terrain">Terrain seul</option>
+    </select>
+  </label>
+  <span>Glisser pour comparer　 · 　← → Changer d’étude　 · 　Maintenir Espace pour voir la référence</span>
+  <button id="centre">Recentrer</button>
+</footer>
+<script>
+const cartes = /*ETUDES*/[]
+const q=s=>document.querySelector(s), liste=q('#liste'), cadre=q('#cadre'), curseur=q('#partage'), calque=q('#couche')
+const boutons=Array.from(q('#vues').children)
+let i=0,mode=1,maintien=false,groupe
+for(const [n,c] of cartes.entries()){
+  if(!groupe || groupe.label!==c.biome){
+    groupe=document.createElement('optgroup')
+    groupe.label=c.biome
+    liste.appendChild(groupe)
+  }
+  groupe.appendChild(new Option(c.nom,n))
+}
+function afficher(){
+  const m=maintien?2:mode
+  const p=m===1?Number(curseur.value):m===2?100:0
+  cadre.style.setProperty('--part',p+'%')
+  cadre.classList.toggle('mix',m===1)
+  q('#avant').hidden=p<20
+  q('#apres').hidden=p>80
+  q('#apres').textContent=calque.selectedIndex?calque.selectedOptions[0].text:'Reconstruction'
+  boutons.forEach((b,j)=>b.setAttribute('aria-pressed',j===m))
+}
+function cadrer(){
+  const zone=q('main'), rapport=cartes[i].ratio
+  const w=Math.min(zone.clientWidth,zone.clientHeight*rapport)
+  cadre.style.width=w+'px'
+  cadre.style.height=w/rapport+'px'
+}
+function ouvrir(n){
+  i=(n+cartes.length)%cartes.length
+  const c=cartes[i]
+  liste.value=i
+  q('#compte').textContent=String(i+1).padStart(2,'0')+' / '+cartes.length
+  q('#original').src=c.source
+  q('#rendu').src=c.cle+'/'+calque.value+'.png'
+  document.title='LUMA · '+c.nom
+  cadrer()
+  afficher()
+}
+liste.onchange=()=>ouvrir(Number(liste.value))
+q('#precedent').onclick=()=>ouvrir(i-1)
+q('#suivant').onclick=()=>ouvrir(i+1)
+curseur.oninput=afficher
+q('#centre').onclick=()=>{curseur.value=50;mode=1;afficher()}
+calque.onchange=()=>{if(mode===2)mode=0;ouvrir(i)}
+boutons.forEach((b,j)=>b.onclick=()=>{mode=j;afficher()})
+onkeydown=e=>{
+  if(e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey)return
+  if(e.code==='Space'){e.preventDefault();maintien=true}
+  if(e.target!==curseur && ['ArrowLeft','ArrowRight'].includes(e.key))ouvrir(i+(e.key==='ArrowRight'?1:-1))
+  if(/^[123]$/.test(e.key))mode=Number(e.key)-1
+  if(e.code==='KeyT'&&!e.repeat){calque.selectedIndex=calque.selectedIndex===2?0:2;calque.onchange()}
+  afficher()
+}
+onkeyup=e=>{if(e.code==='Space'){maintien=false;afficher()}}
+onblur=()=>{maintien=false;afficher()}
+ouvrir(0)
+new ResizeObserver(cadrer).observe(q('main'))
+</script>
+</html>

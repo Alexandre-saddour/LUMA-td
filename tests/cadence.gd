@@ -66,6 +66,8 @@ func _combat() -> void:
 	_images(40, 20000, 4)
 	_verifier(cadence.game_limit == 60, "Surcharge durable")
 	cadence.interrupt()
+	cadence._configure("auto", 144, 0, TAILLE, Window.MODE_MINIMIZED, 0)
+	_verifier(cadence.game_limit == 60 and cadence._reduced, "Palier automatique conservé en minimisant")
 	cadence._configure("auto", 144, 0, TAILLE, 0, 0)
 	_verifier(cadence.game_limit == 60, "Reprise et notification de taille inchangée")
 	_images(2800, 20000, 5)
@@ -178,6 +180,10 @@ func _reprise_directe() -> void:
 	niveau.carte.animate.connect(func(_t, dt, _p): animations.append(dt))
 	var limite := Cadence.new()
 	niveau._cadence = limite
+	Engine.max_fps = 0
+	limite.attach(root, s.mode_affichage)
+	_pause_clavier(niveau, limite)
+	limite.detach()
 	for plafond in [60, 42, 120]:
 		Engine.max_fps = plafond
 		limite.attach(root, s.mode_affichage)
@@ -203,8 +209,94 @@ func _reprise_directe() -> void:
 			_verifier(is_equal_approx(s.game.time + s._reserve - debut, 0.05 * vitesse),
 				"La trame suivante retrouve son delta entier")
 		limite.detach()
+	_fenetre_minimisee(s, niveau.hud, limite)
 	niveau.free()
 	Engine.max_fps = externe
+
+func _touche(niveau: Node, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	niveau._input(event)
+
+func _pause_clavier(niveau: Node, limite: Cadence) -> void:
+	var s: GameSession = niveau.session
+	var hud: GameHud = niveau.hud
+	var avant := s.game.time
+	_touche(niveau, KEY_P)
+	niveau._process(GameSession.STEP)
+	for cas in [[KEY_TAB, "settings"], [KEY_RIGHT, "admin"], [KEY_LEFT, "settings"]]:
+		_touche(niveau, cas[0])
+		_verifier(Engine.max_fps == 60 and hud.hover == cas[1], "Navigation dès le premier appui")
+		limite._awake_until = 0
+		niveau._process(1.0 / 15)
+		_verifier(Engine.max_fps == 15 and hud.hover == cas[1], "Sélection conservée au repos")
+	_touche(niveau, KEY_ENTER)
+	_verifier(Engine.max_fps == 60 and s.modal == "settings", "Entrée ouvre les paramètres au réveil")
+	_touche(niveau, KEY_ESCAPE)
+	hud.towers.scroll(1)
+	limite._awake_until = 0
+	niveau._process(GameSession.STEP)
+	_verifier(Engine.max_fps == 60, "Défilement en cours")
+	hud.towers.stop_scroll()
+	hud.achievement_toast._on_unlocked(Achievements.CATALOG.keys()[0])
+	limite._awake_until = 0
+	niveau._process(GameSession.STEP)
+	_verifier(Engine.max_fps == 60, "Bandeau animé")
+	hud.achievement_toast.clear()
+	_touche(niveau, KEY_TAB)
+	limite._awake_until = 0
+	niveau._process(GameSession.STEP)
+	var souris := InputEventMouseMotion.new()
+	souris.position = hud.layout.menu_buttons("pause").settings.get_center() + hud.layout.margin * Vector2(2, 1)
+	niveau._input(souris)
+	limite._awake_until = 0
+	niveau._process(GameSession.STEP)
+	_verifier(Engine.max_fps == 60 and hud.hover == "settings", "Survol du bouton déjà sélectionné")
+	niveau.controls.leave()
+	limite._awake_until = 0
+	niveau._process(GameSession.STEP)
+	_verifier(Engine.max_fps == 15, "Repos avant un geste tactile")
+	for appui in [true, false]:
+		var toucher := InputEventScreenTouch.new()
+		toucher.position = souris.position
+		toucher.pressed = appui
+		niveau._input(toucher)
+	_verifier(s.modal == "settings" and Engine.max_fps == 60 and s.game.time == avant, "Premier geste traité sans avancer")
+	s.back()
+	s.back()
+
+func _fenetre_minimisee(s: GameSession, hud: GameHud, limite: Cadence) -> void:
+	var fenetre := Window.new()
+	for mode in GameSession.DISPLAY_MODES:
+		s.mode_affichage = mode
+		for externe in [0, 24]:
+			Engine.max_fps = externe
+			limite.attach(fenetre, mode)
+			var jeu := limite.game_limit
+			s.run_in_background = true
+			limite.frame(s, hud, false, false, true)
+			_verifier(Engine.max_fps == jeu, "Fenêtre visible sans focus • " + mode)
+			fenetre.mode = Window.MODE_MINIMIZED
+			limite.frame(s, hud, false, false, false)
+			_verifier(Engine.max_fps == mini(jeu, 30) and limite.game_limit == jeu
+				and s.mode_affichage == mode and hud.layout.game_fps_cap == jeu, "Plafond temporaire • " + mode)
+			s.menu("pause")
+			limite._awake_until = 0
+			limite.frame(s, hud, false, false, false)
+			_verifier(Engine.max_fps == 15, "Repos préservé en fenêtre minimisée")
+			s.back()
+			s.run_in_background = false
+			limite.frame(s, hud, false, false, false)
+			_verifier(Engine.max_fps == jeu, "Progression en arrière-plan désactivée")
+			s.run_in_background = true
+			limite.frame(s, hud, false, false, false)
+			fenetre.mode = Window.MODE_WINDOWED
+			limite.frame(s, hud, false, false, true)
+			_verifier(Engine.max_fps == jeu, "Restauration immédiate sans attendre le focus")
+			limite.detach()
+			_verifier(Engine.max_fps == externe, "Limite externe restituée")
+	fenetre.free()
 
 func _ouvrir(stockage: Preferences) -> void:
 	var jardin := JARDIN.instantiate()

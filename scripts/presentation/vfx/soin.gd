@@ -2,12 +2,22 @@ extends RefCounted
 ## Une seule indication par créature. Les petites récupérations successives
 ## de la régénération alimentent le même nombre pendant sa montée.
 
+const Motif := preload("motif.gd")
+const Auras := Motif.Auras
+const REGION := Rect2(Auras.SOIN.position / Auras.COTE, Auras.SOIN.size / Auras.COTE)
 const CROIX := preload("res://assets/bestiaire/soin.svg")
 const DUREE := .72
 const MENTHE := Color("71ffbe")
 const OMBRE := Color("06263e")
-const ETOILE := [Vector2(0, -1.3), Vector2(.23, -.25), Vector2(1, 0), Vector2(.23, .25),
-		Vector2(0, 1.3), Vector2(-.23, .25), Vector2(-1, 0), Vector2(-.23, -.25)]
+
+# En fin de soin, le rayon devient trop petit pour trianguler les sommets à l'écran.
+static var _etoile := PackedVector2Array([Vector2(0, -1.3), Vector2(.23, -.25), Vector2(1, 0), Vector2(.23, .25),
+		Vector2(0, 1.3), Vector2(-.23, .25), Vector2(-1, 0), Vector2(-.23, -.25)])
+static var _triangles := Geometry2D.triangulate_polygon(_etoile)
+
+static var _envol := Motif.new(true)
+static var _groupe := Motif.new(true)
+static var _sonnerie := Motif.new(true)
 
 var montant := 0
 var reduit := false
@@ -51,11 +61,14 @@ static func _halo(c: Node2D, lueur: Texture2D, p: Vector2, rayon: float, couleur
 	var taille := Vector2.ONE * rayon
 	c.draw_texture_rect(lueur, Rect2(p - taille, taille * 2), false, couleur)
 
+static func _etoile_du_lot(lot: Motif, p: Vector2, rayon: float, alpha: float) -> void:
+	var pose := Transform2D(0, Vector2.ONE * rayon, 0, p)
+	lot.polygone(pose * _etoile, _triangles, Color("f6ffdf", alpha))
+
 static func _reflet(c: Node2D, p: Vector2, rayon: float, alpha: float) -> void:
-	var points := PackedVector2Array()
-	for v: Vector2 in ETOILE:
-		points.append(p + v * rayon)
-	c.draw_colored_polygon(points, Color("f6ffdf", alpha))
+	var pose := Transform2D(0, Vector2.ONE * rayon, 0, p)
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), _triangles,
+			pose * _etoile, PackedColorArray([Color("f6ffdf", alpha)]))
 
 ## Les éclats convergent vers Carillon avant la sonnerie. Seuls les
 ## bénéficiaires d’un soin effectif feront ensuite monter des croix.
@@ -65,13 +78,9 @@ static func preparer(c: Node2D, lueur: Texture2D, centre: Vector2, largeur: floa
 	for i in 6:
 		var angle := i * TAU / 6 + u * .64
 		var p := centre + Vector2.from_angle(angle) * largeur * (.93 - .49 * u * u)
-		_halo(c, lueur, p, 13, Color(MENTHE, .68))
-		_reflet(c, p, 3.5 + 2.5 * sin(u * PI), .95)
-
-static func _croix(c: Node2D, p: Vector2, r: float, angle: float, alpha: float) -> void:
-	c.draw_set_transform(p, angle)
-	c.draw_texture_rect(CROIX, Rect2(-Vector2.ONE * r, Vector2.ONE * r * 2), false, Color(Color.WHITE, alpha))
-	c.draw_set_transform(Vector2.ZERO)
+		_sonnerie.halo(p, 13, Color(MENTHE, .68))
+		_etoile_du_lot(_sonnerie, p, 3.5 + 2.5 * sin(u * PI), .95)
+	_sonnerie.dessiner(c)
 
 func dessiner(c: Node2D, lueur: Texture2D, police: Font, temps: float, centre: Vector2,
 		largeur: float, barre: Vector2, niveau: Vector2) -> void:
@@ -79,13 +88,15 @@ func dessiner(c: Node2D, lueur: Texture2D, police: Font, temps: float, centre: V
 	var alpha := 1.0 - smoothstep(.47, DUREE, temps - _dernier)
 	var u := clampf(age / DUREE, 0, 1)
 	var intensite := .45 if _compact else 1.0
-	_halo(c, lueur, centre, largeur * 1.21, Color("24f7be", alpha * (.78 - .48 * u) * intensite))
+	var lot := _groupe if _compact else _envol
+	lot.halo(centre, largeur * 1.21, Color("24f7be", alpha * (.78 - .48 * u) * intensite))
 	if _compact:
 		var p := barre + Vector2(largeur * .43, 16 - u * 22)
-		_halo(c, lueur, p, 16, Color(MENTHE, .52 * alpha))
-		_croix(c, p, 7.5, .2 - .4 * u, alpha)
+		lot.halo(p, 16, Color(MENTHE, .52 * alpha))
+		lot.image(REGION, p, 7.5, Color(Color.WHITE, alpha), .2 - .4 * u)
 	else:
-		_envol(c, lueur, centre, largeur, u, alpha)
+		_animer(centre, largeur, u, alpha)
+	lot.dessiner(c)
 	# Le flash suit le niveau des PV même lorsque le gain est inférieur à un pixel.
 	var flash := 1.0 - smoothstep(.12, .48, temps - _dernier)
 	if flash > 0:
@@ -95,7 +106,7 @@ func dessiner(c: Node2D, lueur: Texture2D, police: Font, temps: float, centre: V
 		var hauteur := 20 + 6 * smoothstep(0, .14, age) + 8 * u + 26 * _ligne
 		_gain(c, police, barre - Vector2(0, hauteur), alpha)
 
-static func _envol(c: Node2D, lueur: Texture2D, centre: Vector2, largeur: float, u: float, alpha: float) -> void:
+static func _animer(centre: Vector2, largeur: float, u: float, alpha: float) -> void:
 	for i in 4:
 		var sens := 1.0 if i % 2 else -1.0
 		var t := (u - i * .083) / .77
@@ -105,11 +116,11 @@ static func _envol(c: Node2D, lueur: Texture2D, centre: Vector2, largeur: float,
 		var ecart := largeur * .51 + 8.0 * sin(t * PI) + (9 if i >= 2 else 0)
 		var p := centre + Vector2(sens * ecart, (23 if i >= 2 else 11) - 53 * t)
 		var r := (10.4 if i < 2 else 6.7) * (.56 + .5 * force)
-		_halo(c, lueur, p, 2.1 * r, Color(MENTHE, force * .67))
-		_croix(c, p, r, sens * (.26 - .44 * t), force)
-		_reflet(c, p + Vector2(-sens * 9, 14), r * .43, force)
+		_envol.halo(p, 2.1 * r, Color(MENTHE, force * .67))
+		_envol.image(REGION, p, r, Color(Color.WHITE, force), sens * (.26 - .44 * t))
+		_etoile_du_lot(_envol, p + Vector2(-sens * 9, 14), r * .43, force)
 		var bulle := p + Vector2(sens * 9, -11 - 7 * t)
-		c.draw_circle(bulle, 1.7 * force, Color(MENTHE, force), true, -1, true)
+		_envol.disque(bulle, 1.7 * force, Color(MENTHE, force))
 
 func _gain(c: Node2D, police: Font, p: Vector2, alpha: float) -> void:
 	# La fonte reste nette même lorsque le labo agrandit la scène.

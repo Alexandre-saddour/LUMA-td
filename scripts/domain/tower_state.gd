@@ -15,7 +15,10 @@ var build_id: int
 var slot: int
 var position: Vector2
 var definition: TowerDefinition
-var level := 0
+var level := 0:
+	set(value):
+		level = value
+		refresh_radius()
 var specialization := ""
 ## Le tableau de chasse appartient au Sniper depuis sa construction.
 var kills := 0
@@ -134,9 +137,11 @@ var radius: float:
 			return normal_radius * scale
 		return normal_radius
 
-var normal_radius: float:
-	get:
-		return _city.tower_radius(definition, level) * range_factor
+## Portée dérivée hors sauvegarde. La largeur du cercle reste propre au tir.
+var normal_radius: float
+
+func refresh_radius() -> void:
+	normal_radius = _city.tower_radius(definition, level) * range_factor
 
 ## L'Usine élargit l'explosion quand le tir couvre déjà toute la carte.
 var blast_radius: float:
@@ -195,6 +200,8 @@ func _init(index: int, point: Vector2, spec: TowerDefinition, city: CityState, n
 	position = point
 	definition = spec
 	_city = city
+	_city.range_changed.connect(refresh_radius)
+	refresh_radius()
 	paid = rank.cost
 	prepare_wave(now)
 

@@ -4,7 +4,12 @@ extends Node2D
 enum { TRAIT, ETOILE, PERLE, PETALE, PRISME, ANNEAU, BRUME, FLOCON, OBUS, FIL }
 
 static var _motifs: Array[PackedVector2Array] = []
+static var _uv_eclairs := PackedVector2Array()
 static var _uv_fil: PackedVector2Array
+static var _uv_ruban := PackedVector2Array()
+
+var _couleurs_fil := PackedColorArray()
+var _normales := PackedVector2Array()
 
 var intensite := 1.0
 var _points := PackedVector2Array()
@@ -44,7 +49,7 @@ func quad(p: Vector2, demi: Vector2, couleur: Color, angle := 0.0, motif := 0) -
 		return
 	if _points.is_empty():
 		queue_redraw()
-	var axe := Vector2.from_angle(angle)
+	var axe := Vector2.RIGHT if angle == 0.0 else Vector2.from_angle(angle)
 	var x := axe * demi.x
 	var y := Vector2(-axe.y, axe.x) * demi.y
 	_points.append(p - x - y)
@@ -57,38 +62,85 @@ func quad(p: Vector2, demi: Vector2, couleur: Color, angle := 0.0, motif := 0) -
 	_couleurs.append(couleur)
 	_couleurs.append(couleur)
 
+## Insérer les rectangles déjà préparés sans déplacer les autres effets du plan.
+func ajouter(points: PackedVector2Array, uv: PackedVector2Array, couleurs: PackedColorArray) -> void:
+	if _points.is_empty():
+		queue_redraw()
+	_points.append_array(points)
+	_uv.append_array(uv)
+	_couleurs.append_array(couleurs)
+
 func segment(a: Vector2, b: Vector2, demi_largeur: float, couleur: Color, motif := TRAIT) -> void:
 	quad((a + b) * 0.5, Vector2(a.distance_to(b) * 0.5, demi_largeur), couleur, a.angle_to_point(b), motif)
 
-## Le ruban suit une courbe de la tête vers la queue. Deux tronçons
-## adjacents partagent leur bord, même au sommet d'une boucle.
-func ruban(chemin: PackedVector2Array, largeur: float, teinte: Color, pas: float) -> void:
-	if chemin.size() < 2:
+## Chaque tronçon électrique est peint deux fois à des épaisseurs différentes.
+## Les deux plans partagent les mêmes axes. La teinte reste uniforme sur un arc.
+func filaments(centres: PackedVector2Array, axes: PackedVector2Array, normales: PackedVector2Array,
+		largeur: float, couleur: Color) -> void:
+	couleur.a *= intensite
+	if couleur.a <= .002 or centres.is_empty():
 		return
 	if _points.is_empty():
 		queue_redraw()
-	var gauche := Vector2.ZERO
-	var droite := Vector2.ZERO
-	var couleur := teinte
+	var taille := centres.size() * 4
+	while _uv_eclairs.size() < taille:
+		_uv_eclairs.append_array(_motifs[FIL + 1])
+	_uv.append_array(_uv_eclairs.slice(0, taille))
+	_couleurs_fil.resize(taille)
+	_couleurs_fil.fill(couleur)
+	_couleurs.append_array(_couleurs_fil)
+	for i in centres.size():
+		var a := centres[i] - axes[i]
+		var b := centres[i] + axes[i]
+		var y := normales[i] * largeur
+		_points.append(a - y)
+		_points.append(b - y)
+		_points.append(b + y)
+		_points.append(a + y)
+
+## Le ruban suit une courbe de la tête vers la queue. Deux tronçons
+## adjacents partagent leur bord, même au sommet d'une boucle.
+func ruban(chemin: PackedVector2Array, largeur: float, teinte: Color, pas: float,
+		largeur_interieure := 0.0, interieur := Color.WHITE) -> void:
 	var dernier := chemin.size() - 1
-	var alpha := teinte.a * intensite
+	if dernier < 1:
+		return
+	if _points.is_empty():
+		queue_redraw()
+	# Les deux traits d'une rafale ont la même courbe et le même dégradé.
+	# La tangente tient compte des deux points voisins, même dans une boucle.
+	_normales.resize(chemin.size())
 	for i in chemin.size():
 		var axe := chemin[mini(i + 1, dernier)] - chemin[maxi(i - 1, 0)]
+		_normales[i] = axe.orthogonal().normalized()
+	var taille := dernier * 4
+	while _uv_ruban.size() < taille:
+		_uv_ruban.append_array(_uv_fil)
+	var uv := _uv_ruban.slice(0, taille)
+	_couche(chemin, largeur, teinte, pas, uv)
+	if largeur_interieure > 0.0:
+		_couche(chemin, largeur_interieure, interieur, pas, uv)
+
+func _couche(chemin: PackedVector2Array, largeur: float, teinte: Color, pas: float, uv: PackedVector2Array) -> void:
+	_uv.append_array(uv)
+	var alpha := teinte.a * intensite
+	var gauche := chemin[0] - _normales[0] * largeur
+	var droite := chemin[0] + _normales[0] * largeur
+	var couleur := Color(teinte, alpha)
+	for i in range(1, chemin.size()):
 		var k := maxf(0, 1 - i * pas)
-		var n := axe.orthogonal().normalized() * largeur * k
+		var n := _normales[i] * largeur * k
 		var c := Color(teinte, alpha * k)
 		var a := chemin[i] - n
 		var b := chemin[i] + n
-		if i > 0:
-			_points.append(gauche)
-			_points.append(a)
-			_points.append(b)
-			_points.append(droite)
-			_uv.append_array(_uv_fil)
-			_couleurs.append(couleur)
-			_couleurs.append(c)
-			_couleurs.append(c)
-			_couleurs.append(couleur)
+		_points.append(gauche)
+		_points.append(a)
+		_points.append(b)
+		_points.append(droite)
+		_couleurs.append(couleur)
+		_couleurs.append(c)
+		_couleurs.append(c)
+		_couleurs.append(couleur)
 		gauche = a
 		droite = b
 		couleur = c

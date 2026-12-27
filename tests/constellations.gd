@@ -14,6 +14,7 @@ func _initialize() -> void:
 	loadouts()
 	bonuses()
 	mastery()
+	range_in_wave()
 	geometry()
 	for skip in [false, true]:
 		thread_and_resume(skip)
@@ -162,6 +163,37 @@ func mastery() -> void:
 		mob.haste = 0
 	g.step(.01)
 	check(g.mobs[1].hp < 1000 and g.mobs[2].hp == 1000, "Point d’orgue atteint 115 unités et reste sous 120")
+
+func range_in_wave() -> void:
+	var board := layout()
+	board.add_slot(Vector2.ZERO, "luciole")
+	board.add_slot(Vector2(50, 0))
+	board.add_slot(Vector2(100, 0), "comete", "épave", true)
+	var s := session(board)
+	var g := s.game
+	var factory := s.city.factory.duplicate(true)
+	factory.luciole.erase("range")
+	s.city.restore(s.city.built, null, factory, s.city.research.learned)
+	for skin in ["luciole_A", "canon_A", "comete_A"]:
+		s.collection.toggle(skin)
+	check(g.equip_module("luciole", 0, Research.LIVING) and g.launch(), "Collection au lancement")
+	var source := g.towers[0]
+	var base := source.rank.radius
+	check(is_equal_approx(source.radius, base * 1.015), "Portée du porteur seul")
+	check(g.build(1, "canon") and is_equal_approx(source.radius, base * 1.03), "Construction en vague")
+	check(g.repair(2) and is_equal_approx(source.radius, base * 1.045), "Réparation en vague")
+	s.collection.toggle("canon_A")
+	check(is_equal_approx(source.radius, base * 1.03), "Retrait d’un skin en vague")
+	var mob := g.reinforce(g.species_by_id.pom, base * 1.05)
+	mob.hp = 10000
+	g.step(GameSession.STEP)
+	check(not source.target, "Hors de portée avant l’achat")
+	check(s.city.upgrade_model("luciole", "range", s.wallet), "Achat de portée en vague")
+	g.step(GameSession.STEP)
+	check(source.target == mob and is_equal_approx(source.radius, base * 1.06 * 1.03), "Acquisition au pas suivant")
+	check(g.improve(0) and is_equal_approx(source.radius, source.rank.radius * 1.06 * 1.03), "Nouveau rang en vague")
+	s.city.unlock_all()
+	check(is_equal_approx(source.radius, source.rank.radius * 1.18 * 1.03), "Déblocage des paliers")
 
 func geometry() -> void:
 	var a := Vector2(300, -100)

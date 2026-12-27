@@ -21,6 +21,8 @@ Le script lit la campagne sans lancer de partie. Pour chaque carte, lire le nom 
 
 **Étude, nouveau biome ou changement de thème explicite.** Partir de la direction demandée et des images fournies. Consulter `references/biome-<clé>.md` si la clé est connue. La [fiche Citadelle](references/biome-citadelle.md) concerne uniquement `citadelle`. Si une image d’un autre biome illustre un détail, préciser ce qu’on en reprend, par exemple l’appui du pont. Redessiner les matériaux et l’éclairage dans le biome cible. Sur une planche mixte, isoler les vues qui correspondent à la demande.
 
+Pour retrouver une planche par sujet, consulter le sommaire de la [Banquise céleste](references/biome-glace.md), de la [Citadelle de l’éclipse](references/biome-citadelle.md) ou des [Jardins du couchant](references/biome-couchant.md). Ouvrir les images utiles au motif choisi. Les mesures de chaque étude se lisent à la définition de son original. Pour changer d’échelle, rapporter par exemple la portée d’une arche à la largeur de la voie au même endroit.
+
 **Sans fiche ou en cas de désaccord.** Ouvrir les références fournies, le fond, les éléments d’atlas du biome et la capture de la carte selon leur disponibilité. Distinguer l’état existant d’une cible approuvée. Ne charger aucune fiche par défaut. Si deux directions restent possibles et que ce choix conditionne le dessin, demander une précision.
 
 Ouvrir réellement les images avec l’outil de visualisation local. Les liens Markdown n’affichent pas leur contenu à l’agent. Relever le point haut, son pied, la zone calme, le passage le plus contraint et les indices de matière propres à ce biome. Signaler les sources manquantes sans inventer d’observation.
@@ -41,6 +43,8 @@ Combiner des éléments de plusieurs études en conservant la matière, la palet
 
 Les consignes explicites de l’auteur priment. Pour une reproduction fidèle, reprendre les quantités et la disposition du modèle demandé.
 
+**Comparer deux compositions.** Chercher dans le même biome deux images où une forme de piste voisine laisse un vide semblable. Cacher mentalement les accessoires et suivre ce qui traverse ce vide, par exemple la lumière sous un pont ou le flanc qui s’amincit entre deux lacets. Relever où le regard passe encore et où le premier plan coupe la vue. Pour guider un nouveau dessin, indiquer quel bord peut bouger, quel raccord doit rester solidaire et ce qui doit continuer à se lire en miniature. Le [guide Godot](references/godot.md#relier-un-motif-à-la-géométrie-du-jeu) précise les appuis fournis par la scène.
+
 ## Composer à la main, calculer les détails
 
 1. **Trouver une idée propre à l’île.** Examiner le tracé et les groupes de socles ensemble. Pour une refonte, envisager plusieurs répartitions des hauteurs. Choisir celle dont la silhouette reste lisible de loin et qui laisse de grands espaces de repos. Préciser quelle zone restera volontairement calme.
@@ -52,7 +56,7 @@ Les consignes explicites de l’auteur priment. Pour une reproduction fidèle, r
 
 ## Vérifier par l’image
 
-Ouvrir les rendus réellement produits. Examiner le terrain isolé, le plateau complet, un raccord difficile au zoom du jeu et, pour une carte jouable, la préparation puis le combat. Comparer à cadrage constant et en petit format. Avec une référence de géométrie différente, comparer la hiérarchie des plans, la lumière et le rythme des vides. Une superposition au pixel convient à une reproduction au même cadrage.
+Ouvrir les rendus réellement produits. Examiner le terrain isolé, le plateau complet, un raccord difficile au zoom du jeu et, pour une carte jouable, la préparation puis le combat. Comparer à cadrage constant et en petit format. Avec une référence de géométrie différente, comparer la hiérarchie des plans, la lumière et le rythme des vides. Au même cadrage, [localiser les écarts](references/godot.md#localiser-les-écarts) avant de retoucher une forme ou une couleur.
 
 Si le sol redevient plat, si les parois flottent ou si toutes les boucles se ressemblent, reprendre les grandes formes avant de peaufiner. Vérifier de nouveau les zones corrigées. Les contrôles de géométrie ne mesurent pas la qualité du dessin.
 
@@ -60,6 +64,8 @@ Livrer les vues utiles, nommer les choix et les écarts restants, indiquer ce qu
 
 ## Enrichir le skill après une étude
 
+- Distinguer ce que montre l’original, la méthode envisagée et ce qu’un rendu a permis de vérifier. Lorsqu’un redessin révèle un défaut reproductible, compléter le passage concerné avec le symptôme, sa cause, la correction et le moyen de la contrôler. Relier la fiche au code et au rendu correspondant. Une même planche peut avoir plusieurs maquettes.
+- Pour une série d’études visuelles avec reproduction, donner accès au labo avant/après dès la livraison. Ouvrir la comparaison sur l’original à gauche et la scène Godot à droite, avec cadrage commun et séparation mobile. Pour les 21 planches de la Banquise, de la Citadelle et des Jardins, voir le [labo Avant-après](../../../atelier_luma/labo_etudes/LISEZ-MOI.md). Vérifier que chaque scène se lance aussi sans sa référence.
 - Créer ou compléter la seule fiche `references/biome-<clé>.md` concernée. Conserver les visuels nouveaux dans `references/images/<clé>/` ou lier les originaux stables du dépôt. Consigner les silhouettes, les matières, la palette, les sources de lumière, les motifs et les limites de réemploi observés. Distinguer l’identité du biome des choix propres à une carte.
 - Séparer les références de l’auteur, les essais de labo, les retours confirmés et les tentatives écartées. Indiquer ce qui reste à juger. Réserver ce guide commun aux principes utiles indépendamment du matériau.
 - Relancer `biome.gd -- tous` avec la commande ci-dessus en remplaçant les numéros par `tous`. Vérifier que la nouvelle fiche apparaît uniquement pour son profil et qu’une autre carte conserve ses propres références.

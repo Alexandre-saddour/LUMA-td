@@ -2,6 +2,7 @@ extends RefCounted
 ## Superposition partagée par toutes les armes. Les nappes restent sous les
 ## acteurs, les étincelles passent devant et les gains restent lisibles.
 const Lot := preload("res://scripts/presentation/vfx/batch.gd")
+const Couronne := preload("rank_five/couronne.gd")
 const PARTICULE := preload("res://scripts/presentation/vfx/particle.gdshader")
 const RANG_CINQ := 4 # Indice du cinquième rang, indépendant du plafond débloqué.
 const TIR_ROUGE := -1 # UV négatifs pour teinter un seul faisceau et ses lumières dans les lots partagés.
@@ -11,6 +12,7 @@ enum { IEM = 1, FLEUR, CHOC, VISEUR }
 enum { AURORE, LOTUS, DOME, MAGMA, LOTUS_VERT = 5 }
 enum { RUPTURE = 1, PORTE = 3, SOLEIL, COLONNE, ECLAIR = 7, ORBITE }
 
+var couronnes: Dictionary[int, Couronne] = {}
 var terrain := Vector2.ONE
 var sol: Lot
 var sol_v: Lot

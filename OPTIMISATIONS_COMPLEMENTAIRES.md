@@ -1,8 +1,8 @@
 # LUMA · Cinq optimisations complémentaires
 
-**État au 26 décembre 2026** · Travail à réaliser après T19. Les essais ont été faits sur des copies isolées. Les mesures détaillées figurent dans [VERIFICATION_PERFORMANCES.md](VERIFICATION_PERFORMANCES.md).
+**Suivi au 26 décembre 2026** · Les cinq pistes ont été testées. Consulter les [résultats sur le jeu et les décisions T20 à T24](SUIVI_PERFORMANCES.md#t20-à-t24). Le plan ci-dessous reprend les [essais exploratoires](VERIFICATION_PERFORMANCES.md) qui ont motivé ce travail.
 
-## Ordre conseillé
+## Pistes initiales
 
 | Tâche | Situation | Résultat observé sur Apple M1 Pro | Décision proposée |
 |---|---|---|---|

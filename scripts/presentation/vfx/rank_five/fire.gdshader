@@ -3,8 +3,12 @@ render_mode unshaded;
 
 // Motifs au sol et langues de feu. La simulation pilote aussi le scintillement.
 #include "res://scripts/presentation/vfx/rank_five/lines.gdshaderinc"
+#include "couronne.gdshaderinc"
 varying vec4 params;
 void vertex() {
+	if (abs(UV.y) > 1.0) {
+		couronne(VERTEX, UV, COLOR, false);
+	}
 	params = COLOR;
 }
 

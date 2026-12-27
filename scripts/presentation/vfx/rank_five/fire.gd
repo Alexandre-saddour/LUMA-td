@@ -23,6 +23,7 @@ static func brasier(plan: Plans, zone: Dictionary, temps: float) -> void:
 
 ## Le contour suit la portée réelle, y compris à vide et après une reprise.
 static func cercles(plan: Plans, jeu: Simulation) -> void:
+	var cycles_envoyes := false
 	for tour in jeu.towers:
 		if not tour or tour.specialization != TowerRank.FIRE_RING:
 			continue
@@ -37,12 +38,18 @@ static func cercles(plan: Plans, jeu: Simulation) -> void:
 		var t := jeu.time + phase * 8
 		var taille := plan.terrain * rayon
 		plan.feu.quad(tour.position, taille / .91, Color(fposmod(t / 8, 1), phase, 0, .88), 0, 1)
-		for i in 56:
-			var s := fposmod(phase + .618 * i, 1)
-			var a := TAU * (i / 56.0 + phase) + .17 * t
-			var point := tour.position + taille * Vector2.from_angle(a) * (.93 + .07 * s)
-			var h := (40 + 46 * s) * (.94 + .12 * sin(a * 5 - t * 3))
-			_flamme(plan, point, h, t, s, .92)
+		if not cycles_envoyes:
+			# Réduire les phases en double précision avant le passage au GPU.
+			var cycles := Vector4(fposmod(jeu.time * .17, TAU), fposmod(jeu.time * 3, TAU),
+					fposmod(jeu.time, 1), fposmod(jeu.time * 2.46, 1))
+			plan.feu.material.set_shader_parameter("cycles", cycles)
+			plan.grains.material.set_shader_parameter("cycles", cycles)
+			cycles_envoyes = true
+		var couronne: Plans.Couronne = plan.couronnes.get(tour.slot)
+		if not couronne:
+			couronne = Plans.Couronne.new()
+			plan.couronnes[tour.slot] = couronne
+		couronne.dessiner(plan.feu, plan.grains, tour.position, taille, phase)
 		# Les expositions supplémentaires ont chacune leur couronne de flammes.
 		var rings: Dictionary = tour.counters.get("rings", {})
 		var j := 0

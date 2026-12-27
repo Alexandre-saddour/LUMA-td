@@ -2,9 +2,36 @@ extends RefCounted
 ## Le combat garde les points et les dates. Le dessin ne possède aucune
 ## horloge, pour que pause, accélération et relecture restent synchronisées.
 const Signs := preload("res://scripts/presentation/vfx/specialization.gd")
+const Gerbe := preload("gerbe.gd")
+const Motif := preload("motif.gd")
+const Traits := preload("traits.gd")
 const LIGHT := Color("fff9cf")
 const NAVY := Color("11234a")
 const CYAN := Color("68f6ff")
+
+static var _souffle := Gerbe.new(true)
+static var _magnetique := Gerbe.new(false)
+static var _tourbillon := Motif.new()
+static var _spirales := {}
+static var _obus := Motif.new()
+static var _etoiles := Motif.new(true)
+static var _foudre := Motif.new()
+static var _eclair := Motif.new()
+static var _croix := PackedInt32Array()
+
+# Les quatre repères d'une cible suivent la même projection au sol.
+static func _reperes(canvas: CanvasItem, rayon: float, couleur: Color) -> void:
+	if _croix.is_empty():
+		for i in 4:
+			for k in Traits.FACES:
+				_croix.append(8 * i + k)
+	var points := PackedVector2Array()
+	var couleurs := PackedColorArray()
+	var teinte := Traits.couleurs(couleur)
+	for v: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		points.append_array(Traits.points(v * rayon * .65, v * rayon * 1.08, 4))
+		couleurs.append_array(teinte)
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _croix, points, couleurs)
 
 static func ground(canvas: CanvasItem, game: Simulation) -> void:
 	var scale := Vector2(1, game.board.route.y_scale)
@@ -28,28 +55,38 @@ static func ground(canvas: CanvasItem, game: Simulation) -> void:
 				var ring: float = cast.radius * (.51 + .49 * a)
 				canvas.draw_circle(Vector2.ZERO, ring, Color("ee4c24", .23 * a), true, -1, true)
 				canvas.draw_arc(Vector2.ZERO, ring, 0, TAU, 48, Color("ffa045", .82 * a), 4, true)
-				for k in 4:
-					var v := Vector2.from_angle(k * PI * .5)
-					canvas.draw_line(v * ring * .65, v * ring * 1.08, Color(LIGHT, a), 4, true)
+				_reperes(canvas, ring, Color(LIGHT, a))
 				if i + 1 < points.size():
 					var dir := ((points[i + 1] - p) / scale).normalized()
 					var tip := dir * ring * .42
 					canvas.draw_polyline(PackedVector2Array([dir.orthogonal() * 15, tip, -dir.orthogonal() * 15]), Color(LIGHT, a), 6, true)
 	canvas.draw_set_transform(Vector2.ZERO)
 
-static func _vortex(canvas: CanvasItem, r: float, f: float) -> void:
-	var angle := f * (6 + 4 * f)
-	for i in 6:
-		var arc := PackedVector2Array()
+# La maîtrise peut modifier le rayon. Les six bras partagent la courbe
+# et les deux épaisseurs, indépendamment de la phase de rotation.
+class Spirale:
+	var chemin := PackedVector2Array()
+	var bras := [Motif.new(), Motif.new()]
+
+	func _init(rayon: float) -> void:
 		for j in 28:
 			var u := j / 27.0
-			var dir := Vector2.from_angle(TAU * i / 6 + angle - 2.9 * u)
-			arc.append(dir * r * (.08 + .9 * u))
-		var ink := Signs.VIOLET if i % 2 else CYAN
-		canvas.draw_polyline(arc, Color("7636ff", .32), 17, true)
-		canvas.draw_polyline(arc, Color(ink, .66), 3, true)
+			chemin.append(Vector2.from_angle(-2.9 * u) * rayon * (.08 + .9 * u))
+		for i in 2:
+			bras[i].courbe(chemin, 17, Color("7636ff", .32))
+			bras[i].courbe(chemin, 3, Color(Signs.VIOLET if i else CYAN, .66))
+
+static func _vortex(canvas: CanvasItem, r: float, f: float) -> void:
+	if not _spirales.has(r):
+		_spirales[r] = Spirale.new(r)
+	var spirale: Spirale = _spirales[r]
+	var angle := f * (6 + 4 * f)
+	for i in 6:
+		var pose := Transform2D(TAU * i / 6 + angle, Vector2.ZERO)
+		spirale.bras[i % 2].placer(_tourbillon, pose)
 		var k := 26 - floori(fposmod(f * 4 + .33 * i, 1) * 24)
-		canvas.draw_line(arc[k], arc[k - 1], LIGHT, 6, true)
+		_tourbillon.segment(pose * spirale.chemin[k], pose * spirale.chemin[k - 1], 6, LIGHT)
+	_tourbillon.dessiner(canvas)
 	for i in 3:
 		var u := fposmod(f * 4 + i / 3.0, 1)
 		canvas.draw_arc(Vector2.ZERO, r * (1 - u), 0, TAU, 55, Color(CYAN, .54 * sin(u * PI)), 3, true)
@@ -111,13 +148,20 @@ static func _magnet(canvas, cast: Dictionary, age: float) -> void:
 	Signs.emblem(canvas, TowerRank.MAGNET, Vector2.ZERO, size * .82)
 	canvas.draw_set_transform(Vector2.ZERO)
 
+static func _static_init() -> void:
+	var corps := PackedVector2Array([Vector2(-19, -9), Vector2(5, -9), Vector2(19, 0), Vector2(5, 9), Vector2(-19, 9)])
+	_obus.polygone(corps, Geometry2D.triangulate_polygon(corps), Color("f36638"))
+	corps.append(corps[0])
+	_obus.courbe(corps, 3.2, NAVY)
+	_obus.segment(Vector2(-12, -9), Vector2(-12, 9), 5, LIGHT)
+	_obus.segment(Vector2(-5, -4), Vector2(5, -4), 4, Signs.SALVO)
+	var zigzag := PackedVector2Array([Vector2.ZERO, Vector2(15, 18), Vector2(-2, 18), Vector2(9, 39)])
+	_eclair.courbe(zigzag, 8, Color("438af3"))
+	_eclair.courbe(zigzag, 3, CYAN)
+
 static func _shell(canvas: CanvasItem, p: Vector2, axis: Vector2, scale: float) -> void:
 	canvas.draw_set_transform(p, axis.angle(), Vector2.ONE * scale)
-	var body := PackedVector2Array([Vector2(-19,-9), Vector2(5,-9), Vector2(19,0), Vector2(5,9), Vector2(-19,9), Vector2(-19,-9)])
-	canvas.draw_colored_polygon(body, Color("f36638"))
-	canvas.draw_polyline(body, NAVY, 3.2, true)
-	canvas.draw_line(Vector2(-12, -9), Vector2(-12, 9), LIGHT, 5, true)
-	canvas.draw_line(Vector2(-5, -4), Vector2(5, -4), Signs.SALVO, 4, true)
+	_obus.dessiner_fixe(canvas, 1)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 static func _stars(canvas, p: Vector2, t: float) -> void:
@@ -127,14 +171,14 @@ static func _stars(canvas, p: Vector2, t: float) -> void:
 	for i in 3:
 		var v := Vector2.from_angle(t * 6.0 + TAU * i / 3)
 		var q := p + (v * Vector2(42, 14)).rotated(-.16)
-		canvas._halo(q, 31, Signs.SALVO)
-		Signs._spark(canvas, q, 15, NAVY)
-		Signs._spark(canvas, q, 12, LIGHT)
+		_etoiles.halo(q, 31, Signs.SALVO)
+		_etoiles.polygone(Transform2D(0, Vector2.ONE * 15, 0, q) * Signs._star, Signs._triangles, NAVY)
+		_etoiles.polygone(Transform2D(0, Vector2.ONE * 12, 0, q) * Signs._star, Signs._triangles, LIGHT)
+	_etoiles.dessiner(canvas)
 	for j: int in [-1, 1]:
 		var start := p + Vector2(37 * j, 19 + 6 * sin(30 * t + j))
-		var bolt := PackedVector2Array([start, start + Vector2(15 * j, 18), start + Vector2(-2 * j, 18), start + Vector2(9 * j, 39)])
-		canvas.draw_polyline(bolt, Color("438af3"), 8, true)
-		canvas.draw_polyline(bolt, CYAN, 3, true)
+		_eclair.placer(_foudre, Transform2D(0, Vector2(j, 1), 0, start))
+	_foudre.dessiner(canvas)
 
 static func blast(canvas, kind: String, p: Vector2, r: float, f: float) -> void:
 	var ink := Signs.tint(kind)
@@ -147,13 +191,8 @@ static func blast(canvas, kind: String, p: Vector2, r: float, f: float) -> void:
 	canvas.draw_arc(Vector2.ZERO, maxf(1, radius * .9), 0, TAU, 72, Color(LIGHT, u), 5, true)
 	canvas.draw_set_transform(Vector2.ZERO)
 	canvas._halo(p, r * 1.35, Color(ink, u))
-	for i in 15:
-		var dir := Vector2.from_angle(i * 2.4) * Vector2(1, .8)
-		var q := p + dir * radius * (.57 + .46 * fposmod(i * .618, 1)) - Vector2(0, 40 * f)
-		if not magnetic and i % 2:
-			canvas.draw_circle(q, r * .27 * sin(PI * f), Color("71324c", .52 * u), true, -1, true)
-		canvas.draw_line(p.lerp(q, .53 + f * .47), q, Color(ink, u), 8 * u + 1, true)
-		Signs._spark(canvas, q, 14 * u, Color(LIGHT, u))
+	var gerbe := _magnetique if magnetic else _souffle
+	gerbe.dessiner(canvas, p, r, radius, f, ink)
 	if kind == TowerRank.IMPALE:
 		for i in range(-1, 2):
 			var q := p + Vector2(i * (22 + 41 * f), -42 - 95 * f + abs(i) * 18)

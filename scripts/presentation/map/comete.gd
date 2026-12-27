@@ -5,6 +5,9 @@ extends Node2D
 const PERSISTANCE := 0.78
 const SILLAGE := 0.31
 const PAS_PAR_SECONDE := 120.0
+const Motif := preload("res://scripts/presentation/vfx/motif.gd")
+const Fumee := preload("res://scripts/presentation/vfx/fumee.gd")
+const Braises := preload("res://scripts/presentation/vfx/braises.gd")
 const Plans := preload("res://scripts/presentation/vfx/fx_canvas.gd")
 
 class Vol:
@@ -19,6 +22,11 @@ class Vol:
 	var points := PackedVector2Array()
 	var dates := PackedFloat64Array()
 	var distances := PackedFloat32Array()
+	# Les braises conservent la tangente de leur naissance lorsque la cible tourne.
+	var vitesses := PackedVector2Array()
+	var grains := PackedFloat64Array()
+	var fumee: Fumee
+	var fragments := PackedVector2Array()
 	var hauteur: float
 	var duree: float
 	var age: float
@@ -76,6 +84,13 @@ class Vol:
 			var f := instant / duree
 			var p := depart.lerp(cible.lerp(but, u), f) + fleche * (4.0 * f * (1.0 - f))
 			distances.append(distances[-1] + points[-1].distance_to(p))
+			if id == "comete":
+				var j := points.size()
+				var axe := points[-1].direction_to(p)
+				var cote := axe.orthogonal() * (-1.0 if j % 2 else 1.0)
+				var grain := fposmod(j * .618 + variation, 1.0)
+				vitesses.append(cote * (20.0 + 44.0 * grain) - axe * (9.0 + 17.0 * sin(j * 1.73)))
+				grains.append(.53 + .55 * grain)
 			points.append(p)
 			dates.append(instant)
 		age = fin
@@ -89,6 +104,7 @@ class Vol:
 		var i := dates.bsearch(temps)
 		return points[i - 1].lerp(points[i], inverse_lerp(dates[i - 1], dates[i], temps))
 
+var _bouffees := Motif.new(true)
 var vols: Dictionary[Projectile, Vol] = {}
 var impacts: Array[Vol] = []
 var _temps := 0.0
@@ -98,6 +114,7 @@ var _halo: Texture2D
 var _trainees: Node2D
 var _noyaux: Node2D
 var _indices := PackedInt32Array()
+var _braises := Braises.new()
 
 func _ready() -> void:
 	show_behind_parent = true
@@ -214,27 +231,8 @@ func _lueur(p: Vector2, r: float, couleur: Color) -> void:
 
 func _etoile(p: Vector2, r: float, alpha: float) -> void:
 	draw_set_transform(p, 0, Vector2.ONE * r)
-	draw_colored_polygon(PackedVector2Array([Vector2(0, -1), Vector2(.19, -.19), Vector2(.83, 0),
-			Vector2(.19, .19), Vector2(0, 1), Vector2(-.19, .19), Vector2(-.83, 0), Vector2(-.19, -.19)]),
-			Color("fffce0", alpha))
+	draw_colored_polygon(PackedVector2Array(Braises.PICS), Color("fffce0", alpha))
 	draw_set_transform(Vector2.ZERO)
-
-func _etincelle(p: Vector2, queue: Vector2, r: float, alpha: float, etoile: bool) -> void:
-	if r < 0.06 or alpha <= 0.0:
-		return
-	_lueur(p, 14.0 * r, Color("ff540b", alpha * 0.85))
-	var rayon := 4.3 * r
-	if queue.length_squared() > rayon * rayon:
-		var cote := queue.orthogonal().normalized() * rayon
-		# Trianguler près de l’origine pour garder la précision des petites étincelles sur les grands terrains.
-		draw_set_transform(p)
-		draw_colored_polygon(PackedVector2Array([-queue, cote, -cote]), Color("ff6921", alpha))
-		draw_set_transform(Vector2.ZERO)
-	draw_circle(p, rayon, Color("ff9c15", alpha), true, -1, true)
-	if etoile:
-		_etoile(p, 12.5 * r, alpha)
-	else:
-		draw_circle(p, 3.2 * r, Color("fffac8", alpha), true, -1, true)
 
 func _sillage(vol: Vol, apres: float) -> void:
 	if apres >= SILLAGE:
@@ -248,16 +246,14 @@ func _sillage(vol: Vol, apres: float) -> void:
 	# Chaque braise part dans le repère du tir à sa naissance, puis dérive seule.
 	for i in range(maxi(1, vol.dates.bsearch(t - SILLAGE)), vol.points.size()):
 		var f := (t - vol.dates[i]) / SILLAGE
-		var axe := vol.points[i - 1].direction_to(vol.points[i])
-		var cote := axe.orthogonal() * (-1.0 if i % 2 else 1.0)
-		var grain := fposmod(i * 0.618 + vol.variation, 1.0)
-		var vitesse := cote * (20.0 + 44.0 * grain) - axe * (9.0 + 17.0 * sin(i * 1.73))
+		var vitesse := vol.vitesses[i - 1]
 		var p := vol.points[i] + vitesse * (1.0 - (1.0 - f) * (1.0 - f))
 		p += Vector2.DOWN * 24.0 * f * f
-		var r := (1.0 - f) * vol.taille * (0.53 + 0.55 * grain)
+		var r := (1.0 - f) * vol.taille * vol.grains[i - 1]
 		var queue := (vitesse * (1.0 - f) + Vector2.DOWN * 24.0 * f) * 0.25 * r
 		var alpha := smoothstep(0.0, 0.21, f) * minf(1.0, 2.6 * r) * force
-		_etincelle(p, queue, r, alpha, i % 7 == 0)
+		_braises.ajouter(p, queue, r, alpha, i % 7 == 0)
+	_braises.dessiner(self)
 
 func _onde(p: Vector2, rayon: float, age: float, angle: float) -> void:
 	var f := clampf(age / 0.45, 0.0, 1.0)
@@ -282,19 +278,23 @@ func _deflagration(vol: Vol, age: float) -> void:
 	var eclat := 1.0 - smoothstep(0.04, 0.31, age)
 	_lueur(p, vol.rayon * 1.18, Color("ff8d16", 0.84 * eclat))
 	# Les fragments s’éloignent du point d’impact et retombent en s’éteignant.
-	for i in 27:
-		var a := angle + i * 2.4 + 0.12 * sin(i * 5.1)
+	if vol.fragments.is_empty():
+		for i in 27:
+			var a := angle + i * 2.4 + 0.12 * sin(i * 5.1)
+			var direction := Vector2.from_angle(a) * Vector2(1.0, _projection)
+			var distance := vol.rayon * (0.72 + 0.56 * fposmod(i * 0.59, 1.0))
+			vol.fragments.append(direction * distance + Vector2.UP * (i % 4) * 15.0)
+	for i in vol.fragments.size():
 		var u := age / (0.44 + (i % 7) * 0.055)
 		if u >= 1.0:
 			continue
-		var direction := Vector2.from_angle(a) * Vector2(1.0, _projection)
-		var distance := vol.rayon * (0.72 + 0.56 * fposmod(i * 0.59, 1.0))
-		var v := direction * distance + Vector2.UP * (i % 4) * 15.0
+		var v := vol.fragments[i]
 		var pos := p + v * (1.0 - pow(1.0 - u, 3)) + Vector2.DOWN * (82.0 * u * u)
 		var queue := (v * 0.29 * (1.0 - u) + Vector2.DOWN * 16.0 * u) * (1.0 - u)
 		var alpha := 1.0 - smoothstep(0.45, 1.0, u)
 		var r := (1.0 - u) * vol.taille
-		_etincelle(pos, queue, r, alpha, i % 5 == 0)
+		_braises.ajouter(pos, queue, r, alpha, i % 5 == 0)
+	_braises.dessiner(self)
 	# Le cœur se déploie puis laisse s’élever de petites bouffées incandescentes.
 	if age < 0.46:
 		_lueur(p, 72 * eclat, Color("fffb97", eclat))
@@ -305,8 +305,9 @@ func _deflagration(vol: Vol, age: float) -> void:
 			continue
 		var pos := p + Vector2(sin(angle + i * 2.4) * 57.0 * sqrt(u), -u * (85.0 + i * 7.0))
 		var r := sin(u * PI) * 4.5
-		_lueur(pos, r * 4.0, Color("ff6c14", 1.0 - u))
-		draw_circle(pos, r, Color("ffce44").lerp(Color("f8532d", 0), u), true, -1, true)
+		_bouffees.halo(pos, r * 4.0, Color("ff6c14", 1.0 - u))
+		_bouffees.disque(pos, r, Color("ffce44").lerp(Color("f8532d", 0), u))
+	_bouffees.dessiner(self)
 
 func _draw() -> void:
 	for vol in vols.values():

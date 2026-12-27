@@ -17,6 +17,8 @@ var _niveau := -1
 var _orientation: int
 var _echelle := 1.0
 var _temps := 0.0
+var _modification := -INF
+var _visee := Vector2.ZERO
 var _eclat := 0.0
 var _specialisation := ""
 var _harmonie: Node2D
@@ -81,18 +83,27 @@ func actualiser(t: TowerState, temps: float, masque: bool, harmonie := 0, delta 
 		else:
 			_montage.retablir()
 	position = t.position
+	var eclat := 0.0 if t.specialization == TowerRank.FIRE_RING else maxf(0.0, TowerSkin.FLASH_TIME - (temps - t.last_shot))
+	# La prochaine cible peut déjà avoir changé pendant l'éclat du tir.
+	var visee := t.shot_aim if eclat > 0.0 and t.shot_aim != Vector2.ZERO else t.aim
+	# Entre deux pas, seul le montage avance avec le temps de présentation.
+	# Le masque change le dessin de l'aura. configure() invalide le rang au changement de skin.
+	if not _montage and temps == _temps and _niveau == t.level and _modification == t.changed_at \
+			and _specialisation == t.specialization and _niveau_harmonie == harmonie \
+			and _visee == visee and _eclat == eclat and masque == (modulate.a < 1.0):
+		return
 	modulate.a = 0.69 if masque else 1.0
 	_temps = temps
-	_eclat = 0.0 if t.specialization == TowerRank.FIRE_RING else maxf(0.0, TowerSkin.FLASH_TIME - (temps - t.last_shot))
+	_modification = t.changed_at
+	_visee = visee
+	_eclat = eclat
 	var duree := 0.3 if t.level == 0 else 0.32
 	var entree := clampf((duree - (temps - t.changed_at)) / 0.32, 0.0, 1.0)
 	if _rig and t.level == 0:
 		scale = Vector2.ONE * _echelle
 	else:
 		scale = Vector2(1.0 - 0.09 * entree, 1.0 + sin(entree * 5.0) * 0.24 * entree) * _echelle
-	# La prochaine cible peut déjà avoir changé pendant l'éclat du tir.
-	var tir := _eclat > 0.0 and t.shot_aim != Vector2.ZERO
-	var direction := _style.direction(t.shot_aim if tir else t.aim, _orientation) if _style.tracks_target() else 0
+	var direction := _style.direction(visee, _orientation) if _style.tracks_target() else 0
 	if _rig:
 		if _vue != direction or _niveau != t.level:
 			_assembler(direction, t.level)

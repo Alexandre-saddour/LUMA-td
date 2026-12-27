@@ -5,6 +5,12 @@ const Givre := preload("res://scripts/presentation/map/givre.gd")
 const Attaques := preload("res://scripts/presentation/vfx/attack_fx.gd")
 const SpecializationFX := preload("res://scripts/presentation/vfx/specialization.gd")
 const Abilities := preload("res://scripts/presentation/vfx/abilities.gd")
+const Motif := preload("res://scripts/presentation/vfx/motif.gd")
+static var _symboles: Array[Motif] = []
+static var _chevron := Motif.new()
+static var _transfert_fx := Motif.new(true)
+static var _bonus_fx := Motif.new()
+static var _inversion_fx := Motif.new()
 var modules := preload("res://scripts/presentation/vfx/module_fx.gd").new()
 @onready var _marquages := Node2D.new()
 var attaques: Attaques
@@ -17,6 +23,21 @@ var sortie := Vector2.ZERO
 var lueur := GradientTexture2D.new()
 var _cible: MobState
 var _seconde: MobState
+
+# Les trois flèches du lien conservent chacune leur rayon et leur étoile.
+static func _static_init() -> void:
+	var vert := SpecializationFX.POWER
+	_chevron.courbe([Vector2(-9, 8), Vector2.ZERO, Vector2(9, 8)], 5, vert)
+	for j in 3:
+		var r := 13 - j * 2
+		var symbole := Motif.new()
+		for cote: int in [-1, 1]:
+			var pointe := Vector2(cote * .97, 0) * r
+			var d := Vector2(cote * .42, .39) * r
+			symbole.courbe([pointe - d, pointe, pointe - Vector2(d.x, -d.y)], 2, vert)
+		symbole.polygone(Transform2D.IDENTITY.scaled(Vector2.ONE * (r * .68)) * SpecializationFX._star,
+				SpecializationFX._triangles, SpecializationFX.LIGHT)
+		_symboles.append(symbole)
 
 func _ready() -> void:
 	var degrades := Gradient.new()
@@ -239,8 +260,9 @@ func _lien(depart: Vector2, fin: Vector2, f: float, alpha: float) -> void:
 	draw_polyline(arc, Color(vert, alpha), 3.5, true)
 	for j in 3:
 		var p := arc[24 - j * 6]
-		_halo(p, 31, Color(vert, .73 * alpha))
-		SpecializationFX.emblem(self, TowerRank.TRANSFER, p, 13 - j * 2, alpha)
+		_transfert_fx.halo(p, 31, Color(vert, .73 * alpha))
+		_symboles[j].placer(_transfert_fx, Transform2D(0, p), alpha)
+	_transfert_fx.dessiner(self)
 	if f > .28:
 		_bonus(fin - Vector2(0, 36 + 48 * f), "+%d %%" % TowerRank.TRANSFER_PERCENT, Color(vert, alpha))
 
@@ -280,8 +302,8 @@ func _draw() -> void:
 			for j in 2:
 				var phase := fposmod(t * 1.4 + j * .5, 1)
 				var sommet := p + Vector2(67 * cote, -11 - 64 * phase)
-				draw_polyline(PackedVector2Array([sommet + Vector2(-9, 8), sommet, sommet + Vector2(9, 8)]),
-						Color(vert, sin(PI * phase)), 5, true)
+				_chevron.placer(_bonus_fx, Transform2D(0, sommet), sin(PI * phase))
+		_bonus_fx.dessiner(self)
 	_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
 	_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
 	for fx in actifs:
@@ -304,8 +326,9 @@ func _draw() -> void:
 				_halo(p, 75, Color(encre, u * .78))
 				for i in 6:
 					var pos := p + Vector2.from_angle(i * PI / 3 + f) * (79 - 44 * sqrt(f))
-					draw_line(pos - Vector2(7, 0), pos + Vector2(7, 0), Color(encre, u), 4, true)
-					draw_line(pos - Vector2(0, 7), pos + Vector2(0, 7), Color(encre, u), 4, true)
+					_inversion_fx.segment(pos - Vector2(7, 0), pos + Vector2(7, 0), 4, Color(encre, u))
+					_inversion_fx.segment(pos - Vector2(0, 7), pos + Vector2(0, 7), 4, Color(encre, u))
+				_inversion_fx.dessiner(self)
 				SpecializationFX.emblem(self, TowerRank.INVERSION, centre - Vector2(47, 0), 17, alpha)
 				_bonus(centre, "−%d" % fx.valeur, Color(encre, alpha))
 			"specialisation":

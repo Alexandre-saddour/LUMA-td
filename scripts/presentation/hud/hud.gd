@@ -16,6 +16,8 @@ var clouds: BattleClouds
 var extended_sky: ExtendedSky
 var in_full := false
 var active_slider := ""
+## Le même bouton reste éclairé au clavier, même au repos.
+var keyboard_selection := false
 var notices: Notices
 var _session: GameSession
 var _level: LevelDefinition
@@ -167,16 +169,21 @@ func _battle_clouds_visible() -> bool:
 	return not _session.story_active or _intro_time >= 0.0
 
 func covers_battle() -> bool:
-	# Les volets et confirmations conservent le fond de MenuNavigation.backdrop.
 	if dialogue_visible:
 		return false
 	match _session.modal:
 		"city": return city.visible and city.carte.draw_sky
-		"skins": return shop.visible
-		"atlas": return atlas.visible
+		"skins", "purchase": return _shop_state == null and _covers_view(shop)
+		"atlas", "switch": return MenuNavigation.backdrop(_session.flow) == "atlas" and _covers_view(atlas)
 		"achievements": return achievements_panel.visible
 		_ when _session.modal in GameSession.CITY_MENUS: return research_tree.visible
 	return false
+
+func _covers_view(panel: HudCanvas) -> bool:
+	# L’atlas et la boutique peignent screen_area() jusqu’aux bords du canevas centré.
+	return panel.is_visible_in_tree() and modulate.a == 1.0 and panel.modulate.a == 1.0 \
+		and panel.self_modulate.a == 1.0 \
+		and panel.get_global_transform_with_canvas().is_equal_approx(Transform2D(0.0, panel.screen_margin()))
 
 func _intro_shift(start: float, duration: float, distance: float) -> float:
 	if _intro_time < 0.0:

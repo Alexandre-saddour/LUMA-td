@@ -3,6 +3,7 @@ extends RefCounted
 ## Les mesures restent en mémoire, indépendantes du profil et de la simulation.
 
 const IDLE_US := 1_250_000
+const MINIMIZED_FPS := 30
 const WARMUP_US := 2_000_000
 const WINDOW_US := 4_000_000
 const RECOVERY_US := 60_000_000
@@ -66,6 +67,9 @@ func _configure(mode: String, hz: float, screen: int, size: Vector2i, window_mod
 		target = clampi(roundi(hz), 1, 120)
 	if external > 0:
 		target = mini(target, external)
+	# Une minimisation seule ne remet pas en cause le palier appris en combat.
+	if window_mode == Window.MODE_MINIMIZED:
+		window_mode = _window_mode
 	if _mode == mode and _screen == screen and _size == size and _window_mode == window_mode and _target == target:
 		return
 	_mode = mode
@@ -111,23 +115,26 @@ func frame(session: GameSession, hud: GameHud, focused: bool, transition: bool, 
 		refresh_display(session.mode_affichage)
 	var menu := transition or not session.modal.is_empty() or hud.dialogue_visible
 	var game := session.game
+	var minimized := _window.mode == Window.MODE_MINIMIZED
 	var combat := _mode == "auto" and _target > 60 and not menu and focused and visible \
 		and game.state == "wave" and _window.has_focus() \
-		and _window.mode != Window.MODE_MINIMIZED and _window.visible and DisplayServer.window_can_draw(_window.get_window_id())
+		and not minimized and _window.visible and DisplayServer.window_can_draw(_window.get_window_id())
 	if combat:
 		_observe(now, Engine.get_frames_drawn(), game.get_instance_id(), game.wave)
 	elif _last_time >= 0:
 		_discard_samples()
+	var limit := game_limit
+	_idle_pause = false
 	if menu:
 		var busy := session.modal != "pause" or transition or hud.dialogue_visible or hud.achievement_toast.active \
-			or not hud.hover.is_empty() or hud.towers.is_processing()
+			or (not hud.hover.is_empty() and not hud.keyboard_selection) or hud.towers.is_processing()
 		if busy:
 			_awake_until = now + IDLE_US
 		_idle_pause = now >= _awake_until
-		_apply(15 if _idle_pause else 60)
-	else:
-		_idle_pause = false
-		_apply(game_limit)
+		limit = 15 if _idle_pause else 60
+	if minimized and session.run_in_background:
+		limit = mini(limit, MINIMIZED_FPS)
+	_apply(limit)
 	if hud.layout.game_fps_cap != game_limit:
 		hud.layout.game_fps_cap = game_limit
 

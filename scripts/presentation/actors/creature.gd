@@ -7,7 +7,11 @@ const LIEN := preload("res://assets/bestiaire/lien.webp")
 const FANIONS := preload("res://assets/bestiaire/fanions.webp")
 const TRAINEE := preload("res://assets/bestiaire/trainee.webp")
 const Bloc := preload("res://scripts/presentation/vfx/rank_five/ice_block.gd")
+const Motif := preload("res://scripts/presentation/vfx/motif.gd")
 const Soin := preload("res://scripts/presentation/vfx/soin.gd")
+
+# Un lot par acteur pour conserver le tri en profondeur, y compris au croisement de deux voies.
+static var _jauge := Motif.new()
 
 @onready var corps: Sprite2D = $Corps
 @onready var ombre: Sprite2D = $Ombre
@@ -142,10 +146,11 @@ func _draw() -> void:
 	var b := barre + Vector2(_style.bar_width * 0.5 - 4.5, 0)
 	_trait(a, b, Color("391a4b"), 15)
 	_trait(a, a.lerp(b, proportion), Color("ff8979") if proportion < 0.28 else Color("94ed77"), 9)
+	_jauge.dessiner(self)
 	if _soin:
 		_soin.dessiner(self, _lueur, _police, _temps, corps.position, _style.width, barre, a.lerp(b, proportion))
 
 func _trait(a: Vector2, b: Vector2, couleur: Color, epaisseur: float) -> void:
-	draw_line(a, b, couleur, epaisseur, true)
-	draw_circle(a, epaisseur / 2.0, couleur, true, -1, true)
-	draw_circle(b, epaisseur / 2.0, couleur, true, -1, true)
+	_jauge.segment(a, b, epaisseur, couleur)
+	_jauge.disque(a, epaisseur * .5, couleur)
+	_jauge.disque(b, epaisseur * .5, couleur)

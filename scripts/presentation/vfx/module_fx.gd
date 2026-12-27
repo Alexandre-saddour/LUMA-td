@@ -1,14 +1,64 @@
 extends RefCounted
 ## Les projectiles secondaires gardent leurs points d'impact. Les marques et les zones
 ## persistantes suivent directement la simulation, y compris après une reprise.
+const Auras := preload("auras.gd")
+const Motif := preload("motif.gd")
+const Plan := preload("plan_atlas.gd")
+const ATLAS := preload("res://assets/auras.png")
+const RAYON := 22.0
 const Status := preload("module_status.gd")
 const NAVY := Color("091c3e")
 const LIGHT := Color("fffce2")
 const MAX_EFFECTS := 96
 const COOLDOWNS := {"M002": ["rest", 2.0], "M071": ["push", 3.0]}
+# Les deux dessins sont indépendants au-delà de la somme des demi-largeurs
+# du halo du fond et de la course du reflet avec son propre halo.
+const ECART := RAYON * 2.3 + RAYON + 14
+# Les gerbes de 4 et 10 éclats ont la même succession de segments et disques.
+static var _jets := Motif.new()
+static var _eclats := Motif.new()
+static var _mousse := Motif.new()
+static var _flaque := Motif.new()
+static var _anneau := Motif.new()
+static var _liseret := Motif.new()
+static var _apparition := Motif.new(true)
+static var _bord := Motif.new()
+static var _jauge := Motif.new()
+static var _balise := Motif.new()
+static var _anneaux := Motif.new()
+static var _brulure := Motif.new(true)
+static var _bulles := PackedVector2Array()
+static var _phases := PackedFloat64Array()
+static var _petits := PackedVector2Array()
+static var _grands := PackedVector2Array()
+static var _vagues := PackedVector2Array()
+
+static func _static_init() -> void:
+	_anneau.preparer_arc(0, TAU, 14, 2.5)
+	_liseret.preparer_arc(3.2, 4.7, 6, 3)
+	_bord.preparer_arc(0, TAU, 36, 3.6)
+	_jauge.preparer_arc(-PI * .5, PI * 1.5, 36, 3.8)
+	var arc := PackedVector2Array()
+	for i in 9:
+		arc.append(Vector2.from_angle(.68 * i / 8.0) * 43)
+	_balise.courbe(arc, 3.5, Status.PINK)
+	for i in 12:
+		_bulles.append(Vector2.from_angle(i * TAU / 12 + .14))
+		_phases.append(fposmod(.618 * i, 1))
+	for i in 4:
+		_petits.append(Vector2.from_angle(TAU * i / 4 + .28))
+	for i in 10:
+		_grands.append(Vector2.from_angle(TAU * i / 10 + .28))
+	for i in 48:
+		_vagues.append(Vector2.from_angle(TAU * i / 48))
+
 var bursts: Array[Dictionary] = []
 var _lit := {}
 var _time := 0.0
+var _centres := PackedVector2Array()
+var _icones: Array[Texture2D] = []
+var _fond := Plan.new(ATLAS, Auras.regions_badges)
+var _reflet := Plan.new(ATLAS, Auras.regions_badges)
 
 func reset() -> void:
 	bursts.clear()
@@ -138,7 +188,7 @@ func _acid(canvas: Node2D, pool: Dictionary, projection: Vector2, t: float) -> v
 	for j in 48:
 		var a := TAU * j / 48
 		var wave := .80 + .085 * sin(5 * a + t * 1.8) + .065 * sin(8 * a - t * 2.2)
-		edge.append(Vector2.from_angle(a) * r * expansion * wave)
+		edge.append(_vagues[j] * r * expansion * wave)
 	canvas.draw_colored_polygon(edge, Color("138878", .64 * alpha))
 	edge.append(edge[0])
 	canvas.draw_polyline(edge, Color("68ee81", .57 * alpha), 13, true)
@@ -150,9 +200,10 @@ func _acid(canvas: Node2D, pool: Dictionary, projection: Vector2, t: float) -> v
 		var q := Vector2.from_angle(2.4 * j) * (20 + (j * 33) % 56) * expansion - Vector2(0, 19 * phase)
 		var size := 4 + phase * 8
 		var a := alpha * sin(phase * PI)
-		canvas.draw_circle(q, size, Color("97f756", a * .45), true, -1, true)
-		canvas.draw_arc(q, size, 0, TAU, 14, Color(Status.ACID, a), 2.5, true)
-		canvas.draw_arc(q, size * .72, 3.2, 4.7, 6, Color(LIGHT, a), 3, true)
+		_flaque.disque(q, size, Color("97f756", a * .45))
+		_anneau.arc(_flaque, q, size, Color(Status.ACID, a))
+		_liseret.arc(_flaque, q, size * .72, Color(LIGHT, a))
+	_flaque.dessiner(canvas)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 func _mine(canvas: Node2D, p: Vector2, projection: Vector2, t: float) -> void:
@@ -184,24 +235,27 @@ func draw(canvas, game: Simulation) -> void:
 		for mob in game.mobs:
 			if mob.targetable and mob.marks:
 				_marks(canvas, mob)
-	for entry in _lit.values():
+	for key in _lit:
+		var entry: Dictionary = _lit[key]
 		var tower := game.towers[entry.slot]
 		if tower and tower.build_id == entry.owner:
 			_badge(canvas, tower, entry)
+	_terminer_lot(canvas)
 
 func _bubbles(canvas: Node2D, center: Vector2, projection: float, age: float, burst := false) -> void:
 	for i in 12:
-		var phase := fposmod(.618 * i, 1)
+		var phase := _phases[i]
 		var f := age if burst else fposmod(age * 1.65 + phase, 1)
 		var alpha := 1.0 - f * f if burst else sin(f * PI) * smoothstep(0, .18, age)
 		var reach := (52 + 85 * f if burst else 69 + 22 * phase) * Status.Rules.ACID_RADIUS / 120.0
-		var p := center + Vector2.from_angle(i * TAU / 12 + .14) * Vector2(1, projection) * reach
+		var p := center + _bulles[i] * Vector2(1, projection) * reach
 		p.y -= sin(f * PI) * (32 + 43 * phase) if burst else 30 * f
 		var r := (7 + 5 * phase) * (.65 + alpha * .35)
-		canvas.draw_circle(p, r + 2, Color("135b50", alpha), true, -1, true)
-		canvas.draw_circle(p, r, Color(Status.ACID, alpha), true, -1, true)
-		canvas.draw_circle(p + Vector2(0, r * .17), r * .73, Color("52ce63", alpha), true, -1, true)
-		canvas.draw_circle(p - Vector2.ONE * r * .33, r * .27, Color(LIGHT, alpha), true, -1, true)
+		_mousse.disque(p, r + 2, Color("135b50", alpha))
+		_mousse.disque(p, r, Color(Status.ACID, alpha))
+		_mousse.disque(p + Vector2(0, r * .17), r * .73, Color("52ce63", alpha))
+		_mousse.disque(p - Vector2.ONE * r * .33, r * .27, Color(LIGHT, alpha))
+	_mousse.dessiner(canvas)
 
 func _badge(canvas, tower: TowerState, entry: Dictionary) -> void:
 	var id: String = entry.id
@@ -209,31 +263,69 @@ func _badge(canvas, tower: TowerState, entry: Dictionary) -> void:
 	var side: float = 2.0 * entry.index - 1.0
 	var p := tower.position + Vector2(side * 28, 38)
 	if entry.fill <= 0.0:
+		_terminer_lot(canvas)
 		# La disparition de l'icône marque la fin exacte. Le contour se dissipe.
 		var age := clampf((_time - entry.end) / .19, 0, 1)
-		canvas.draw_arc(p, 22 + age * 10, 0, TAU, 28, Color(ink, (1 - age) * .8), 3.2, true)
+		canvas.draw_arc(p, RAYON + age * 10, 0, TAU, 28, Color(ink, (1 - age) * .8), 3.2, true)
 		return
 	var pop := 1.0 - smoothstep(0.0, .21, _time - entry.start)
 	var flash := Status.pulse(tower, id, _time)
-	var r := 22.0 + 5 * pop + 2.4 * flash
-	var a := -PI * .5
-	canvas._halo(p, r * 2.3, Color(ink, .44 + flash * .32))
-	canvas.draw_circle(p, r + 3, NAVY, true, -1, true)
-	canvas.draw_arc(p, r, 0, TAU, 36, Color(ink, .29), 3.6, true)
-	canvas.draw_arc(p, r, a, a + TAU * maxf(.012, entry.fill), 36, ink, 3.8, true)
-	canvas._image(ResearchCanvas.ART[id], p, 1.74 * r)
-	if entry.fill >= .99 or pop > 0:
-		var angle := _time * 2.4 + side
-		var point := p + Vector2.from_angle(angle) * r
-		canvas.draw_circle(point, 3.7, LIGHT, true, -1, true)
-		canvas._halo(point, 14, ink)
+	if pop == 0.0 and flash == 0.0 and entry.fill == 1.0:
+		_plein(canvas, p, id, ink, side)
+	else:
+		_terminer_lot(canvas)
+		var r := RAYON + 5 * pop + 2.4 * flash
+		_apparition.halo(p, r * 2.3, Color(ink, .44 + flash * .32))
+		_apparition.disque(p, r + 3, NAVY)
+		_bord.arc(_apparition, p, r, Color(ink, .29))
+		if entry.fill == 1.0:
+			_jauge.arc(_apparition, p, r, ink)
+		_apparition.dessiner(canvas)
+		if entry.fill != 1.0:
+			var a := -PI * .5
+			canvas.draw_arc(p, r, a, a + TAU * maxf(.012, entry.fill), 36, ink, 3.8, true)
+		canvas._image(ResearchCanvas.ART[id], p, 1.74 * r)
+		if entry.fill >= .99 or pop > 0:
+			var point := p + Vector2.from_angle(_time * 2.4 + side) * r
+			canvas.draw_circle(point, 3.7, LIGHT, true, -1, true)
+			canvas._halo(point, 14, ink)
 	if id in ["M007", "M008", "M011", "M100", "M101"]:
+		_terminer_lot(canvas)
 		var x := tower.position.x + side * 62
 		for i in 2:
 			var f := fposmod(_time * 1.45 + i * .5, 1)
 			var tip := Vector2(x, p.y - 20 - 51 * f)
 			canvas.draw_polyline(PackedVector2Array([tip + Vector2(-9, 8), tip, tip + Vector2(9, 8)]),
 					Color(ink, sin(f * PI)), 4.5, true)
+
+# Les badges indépendants partagent deux maillages de l'atlas. Entre eux,
+# le moteur peut réunir les icônes qui utilisent la même texture d'origine.
+func _terminer_lot(canvas) -> void:
+	if _centres.is_empty():
+		return
+	_fond.dessiner(canvas)
+	for i in _centres.size():
+		canvas._image(_icones[i], _centres[i], 1.74 * RAYON)
+	_reflet.dessiner(canvas)
+	_centres.clear()
+	_icones.clear()
+
+func _plein(canvas, p: Vector2, id: String, ink: Color, side: float) -> void:
+	# Deux modules d'une même tour se recouvrent. Garder l'ordre de peinture.
+	for autre in _centres:
+		if absf(p.x - autre.x) < ECART and absf(p.y - autre.y) < ECART:
+			_terminer_lot(canvas)
+			break
+	_centres.append(p)
+	_icones.append(ResearchCanvas.ART[id])
+	var demi := Vector2.ONE * Auras.DEMI_BADGE
+	_fond.quad(Auras.HALO, p, Vector2.ONE * (RAYON * 2.3), Color(ink, .44))
+	_fond.quad(Auras.FOND, p, demi, NAVY)
+	_fond.quad(Auras.BORDURE, p, demi, Color(ink, .29))
+	_fond.quad(Auras.CHARGE, p, demi, ink)
+	var point := p + Vector2.from_angle(_time * 2.4 + side) * RAYON
+	_reflet.quad(Auras.REFLET, point, Vector2.ONE * Auras.DEMI_REFLET, LIGHT)
+	_reflet.quad(Auras.HALO, point, Vector2.ONE * 14, ink)
 
 func _marks(canvas, mob: MobState) -> void:
 	var m := mob.marks
@@ -268,12 +360,14 @@ func _marks(canvas, mob: MobState) -> void:
 		for i in 3:
 			var f := fposmod(_time * 1.9 + .33 * i, 1)
 			var pos := center + Vector2(sin(f * 6 + i * 2.1) * 24, 23 - f * 67)
-			canvas._halo(pos, 21, Color(Status.FIRE, 1 - f))
-			canvas.draw_circle(pos, 4.6 - 3 * f, Color("ffe585", 1 - f), true, -1, true)
+			_brulure.halo(pos, 21, Color(Status.FIRE, 1 - f))
+			_brulure.disque(pos, 4.6 - 3 * f, Color("ffe585", 1 - f))
+		_brulure.dessiner(canvas)
 	if "M079" in active or "M090" in active:
 		for j in 4:
 			var angle := j * PI * .5 + _time * .94
-			canvas.draw_arc(center, 43, angle, angle + .68, 9, Status.PINK, 3.5, true)
+			_balise.placer(_anneaux, Transform2D(angle, center))
+		_anneaux.dessiner(canvas)
 	for i in active.size():
 		var id := active[i]
 		var mark: Array = COOLDOWNS[id] if id in COOLDOWNS else Status.MARKS[id]
@@ -317,9 +411,10 @@ func _burst(canvas, fx: Dictionary, y_scale: float) -> void:
 		var tip := start.lerp(p, minf(1.0, f * 3.4))
 		var tail := start.lerp(p, smoothstep(.16, .86, f))
 		if tail.distance_squared_to(tip) > .1:
-			canvas.draw_line(tail, tip, Color(NAVY, .5 * u), 10, true)
-			canvas.draw_line(tail, tip, Color(ink, u), 6.5, true)
-			canvas.draw_line(tail, tip, Color(LIGHT, u), 2.6, true)
+			_jets.segment(tail, tip, 10, Color(NAVY, .5 * u))
+			_jets.segment(tail, tip, 6.5, Color(ink, u))
+			_jets.segment(tail, tip, 2.6, Color(LIGHT, u))
+			_jets.dessiner(canvas)
 			canvas._halo(tip, 30, Color(ink, u))
 			var v := axis.orthogonal() * 5
 			canvas.draw_colored_polygon(PackedVector2Array([tip + axis * 8, tip + v - axis * 6, tip - v - axis * 6]), LIGHT)
@@ -335,9 +430,11 @@ func _burst(canvas, fx: Dictionary, y_scale: float) -> void:
 	else:
 		canvas._halo(p, 49 * u, Color(ink, u * .73))
 	var extent := float(fx.radius) if fx.radius else 42.0
-	var n := 10 if fx.radius else 4
-	for j in n:
-		var dir := Vector2.from_angle(TAU * j / n + .28)
-		var pos := p + dir * (extent * (1 - u * u) * .85 + 9) * Vector2(1, y_scale)
-		canvas.draw_line(pos, pos + dir * 16 * u, Color(ink, u), 4.8, true)
-		canvas.draw_circle(pos, 2.8 * u, Color(LIGHT, u), true, -1, true)
+	var directions := _grands if fx.radius else _petits
+	var distance := extent * (1 - u * u) * .85 + 9
+	var projection := Vector2(1, y_scale)
+	for dir in directions:
+		var pos := p + dir * distance * projection
+		_eclats.segment(pos, pos + dir * 16 * u, 4.8, Color(ink, u))
+		_eclats.disque(pos, 2.8 * u, Color(LIGHT, u))
+	_eclats.dessiner(canvas)

@@ -70,6 +70,10 @@ func refresh(board: BoardLayout, open_portals: int, towers: Array[TowerState], c
 					break
 	if bearers.get(Research.THREAD) in worn:
 		_link(board, open_portals, worn)
+	# Une tour peut aussi avoir perdu son bonus ou son dernier porteur.
+	for tower in towers:
+		if tower:
+			tower.refresh_radius()
 
 func _has_constellation(ids: PackedStringArray) -> bool:
 	for id in ids:

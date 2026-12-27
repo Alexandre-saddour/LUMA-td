@@ -1,6 +1,7 @@
 extends SceneTree
 ## Vérifie les rangs, l'animation d'harmonie et les accents derrière la tour.
 const FX := preload("res://scripts/presentation/vfx/specialization.gd")
+const Soin := preload("res://scripts/presentation/vfx/soin.gd")
 const TOUR := preload("res://scenes/tour.tscn")
 const CARTE := preload("res://scenes/jardin.tscn")
 const JARDIN := preload("res://content/levels/jardin.tres")
@@ -40,14 +41,32 @@ func _rangs() -> void:
 			avant = harmonie.position
 			acteur.actualiser(t, 1., true, 3)
 			_verifier(avant == harmonie.position, "Harmonie figée en pause")
+		# La visée et le premier tir peuvent changer entre deux pas de jeu.
+		t.aim = Vector2.RIGHT
+		t.last_shot = -INF
+		acteur.actualiser(t, 1., false, 3)
+		var droite: int = acteur._vue
+		t.aim = Vector2.LEFT
+		acteur.actualiser(t, 1., true, 3)
+		_verifier(acteur._vue != droite and acteur.modulate.a < 1., "Nouvelle visée et masque à temps égal")
+		t.shot_aim = Vector2.RIGHT
+		t.last_shot = 1.
+		acteur.actualiser(t, 1., false, 0)
+		_verifier(acteur._vue == droite and acteur._eclat > 0 and not acteur._harmonie.visible
+			and acteur.modulate.a == 1., "Premier tir et retrait d’Harmonie à temps égal")
+	if DisplayServer.get_name() != "headless":
+		t.specialization = TowerRank.BLAZE
+		var dessins := [0]
+		acteur.draw.connect(func(): dessins[0] += 1)
+		for masque in [false, false, true, true, false]:
+			var avant: int = dessins[0]
+			var change: bool = avant == 0 or masque != (acteur.modulate.a < 1.)
+			acteur.actualiser(t, 1., masque)
+			await process_frame
+			_verifier(dessins[0] == avant + int(change), "Redessiner l’aura uniquement au changement du masque")
 	carte.free()
 
-func _dessins() -> void:
-	var vue := SubViewport.new()
-	vue.size = Vector2i(256, 160)
-	vue.transparent_bg = true
-	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(vue)
+func _dessins(vue: SubViewport) -> void:
 	var tour = TOUR.instantiate()
 	vue.add_child(tour)
 	for enfant in tour.get_children():
@@ -87,12 +106,33 @@ func _dessins() -> void:
 				ecart += absi(attendu[i] - rendu[i])
 				intensite += attendu[i]
 			_verifier(intensite > 0 and ecart < intensite * .03, "Fidélité de l'aura • " + choix)
-	vue.free()
+
+func _reflets(vue: SubViewport) -> void:
+	var reflet := Node2D.new()
+	vue.add_child(reflet)
+	reflet.draw.connect(func():
+		# La disparition du soin ne doit pas produire de polygone invalide.
+		for age in [0., .47, .475, .479]:
+			var flash := 1.0 - smoothstep(.12, .48, age)
+			Soin._reflet(reflet, Vector2(32 + age * 360, 80), 6.5 * flash, flash))
+	await process_frame
+	RenderingServer.force_draw(false)
+	if DisplayServer.get_name() != "headless":
+		var image := vue.get_texture().get_image()
+		_verifier(image.get_pixel(32, 80).a > .9 and image.get_pixel(203, 80).a < .01, "Éclat puis extinction du soin")
+	reflet.free()
 
 func _tester() -> void:
-	_rangs()
+	await _rangs()
+	var vue := SubViewport.new()
+	vue.size = Vector2i(256, 160)
+	vue.transparent_bg = true
+	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vue)
+	await _reflets(vue)
 	if DisplayServer.get_name() != "headless":
-		await _dessins()
+		await _dessins(vue)
 		print("Auras • 18 motifs à trois instants")
+	vue.free()
 	print("Rangs et harmonie • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))

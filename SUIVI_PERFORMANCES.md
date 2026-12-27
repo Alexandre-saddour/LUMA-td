@@ -1,12 +1,16 @@
 # LUMA · Suivi des performances
 
-- Compression après T19 · [Bilan actualisé](BILAN_PERFORMANCES.md). 361,45 Mio récupérés sur les planches et les portraits en conservant la prélecture des deux catégories. Le PCK du projet actuel pèse 482,71 Mio. Les étapes et fiches JSON ci-dessous datent de la validation initiale. Voir le [complément](#compression-sans-perte-après-t19) pour T12 et T15.
+- [T33 à T38](#t33-à-t38) · En vague dense à ×5, le temps médian par image baisse de 13,34 à 10,59 ms. [Comparaison visuelle de 20 scènes](build/combat-perf.bUeDH762/comparaison.html).
+- [T29 à T32](#t29-à-t32) · Détonations, badges, auras et projectiles. Environ 70 images/s à ×1 et ×5 sur deux passages au premier plan.
+- [T25 à T28](#t25-à-t28) · Badges, anneaux, Blizzard et Cercle de feu. Carte 30, 60 tours de rang V, de 46,0 à 57,9 images/s au premier plan.
+- [T20 à T24](#t20-à-t24) · Comparaisons sur le jeu après compression, décisions par tâche et essai du mode Automatique.
+- Compression après T19 · [Bilan actualisé](BILAN_PERFORMANCES.md). 361,45 Mio récupérés sur les planches et les portraits en conservant la prélecture des deux catégories. Le PCK pesait alors 482,71 Mio et atteint 482,76 Mio après T28. Les étapes et fiches JSON ci-dessous datent de la validation initiale. Voir le [complément](#compression-sans-perte-après-t19) pour T12 et T15.
 - Parcours terminé · 11 lots puis une revue indépendante par 12 sous-agents distincts, successifs et sans historique du parent. Chaque passage au lot suivant a été précédé d’une vérification du coordinateur.
 - Dernière étape du parcours T19 · Régression de reprise corrigée, 33 essais ciblés et 18 reprises longues. 62 succès sur 66, quatre échecs identiques à T00, 32 400 pas conformes. Six séances de 900 s rejouées et export vérifié.
 - Résultat · [Bilan final](BILAN_PERFORMANCES.md) avec 18 tâches retenues dont T00 et T19, deux pistes rejetées en T16 et T17. La [revue](build/audit-performance/revue12/REVUE.md) et les [contrôles après correction](build/audit-performance/corrections/validation.txt) sont distincts.
 - Référence immuable dans `build/audit-performance/reference`. Différences par lot dans `build/coord-perf/NN/delta.diff`. Les notes de passage, les limites et les actions prévues dans les sections 01 à 11 décrivent le moment du lot. La section 12 consigne la clôture.
 - Départ · HEAD 18b3f4d13af3e517a964e3bab506541155d7f958, 34 fichiers modifiés et quatre non suivis avant ce journal. La modification indépendante de `GUIDE_EQUILIBRAGE.md` pendant le lot 08 est conservée et exclue du décompte.
-- Limites restantes · Pas de blocage en cours. Les contrôles non réalisés concernent la charge prolongée au premier plan natif, la température en degrés, l’énergie de la machine entière, le cache système purgé et l’exécution Linux native. Les tests ont utilisé des profils isolés, un seul banc à la fois.
+- Limites à la fin de T19 · Les contrôles non réalisés concernaient la charge prolongée au premier plan natif, la température en degrés, l’énergie de la machine entière, le cache système purgé et l’exécution Linux native. Les tests ont utilisé des profils isolés, un seul banc à la fois.
 
 ## 01 · T00 · Référence établie
 
@@ -625,3 +629,298 @@ Les [tableaux corrigés](build/audit-performance/validation-finale/TABLEAUX.md) 
 **Combat.** Sur [six paires alternées](build/audit-performance/compression/mesures-six-paires.txt) avec 60 tours sur la carte 30, la médiane des p95 passe de 19,24 à 19,84 ms à ×1 et de 21,75 à 21,73 ms à ×5. La hausse à ×1 se retrouve sur les six paires, toujours sous 5 %. Les états et les appels de dessin concordent. Quatre paires ont coïncidé avec d’autres instances de Godot. Le [bilan](BILAN_PERFORMANCES.md) détaille les limites de ces essais courts.
 
 **Validation.** Les 35 erreurs d’`apercus` sont identiques sur les copies avant et après compression. Les ajouts du bestiaire dans `content/styles/orbital.tres` avaient invalidé l’index du cache. Le générateur du projet a reconstruit l’archive. Les 48 009 600 octets d’images sont identiques. Seules l’empreinte du style et la somme de contrôle de l’index ont changé. Après ce renouvellement, `apercus` et `atlas` passent, ce qui porte le total à 24 scénarios distincts réussis. L’export final a été relu avec le moteur macOS sur profil temporaire. Voir le [protocole](build/audit-performance/compression/REPRODUCTION.md), les [temps de chargement](build/audit-performance/compression/mesures.txt) et la [validation](build/audit-performance/compression/validation.txt).
+
+## T20 à T24
+
+26 décembre 2026 · [Plan des cinq essais](OPTIMISATIONS_COMPLEMENTAIRES.md) · [Sondes et reproduction locales](build/suite-perf.LqaNH42R/REPRODUCTION.md)
+
+**Résultats.** La portée mémorisée réduit le temps CPU de simulation de 11 à 13 % à ×5. La pause après Tab et la fenêtre minimisée consomment chacune environ 60 % de CPU en moins. Sous la confirmation d’achat, la boutique évite 82 % des appels Canvas depuis la liste et 90 % depuis l’aperçu. Les gains portent sur des situations distinctes.
+
+**Méthode.** Révision `b6714e6199732d721892051c9f09e35eb7f1ebd4`. Les travaux locaux sur les laboratoires et les références de biomes ont été conservés. Copies importées séparément et profils temporaires. Apple M1 Pro, macOS 26.2 arm64, Godot 4.7.2.stable.official.ed1daf0bf, GL Compatibility OpenGL 4.1 Metal 90.5. Fenêtre de 1 920 × 1 080, VSync active, un écran à 120 Hz. Le plafond de 60 images/s a été testé sur ce même écran. Les mesures de temps utilisent le pilote audio Dummy. Les tests de rendu forcé sont identifiés séparément.
+
+Pour les changements livrés, trois paires par comparaison, dans l’ordre avant/après, après/avant, avant/après. Chaque nombre est la médiane des trois mesures du même côté. Les durées p50, p95 et p99 sont en ms. Une valeur seule indique des résultats identiques après arrondi. CPU en % d’un cœur pour la fenêtre, en ms par bloc pour les charges imposées. RSS et mémoire vidéo en Mio en fin de bloc. Le Mac restait en activité, avec des tests sans affichage en parallèle sur une partie des passages. La RSS varie fortement entre processus. Par exemple à ×5 en fenêtre minimisée, elle monte de 453 à 602 Mio alors que l’empreinte physique rapportée par macOS passe de 1 365 à 1 361 Mio. Les [pics par passage](build/suite-perf.LqaNH42R/pics.txt) incluent les événements voisins. Ces essais ne mesurent ni la température en degrés ni la consommation de la machine entière.
+
+### T20 · Portée stable retenue
+
+[Tour](scripts/domain/tower_state.gd), [ville](scripts/domain/city_state.gd), [constellations](scripts/domain/constellations.gd) et [test des mutations en vague](tests/constellations.gd). Le cache est recalculé au changement de rang ou de bonus, y compris si un porteur disparaît. Il reste hors du profil. La largeur de Cercle de feu et la visée d’Œil du ciel restent dynamiques.
+
+Carte 30, vague 15, graine 417, 60 tours, modules M005 et M103 au rang V. Sans rendu, chaque bloc simule 60 secondes en 3 600 appels à ×1 ou 720 à ×5. Les quantiles portent sur un appel à `advance`.
+
+| Rang et vitesse | CPU du bloc | p50 | p95 | p99 |
+|---|---:|---:|---:|---:|
+| III ×1 | 2 112 → 1 873 | 0,451 → 0,381 | 0,941 → 0,879 | 1,039 → 0,941 |
+| III ×5 | 2 104 → 1 866 | 2,220 → 1,882 | 4,698 → 4,320 | 4,864 → 4,553 |
+| V ×1 | 1 214 → 1 071 | 0,333 → 0,266 | 0,598 → 0,528 | 0,730 → 0,674 |
+| V ×5 | 1 208 → 1 050 | 1,685 → 1,322 | 2,946 → 2,563 | 3,275 → 2,841 |
+
+Même charge en fenêtre active, Auto plafonné à 60, 5,5 s par passage. Le gain CPU du domaine ne se traduit pas par une hausse mesurable du débit d’images. Le p95 varie de −2,7 % à +0,3 % selon le cas. Le p99 augmente de 1,12 ms au rang III à ×5. Le pic isolé de 66,64 ms au rang III à ×1 survient hors sauvegarde et transition.
+
+| Situation | CPU | Images/s | p50 | p95 | p99 | Canvas | RSS | Vidéo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| III ×1 | 55,0 → 55,2 | 59,8 | 16,66 | 17,72 → 17,70 | 22,97 → 22,75 | 568 | 1 004 → 1 344 | 822,7 |
+| III ×5 | 66,7 → 66,0 | 59,8 | 16,67 → 16,66 | 19,14 → 18,62 | 20,97 → 22,09 | 618 → 617 | 938 → 1 253 | 823,3 → 823,2 |
+| V ×1 | 93,6 → 93,8 | 47,4 → 46,8 | 20,35 → 20,69 | 25,69 → 25,77 | 30,80 → 31,36 | 1 333 | 806 → 1 236 | 823,9 |
+| V ×5 | 94,0 → 94,1 | 45,5 → 44,8 | 21,08 → 21,43 | 28,37 → 28,06 | 37,64 → 38,36 | 1 344 → 1 343 | 637 → 531 | 823,9 |
+
+Les 12 états initiaux et 32 400 pas concordent avec le témoin sur 15, 30 et 60 tours, aux deux rangs, en continu et après rechargement au pas 1 800. Comparaison des cibles, événements ordonnés, dégâts, tirages et instantanés. Les tests complètent les traces par des achats de portée, des constructions, des réparations, le retrait d’une apparence et une amélioration en pleine vague.
+
+### T21 · Réutilisation retenue pour les tours
+
+Les essais séparés sur les tours, les créatures et les effets ont utilisé 144 appels à 1/120 s par bloc, puis la fenêtre native. Au rang III à ×1 en Fluidité, le CPU en fenêtre passe de 63,6 % à 59,5 %, 61,5 % et 62,6 % respectivement. Le prototype qui omet toute la mise à jour des tours sur une image intermédiaire laisse le p95 forcé presque stable aux deux rangs (12,01 → 11,81 et 20,60 → 20,70). Le faible gain des créatures et des effets ne justifie pas le risque d’ignorer un changement à temps égal. Ces deux variantes sont écartées.
+
+La [tour](scripts/presentation/actors/tour.gd) réutilise son dessin uniquement à temps et état visuel identiques, hors montage. La visée effective du tir, le masque de transparence de l’aura et le changement de skin font partie des invalidations. La caméra, les portails et les autres acteurs continuent à avancer. Les [tests d’auras](tests/auras.gd) couvrent notamment le masque, l’harmonie et le premier tir à temps égal.
+
+Version livrée en fenêtre, même vague que T20, 4,15 s par passage. Le dernier nombre de la première colonne indique le plafond choisi. Une paire interrompue par une perte de focus a été archivée puis rejouée en entier. Tous les intervalles utilisés pour T20, T21 et T22 ont le focus.
+
+| Situation | CPU | Images/s | p50 | p95 | p99 | Canvas | RSS | Vidéo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| III ×1, 120 | 74,6 → 69,8 | 109,5 | 8,07 → 8,00 | 15,22 → 15,30 | 22,16 → 22,23 | 497 | 1 351 → 1 350 | 823,4 |
+| III ×5, 120 | 87,2 → 88,0 | 85,4 → 84,5 | 11,10 → 11,17 | 18,46 → 18,90 | 24,20 → 21,44 | 617 → 614 | 1 344 | 822,5 |
+| III ×1, 60 | 46,0 → 46,2 | 60,0 | 16,66 | 17,95 → 17,58 | 18,62 → 17,89 | 461 | 1 355 | 823,3 |
+| V ×1, 120 | 93,8 → 93,5 | 45,9 → 46,2 | 20,66 → 20,68 | 26,77 → 27,86 | 37,69 → 38,06 | 1 335 → 1 333 | 1 365 → 1 364 | 824,0 |
+| V ×5, 120 | 93,9 | 47,0 → 47,3 | 20,76 | 25,91 → 25,43 | 27,45 → 27,03 | 1 310 | 1 313 → 1 314 | 824,1 |
+| V ×1, 60 | 93,7 → 93,1 | 52,0 → 53,1 | 19,07 → 18,72 | 21,92 → 21,39 | 23,38 → 24,08 | 1 198 → 1 199 | 1 135 → 1 310 | 823,8 |
+
+Au rang III à ×1 en Fluidité, environ 46 % des intervalles sont sans pas de simulation. Le CPU baisse de 6,4 % pour 1 363 images de chaque côté sur les trois passages. À ×5 et au rang V, il n’y a pratiquement aucun dessin réutilisable. Au rang V à ×1 en Fluidité, le p95 augmente de 4,1 % en médiane (+4,1 %, −1,7 % et +3,1 % par paire). À surveiller sur d’autres écrans.
+
+Sur 20 images prélevées pendant une séquence de zoom et de sélection, les appels Canvas restent identiques après recalcul forcé. De 48 à 184 pixels sur 2 073 600 varient, contre 51 à 181 entre captures témoins. Aucun écart supérieur à 31 sur 255 par canal. Les 18 motifs d’aura passent aussi le contrôle graphique à trois instants.
+
+### T22 · Mise au repos après Tab retenue
+
+[Commandes](scripts/presentation/level_controls.gd), [HUD](scripts/presentation/hud/hud.gd), [cadence](scripts/presentation/display_cadence.gd) et [tests](tests/cadence.gd). Après P, Tab, puis 1,95 s sans interaction, la mesure dure 3 s. Le bouton Paramètres reste sélectionné. La cadence descend après 1,25 s et la première Entrée ouvre les paramètres à 60 images/s dans les six essais. La durée accrue entre deux images correspond au repos demandé. Les tests couvrent les flèches, le survol, le tactile, les bandeaux, le défilement et la reprise à ×1 et ×5 sans rattrapage.
+
+| Situation | CPU | Images/s | p50 | p95 | p99 | Canvas | RSS | Vidéo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pause après Tab | 18,9 → 7,6 | 60,0 → 15,0 | 16,66 → 66,67 | 18,14 → 67,54 | 18,54 → 68,24 | 195 | 1 271 → 1 270 | 793,2 → 795,2 |
+
+### T23 · Occultation sous les confirmations opaques retenue
+
+[HUD](scripts/presentation/hud/hud.gd) et [transitions](tests/transitions.gd). La boutique doit couvrir la vue. Pour un voyage, le fond doit aussi être l’atlas. Un panneau décalé, translucide, une transition ou un dialogue laisse le fond disponible. Dans la même scène stabilisée, alternance des plans visibles et masqués avec cinq dessins de préparation puis 60 dessins forcés par bloc en 1 920 × 1 080.
+
+| Confirmation | Appels Canvas | CPU du bloc | p50 | p95 | p99 | RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Achat depuis la liste | 1 097 → 202 | 272 → 57 | 6,47 → 2,23 | 8,32 → 2,45 | 9,00 → 2,98 | 1 066 → 1 066 |
+| Achat depuis l’aperçu | 992 → 98 | 241 → 38 | 6,02 → 1,95 | 6,66 → 2,12 | 7,02 → 2,69 | 1 051 → 1 055 |
+| Carte 30 vers 1 | 1 207 → 430 | 267 → 118 | 5,82 → 3,12 | 7,90 → 4,51 | 8,26 → 4,54 | 908 → 908 |
+| Carte 1 vers 30 | 409 → 397 | 105 → 99 | 2,86 → 2,58 | 3,22 → 2,83 | 3,44 → 3,27 | 895 → 895 |
+
+Les 72 blocs donnent des pixels identiques sur toute l’image, y compris en 1 920 × 1 200 et 3 840 × 1 080 (six dessins par bloc pour ces deux tailles). Mémoire vidéo à l’entrée des quatre cas de 938 à 949 Mio. Aucun débit d’écran n’est extrapolé du rendu forcé. Chargements mesurés à part, après modification, en un passage par destination (171 ms vers la carte 30 et 175 ms vers la 1). Achat de `luciole_A`, annulations, voyages, inversions et retours contrôlés avec rendu.
+
+### T24 · Plafond en fenêtre minimisée retenu
+
+[Cadence](scripts/presentation/display_cadence.gd) et [tests](tests/cadence.gd). Avec la progression en arrière-plan, le plafond temporaire respecte la pause à 15 et les limites externes plus basses. Il ne modifie ni les préférences ni le palier appris par Auto. Fenêtre minimisée, sans focus, carte 30, 60 tours de rang III, vague 15, Auto. Après 0,8 s de stabilisation, mesure de 6,2 s avec sauvegarde périodique. Aucune image rendue des deux côtés. Les quantiles concernent les mises à jour.
+
+| Vitesse | CPU | Mises à jour/s | p50 | p95 | p99 | Vitesse obtenue | RSS | Vidéo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ×1 | 35,1 → 14,0 | 120 → 30 | 8,33 → 33,33 | 9,55 → 34,80 | 10,03 → 35,14 | 1,000 → 1,000 | 585 → 608 | 822,5 → 822,5 |
+| ×5 | 58,8 → 24,4 | 120 → 30 | 8,32 → 33,33 | 8,84 → 34,20 | 9,35 → 35,14 | 4,999 → 5,000 | 453 → 602 | 823,6 → 823,7 |
+
+Les six combinaisons des trois modes et des deux réglages d’arrière-plan passent le contrôle de minimisation, restauration, première commande et mise en sourdine. La vague 14 s’achève à ×5 puis à ×1 avec respectivement 4 et 20 écritures. Les relectures retrouvent la progression et le mode Auto. À ×1, la sauvegarde de fin retrouve 99,47 s de jeu, 126 ennemis vaincus et 75 790 pièces.
+
+Un premier essai long a échoué sur l’hypothèse d’un retour simultané du focus et de la fenêtre. La cadence était revenue à 120 avec le son encore coupé, conformément à l’absence de focus. Au [second essai](build/suite-perf.LqaNH42R/longue.log) sous CoreAudio 48 kHz, le focus est revenu spontanément, le son a été réactivé et la première commande acceptée. Contrôle de l’état audio à volume nul. La fenêtre visible sans focus et le plafond externe de 24 sont également couverts par le test automatisé.
+
+### Contrôles communs
+
+Après import, les [34 scénarios ciblés](build/suite-perf.LqaNH42R/H-complet.log) et `tests/isolation.sh` passent. Ils incluent les deux réglages de Skip story, la défaite et la première victoire, le changement de carte, le chargement et la nouvelle partie. Quatre autres scénarios échouent déjà sur le témoin. Les [listes triées de messages](build/suite-perf.LqaNH42R/herites-fin.log) restent identiques avant et après pour `portail` (76), `biomes` (53), `terrains` (14) et `escales` (44).
+
+Le [PCK Linux](build/suite-perf.LqaNH42R/paquets.txt) exporté avec le préréglage LUMA passe de 506 155 480 à 506 157 432 octets (+1 952). Les mesures en jeu utilisent le projet local sous macOS. Les résultats par tâche ci-dessous utilisent les différences successives des paquets dans l’ordre T20, T22, T23, T24, T21.
+
+### Complément T04 · Reflet de soin corrigé
+
+Pendant le premier essai long en Auto, Godot a signalé un polygone invalide dans [Soin._reflet](scripts/presentation/vfx/soin.gd), inchangé depuis le témoin. La fin de l’éclat réduit le rayon jusqu’à rendre la triangulation instable. Les indices sont maintenant calculés une seule fois à taille normale, avant la mise à l’échelle. Le nouveau contrôle dans [auras](tests/auras.gd) reproduit l’erreur sur l’ancienne fonction.
+
+Sur [trois paires alternées](build/suite-perf.LqaNH42R/regression-soin.txt), les 156 reflets par passage provoquent 25 erreurs avant et zéro après. Les empreintes des 13 images en rendu forcé sont identiques. Les [tests du correctif](build/suite-perf.LqaNH42R/I-tests.log) incluent aussi `labo_modules` et `bestiaire`. Aucun gain de cadence attribué à cette correction. Le PCK final ajoute 224 octets aux cinq optimisations, soit **506 157 656 octets au total** (+2 176 par rapport au témoin).
+
+### Automatique au premier plan et relance
+
+Une première partie avec trois tours restantes s’est achevée avant la sélection manuelle. L’[essai complet](build/suite-perf.LqaNH42R/recup-mesures.txt) a été rejoué après le correctif de soin, avec douze tours conservées pour la vague 14. Aucun intervalle sans focus sur 105 s d’observation.
+
+- Vague 12, 60 tours de rang V. Le plafond passe de 120 à 60 après 14,04 s de surcharge. Avant la baisse, 52,3 images/s et p95 de 25,52 ms.
+- À la fin de la vague 12, Auto a compté 56,31 s de combat actif au plafond réduit. Il attend la fin de la vague 13, à 75,77 s, puis retente 120 au lancement de la vague 14. La vitesse passe de ×1 à ×5 pendant la vague 13. Les ventes entre les vagues réduisent la charge pour la tentative.
+- La tentative donne 90,7 images/s et un p95 de 18,85 ms sur 14,4 s. Le joueur peut encore changer le plafond pendant cet essai. Les commandes clavier vérifient Fluidité à 120 puis Économie à 60, qui interrompt l’adaptation. Un [second processus](build/suite-perf.LqaNH42R/recuprelance.log) retrouve Économie à la vague 14, en pause puis après reprise. Le contrôle valide la tentative de remontée et la priorité du choix manuel. Le maintien de 120 images/s sous charge reste à mesurer.
+
+<details>
+<summary>Fiches JSONL de l’audit · cas principal de chaque tâche</summary>
+
+```jsonl
+{"id":"T20","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires, rang III ×5, 720 appels sans rendu","avant":{"cpu_ms":2104.043,"p50_ms":2.22,"p95_ms":4.698,"p99_ms":4.864,"rss":1066.719},"apres":{"cpu_ms":1866.299,"p50_ms":1.882,"p95_ms":4.32,"p99_ms":4.553,"rss":1062.703},"delta_disque_octets":464,"delta_memoire_mio":{"rss":-4.016},"tests":["ciblage","constellations","modules_combat","synergies","reprise","checkpoint","isolation"],"ecarts":"0 sur 32 400 pas et 12 états initiaux","risques":"Recalculer après tout nouveau bonus de portée."}
+{"id":"T21","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires, tours seules, rang III ×1, Fluidité 120, 4,15 s","avant":{"p50_ms":8.073,"p95_ms":15.224,"p99_ms":22.161,"cpu_pct":74.609,"ips":109.484,"canvas":496.716,"rss":1351.0,"video":823.395},"apres":{"p50_ms":8.005,"p95_ms":15.297,"p99_ms":22.228,"cpu_pct":69.831,"ips":109.464,"canvas":497.316,"rss":1350.453,"video":823.395},"delta_disque_octets":544,"delta_memoire_mio":{"rss":-0.547,"video":0.0},"tests":["auras","pose_tours","lots_effets","effets_modules","labo_attaques","zoom","pause","reprise","transitions","visee"],"ecarts":"20 comparaisons, aucun canal à plus de 32 niveaux, appels identiques","risques":"Écran physique de 60 Hz non testé. Créatures et effets écartés."}
+{"id":"T22","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires, 3 s après P, Tab et 1,95 s au repos","avant":{"p50_ms":16.66,"p95_ms":18.136,"p99_ms":18.536,"cpu_pct":18.949,"ips":59.994,"canvas":195.0,"rss":1271.109,"video":793.199},"apres":{"p50_ms":66.674,"p95_ms":67.544,"p99_ms":68.242,"cpu_pct":7.553,"ips":15.0,"canvas":195.0,"rss":1269.797,"video":795.231},"delta_disque_octets":240,"delta_memoire_mio":{"rss":-1.312,"video":2.032},"tests":["cadence","pause","reprise"],"ecarts":"6 premières commandes acceptées, aucun pas en pause","risques":"Le délai entre deux images augmente au repos."}
+{"id":"T23","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires, liste, plans visibles puis masqués, 60 dessins forcés par bloc","avant":{"p50_ms":6.467,"p95_ms":8.316,"p99_ms":9.003,"cpu_ms":271.936,"canvas":1097,"rss":1066.375},"apres":{"p50_ms":2.234,"p95_ms":2.454,"p99_ms":2.982,"cpu_ms":57.342,"canvas":202,"rss":1066.219},"delta_disque_octets":400,"delta_memoire_mio":{"rss":-0.156},"tests":["transitions","ville","zoom_ville","boutique","galerie","skins_ville","atlas","ecrans_larges","pause"],"ecarts":"0 pixel différent sur 72 blocs","risques":"Le gain varie avec la scène masquée."}
+{"id":"T24","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires, Auto, fenêtre minimisée, rang III ×5, 6,2 s","avant":{"p50_ms":8.324,"p95_ms":8.837,"p99_ms":9.345,"cpu_pct":58.774,"cycles_s":119.963,"images":0,"vitesse":4.999,"rss":452.516,"video":823.566},"apres":{"p50_ms":33.333,"p95_ms":34.2,"p99_ms":35.142,"cpu_pct":24.425,"cycles_s":30.001,"images":0,"vitesse":5.0,"rss":602.484,"video":823.746},"delta_disque_octets":304,"delta_memoire_mio":{"rss":149.968,"video":0.18},"tests":["cadence","pause","audio","reprise","checkpoint"],"ecarts":"Aucune image dessinée. Une sauvegarde périodique par passage.","risques":"La restauration peut précéder le retour du focus."}
+```
+
+</details>
+
+## T25 à T28
+
+27 décembre 2026 · Effets de combat, après T20 à T24 et la correction du soin. Le témoin et les variantes partent de b6714e6 avec les [modifications locales initiales](build/effets-perf.8YVF2dav/avant.diff). Les [commandes et les données de mesure](build/effets-perf.8YVF2dav/REPRODUCTION.md) restent sous `build`. Profils temporaires, Godot 4.7.2, macOS Apple M1 Pro, OpenGL Compatibility, 1 920 × 1 080, audio Dummy. Sur les bancs à rendu forcé, les chiffres sont les médianes de trois paires alternées, avec les quantiles calculés séparément sur chaque passage.
+
+### Combat de référence
+
+Carte 30, vague 15, 60 tours de rang V, neuf modèles, graine 417. Chaque modèle reçoit Chambre de réserve et Harmonie, sauf dans le contrôle sans modules. Cette configuration sollicite particulièrement les badges. Le domaine conserve son pas de 1/60 s.
+
+**Fenêtre au premier plan.** En mode Fluidité sur l’écran 120 Hz, chaque processus mesure neuf secondes de vague à ×1 après deux secondes de stabilisation. Sur les [deux paires entièrement au premier plan](build/effets-perf.8YVF2dav/premier.txt), le débit médian passe de **46,0 à 57,9 images/s** (+25,8 %). Les temps p50 / p95 / p99 passent de 21,17 / 26,11 / 27,66 à 16,75 / 21,59 / 25,00 ms. Le p95 reste au-dessus du budget de 16,67 ms pour 60 images/s. Le CPU du processus passe de 93,8 à 91,0 % d’un cœur, la mémoire vidéo de 824,0 à 822,9 Mio et le RSS final de 1369,1 à 1313,8 Mio. La vitesse simulée reste à ×1. Les passages retenus comprennent deux sauvegardes chacun et se terminent avec les mêmes éliminations, points de vie et pièces. Les paires 3, 4 et 5 sont exclues pour perte de focus. La dernière paire a été jouée dans l’ordre inverse.
+
+**Rendu forcé.** La fenêtre reste minimisée et un SubViewport est dessiné à chaque itération. Les 144 images à ×1, 108 à ×5 et 96 sans modules repartent des mêmes instants simulés. Le [bilan des trois séries](build/effets-perf.8YVF2dav/ensemble.txt) inclut la mise à jour et le retour du pilote. Le temps CPU est celui du processus divisé par le nombre d’images.
+
+| Équipement et vitesse | Avant en ms p50 / p95 / p99 | Après en ms p50 / p95 / p99 | CPU en ms par image | Appels Canvas par image |
+|---|---|---|---|---|
+| M005 + M103 ×1 | 20,98 / 23,48 / 25,22 | 16,21 / 18,38 / 19,24 | 19,52 → 14,76 | 1 344 → 798 |
+| M005 + M103 ×5 | 22,37 / 29,68 / 31,68 | 17,59 / 23,74 / 24,76 | 21,73 → 16,96 | 1 426 → 885 |
+| Sans modules ×1 | 12,94 / 14,11 / 14,97 | 10,93 / 11,88 / 12,82 | 11,57 → 9,59 | 646 → 513 |
+
+Les temps de jeu, nombres d’ennemis, d’effets, de projectiles, de badges et d’éliminations, l’or et la vie concordent image par image. À ×1 avec modules, le p95 baisse de 21,7 %, le coût CPU de 24,4 % et les appels de 40,6 %. La mémoire vidéo passe de 832,46 à 831,43 Mio et le RSS en fin de séquence de 1 357 à 1 325 Mio. Ces variations de mémoire sont sensibles à l’ordre des chargements. Seul le témoin A1 dépasse 50 ms, à ×5 sur la trame 51 (52,18 ms, temps de jeu 10,65 s, six projectiles et trois effets). La cause de cette pointe reste indéterminée.
+
+### Décisions par effet
+
+- **T25 · Badges.** Deux lots réutilisables conservent l’ordre de dessin autour de l’icône d’origine. La planche des auras contient les masques du fond, des contours, du halo et du reflet d’une jauge pleine stabilisée. Le reflet reste mobile. Le tracé direct couvre les autres états. Sur les [trois paires à ×1](build/effets-perf.8YVF2dav/etapes.txt), le p95 passe de 23,98 à 20,30 ms et les appels de 1 344 à 931. Le prototype à nœuds séparés a été écarté pour préserver l’ordre des réticules.
+- **T26 · Tir double et Travail d’équipe.** Les deux anneaux et leurs étoiles rejoignent le maillage de chaque tour. Les tours translucides gardent le tracé direct. Le p95 passe de 20,39 à 18,82 ms pour cette deuxième série et le nombre d’appels de 931 à 798. La [planche régénérée](build/effets-perf.8YVF2dav/reproduction.txt) est reproductible à l’octet près.
+- **T27 · Blizzard.** Les hauteurs, limites, vitesses et rayons de base des 78 flocons sont calculés une fois. Les rafales réutilisent leurs deux tableaux. Avec [douze tempêtes isolées](build/effets-perf.8YVF2dav/tempetes.txt), le p95 passe de 6,22 à 5,92 ms et le CPU de 4,01 à 3,77 ms par image. Le gain est modeste, avec deux paires favorables sur trois. Les [six images](build/effets-perf.8YVF2dav/CD.txt) sont identiques, y compris à 33 333,52 s simulées.
+- **T28 · Cercle de feu.** Le shader anime 56 flammes et leurs braises à partir d’un gabarit réutilisé par socle. Le domaine fournit le temps. Les couronnes secondaires et les contacts directs gardent leur calcul. Sur [douze cercles isolés](build/effets-perf.8YVF2dav/cycles.txt), le p95 passe de 5,96 à 4,50 ms, le CPU de 2,25 à 1,09 ms par image et la préparation de 1,59 à 0,43 ms. Le premier essai modifiait la couleur de certaines braises à 0,63. Le choix reste en double précision dans la version retenue. Sur les [six images isolées](build/effets-perf.8YVF2dav/cycles-pixels.txt), deux pixels dépassent 64 niveaux, uniquement à 33 333,52 s simulées. L’écart maximal atteint 70 sur 255.
+
+### Contrôles communs
+
+Sur [douze comparaisons de combat](build/effets-perf.8YVF2dav/AF.txt), dont le zoom, le passage à ×5, la pause et la reprise, 39 744 pixels sur 24 883 200 diffèrent. On relève 604 écarts supérieurs à 8 niveaux et un seul supérieur à 32, à 42 sur 255. Les variantes conservent les animations et le nombre de particules. Les mesures de Blizzard et de Cercle de feu portent sur des scènes isolées de 120 images par passage. Leurs gains ne s’additionnent pas à ceux de la carte 30.
+
+Les [26 tests ciblés](build/effets-perf.8YVF2dav/jeu-tests.log) et [l’isolation](build/effets-perf.8YVF2dav/isole.log) passent après import. Ils incluent les deux réglages de Skip story, la campagne, les changements de carte, la reprise et le checkpoint. En mode graphique, `auras`, `etincelles`, `particules` et le nouveau test [couronnes](tests/couronnes.gd) passent. Ce dernier contrôle les deux côtés du seuil de teinte, chaque emplacement des badges à trois zooms, les changements de rayon, le retour au temps zéro, la vente et la remise à zéro du cache.
+
+Le [PCK Linux](build/effets-perf.8YVF2dav/paquets.txt) passe de 506 157 656 à 506 208 256 octets (+50 600 octets). Les deltas par tâche suivent les paquets A, B, C, D et F. Le dernier inclut les finitions sur les lots de badges et d’anneaux. Les essais graphiques portent sur le projet local sous macOS. L’exécution native Linux, l’énergie de la machine entière et la charge thermique prolongée restent à mesurer.
+
+<details>
+<summary>Fiches JSONL de l’audit · effets</summary>
+
+```jsonl
+{"id":"T25","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires après T24 et correctif soin, A et B, carte 30, 60 tours V, M005 + M103, ×1, 144 images","avant":{"p50_ms":20.768,"p95_ms":23.981,"p99_ms":26.519,"cpu_ms_image":19.351,"appels":1343.882,"rss_mio":1362.469},"apres":{"p50_ms":17.262,"p95_ms":20.3,"p99_ms":21.797,"cpu_ms_image":16.101,"appels":931.139,"rss_mio":1327.547},"delta_disque_octets":20256,"delta_memoire_mio":-0.798,"tests":["couronnes","lots_effets","effets_modules","modules_combat","labo_modules","reprise"],"ecarts":"Aucun pixel au-delà de 32 sur les 12 vues. Mémoire vidéo sur le banc.","risques":"Bénéfice lié au nombre de jauges pleines hors pulsation."}
+{"id":"T26","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires après T24 et correctif soin, B et C, carte 30, 60 tours V, M005 + M103, ×1, 144 images","avant":{"p50_ms":17.577,"p95_ms":20.394,"p99_ms":21.106,"cpu_ms_image":16.429,"appels":931.139,"rss_mio":1327.516},"apres":{"p50_ms":16.584,"p95_ms":18.82,"p99_ms":20.81,"cpu_ms_image":15.184,"appels":798.139,"rss_mio":1325.297},"delta_disque_octets":24896,"delta_memoire_mio":-0.24,"tests":["auras","etincelles","specialisations","specialisations_combat","pose_tours","zoom"],"ecarts":"Deux pixels au-delà de 32 sur les 12 vues. Mémoire vidéo sur le banc.","risques":"Régénérer la planche si le dessin évolue."}
+{"id":"T27","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires après T24 et correctif soin, C et D, douze tempêtes, 120 images","avant":{"p50_ms":5.7,"p95_ms":6.223,"p99_ms":6.387,"cpu_ms_image":4.006,"appels":3,"rss_mio":242.641},"apres":{"p50_ms":5.284,"p95_ms":5.918,"p99_ms":6.179,"cpu_ms_image":3.771,"appels":3,"rss_mio":243.766},"delta_disque_octets":464,"delta_memoire_mio":0,"tests":["givre","labo_attaques","pause","reprise"],"ecarts":"Six captures identiques. Mémoire vidéo stable.","risques":"Amélioration du p95 sur deux paires sur trois."}
+{"id":"T28","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"3 paires après T24 et correctif soin, D et F, douze Cercles de feu, 120 images","avant":{"p50_ms":5.281,"p95_ms":5.958,"p99_ms":6.204,"cpu_ms_image":2.252,"appels":2,"rss_mio":236.688},"apres":{"p50_ms":4.162,"p95_ms":4.501,"p99_ms":4.675,"cpu_ms_image":1.09,"appels":2,"rss_mio":236.891},"delta_disque_octets":4984,"delta_memoire_mio":0,"tests":["couronnes","particules","etincelles","labo_attaques","synergies","reprise","checkpoint"],"ecarts":"Deux pixels au-delà de 64 après neuf heures simulées. Mémoire vidéo stable. Dernier PCK avec finitions T25 et T26.","risques":"Écarts de précision entre CPU et shader. OpenGL testé sur M1 Pro."}
+```
+
+</details>
+
+## T29 à T32
+
+27 décembre 2026 · Effets de combat, après T28. Le témoin A part de b6714e6 et des changements locaux précédents. La version J réunit les quatre optimisations. Le [protocole, les scripts et les mesures brutes](build/dessin-perf.QDfsPCFr/REPRODUCTION.md) restent disponibles dans le dossier local de mesures, hors de l’export. Godot 4.7.2, Apple M1 Pro, OpenGL Compatibility, 1 920 × 1 080, audio Dummy, profils isolés. Carte 30, vague 15, graine 417, 60 tours de rang V, neuf modèles équipés de Chambre de réserve et d’Harmonie. Le contrôle sans modules conserve les mêmes tours et spécialisations.
+
+### Fenêtre au premier plan
+
+Sur l’écran 120 Hz en mode Fluidité, chaque processus joue neuf secondes à ×1 puis 4,15 s à ×5. Les périodes de jeu simulées et les effets visibles diffèrent entre les deux vitesses. Sur les [trois paires alternées](build/dessin-perf.QDfsPCFr/reel.txt), seule la deuxième conserve le focus des deux côtés pendant toutes les mesures. Les chiffres ci-dessous comparent les deux versions de cette paire. Le CPU est exprimé en pourcentage d’un cœur.
+
+| Vitesse | Images/s avant → après | Avant en ms p50 / p95 / p99 | Après en ms p50 / p95 / p99 | CPU | Appels de dessin par image |
+|---|---|---|---|---|---|
+| ×1 | 54,17 → 70,25 | 17,79 / 22,43 / 27,56 | 14,01 / 20,47 / 24,67 | 88,4 → 83,0 % | 848 → 607 |
+| ×5 | 54,83 → 70,61 | 17,89 / 22,36 / 25,59 | 13,94 / 17,14 / 20,79 | 89,3 → 85,9 % | 749 → 503 |
+
+Le troisième passage optimisé, lui aussi entièrement au premier plan, donne 69,49 et 70,80 images/s. La médiane des deux passages optimisés est de **69,87 images/s à ×1** et **70,71 images/s à ×5**. Les vitesses simulées sont de ×0,999 et ×4,976, avec deux sauvegardes à ×1 et une à ×5. La mémoire vidéo médiane reste autour de 823 Mio. Les passages A1, J1 et A3 ont perdu le focus. Les [temps image par image](build/dessin-perf.QDfsPCFr/regularite.txt) montrent que 230 images sur 1 259 à ×1 et 37 sur 589 à ×5 dépassent encore les 16,67 ms visées pour 60 images/s. La moyenne dépasse 60 aux deux vitesses sur cette scène. La régularité reste à vérifier sur des sessions prolongées et sur d’autres machines.
+
+Un [contrôle supplémentaire avec l’index des aperçus à jour](build/dessin-perf.QDfsPCFr/controle/reel.txt) reste séparé des mesures précédentes. À ×1, le témoin perd le focus en cours de mesure et J reste en arrière-plan à 69,47 images/s. À ×5, les deux fenêtres restent en arrière-plan et donnent respectivement 59,95 et 67,94 images/s.
+
+### Rendu forcé
+
+Trois paires alternées dans un SubViewport avec la fenêtre minimisée. Chaque appel couvre la simulation, la mise à jour visuelle, le dessin forcé et le retour du pilote. Le pas du domaine reste de 1/60 s. Les trois cas comprennent respectivement 108, 144 et 96 images. La [synthèse du combat](build/dessin-perf.QDfsPCFr/complet.txt) présente la médiane des quantiles de chaque passage. Le temps CPU correspond au processus par image.
+
+| Cas | Avant en ms p50 / p95 / p99 | Après en ms p50 / p95 / p99 | CPU en ms par image | Appels de dessin par image |
+|---|---|---|---|---|
+| ×5 avec modules | 17,43 / 22,02 / 25,09 | 13,45 / 16,34 / 20,12 | 16,14 → 12,20 | 891 → 622 |
+| ×1 avec modules | 16,27 / 19,13 / 20,83 | 11,89 / 15,32 / 17,07 | 14,78 → 10,91 | 790 → 566 |
+| ×1 sans modules | 11,22 / 12,51 / 14,58 | 9,93 / 11,13 / 12,76 | 9,93 → 8,60 | 513 → 422 |
+
+À ×5, le p95 baisse de 25,8 %. Le troisième passage optimisé atteint encore 21,16 ms contre 16,24 et 16,34 sur les deux premiers. Sur [l’image à 14,65 s](build/dessin-perf.QDfsPCFr/pics.txt), neuf détonations de Tapis de bombes apparaissent ensemble. Les appels passent de 1 338 à 728 et le temps médian de 21,77 à 13,74 ms. Le nombre d’images dépassant 16,67 ms à ×5 descend de 63 à 4 sur 108 en médiane, mais atteint 49 sur le troisième passage optimisé. Les temps de jeu, ennemis, effets, projectiles, badges, éliminations, or et vie concordent image par image dans les trois cas. Les écarts de mémoire vidéo restent sous 0,03 Mio en combat sur ce banc. Le RSS varie fortement avec le passage, notamment de 1 025 à 1 319 Mio sur le contrôle sans modules.
+
+### Décisions par effet
+
+- **T29 · Détonations et repères au sol.** Une gerbe regroupe les quinze éclats de chaque détonation dans l’ordre fumée, trait et étoile. Les anneaux, le halo et les accents supplémentaires d’Empalement gardent leur place. Les quatre traits d’une cible au sol partagent le même maillage. Sur [le combat à ×5](build/dessin-perf.QDfsPCFr/bombe.txt), le p95 passe de 21,92 à 21,19 ms, avec deux paires favorables sur trois. À 14,65 s, les seuls changements de cette étape retirent 387 appels. Sur [douze détonations isolées](build/dessin-perf.QDfsPCFr/explosions.txt), le dessin final passe de 588 à 114 appels et le p95 de 9,14 à 3,20 ms. L’écart maximal sur [six images](build/dessin-perf.QDfsPCFr/explosions-pixels.txt) vaut 1 niveau sur 255.
+- **T30 · Badges pleins.** Les fonds et les reflets mobiles réutilisent l’atlas existant. Les icônes originales restent entre ces deux lots, sans texture supplémentaire. Un chevauchement possible, un état transitoire, un chevron ou la fin de la liste provoquent l’envoi des dessins en attente. Sur [trois paires à ×1](build/dessin-perf.QDfsPCFr/badges.txt), le p95 passe de 19,26 à 15,41 ms et les appels de 793 à 659. Le gain dépend du nombre d’icônes stables affichées ensemble.
+- **T31 · Auras.** Les cœurs d’Inversion, les barrières de Regroupement et les trois cristaux de Neutralisation individuelle rejoignent les maillages par tour. La transparence conserve le dessin direct. Sur [trois paires à ×1](build/dessin-perf.QDfsPCFr/auras.txt), le p95 passe de 18,12 à 15,83 ms et les appels de 659 à 568. Le p99 fluctue de 19,48 à 19,80 ms.
+- **T32 · Trajectoires et rubans.** Les braises de Comète conservent leur vitesse initiale et leur taille, et les 27 fragments leur direction. Chaque sillage et chaque gerbe d’impact regroupent leurs halos, queues et noyaux. Les intervalles et les teintes en vol des fumées d’Artillerie sont partagés. Sur [huit Comètes et huit obus de rang V](build/dessin-perf.QDfsPCFr/tirs.txt), le p95 passe de 36,68 à 12,06 ms, le CPU de 22,31 à 6,29 ms par image et les appels de 1 560 à 159. La mémoire vidéo augmente de 1,18 Mio et le RSS final médian de 64,8 Mio dans cet essai. Les [six images](build/dessin-perf.QDfsPCFr/tirs-pixels.txt) ont 33 pixels d’écart supérieur à 32 niveaux, avec un maximum de 46. Les rubans de Blizzard et du Tir guidé partagent leurs normales et leurs UV. Sur [douze tempêtes](build/dessin-perf.QDfsPCFr/essaisVent.txt), le p95 passe de 5,93 à 5,71 ms et le CPU de 3,81 à 3,57 ms. Deux paires sur trois sont favorables. Les [six captures](build/dessin-perf.QDfsPCFr/essaisVent-pixels.txt) restent identiques.
+
+### Contrôles communs
+
+Les [douze comparaisons de combat](build/dessin-perf.QDfsPCFr/AJ.txt) et les [douze vues autour des détonations](build/dessin-perf.QDfsPCFr/pics-pixels.txt) incluent le zoom, le passage à ×5, la pause et la reprise. Sur 49 766 400 pixels, 10 422 diffèrent, dont 452 de plus de 8 niveaux par canal. Un seul dépasse 32 niveaux, à 41 sur 255. Les deux vues figées pendant le pic conservent le même état de combat.
+
+Les [26 tests ciblés](build/dessin-perf.QDfsPCFr/jeu-tests.log), [Comète, ciblage et partie](build/dessin-perf.QDfsPCFr/complement.log) et [l’isolation](build/dessin-perf.QDfsPCFr/isole.log) passent. Les contrôles incluent les deux réglages de Skip story, la campagne, les changements de carte, la reprise et le checkpoint. En mode graphique, [couronnes, auras, etincelles et particules](build/dessin-perf.QDfsPCFr/validation-rendu.txt) ainsi que [comete et givre](build/dessin-perf.QDfsPCFr/visuel-complement.log) passent. Les tests ajoutés comparent les deux épaisseurs des rubans, les trajectoires après un virage, l’ordre des badges et les braises à trois zooms.
+
+Le premier test des aperçus a détecté l’empreinte périmée de `comete.gd` dans le cache de l’atlas. Le [générateur du projet](atelier_luma/apercus.gd) a reconstruit l’archive. Les [48 009 600 octets d’images](build/dessin-perf.QDfsPCFr/apercus-images.txt) sont identiques, seuls 36 octets de l’index et de sa somme de contrôle changent. Les [cinq contrôles de l’atlas](build/dessin-perf.QDfsPCFr/validation-atlas.log) passent après régénération, dont deux scénarios supplémentaires, `atlas` et `defilement`. Le total atteint 31 scénarios distincts sans affichage, en plus de l’isolation.
+
+Le [PCK Linux](build/dessin-perf.QDfsPCFr/paquets.txt) passe de 506 208 256 à 506 220 368 octets, soit **+12 112 octets (+0,0024 %)**. La [compression locale gzip -6](build/dessin-perf.QDfsPCFr/compresse.txt) donne 458 967 965 puis 458 974 256 octets, soit **+6 291 octets**. Le téléchargement réel dépend du conditionnement et du système de mise à jour de la plateforme. Aucune nouvelle texture. Les mesures de cadence portent sur le projet macOS. L’exécution de l’export sous Linux et la consommation d’énergie en séance longue restent à mesurer.
+
+<details>
+<summary>Fiches JSONL de l’audit · dessin des effets</summary>
+
+```jsonl
+{"id":"T29","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"Après T28, carte 30, vague 15, 60 tours V, M005 + M103, ×5, 3 paires de 108 images","avant":{"p50_ms":17.873,"p95_ms":21.923,"p99_ms":23.304,"max_ms":27.758,"cpu_ms_image":16.774,"canvas":890.861,"vue_ms":3.029,"video_mio":831.445,"rss_mio":1328.875},"apres":{"p50_ms":16.428,"p95_ms":21.193,"p99_ms":22.359,"max_ms":26.276,"cpu_ms_image":15.263,"canvas":844.787,"vue_ms":2.994,"video_mio":831.461,"rss_mio":1337.25},"delta_disque_octets":4200,"delta_memoire_mio":{"video":0.016,"rss":8.375},"tests":["etincelles","specialisations_combat","labo_attaques","couronnes"],"ecarts":"Détonations isolées dans la version finale, maximum 1 sur 255. Au pic, 1 338 puis 951 appels après T29.","risques":"Les franges des disques et des traits dépendent du moteur de rendu."}
+{"id":"T30","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"Après T29, même équipement à ×1, 3 paires de 120 images","avant":{"p50_ms":16.266,"p95_ms":19.263,"p99_ms":21.357,"max_ms":28.603,"cpu_ms_image":15.176,"canvas":793.475,"vue_ms":3.099,"video_mio":831.401,"rss_mio":1329.594},"apres":{"p50_ms":12.578,"p95_ms":15.408,"p99_ms":16.583,"max_ms":24.349,"cpu_ms_image":11.672,"canvas":658.6,"vue_ms":2.961,"video_mio":831.401,"rss_mio":1323.156},"delta_disque_octets":768,"delta_memoire_mio":{"video":0.0,"rss":-6.438},"tests":["couronnes","lots_effets","effets_modules","modules_combat","labo_modules","visee"],"ecarts":"Ordre inchangé avec chevauchement. Un pixel au-delà de 32 sur les 12 captures en jeu.","risques":"Le gain diminue en présence de jauges partielles et de superpositions."}
+{"id":"T31","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"Après T30, même équipement à ×1, 3 paires de 120 images","avant":{"p50_ms":14.599,"p95_ms":18.116,"p99_ms":19.484,"max_ms":26.778,"cpu_ms_image":13.124,"canvas":658.6,"vue_ms":3.179,"video_mio":831.401,"rss_mio":1297.875},"apres":{"p50_ms":12.305,"p95_ms":15.833,"p99_ms":19.796,"max_ms":24.579,"cpu_ms_image":11.279,"canvas":567.6,"vue_ms":3.051,"video_mio":831.382,"rss_mio":1316.297},"delta_disque_octets":2384,"delta_memoire_mio":{"video":-0.019,"rss":18.422},"tests":["auras","pose_tours","specialisations","labo_attaques"],"ecarts":"Maximum de 31 sur 255 dans les 12 captures en jeu.","risques":"P99 légèrement plus élevé. Rendu direct sur les tours translucides."}
+{"id":"T32","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"Après T31, 8 Comètes et 8 obus V, 3 paires de 96 images avec rendu forcé. Les finitions de T29 sont incluses.","avant":{"p50_ms":23.627,"p95_ms":36.676,"p99_ms":58.632,"max_ms":58.632,"cpu_ms_image":22.305,"canvas":1559.688,"vue_ms":1.025,"video_mio":133.913,"rss_mio":390.922},"apres":{"p50_ms":6.611,"p95_ms":12.062,"p99_ms":41.062,"max_ms":41.062,"cpu_ms_image":6.289,"canvas":159.177,"vue_ms":1.033,"video_mio":135.094,"rss_mio":455.734},"delta_disque_octets":4760,"delta_memoire_mio":{"video":1.181,"rss":64.812},"tests":["comete","givre","couronnes","lots_effets","etincelles","labo_attaques","reprise","checkpoint"],"ecarts":"Six images de projectiles, 33 pixels au-delà de 32. Six images de Blizzard identiques.","risques":"Hausse du RSS sur le test isolé des tirs. Les pointes au premier impact restent à surveiller.","blizzard":[{"p50_ms":5.54,"p95_ms":5.926,"p99_ms":6.067,"max_ms":6.13,"cpu_ms_image":3.811,"canvas":3.0,"vue_ms":3.149,"video_mio":29.917,"rss_mio":240.734},{"p50_ms":4.678,"p95_ms":5.706,"p99_ms":5.925,"max_ms":5.977,"cpu_ms_image":3.566,"canvas":3.0,"vue_ms":2.927,"video_mio":29.917,"rss_mio":242.797}]}
+```
+
+</details>
+
+## T33 à T38
+
+27 décembre 2026 · La [revue des tours, créatures et modules](build/couverture-perf.pVZaVkQT/RESULTATS.md) a montré que les états des créatures et la superposition des impacts expliquaient les plus fortes hausses d’appels de dessin. Les six modifications portent sur le rendu. Le pas de simulation, les dégâts, les réglages, le nombre de particules et les durées des animations restent identiques.
+
+### Combat de référence
+
+Sur **la carte 30, vague 15 à ×5**, 30 tours de rang III laissent le temps aux créatures blessées de s’accumuler. Sur 282 des 840 images, on voit entre 20 et 29 créatures. Le temps médian de ces images baisse de **20,6 %** et les appels de dessin moyens passent de **583 à 394**. La médiane du nombre d’images au-delà de 16,67 ms tombe de 10 à 1. Avec 60 tours de rang V équipées de M005 et M103, les ennemis disparaissent plus vite et le gain est plus faible.
+
+| Rendu forcé, trois paires alternées | Médiane en ms | p95 en ms | p99 en ms |
+|---|---:|---:|---:|
+| 30 tours III à ×5, séquence complète | 11,09 → 9,51 | 15,02 → 12,57 | 16,93 → 14,65 |
+| Dont 20 à 29 créatures | 13,34 → 10,59 | 16,00 → 13,74 | 18,26 → 15,60 |
+| 60 tours V à ×1 | 13,97 → 13,12 | 16,96 → 15,79 | 17,89 → 17,00 |
+| 60 tours V à ×5 | 15,25 → 14,78 | 19,78 → 19,53 | 20,89 → 20,73 |
+| Ouverture de vague avec 60 tours V à ×1 | 17,11 → 17,54 | 23,00 → 21,21 | 29,19 → 29,48 |
+
+Le [protocole et les résultats](build/combat-perf.bUeDH762/RESULTATS.md) détaillent les copies A, B et J, issues de b6714e6 et des changements locaux jusqu’à T32. Sur Apple M1 Pro, Godot 4.7.2, Compatibilité OpenGL, audio Dummy, chaque série utilise la même scène de 1 920 × 1 080 et un profil temporaire distinct. Les [compteurs de jeu](build/combat-perf.bUeDH762/ressources.txt) concordent sur les six passages. À ×5 avec 60 tours, le CPU du processus passe de 13,95 à 13,93 ms par image, la mémoire vidéo reste à 833,35 Mio à 0,01 Mio près et la mémoire résidente finale passe de 568 à 591 Mio. Cette dernière mesure dépend du parcours de chargement et ne permet pas d’attribuer l’écart à un effet particulier.
+
+### Fenêtre au premier plan
+
+Sur le même Mac, en mode Fluidité sur écran 120 Hz, les [paires 3 à 5](build/combat-perf.bUeDH762/reel.txt) conservent le premier plan pour chaque image. Les deux premières restent en arrière-plan et sont comptées séparément. Chaque passage joue neuf secondes à ×1 puis 4,15 secondes à ×5. La vitesse simulée après modification est de ×1,001 puis ×4,981. Le tableau donne la médiane des trois mesures au premier plan.
+
+| 60 tours V, M005 et M103 | Images/s | Médiane en ms | p95 en ms | p99 en ms | Appels moyens | CPU du processus |
+|---|---:|---:|---:|---:|---:|---:|
+| ×1 | 81,19 → 78,96 | 12,67 → 13,22 | 17,67 → 17,83 | 23,61 → 23,09 | 602 → 588 | 84,3 → 83,2 % |
+| ×5 | 75,64 → 79,54 | 13,28 → 12,33 | 15,51 → 14,95 | 17,22 → 17,05 | 503 → 485 | 87,8 → 88,1 % |
+
+**À ×5, les trois paires gagnent en FPS. À ×1, la médiane baisse de 2,7 %** et le p95 varie de moins de 1 %. Sur les [trois passages cumulés](build/combat-perf.bUeDH762/regularite.txt), 182 des 2 131 images à ×1 et 12 des 996 images à ×5 dépassent encore 16,67 ms après optimisation. La scène à ×1 inclut plus longtemps l’ouverture de vague. La charge système est élevée sur la dernière paire et le témoin atteint une pointe de 78,90 ms sans sauvegarde. Ces essais courts ne garantissent pas 60 images/s constantes sur toutes les machines.
+
+La mémoire vidéo reste proche de 823 Mio. La médiane du maximum de mémoire résidente observé par processus reste proche de 1 345 Mio pour les deux versions. La médiane des valeurs de fin de séquence à ×5 passe de 1 144 à 1 332 Mio. Les valeurs finales varient fortement, entre 729 et 1 337 Mio pour les trois passages optimisés.
+
+### Décisions par effet
+
+Les [tableaux des cas isolés](build/combat-perf.bUeDH762/TABLEAUX.md) comparent les six changements réunis au témoin. Les gains des lignes suivantes se recouvrent, notamment parce que les créatures gelées et soignées ont aussi des barres de vie.
+
+- **T33 · Barres de vie.** Les deux traits et les quatre extrémités rondes sont envoyés en une fois par créature. Les superpositions et le seuil rouge restent en place. Sur 24 Pom blessés, le temps médian passe de 4,93 à 2,29 ms et les appels de dessin de 288 à 72.
+- **T34 · Glace.** Les faces et contours sont préparés une seule fois. La fonte module les couleurs d’une copie. Les reflets restent animés et les onze éclats conservent leurs trajectoires. Avec six blocs parmi les 24 blessés, la médiane passe de 8,78 à 2,86 ms et les appels médians de 516 à 84.
+- **T35 · Soins.** Les halos, croix, étoiles et bulles suivent leur ordre initial. La croix occupe une zone libre de 96 × 96 pixels dans la planche existante. Les montants, la réduction des soins et le flash au niveau des PV restent indépendants. Pour 24 soins, la médiane passe de 10,65 à 4,32 ms et les appels médians de 744 à 192.
+- **T36 · Réaction acide.** Les douze bulles de l’explosion et les huit bulles de la flaque réutilisent les directions, les indices et les contours. Sur Comète à ×5, le p95 passe de 6,21 à 3,88 ms et les appels au p95 de 277 à 71. Sur Artillerie, le p95 passe de 3,82 à 1,97 ms.
+- **T37 · Modules.** Les jets, les impacts à quatre ou dix éclats, les marques tournantes, les braises et les badges en cours d’apparition réutilisent leurs formes. Avec Tir de réglage sur Comète à ×5, le p95 passe de 8,42 à 5,48 ms. Pendant les treize images d’apparition simultanée de plus de vingt badges, les appels médians baissent de 1 345 à 1 022. Les treize images dépassent encore 16,67 ms.
+- **T38 · Tirs et spécialisations.** Les huit bouffées de Comète, les 23 tronçons de fumée d’Artillerie, les filaments et les six bras du vortex IEM, les chevrons de Transfert et les croix d’Inversion gardent leur animation. À ×5, le p95 baisse de 3,45 à 2,70 ms pour Brasier, de 4,11 à 3,47 ms pour Tapis de bombes, de 3,52 à 2,19 ms pour Bombe magnétique et de 2,85 à 2,56 ms pour Transfert. [Sur douze tirs simultanés](build/combat-perf.bUeDH762/micro.txt), la préparation des sommets gagne surtout sur l’IEM et l’Artillerie.
+
+Trois p95 avaient augmenté de plus de 5 % dans les premiers échantillons de 13 à 48 images. Le [contrôle prolongé sur trois nouvelles paires](build/combat-perf.bUeDH762/controle.txt) utilise 576 images de créatures à pleine vie, 208 de Ralentissement constant et 464 d’Inversion par passage. Les p95 passent respectivement de 1,01 à 0,96 ms, de 2,03 à 2,08 ms et de 2,09 à 2,11 ms. Aucun des trois écarts initiaux ne se confirme à cette amplitude.
+
+### Contrôles communs
+
+Les [448 comparaisons avant/après](build/combat-perf.bUeDH762/pixels.txt) incluent 84 vues des créatures, 346 du laboratoire, six salves de projectiles et douze vues du niveau avec zoom, pause et reprise. Sur 928 972 800 pixels, 122 160 diffèrent, dont 71 de plus de 32 niveaux sur 255. Deux [exécutions du témoin](build/combat-perf.bUeDH762/temoin-complet.txt) donnent 53 pixels au-delà du même seuil. Les écarts sur les créatures, la glace et les soins ne dépassent jamais 3 sur 255. Le [comparateur de 20 paires](build/combat-perf.bUeDH762/comparaison.html) donne accès aux captures originales.
+
+Les [26 tests du projet](build/combat-perf.bUeDH762/jeu-tests.log), [cinq contrôles complémentaires](build/combat-perf.bUeDH762/complement.log), [l’isolation](build/combat-perf.bUeDH762/isole.log) et six tests graphiques passent. Ils couvrent les 10 599 configurations de deux modules, les deux réglages de Skip story, la progression, les chargements et le zoom. Le [rejeu graphique](build/combat-perf.bUeDH762/compteurs.txt) retrouve les mêmes compteurs sur les 54 configurations de tir à ×1 et ×5 et les 247 associations tour-module à ×5 avec et sans le module. Les [30 aperçus et leurs variantes](build/combat-perf.bUeDH762/apercus-images.txt) restent identiques. Seules deux empreintes et la somme de contrôle de l’archive changent.
+
+Le [PCK Linux](build/combat-perf.bUeDH762/paquets.txt) passe de 506 220 368 à 506 242 440 octets, soit **+22 072 octets (+0,0044 %)** pour les six changements. La [compression locale gzip -6](build/combat-perf.bUeDH762/compresse.txt) ajoute 20 255 octets. La taille exacte que les joueurs téléchargeront dépend de la plateforme de distribution. Les captures et les sondes restent hors du paquet.
+
+<details>
+<summary>Fiches JSONL de l’audit · effets de combat</summary>
+
+Le poids et la mémoire sont mesurés pour l’ensemble T33 à T38 dans la dernière fiche. Les champs individuels sans mesure sont laissés à null.
+
+```jsonl
+{"id":"T33","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, 24 Pom blessés","avant":{"images":48,"p50_ms":4.929,"p95_ms":6.081,"p99_ms":6.96,"max_ms":6.96,"canvas":288,"canvas_p95":288,"actualisation_p50_ms":0.207},"apres":{"images":48,"p50_ms":2.289,"p95_ms":2.651,"p99_ms":2.869,"max_ms":2.869,"canvas":72,"canvas_p95":72,"actualisation_p50_ms":0.182},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["couronnes","lots_effets","bestiaire","pression"],"ecarts":"Les 12 vues de PV blessés et les 12 vues autour du seuil rouge diffèrent au plus de 1 sur 255.","risques":"Revalider la frange anticrénelée après un changement de moteur."}
+{"id":"T34","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, 24 blessés dont six gelés","avant":{"images":48,"p50_ms":8.78,"p95_ms":13.859,"p99_ms":15.201,"max_ms":15.201,"canvas":539.375,"canvas_p95":750,"actualisation_p50_ms":0.223},"apres":{"images":48,"p50_ms":2.859,"p95_ms":3.508,"p99_ms":4.09,"max_ms":4.09,"canvas":91.875,"canvas_p95":126,"actualisation_p50_ms":0.205},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["givre","couronnes","lots_effets","labo_attaques"],"ecarts":"Écart maximal de 1 sur 255 sur les 12 vues de gel.","risques":"Ne pas modifier les couleurs du modèle partagé pendant la fonte."}
+{"id":"T35","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, 24 blessés en cours de soin","avant":{"images":48,"p50_ms":10.648,"p95_ms":13.495,"p99_ms":13.896,"max_ms":13.896,"canvas":689,"canvas_p95":864,"actualisation_p50_ms":0.265},"apres":{"images":48,"p50_ms":4.316,"p95_ms":5.129,"p99_ms":5.415,"max_ms":5.415,"canvas":164.5,"canvas_p95":192,"actualisation_p50_ms":0.253},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["couronnes","lots_effets","bestiaire","pression"],"ecarts":"Écart maximal de 3 sur 255 sur les vues de soins groupés.","risques":"Régénérer la planche après toute retouche de la croix."}
+{"id":"T36","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, M076 · Réaction acide · comete ×5","avant":{"images":57,"p50_ms":1.592,"p95_ms":6.213,"p99_ms":9.435,"max_ms":9.435,"canvas":84.193,"canvas_p95":277,"actualisation_p50_ms":0.149},"apres":{"images":57,"p50_ms":1.314,"p95_ms":3.881,"p99_ms":4.941,"max_ms":4.941,"canvas":22.491,"canvas_p95":71,"actualisation_p50_ms":0.129},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["effets_modules","modules_combat","labo_modules","synergies"],"ecarts":"Cinq pixels au-delà de 32 sur les 12 vues de Comète avec Réaction acide.","risques":"Coût du début de vague et des tirs simultanés encore variable."}
+{"id":"T37","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, M081 · Tir de réglage · comete ×5","avant":{"images":57,"p50_ms":2.796,"p95_ms":8.416,"p99_ms":8.896,"max_ms":8.896,"canvas":77.561,"canvas_p95":296,"actualisation_p50_ms":0.247},"apres":{"images":57,"p50_ms":1.759,"p95_ms":5.484,"p99_ms":5.892,"max_ms":5.892,"canvas":32.561,"canvas_p95":133,"actualisation_p50_ms":0.231},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["auras","couronnes","effets_modules","modules_combat","labo_modules","synergies"],"ecarts":"Quinze pixels au-delà de 32 sur les 12 vues de Comète avec Tir de réglage.","risques":"Le gain de l’apparition des badges ne suffit pas à tenir 60 images par seconde."}
+{"id":"T38","decision":"retenu","revision":"b6714e6199732d721892051c9f09e35eb7f1ebd4","protocole":"T32 et ensemble T33 à T38, trois paires en rendu forcé, Bombe magnétique · iem ×5","avant":{"images":26,"p50_ms":2.304,"p95_ms":3.52,"p99_ms":3.676,"max_ms":3.676,"canvas":63.462,"canvas_p95":100,"actualisation_p50_ms":0.12},"apres":{"images":26,"p50_ms":1.834,"p95_ms":2.193,"p99_ms":2.308,"max_ms":2.308,"canvas":44.538,"canvas_p95":59,"actualisation_p50_ms":0.105},"delta_disque_octets":null,"delta_memoire_mio":null,"tests":["couronnes","lots_effets","comete","givre","etincelles","particules","visee","specialisations_combat"],"ecarts":"Les six prises de vue de la salve de projectiles ont 24 pixels au-delà de 32. Le témoin contre lui-même en a 16.","risques":"Les mesures des salves isolées ne se transposent pas à la fluidité du niveau complet.","ensemble_T33_T38":{"delta_disque_octets":22072,"delta_video_mio_x5":0.007,"delta_rss_mio_x5":23.437}}
+```
+
+</details>

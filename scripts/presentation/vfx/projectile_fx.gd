@@ -6,10 +6,11 @@ const Vol := preload("res://scripts/presentation/map/comete.gd").Vol
 const VolV := preload("res://scripts/presentation/vfx/rank_five/flight.gd")
 const AMBRE := Color("ffa126")
 const DORE := Color("ffdb54")
-const FUMEE_CLAIRE := Color("fff3b2")
-const FUMEE_SOMBRE := Color("77657e")
 const POUSSIERE := Color("715574")
 const ROCHE := Color("683341")
+
+const Fumee := preload("fumee.gd")
+const SILLAGE := Fumee.DUREE
 
 static func voler(plan: Plans, vol: Vol) -> void:
 	var f := vol.age / vol.duree
@@ -32,28 +33,52 @@ static func voler(plan: Plans, vol: Vol) -> void:
 		plan.flash(Plans.LAVE, p - Vector2.from_angle(angle) * 17, 22, f, vol.variation, 0.86)
 
 static func _sillage(plan: Plans, vol: Vol, apres: float) -> void:
-	var vie := 0.35
-	if apres >= vie:
+	if apres >= SILLAGE:
 		return
-	var nombre := 23
-	var sommet := vol.point(vol.age)
-	for i in nombre:
-		var retard := i * vie / nombre
+	if apres == 0.0 and plan.fond.intensite == 1.0 and plan.grains.intensite == 1.0:
+		_en_vol(plan, vol)
+	else:
+		_dissipation(plan, vol, apres)
+
+static func _dissipation(plan: Plans, vol: Vol, apres: float) -> void:
+	var sommet := vol.points[-1]
+	for i in Fumee.NOMBRE:
+		var retard := Fumee.retards[i]
 		if retard > vol.age:
 			break
-		var u := (retard + apres) / vie
+		var u := (retard + apres) / SILLAGE
 		if u >= 1:
 			break
 		var s := fposmod(vol.variation + i * 0.618, 1)
 		# Le bas de ce tronçon est aussi le sommet du suivant.
-		var avant := vol.point(vol.age - (i + 1) * vie / nombre)
+		var avant := vol.point(vol.age - Fumee.retards[i + 1])
 		var r := (1 - u) * vol.taille
 		var pos := sommet + Vector2((s - 0.5) * 18 * u, -26 * u)
-		var fumee := FUMEE_CLAIRE.lerp(FUMEE_SOMBRE, smoothstep(0.03, 0.42, u))
+		var fumee := Fumee.CLAIRE.lerp(Fumee.SOMBRE, smoothstep(0.03, 0.42, u))
 		plan.fond.quad(pos, Vector2.ONE * (12 + 19 * u) * vol.taille, Color(fumee, 0.76 * (1 - u)), 0, Lot.BRUME)
 		plan.fond.segment(avant, sommet, 6 * r, Color(AMBRE, r * r), Lot.FIL)
 		plan.etoile(pos + Vector2(0, 34 * u * s), 8 * r, Color(DORE, r), s)
 		sommet = avant
+
+# La brume et les étoiles gardent leurs décalages tant que l’obus vole.
+# Les tronçons suivent toujours la cible, y compris au premier virage.
+static func _en_vol(plan: Plans, vol: Vol) -> void:
+	if not vol.fumee:
+		vol.fumee = Fumee.new(vol.variation, vol.taille, DORE)
+	var modele := vol.fumee
+	var sommet := vol.points[-1]
+	var etoiles := PackedVector2Array()
+	for i in Fumee.NOMBRE:
+		if Fumee.retards[i] > vol.age:
+			break
+		var avant := vol.point(vol.age - Fumee.retards[i + 1])
+		var pose := Transform2D(0, sommet)
+		plan.fond.ajouter(pose * modele.nuages[i], Fumee.uv_brume, Fumee.couleurs[i])
+		var r := modele.rayons[i]
+		plan.fond.segment(avant, sommet, 6 * r, Color(AMBRE, r * r), Lot.FIL)
+		etoiles.append_array(pose * modele.etoiles[i])
+		sommet = avant
+	plan.grains.ajouter(etoiles, Fumee.uv_etoiles.slice(0, etoiles.size()), modele.reflets.slice(0, etoiles.size()))
 
 static func impact(plan: Plans, vol: Vol, age: float) -> void:
 	if age < 0:

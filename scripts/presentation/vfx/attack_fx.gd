@@ -23,12 +23,24 @@ const ROUGE_CLAIR := Color("ff5142")
 
 var plan: Plans
 var _temps := -INF
+var _centres := PackedVector2Array()
+var _axes := PackedVector2Array()
+var _normales := PackedVector2Array()
+static var _courbure := PackedFloat64Array()
+static var _phases := PackedFloat64Array()
+
+static func _static_init() -> void:
+	for i in range(1, 13):
+		_courbure.append(sin(PI * (i / 12.0)))
+	for i in 39:
+		_phases.append(.11 * sin(i * 5.7))
 
 func _init(parent: Node2D, portee: Node2D) -> void:
 	plan = Plans.new(parent, portee)
 
 func reinitialiser(projection: float) -> void:
 	invalider()
+	plan.couronnes.clear()
 	plan.terrain = Vector2(1, projection)
 	plan.vider()
 
@@ -274,14 +286,25 @@ func _rail(tir: Dictionary, p: Vector2, t: float) -> void:
 func _arc(p: Vector2, q: Vector2, phase: float, f: float, alpha: float) -> void:
 	var normale := p.direction_to(q).orthogonal()
 	var avant := p
+	_centres.clear()
+	_axes.clear()
+	_normales.clear()
 	for i in range(1, 13):
 		var x := i / 12.0
 		var bruit := sin(i * 7.3 + phase + f * 24) + 0.55 * sin(i * 2.16 - 40 * f)
-		var apres := p.lerp(q, x) + normale * sin(PI * x) * bruit * 16
+		var apres := p.lerp(q, x) + normale * _courbure[i - 1] * bruit * 16
 		var marge := (apres - avant) * 0.21
-		plan.fond.segment(avant - marge, apres + marge, 10, Color("7634ff", 0.8 * alpha), Lot.FIL)
-		plan.grains.segment(avant - marge, apres + marge, 4.1, Color("a6dbff", alpha), Lot.FIL)
+		var a := avant - marge
+		var b := apres + marge
+		var demi := a.distance_to(b) * .5
+		if demi > .03:
+			var axe := Vector2.from_angle(a.angle_to_point(b))
+			_centres.append((a + b) * .5)
+			_axes.append(axe * demi)
+			_normales.append(-axe.orthogonal())
 		avant = apres
+	plan.fond.filaments(_centres, _axes, _normales, 10, Color("7634ff", .8 * alpha))
+	plan.grains.filaments(_centres, _axes, _normales, 4.1, Color("a6dbff", alpha))
 
 func _iem(tir: Dictionary, f: float) -> void:
 	var phase: float = tir.phase
@@ -316,7 +339,7 @@ func _fleur(tir: Dictionary, f: float) -> void:
 	plan.flash(Plans.ROSE, tir.p, 122 * tir.force, f, phase, 1 - smoothstep(0.05, 0.55, f))
 	# L'impulsion s'ouvre en corolle. Les pétales se replient en spirale.
 	for i in 39:
-		var s := fposmod(phase + 0.75488 * i + 0.11 * sin(i * 5.7), 1.0)
+		var s := fposmod(phase + 0.75488 * i + _phases[i], 1.0)
 		var u := (f - 0.12 * s) / (0.67 + 0.21 * s)
 		if u <= 0 or u >= 1:
 			continue
@@ -324,8 +347,9 @@ func _fleur(tir: Dictionary, f: float) -> void:
 		var dir := Vector2.from_angle(angle)
 		var rayon: float = tir.rayon * (0.55 + 0.45 * s) * (1 - pow(1 - minf(1, u * 2.3), 3)) * (1 - 0.55 * u * u)
 		var pos: Vector2 = tir.centre + dir * plan.terrain * rayon
-		pos.y -= 30 * (1 - u) + sin(u * PI) * (28 + 60 * s)
-		var taille: float = sin(PI * u) * tir.force * (8.5 + 9.5 * s)
+		var ouverture := sin(PI * u)
+		pos.y -= 30 * (1 - u) + ouverture * (28 + 60 * s)
+		var taille: float = ouverture * tir.force * (8.5 + 9.5 * s)
 		if i % 4:
 			var teinte := ROSE.lerp(Color("ffb580"), 0.58 * s)
 			var largeur := 0.28 + absf(cos(7 * u + s)) * 0.47

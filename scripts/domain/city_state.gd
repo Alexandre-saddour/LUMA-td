@@ -2,6 +2,8 @@ class_name CityState
 extends RefCounted
 ## Les bâtiments et leurs achats sont communs à toutes les cartes.
 
+signal range_changed
+
 const LIGHTHOUSE := "port-1"
 const SKIN_SHOP := "port-6"
 const WORKSHOP_UNLOCK_MAP := 3
@@ -172,6 +174,7 @@ func restore(saved: Variant, legacy_tech: Variant = null,
 				var value: Variant = saved_factory[tower].get(stat)
 				if value is int and value > 0:
 					factory[tower][stat] = mini(value, UPGRADE_LIMITS[stat])
+	range_changed.emit()
 
 func _restore_research(saved: Variant, legacy_tech: Variant) -> void:
 	# Conserver aussi les études des anciens profils qui n’avaient que le laboratoire.
@@ -199,6 +202,7 @@ func unlock_all() -> void:
 	research.unlock_all()
 	for tower in FACTORY_TOWERS:
 		factory[tower] = UPGRADE_LIMITS.duplicate()
+	range_changed.emit()
 
 ## Identifiant du bâtiment à réparer ou de la recherche à acheter en premier.
 func repair_requirement(id: String) -> String:
@@ -274,6 +278,8 @@ func upgrade_model(tower: String, stat: String, wallet: GoldWallet) -> bool:
 	if tower not in factory:
 		factory[tower] = {}
 	factory[tower][stat] = current + 1
+	if stat == "range":
+		range_changed.emit()
 	return true
 
 func bonus_percent(tower: String, stat: String) -> int:

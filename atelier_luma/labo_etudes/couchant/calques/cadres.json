@@ -1,0 +1,344 @@
+{
+  "ombre": [
+    -49,
+    -17,
+    98,
+    51
+  ],
+  "portail": [
+    -35,
+    -66,
+    104,
+    78
+  ],
+  "serre": [
+    -61,
+    -43,
+    122,
+    53
+  ],
+  "roue": [
+    -75,
+    -72,
+    150,
+    144
+  ],
+  "lampion": [
+    -40,
+    -40,
+    80,
+    80
+  ],
+  "carillon": [
+    -34,
+    -47,
+    56,
+    110
+  ],
+  "ciel_bambous": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_bambous": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_bambous": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_bambous": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_bambous": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_bambous": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_lanternes": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "bord_lanternes": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_roue": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "bord_roue": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_eventails": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_eventails": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_eventails": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_eventails": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_eventails": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_eventails": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_fenetre": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_fenetre": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_fenetre": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_fenetre": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_fenetre": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_fenetre": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_brume": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_brume": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_brume": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_brume": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_brume": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_brume": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_torii": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "bord_torii": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "ciel_carillons": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "sol_carillons": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "relief_carillons": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "avant_carillons": [
+    0,
+    0,
+    855,
+    481
+  ],
+  "piste_carillons": [
+    0,
+    80,
+    855,
+    346
+  ],
+  "decor_carillons": [
+    0,
+    0,
+    855,
+    481
+  ]
+}

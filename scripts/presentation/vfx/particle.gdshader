@@ -1,6 +1,14 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "rank_five/couronne.gdshaderinc"
+
+void vertex() {
+	if (abs(UV.y) > 1.0) {
+		couronne(VERTEX, UV, COLOR, true);
+	}
+}
+
 // Les petites formes gardent un cœur contrasté sur les chemins clairs.
 float surface(float d) {
 	float aa = max(0.012, fwidth(d) * 0.56);

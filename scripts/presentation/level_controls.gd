@@ -56,6 +56,7 @@ func reset() -> void:
 
 func leave() -> void:
 	_hud.hover = ""
+	_hud.keyboard_selection = false
 	if _hud.camera:
 		_hud.camera.pointer()
 	else:
@@ -255,6 +256,7 @@ func _update_slider(slider: String, point: Vector2, commit: bool) -> void:
 			feedback.emit("focus")
 
 func _hover(point: Vector2, touch: bool) -> void:
+	_hud.keyboard_selection = false
 	if _pressed and not _pressed.get("slider", "").is_empty():
 		var slider: String = _pressed.slider
 		_hud.hover = slider
@@ -394,6 +396,7 @@ func _key(key: int, shift: bool) -> void:
 	var focus := _hud.hover
 	if _menus.handle_key(key, shift, not _pressed.is_empty()):
 		if _hud.hover and _hud.hover != focus and _session.modal != "pilots":
+			_hud.keyboard_selection = true
 			feedback.emit("focus")
 		return
 	if _session.modal in GameSession.CITY_MENUS:

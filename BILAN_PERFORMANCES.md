@@ -2,6 +2,8 @@
 
 26 décembre 2026 · Validation T19 et revue indépendante des 20 tâches
 
+**Suite de l’audit** · [Résultats T20 à T24](SUIVI_PERFORMANCES.md#t20-à-t24) sur la portée, le dessin des tours, la pause au clavier, les confirmations et la fenêtre minimisée. Les [résultats T25 à T28](SUIVI_PERFORMANCES.md#t25-à-t28) complètent le bilan pour les effets des tours de rang V. Les [mesures T29 à T32](SUIVI_PERFORMANCES.md#t29-à-t32) détaillent le regroupement des détonations, des badges et des auras, le calcul des trajectoires et le poids du paquet. Les [résultats T33 à T38](SUIVI_PERFORMANCES.md#t33-à-t38) couvrent les créatures, les soins, la glace, les modules et les tirs de quatre tours, avec 448 comparaisons visuelles.
+
 ## Mise à jour après T19 · Compression des tours et portraits
 
 **361,45 Mio récupérés** sur le paquet de données. Le même projet, avec les ajouts locaux intervenus depuis T19, passe de 885 161 592 à 506 155 480 octets, soit **844,16 → 482,71 Mio** (−42,8 %). La compression sans perte remplace les imports bruts de T12 et T15. La préparation en arrière-plan, les vignettes et la qualité des textures sont conservées. Les 93 textures décodées, niveaux réduits inclus, et 18 captures de pose et de boutique correspondent octet par octet. La taille des textures importées baisse de 258,41 Mio pour les planches et de 103,03 Mio pour les portraits.

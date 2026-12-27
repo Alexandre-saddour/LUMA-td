@@ -8,11 +8,30 @@ const NEIGE := Color("f5ffff")
 const CIEL := Color("399cff")
 const PROGRAMME := preload("res://scripts/presentation/vfx/rank_five/blizzard.gdshader")
 
+const FLOCONS := 78
+static var _hauteurs := PackedFloat64Array()
+static var _limites := PackedFloat64Array()
+static var _vitesses := PackedFloat64Array()
+static var _rayons := PackedFloat64Array()
+
+var _ligne := PackedVector2Array()
+var _filet := PackedVector2Array()
 var sol: Lot
 var fond: Lot
 var avant: Lot
 
+# Conserver la précision du temps simulé, y compris après une longue partie.
+static func _static_init() -> void:
+	for i in FLOCONS:
+		var y := (fposmod(.75488 * i + .59, 1.0) - .5) * 1.83
+		_hauteurs.append(y)
+		_limites.append(sqrt(1.0 - y * y))
+		_vitesses.append(.68 + .41 * fposmod(.435 * i, 1.0))
+		_rayons.append(1.0 + .57 * sin(7.21 * i))
+
 func _init(terrain: Node2D, air: Node2D) -> void:
+	_ligne.resize(32)
+	_filet.resize(14)
 	sol = Lot.new(terrain, PROGRAMME, true)
 	fond = Lot.new(terrain, Plans.PARTICULE, true)
 	avant = Lot.new(air, Plans.PARTICULE)
@@ -52,38 +71,33 @@ func _rafale(plan: Lot, p: Vector2, r: float, longueur: float, u: float, i: int,
 	var haut := axe.orthogonal() * (-1.0 if i == 0 or i == 3 else 1.0)
 	var courbe := smoothstep(.16, .79, u)
 	var arc := courbe * PI * 1.84
-	var ligne := PackedVector2Array()
 	# Les points sont ordonnés de la pointe au sillage pour effiler le trait.
 	for j in 17:
 		var a := arc * (1.0 - j / 17.0)
 		var v := axe * sin(a) - haut * cos(a)
-		ligne.append(p + (haut + v * (1.0 - a * .10)) * r)
+		_ligne[j] = p + (haut + v * (1.0 - a * .10)) * r
 	for j in 15:
 		var f := j / 14.0
-		ligne.append(p - axe * longueur * f + haut * r * f * (sin(f * 4.8 + i + u * PI) * .73 - .14))
+		_ligne[17 + j] = p - axe * longueur * f + haut * r * f * (sin(f * 4.8 + i + u * PI) * .73 - .14)
 	var largeur := r * .171
-	var pas := .86 / (ligne.size() - 1)
-	plan.ruban(ligne, largeur * 3.1, Color(CIEL, .50 * alpha), pas)
-	plan.ruban(ligne, largeur, Color(GIVRE, .98 * alpha), pas)
+	var pas := .86 / (_ligne.size() - 1)
+	plan.ruban(_ligne, largeur * 3.1, Color(CIEL, .50 * alpha), pas, largeur, Color(GIVRE, .98 * alpha))
 	# Filet parallèle qui se détache du courant principal.
-	var filet := PackedVector2Array()
 	for j in 14:
-		filet.append(ligne[j + 17] - haut * r * (.22 + .24 * sin(j * .31 + u * 3)) - axe * r * .52)
-	plan.ruban(filet, largeur * .72, Color(NEIGE, alpha * .85), .84 / 13)
-	plan.quad(ligne[0], Vector2.ONE * largeur * 1.25, Color(NEIGE, alpha), 0, Lot.BRUME)
+		_filet[j] = _ligne[j + 17] - haut * r * (.22 + .24 * sin(j * .31 + u * 3)) - axe * r * .52
+	plan.ruban(_filet, largeur * .72, Color(NEIGE, alpha * .85), .84 / 13)
+	plan.quad(_ligne[0], Vector2.ONE * largeur * 1.25, Color(NEIGE, alpha), 0, Lot.BRUME)
 
 func _neige(origine: Vector2, taille: Vector2, t: float, alpha: float, sursaut: float) -> void:
-	for i in 78:
-		var graine := fposmod(.75488 * i + .59, 1.0)
-		var y := (graine - .5) * 1.83
-		var limite := sqrt(1.0 - y * y)
-		var u := fposmod(t * (.68 + .41 * fposmod(.435 * i, 1.0)) + .56984 * i, 1.0)
-		var x := (u * 2.0 - 1.0) * limite
+	for i in FLOCONS:
+		var y := _hauteurs[i]
+		var u := fposmod(t * _vitesses[i] + .56984 * i, 1.0)
+		var x := (u * 2.0 - 1.0) * _limites[i]
 		var phase := u * TAU + 1.8 * i
 		var p := origine + Vector2(x, y - x * .14 + .056 * sin(phase)) * taille
 		var a := alpha * smoothstep(.0, .2, u) * (1 - smoothstep(.76, 1.0, u))
 		var angle := -.12 + .17 * cos(phase)
-		var r := 1.0 + .57 * sin(7.21 * i) + .25 * sursaut
+		var r := _rayons[i] + .25 * sursaut
 		if i % 9 == 0:
 			avant.quad(p, Vector2.ONE * 17 * r, Color(CIEL, .52 * a), 0, Lot.BRUME)
 			avant.quad(p, Vector2.ONE * 11 * r, Color(GIVRE, a), phase, Lot.FLOCON)
