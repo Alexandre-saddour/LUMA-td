@@ -1,12 +1,16 @@
 extends Node2D
 ## Les traînées restent entre la lèvre et l'écume. Les oscillations
 ## de la lumière ne déplacent ni la ligne de rive ni les glaçons.
+var _ride := PackedVector2Array([Vector2(-1, .05), Vector2(-.21, -.85),
+		Vector2(.4, -.62), Vector2(1, 0), Vector2(.16, 1.), Vector2(-.31, .56)])
 var secondes := 0.
 var carte: Dictionary
+var reflets_de_derive := false
 
 
-func installer(plan: Dictionary, _ile: Node2D) -> void:
+func installer(plan: Dictionary, ile: Node2D) -> void:
 	carte = plan
+	reflets_de_derive = ile.cle == "derive"
 
 
 func placer(t: float) -> void:
@@ -14,7 +18,25 @@ func placer(t: float) -> void:
 	queue_redraw()
 
 
+func _eclats(t: float) -> void:
+	# La rive est fixe. Le cœur d’une ride s’étire sans suivre la suivante.
+	for i: int in carte.reflets.size():
+		var p: Array = carte.reflets[i]
+		var phase := t * 1.8 + i * 2.65
+		# La sixième ride prolonge la lumière de la glace au sud du portail.
+		var couleur := Color("58fdf3") if i == 5 else Color("fff187")
+		couleur.a = .32 + .3 * sin(phase)
+		var k: float = p[2] * (.46 + .25 * cos(phase))
+		var centre := Vector2(p[0] + 3.2 * sin(phase), p[1])
+		draw_set_transform(centre, 0., Vector2(k, 1.))
+		draw_colored_polygon(_ride, couleur)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
+	if reflets_de_derive:
+		_eclats(secondes)
+		return
 	var j := 0
 	for p in carte.get("reflets", []):
 		var phase := secondes * 2.2 + j * 2.65

@@ -714,8 +714,8 @@ func _test_persistance_reprise_skip_story_admin() -> void:
 	var relu := Luma.new_session()
 	stockage.read(relu, "niveau_1")
 	_verifier(relu.achievements.unlocked_count() == s.achievements.unlocked_count(), "Succès sauvegardés et relus")
-	_verifier(relu.achievements.counters.kills == s.achievements.counters.kills and relu.achievements.counters.kills >= 400, "Compteur d’éliminations sauvegardé")
-	_verifier(relu.achievements.counters.waves == 8, "8 vagues défendues sauvegardées")
+	_verifier(relu.achievements.counters.kills == s.achievements.counters.kills and relu.achievements.counters.kills == 291, "Compteur d’éliminations sauvegardé")
+	_verifier(relu.achievements.counters.waves == 6, "6 vagues défendues sauvegardées")
 
 	# 3) Transfert de carte + reprise RunSnapshot préservant run_stats (vente enregistrée avant reprise)
 	s.profile.record_visit("niveau_2")

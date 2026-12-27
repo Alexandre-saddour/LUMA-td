@@ -4,9 +4,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/desert/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/desert/dunes/horizon.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/desert/dunes/panorama.png" id="panorama"]
+[ext_resource type="Resource" path="res://content/terrains/dunes.tres" id="relief"]
+[ext_resource type="PackedScene" path="res://scenes/oasis_dunes.tscn" id="oasis"]
 [ext_resource type="Texture2D" path="res://assets/atlas/desert/planete.svg" id="planete"]
-[ext_resource type="Texture2D" path="res://assets/atlas/desert/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/desert/socle_dunes.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/desert/decor_07.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/desert/chemin_07.svg" id="piste"]
 [ext_resource type="Resource" path="res://content/terrains/desert.tres" id="terrain"]
@@ -43,36 +46,51 @@ scale = Vector2(2.50626566, 2.50626566)
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
 
+[node name="CielOuest" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(-512, 0)
+texture = ExtResource("panorama")
+centered = false
+hframes = 2
+region_filter_clip_enabled = true
+
+[node name="CielEst" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(2560, 0)
+texture = ExtResource("panorama")
+centered = false
+hframes = 2
+frame = 1
+region_filter_clip_enabled = true
+
 [node name="Planete" parent="Decor" index="1"]
-position = Vector2(35, 88)
+position = Vector2(43, 71)
 scale = Vector2(0.26, 0.26)
 texture = ExtResource("planete")
 
 [node name="Details" parent="Decor" index="2"]
 texture = ExtResource("details")
 
-[node name="Brise" parent="Decor" index="3"]
-ambiance = 1
-
-[node name="Source_01" type="Sprite2D" parent="Decor" index="4"]
+[node name="Source_01" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(960, 740)
 scale = Vector2(0.362934363, 0.362934363)
 texture = ExtResource("source")
 
-[node name="Cactus_fleuri_02" type="Sprite2D" parent="Decor" index="5"]
+[node name="Cactus_fleuri_02" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(1124, 744)
 scale = Vector2(-0.194174757, 0.194174757)
 texture = ExtResource("cactus-fleuri")
 
-[node name="Cactus_fleuri_03" type="Sprite2D" parent="Decor" index="6"]
+[node name="Cactus_fleuri_03" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(804, 744)
 scale = Vector2(0.219184884, 0.219184884)
 texture = ExtResource("cactus-fleuri")
 
-[node name="Cactus_fleuri_04" type="Sprite2D" parent="Decor" index="7"]
+[node name="Cactus_fleuri_04" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(1528, 656)
 scale = Vector2(-0.155339806, 0.155339806)
 texture = ExtResource("cactus-fleuri")
+
+[node name="Brise" parent="Decor" index="3"]
+ambiance = 1
 
 [node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
 supports = PackedStringArray("Socle_30")
@@ -92,9 +110,13 @@ rayon = 37.0
 hauteur = 17.0
 graine = 157
 
+[node name="Oasis" parent="Decor" instance=ExtResource("oasis")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.50626566, 2.50626566)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 29696241
 profil = ExtResource("terrain")
@@ -233,3 +255,5 @@ scale = Vector2(-1.00250627, 1.00250627)
 
 [node name="Portee" parent="." index="4"]
 guider_avant_depart = true
+
+[connection signal="animate" from="." to="Decor/Oasis" method="actualiser"]

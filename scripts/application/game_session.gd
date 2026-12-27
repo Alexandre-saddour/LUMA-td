@@ -147,7 +147,8 @@ var services_unlocked: bool:
 
 var can_continue: bool:
 	get:
-		return modal == "won" and game.state == "won" and services_unlocked and next_level > 0
+		return (modal == "won" or (modal == "city" and flow.parent() == "won")) \
+			and game != null and game.state == "won" and services_unlocked and next_level > 0
 
 var can_open_skin_shop: bool:
 	get:
@@ -324,6 +325,9 @@ func _on_activity_changed() -> void:
 
 func back() -> void:
 	if story_active:
+		return
+	if modal == "city" and can_continue:
+		continue_campaign()
 		return
 	if modal == "purchase":
 		pending_skin = ""

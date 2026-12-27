@@ -1,5 +1,5 @@
 extends "res://atelier_luma/commun/ile.gd"
-## Motifs et mouvement partagés par les deux jardins suspendus.
+## Motifs et mouvement partagés par les jardins suspendus.
 const DOSSIER := "res://atelier_luma/labo_couchant/"
 const SOCLE_JARDIN := preload("calques/socle.png")
 var secondes := 0.
@@ -28,12 +28,14 @@ func _installer_petales(decor: Node2D, petales: Array) -> void:
 
 
 func _installer_acces(p: Dictionary, taille_socle: float) -> void:
-	# La vallée et les bambous partagent le portail, la serre et l’ombre.
-	_preparer_calques(DOSSIER + "calques/bambous/")
+	# Une carte peut adapter la serre au dernier virage de sa piste.
 	var acces := _groupe("Acces")
-	for cle in ["portail", "serre"]:
-		var coord: Array = p[cle]
-		_motif(acces, cle, coord, coord[2] if coord.size() > 2 else 1.)
+	if not _cadres.has("serre"):
+		_preparer_calques(DOSSIER + "calques/bambous/")
+	_motif(acces, "serre", p.serre, p.serre[2] if p.serre.size() > 2 else 1.)
+	if not _cadres.has("portail"):
+		_preparer_calques(DOSSIER + "calques/bambous/")
+	_motif(acces, "portail", p.portail, p.portail[2] if p.portail.size() > 2 else 1.)
 	_installer_socles(p.socles.map(_point), SOCLE_JARDIN, taille_socle, Rect2(-43, -12, 86, 42))
 	for nom in ["Piste", "Acces", "Socles"]:
 		couches[nom].z_index = 1

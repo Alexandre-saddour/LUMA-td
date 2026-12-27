@@ -10,6 +10,9 @@ const TOWER_ICONS: Dictionary[String, int] = {
 	"artillerie": 5, "givre": 7, "iem": 8, "inhibitrice": 9,
 }
 const HUD_FONT: Font = preload("res://assets/Nunito.ttf")
+const DOCK_FONT: Font = preload("res://assets/hud/nacre/Nunito-ExtraBold.woff2")
+const DOCK_COIN := preload("res://assets/hud/nacre/piece.svg")
+const DOCK_CLOUDS := preload("res://assets/hud/nacre/nuages.svg")
 const NAVY := Color("051b42")
 const PAPER := Color("f7fbff")
 const PALE := Color("b8d9fa")
@@ -127,23 +130,24 @@ func _symbol(key: String, x: float, y: float, w: float, h := 0.0, alpha := 1.0) 
 	draw_texture_rect(SYMBOLS[key], box, false, Color(1, 1, 1, alpha * _draw_alpha))
 
 # Dans la maquette les textes sont placés par leur ligne de base.
-func draw_text_at(value, x: float, y: float, px: int, ink := PAPER, limit := 0.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func draw_text_at(value, x: float, y: float, px: int, ink := PAPER, limit := 0.0,
+		align := HORIZONTAL_ALIGNMENT_LEFT, font: Font = HUD_FONT) -> void:
 	var text := str(value)
 	if text.is_empty() or _draw_alpha <= 0.004:
 		return
-	var width := HUD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if limit > 0 and width > limit:
 		px = maxi(1, floori(px * limit / width))
-		width = HUD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if align == HORIZONTAL_ALIGNMENT_CENTER:
 		x -= width * 0.5
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		x -= width
-	draw_string(HUD_FONT, Vector2(x, y).round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, _alpha(ink))
+	draw_string(font, Vector2(x, y).round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, _alpha(ink))
 
-func draw_label(value, x: float, y: float, px: int, ink = null, left := false, limit := 0.0) -> void:
+func draw_label(value, x: float, y: float, px: int, ink = null, left := false, limit := 0.0, font: Font = HUD_FONT) -> void:
 	draw_text_at(value, x, y + px * 0.34, px, PAPER if ink == null else ink, limit,
-			HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_CENTER)
+			HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_CENTER, font)
 
 func _ability_wait(tower: TowerState, now: float) -> float:
 	# Éviter qu’un arrondi du pas de simulation ajoute un dixième au compteur.
@@ -476,9 +480,26 @@ func _hud_fades(combat: bool, right := -1.0, top_offset := 0.0, bottom_offset :=
 		area.size.x = right + screen_margin().x - area.position.x
 	draw_hud_gradient(Rect2(area.position + Vector2(0, top_offset), Vector2(area.size.x, 174)), Color("071637ef"), Color("07163700"))
 	if combat:
-		draw_hud_gradient(Rect2(area.position.x, area.end.y - 244 + bottom_offset, area.size.x, 244), Color("091d4400"), Color("081b3d"))
+		var height := HudLayout.DOCK_HEIGHT
+		_dock_clouds(Rect2(area.position.x, area.end.y - height + bottom_offset, area.size.x, height))
 	else:
 		draw_hud_gradient(Rect2(area.position.x, area.end.y - 192 + bottom_offset, area.size.x, 192), Color("03163900"), Color("03163988"))
+
+func _dock_clouds(box: Rect2) -> void:
+	# Les fleurs et les étoiles gardent leur largeur. Seuls les nuages du milieu s’étirent.
+	var tint := _alpha(Color.WHITE)
+	if box.size.x == HudLayout.REFERENCE_SIZE.x:
+		draw_texture_rect(DOCK_CLOUDS, box, false, tint)
+		return
+	var size := DOCK_CLOUDS.get_size()
+	var edge := 240.0
+	var source := edge * size.x / HudLayout.REFERENCE_SIZE.x
+	draw_texture_rect_region(DOCK_CLOUDS, Rect2(box.position, Vector2(edge, box.size.y)),
+			Rect2(0, 0, source, size.y), tint)
+	draw_texture_rect_region(DOCK_CLOUDS, box.grow_individual(-edge, 0, -edge, 0),
+			Rect2(source, 0, size.x - source * 2, size.y), tint)
+	draw_texture_rect_region(DOCK_CLOUDS, Rect2(box.end.x - edge, box.position.y, edge, box.size.y),
+			Rect2(size.x - source, 0, source, size.y), tint)
 
 func _hud_card(rect: Rect2, action := "", selected := false, primary := false, disabled := false, radius := HudLayout.CARD_RADIUS) -> void:
 	var fill := HUD_ACTION if primary else Color("114979") if selected else HUD_CARD

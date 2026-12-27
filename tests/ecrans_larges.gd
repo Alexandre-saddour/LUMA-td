@@ -98,13 +98,23 @@ func _format(taille: Vector2i) -> void:
 	_verifier(absf(viewport.x / viewport.y - float(taille.x) / taille.y) <= 1.0 / viewport.y, "Le viewport occupe tout le format")
 	_verifier(root.canvas_transform.origin.is_equal_approx(marge), "Carte centrée")
 	_verifier(jeu.get_node("Interface").offset.is_equal_approx(marge), "HUD centré")
+	var bandeau: HudLayout = jeu.hud.layout
+	_verifier(bandeau.cards.size() == 9 and not bandeau.scrollable, "Les neuf tours tiennent sur une rangée")
+	for i in bandeau.cards:
+		var carte: Rect2 = bandeau.cards[i]
+		var centre := carte.get_center() + Vector2(0, marge.y)
+		for decalage in [Vector2(-44, -52), Vector2.ZERO, Vector2(0, 56)]:
+			_verifier(jeu.hud.hit(centre + decalage) == "buy%d" % i, "Raccourci, tour et prix cliquables • %d" % i)
+	for decalage in [Vector2(120, 38), Vector2(60, 80), Vector2(262, 56)]:
+		_verifier(jeu.hud.hit(HudLayout.START.position + marge + decalage) == "start", "Lancement par le libellé, la vague et l’orbite")
+	_verifier(jeu.hud.hit(HudLayout.PILOT_PORTRAIT.get_center() + Vector2(-marge.x, marge.y)) == "pilots", "Pilote en bas à gauche")
 	var terrain: Rect2 = jeu.hud.camera.terrain_area()
 	var decor: Node2D = jeu.carte.get_node("Decor")
 	var zone := decor.global_transform * TerrainCamera.CADRE_ILE
 	_verifier(zone.get_center().is_equal_approx(terrain.get_center()), "Île centrée entre les commandes")
-	_verifier(terrain.grow(0.01).encloses(zone)
-			and (is_equal_approx(zone.size.x, terrain.size.x) or is_equal_approx(zone.size.y, terrain.size.y)),
-			"Le cadrage exploite toute la largeur ou la hauteur disponible")
+	var occupation := zone.size / terrain.size
+	_verifier(terrain.encloses(zone) and is_equal_approx(maxf(occupation.x, occupation.y), TerrainCamera.INITIAL),
+			"Le cadrage initial occupe 95 % de la largeur ou de la hauteur disponible")
 	for i in jeu.session.game.board.slots.size():
 		var point: Vector2 = jeu.carte.to_global(jeu.session.game.board.slots[i])
 		_verifier(terrain.grow(-42).has_point(point) and jeu.controls._target(point) == "pad%d" % i, "Socle %d accessible" % i)
@@ -143,9 +153,18 @@ func _jouer() -> void:
 	await process_frame
 	_verifier(jeu.hud.camera.zoom == 2.0 and jeu.carte.to_global(point).is_equal_approx(centre), "Zoom et centre conservés au redimensionnement")
 	jeu.hud.camera.ensemble()
+	for i in 2:
+		_touche(KEY_MINUS)
+	root.size = Vector2i(1920, 1200)
+	await process_frame
+	var ile: Node2D = jeu.carte.get_node("Decor")
+	var cadre := ile.global_transform * TerrainCamera.CADRE_ILE
+	_verifier(jeu.hud.camera.zoom == TerrainCamera.MINIMUM and cadre.get_center().is_equal_approx(jeu.hud.camera.terrain_area().get_center()), "Recul conservé et île centrée après redimensionnement")
+	root.size = Vector2i(1600, 720)
+	await process_frame
 	_clic(jeu.hud.layout.cards[0].get_center())
 	_clic(jeu.carte.to_global(jeu.session.game.board.slots[1]), true)
-	_verifier(jeu.session.game.towers[1] != null, "Construction tactile sur grand écran")
+	_verifier(jeu.session.game.towers[1] != null, "Construction tactile sur grand écran en recul")
 	_clic(HudLayout.PILOT_PORTRAIT.get_center() - Vector2(jeu.hud.layout.margin.x, 0))
 	_verifier(jeu.session.modal == "pilots", "Sélecteur de pilotes")
 	root.size = Vector2i(1280, 720)

@@ -287,7 +287,7 @@ func _end_wave() -> void:
 	# pas produire l’intégralité de la rente de l’archipel.
 	var defended := wave_defended
 	var reward := current_wave.definition.reward if defended else 0
-	current_wave.city_income = _city.income_per_wave if defended else 0
+	current_wave.city_income = _city.income_per_wave * current_wave.definition.city_payments if defended else 0
 	var payout := reward + current_wave.city_income
 	wallet.credit(payout)
 	current_wave.income += payout

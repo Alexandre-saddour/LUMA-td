@@ -67,6 +67,7 @@ func _jouer() -> void:
 	var jardin := JARDIN.instantiate()
 	jardin._storage = stockage
 	jardin.session.sound = false
+	jardin.session.skip_story = true
 	jardin.session.profile.wallet = GoldWallet.new(340)
 	jardin.session.profile.city = preload("res://tests/balance.gd").ville_equipee()
 	root.add_child(jardin)
@@ -95,7 +96,7 @@ func _jouer() -> void:
 			_touche(KEY_ESCAPE)
 		_fin_vague(s)
 		var vague := s.game.current_wave
-		var revenu := 3 if i == 0 else 4
+		var revenu := 3 if i == 0 else (8 if i in [2, 5] else 4)
 		_verifier(vague.city_income == revenu and s.game.gold == avant + vague.income, "Versement unique, vague %d" % (i + 1))
 		verse += vague.city_income
 		if i == 0:
@@ -107,14 +108,14 @@ func _jouer() -> void:
 			s.advance(3.0)
 			_verifier(vague.city_income == 3, "Pas de versement rétroactif")
 			_profil(167, 4)
-	_verifier(s.modal == "won" and verse == 31 and s.game.wave == 8, "Huit versements, dernière vague incluse")
-	_profil(986 + 31, 4)
+	_verifier(s.modal == "won" and verse == 31 and s.game.wave == 6, "Huit versements, dernière vague incluse")
+	_profil(1221 + 31, 4)
 	_clic(current_scene.hud.layout.menu_buttons("won")["continue"].get_center())
 	await process_frame
 	await process_frame
 	current_scene.set_process(false)
 	s = current_scene.session
-	_verifier(s.game.level.number == 2 and s.game.gold == 1017 and s.city.income_per_wave == 4, "Transfert à la deuxième carte")
+	_verifier(s.game.level.number == 2 and s.game.gold == 1252 and s.city.income_per_wave == 4, "Transfert à la deuxième carte")
 	_verifier(s.game.build(3, "comete"), "Défense des marées")
 	s.launch()
 	_fin_vague(s)
@@ -140,5 +141,5 @@ func _jouer() -> void:
 	_profil(0, 0)
 	_verifier(current_scene.session.city.built.is_empty(), "Lieux et progression effacés")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Revenu de la ville • %d pièces en 8 vagues • %d erreur(s)" % [verse, erreurs])
+	print("Revenu de la ville • %d pièces en 6 vagues • %d erreur(s)" % [verse, erreurs])
 	quit(0 if erreurs == 0 else 1)

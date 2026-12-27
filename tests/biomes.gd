@@ -71,7 +71,7 @@ func _jouer(n: int, session: GameSession) -> void:
 	var jeu := session.game
 	var niveau := jeu.level
 	var livre := Bestiary.new(niveau)
-	_verifier(jeu.waves.size() == [8, 8, 12, 12, 15][(n - 1) % 5], "Nombre de vagues • %d" % n)
+	_verifier(jeu.waves.size() == (6 if n == 1 else [8, 8, 12, 12, 15][(n - 1) % 5]), "Nombre de vagues • %d" % n)
 	var boss := jeu.waves[-1].boss
 	_verifier((boss.id if boss else "") == (BOSS[(n - 1) / 5] if n % 5 == 0 else ""), "Boss de chaque biome")
 	var precedent := []

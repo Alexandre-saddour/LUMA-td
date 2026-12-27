@@ -2,7 +2,7 @@
 // Le modèle n'intervient que dans la visionneuse.
 const fs = require('node:fs')
 const path = require('node:path')
-module.exports=function apercu(dessin, {titre, fichier, dossier, variante=false, terrainVariable=false, reference='reference.png'}) {
+module.exports=function apercu(dessin, {titre, fichier, dossier, variante=false, terrainVariable=false, comparer=false, reference='reference.png'}) {
 const racine = path.resolve(dessin, '../../../build', dossier)
 const sources = [
   path.resolve(dessin,'..',reference),
@@ -66,7 +66,7 @@ ${variante?'<button id="variante" aria-pressed="false" title="Changer de tracé 
 const images = ${JSON.stringify(donnees)}
 const q=s=>document.querySelector(s), zone=q('#cadre'), repere=q('#ligne'), plan=q('#carte'), etat=q('#zoom')
 const vues=[...document.querySelectorAll('#vues button')],couches=[...document.querySelectorAll('#layers button')]
-let vue=0, couche=0, t=.5, zoom=1, x=0, y=0, forcer=false, souris=null
+let vue=${comparer?1:0}, couche=0, t=.5, zoom=1, x=0, y=0, forcer=false, souris=null
 const changer=q('#variante')
 let deplace=false
 q('#source').src=images[0]

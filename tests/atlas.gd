@@ -64,7 +64,7 @@ func _cartes(atlas: MapAtlas) -> void:
 		_verifier(livre.level.number == i + 1 and page.preview != null, "Ordre et aperçu des cartes")
 		_verifier(page.preview.get_size() == Vector2(832, 468), "Définition de chaque aperçu")
 		var slot_path := page.view.slot_texture.resource_path if page.view else page.slot_texture_path
-		_verifier(slot_path.get_base_dir() == MapAtlas.PLANETS[i / 5].resource_path.get_base_dir(), "Socle du biome • " + livre.level.title)
+		_verifier(slot_path.begins_with(MapAtlas.PLANETS[i / 5].resource_path.get_base_dir() + "/"), "Socle du biome • " + livre.level.title)
 		_verifier(page.slot_count > 0 and page.starters.is_empty(), "Socles et départ • " + livre.level.title)
 		_verifier(page.wrecks.values() == (["comete"] if i == 1 else []), "Ruines visibles • " + livre.level.title)
 		_verifier(livre.level.biome == BIOMES[i / 5], "Cinq cartes par biome")
@@ -76,7 +76,7 @@ func _cartes(atlas: MapAtlas) -> void:
 			noms.append(fiche.species.id)
 			maximum += fiche.total * fiche.species.loot
 			_verifier(page.theme.creatures[fiche.species.id].right != null and not fiche.species.guide.is_empty(), "Portrait et conseil")
-			_verifier(fiche.counts.size() == [8, 8, 12, 12, 15][i % 5], "Effectifs de toutes les vagues")
+			_verifier(fiche.counts.size() == (6 if i == 0 else [8, 8, 12, 12, 15][i % 5]), "Effectifs de toutes les vagues")
 		var attendus: Array = RENCONTRES[i / 5].slice(0, i % 5 + 1)
 		_verifier(atlas.entry.species.id == attendus.back() and not atlas.entry.species.strategy.is_empty(), "Découverte sélectionnée")
 		if i / 5 in DUOS:
@@ -166,8 +166,8 @@ func _jouer() -> void:
 	_verifier(atlas.entry.species.id == "carapace" and atlas.entry.min_hp == 118, "Carapace au jardin dès la vague 2")
 	_clic(int(zones.mob_0.get_center().x), 684, true)
 	_verifier(atlas.entry.species.id == "pom" and atlas.entry.min_hp == s.game.mobs[0].max_hp, "PV identiques au jeu")
-	_clic(1242, 965)
-	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 44, "Les 44 Pom de la troisième vague")
+	_clic(int(atlas._areas["wave_2"].get_center().x), 965)
+	_verifier(atlas.wave_index == 2 and atlas.entry.counts[2] == 41, "Les 41 Pom de la troisième vague")
 	_verifier(atlas.entry.species.health_at(s.game.level.waves[2].power) == 51, "Puissance de la troisième vague")
 	_clic(1648, 901)
 	_verifier(atlas.wave_index == -1, "Retour à toutes les vagues")

@@ -128,11 +128,15 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 		return false
 	if not board.validation_error(level).is_empty():
 		return false
+	if not data.get("waves") is Array:
+		return false
+	# Une partie du Jardin déjà engagée conserve ses huit vagues et ses primes.
+	if level.number == 1 and level.roster and data.waves.size() == BiomeRoster.SHORT.size():
+		level = level.duplicate()
+		level.waves = level.roster.make_waves(1, level.visitors, level.final_power, true)
 	# Reconstruire sans transactions ni événements, puis relier la scène à la partie complète.
 	var game := Simulation.new(level, board, session.campaign, session.wallet, session.city)
 	if not game.restore_state(data):
-		return false
-	if not data.get("waves") is Array:
 		return false
 	if data.version == 1 and level.roster:
 		if not _resume_single_portal(game, data.waves):
@@ -213,7 +217,7 @@ static func _resume_single_portal(game: Simulation, saved: Array) -> bool:
 		return false
 	if game.state == "won" and game.wave not in [1, 12]:
 		return false
-	var schedule: Array = BiomeRoster.SCHEDULES[(game.level.number - 1) % 5]
+	var schedule: Array = BiomeRoster.GARDEN if game.level.number == 1 else BiomeRoster.SCHEDULES[(game.level.number - 1) % 5]
 	var finished := schedule.bsearch(cleared)
 	if cleared == 12 or (active and cleared == 11):
 		finished = game.waves.size() - int(active)

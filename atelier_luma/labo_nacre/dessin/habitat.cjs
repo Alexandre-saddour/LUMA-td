@@ -52,32 +52,47 @@ function banc(){
   ligne('M26 -22Q31 -24 32 -17','132989',3.65)
 }
 
-function semis(){
+function pousse(){
+  ligne('M0 0V-14','ffcf1d',4.6)
+  forme('M0 -12C-8 -13 -18 -17 -19 -31Q-3 -33 0 -20Q4 -32 18 -31Q18 -16 0 -12Z',v(-32,-12,'fff893','ffda15'))
+  forme('M-14 -26Q-8 -26 0 -15Z','ffffb4')
+}
+
+function semis(derniere=true){
   forme('M-182 18Q-135 4 -67 -14Q-41 -19 -15 -10C-4 -1 -26 9 -67 15C-128 24 -183 37 -197 29C-207 25 -197 20 -182 18Z',v(-10,26,'bd8073','965679','7c4a71'))
   for(const [x,y] of [[-161,19],[-121,11],[-85,4],[-52,-3]]){
     groupe(c=>{
       c.translate(x,y)
       ovale(3,0,16,3.8,'572d62',.79)
-      ligne('M0 0V-14','ffcf1d',4.6)
-      forme('M0 -12C-8 -13 -18 -17 -19 -31Q-3 -33 0 -20Q4 -32 18 -31Q18 -16 0 -12Z',v(-32,-12,'fff893','ffda15'))
-      forme('M-14 -26Q-8 -26 0 -15Z','ffffb4')
+      if(derniere || x!==-52)pousse()
     })
   }
 }
 
-function jardinier(){
-  semis()
+function ombre(){
   ovale(12,-2,39,7,'22369c')
   ovale(8,-1,22,6,'0d2584')
+}
+
+function buste(){
   forme('M15 -36L29 -43Q39 -46 41 -24L26 -12Z',h(21,40,'0535cf','005afa','072fc7'))
   forme('M-6 -37L16 -43Q32 -29 30 -9Q28 -3 8 -1L-2 -11Z',h(-6,29,'dbd2fb','fffef6','bbb1f0'))
   forme('M3 -13Q14 -10 23 -16L25 -8Q16 -3 9 -4Z','fff8fc')
   forme('M-10 -31Q10 -23 20 -42L26 -35Q14 -20 -6 -24Z','0a309f')
+}
+
+function manche(){
   forme('M-10 -21Q6 -21 10 -30L18 -23Q14 -11 -6 -13Z','faf9ff')
+}
+
+function pelle(){
   forme('M-11 -24Q-2 -22 -2 -12L-17 -12Q-20 -19 -11 -24Z',v(-22,-12,'194de3','001b9d'))
   ligne('M-18 -17L-36 -9','ffdc83',4.1)
   forme('M-21 -10Q-38 -1 -47 -2Q-40 -14 -28 -17Z',v(-16,-1,'f7feff','6dd5ed'))
   ligne('M-29 -15L-41 -6','f0ffff',1.9)
+}
+
+function casque(){
   ovale(-1,-55,27.7,28.5,h(-30,24,'fffdfb','fefdfc','dfd4fb'))
   forme('M-26 -45Q-17 -21 10 -35L18 -38Q-11 -13 -26 -45Z','bdc7fc')
   ovale(-6,-54,19.5,18.3,v(-72,-36,'112ec2','051489','020e74'))
@@ -89,4 +104,13 @@ function jardinier(){
   })
   ligne('M-3 -39Q5 -42 8 -51','2143df',1.53)
 }
-module.exports={fenetre,dôme,banc,jardinier}
+
+function jardinier(){
+  semis()
+  ombre()
+  buste()
+  manche()
+  pelle()
+  casque()
+}
+module.exports={fenetre,dôme,banc,jardinier, potager:{semis,pousse,ombre,buste,manche,pelle,casque}}

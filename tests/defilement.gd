@@ -61,13 +61,14 @@ func _ordre_tours(premiere: int) -> void:
 		if not jeu.hud.towers.is_processing():
 			break
 		await process_frame
-	_verifier(not jeu.hud.towers.is_processing() and jeu.hud.layout.cards.size() == 3, "Fin du mouvement des tours")
-	var fin: int = jeu.level.towers.size() - HudLayout.VISIBLE_TOWERS
+	var visibles := mini(jeu.level.towers.size(), HudLayout.VISIBLE_TOWERS)
+	_verifier(not jeu.hud.towers.is_processing() and jeu.hud.layout.cards.size() == visibles, "Fin du mouvement des tours")
+	var fin: int = jeu.level.towers.size() - visibles
 	_verifier(jeu.hud.layout.tower_offset == premiere, "Position de la rangée de tours")
 	_verifier(jeu.hud.hit(HudLayout.TOWER_ARROWS.tower_prev.get_center()) == ("tower_prev" if premiere > 0 else ""), "Limite gauche des tours")
 	_verifier(jeu.hud.hit(HudLayout.TOWER_ARROWS.tower_next.get_center()) == ("tower_next" if premiere < fin else ""), "Limite droite des tours")
-	for i in 3:
-		var centre := HudLayout.TOWER_ROW.get_center() + Vector2((i - 1) * HudLayout.TOWER_STRIDE, 0)
+	for i in visibles:
+		var centre := HudLayout.TOWER_ROW.get_center() + Vector2((i - (visibles - 1) * 0.5) * HudLayout.TOWER_STRIDE, 0)
 		_verifier(jeu.hud.hit(centre) == "buy%d" % (premiere + i), "Carte de tour alignée et cliquable")
 
 func _trois_tours() -> void:
@@ -94,7 +95,7 @@ func _tours() -> void:
 	var zoom: float = jeu.hud.camera.zoom
 	var or_avant := s.game.gold
 	var centre := HudLayout.TOWER_ROW.get_center()
-	var gauche := centre - Vector2(HudLayout.TOWER_STRIDE, 0)
+	var gauche: Vector2 = jeu.hud.layout.cards[0].get_center()
 	await _ordre_tours(0)
 	# Glisser Luciole sur la rangée avec un socle choisi ne doit rien construire.
 	s.select_slot(0)
@@ -103,15 +104,17 @@ func _tours() -> void:
 	_souris(gauche, MOUSE_BUTTON_WHEEL_LEFT)
 	await _ordre_tours(0)
 	_souris(gauche, MOUSE_BUTTON_LEFT)
-	_glisser(gauche - Vector2(140, 0))
-	_verifier(jeu.hud.layout.cards.keys() == [0, 1, 2, 3] and jeu.hud.hit(HudLayout.TOWER_ROW.position + Vector2(-7, 26)) == "", "Quatre cartes différentes pendant le glissement")
-	_souris(gauche - Vector2(210, 0), MOUSE_BUTTON_LEFT, false)
+	_glisser(gauche - Vector2(HudLayout.TOWER_STRIDE * 0.4, 0))
+	_verifier(jeu.hud.layout.cards.keys() == range(HudLayout.VISIBLE_TOWERS + 1)
+			and jeu.hud.hit(HudLayout.TOWER_ROW.position + Vector2(-7, 26)) == "", "Deux cartes partielles pendant le glissement")
+	_souris(gauche - Vector2(HudLayout.TOWER_STRIDE * 0.65, 0), MOUSE_BUTTON_LEFT, false)
 	await _ordre_tours(1)
 	_verifier(s.chosen == 0 and not s.game.towers[0], "Glissement sans achat sur le socle choisi")
 	# La carte Comète est verrouillée. Elle reste utilisable pour déplacer la rangée.
-	_doigt(centre, true)
-	_glisser(centre - Vector2(88, 2), true)
-	_doigt(centre - Vector2(88, 2), false)
+	var comete: Vector2 = jeu.hud.layout.cards[2].get_center()
+	_doigt(comete, true)
+	_glisser(comete - Vector2(88, 2), true)
+	_doigt(comete - Vector2(88, 2), false)
 	await _ordre_tours(2)
 	_clic(HudLayout.TOWER_ARROWS.tower_next.get_center())
 	await _ordre_tours(3)
@@ -139,9 +142,15 @@ func _tours() -> void:
 	_verifier(s.game.gold == or_avant and s.chosen == 0 and s.buy.is_empty(), "Navigation sans achat ni annulation")
 	_verifier(jeu.hud.camera.zoom == zoom, "La molette sur les tours laisse le zoom intact")
 	_touche(KEY_ESCAPE)
-	_touche(KEY_6)
+	_touche(KEY_9)
+	await _ordre_tours(0)
+	_verifier(s.buy == "essai_5", "La neuvième tour répond à son raccourci sans déplacer le bandeau")
+	_touche(KEY_ESCAPE)
+	for i in 3:
+		_touche(KEY_TAB)
 	await _ordre_tours(3)
-	_verifier(s.buy == "essai_2", "Le raccourci de la dernière tour atteint le bord droit")
+	_clic(jeu.hud.layout.cards[11].get_center())
+	_verifier(s.buy == "essai_8", "La dernière tour du catalogue étendu reste cliquable")
 	_touche(KEY_1)
 	await _ordre_tours(0)
 	_verifier(s.buy == "luciole", "Retour direct en première position")
@@ -233,11 +242,10 @@ func _ouvrir(etendu: bool) -> void:
 	jeu.level = jeu.level.duplicate()
 	jeu.level.towers = jeu.level.towers.slice(0, 3)
 	if etendu:
-		# Six modèles dans une copie locale du niveau, sans modifier la campagne.
-
+		# Douze modèles dans une copie locale du niveau, sans modifier la campagne.
 		jeu.carte.skin = jeu.carte.skin.duplicate()
 		jeu.carte.skin.towers = jeu.carte.skin.towers.duplicate()
-		for i in 3:
+		for i in 9:
 			var tour := jeu.level.towers[0].duplicate() as TowerDefinition
 			tour.id = "essai_%d" % i
 			# Les modèles d’essai n’héritent pas des spécialisations réservées à Luciole.

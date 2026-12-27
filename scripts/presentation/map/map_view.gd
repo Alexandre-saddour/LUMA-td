@@ -4,6 +4,8 @@ extends Node2D
 ## L’adaptateur de carte fournit une géométrie locale puis affiche une simulation.
 
 signal animate(time: float, dt: float, target: Vector2)
+## Les décors qui suivent un combat se resynchronisent aussi lors d'une reprise.
+signal partie_liee(game: Simulation)
 
 const Portail := preload("res://scripts/presentation/map/portail.gd")
 const WRENCH := preload("res://assets/recherche/atelier/wrench.svg")
@@ -202,6 +204,7 @@ func bind(game: Simulation, collection: SkinCollection = null) -> void:
 	game.events.built.connect(_preparer_pose)
 	game.events.sold.connect(_retirer_tour)
 	game.events.upgraded.connect(invalider.unbind(1))
+	partie_liee.emit(game)
 
 func _installer_portails(board: BoardLayout) -> void:
 	var porte := get_node_or_null("Acces/Entree/Portail_01") as Sprite2D

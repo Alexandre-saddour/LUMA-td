@@ -102,4 +102,4 @@ function premierPlan(){
   sapin(1525,584,100,111,true)
   forme('M1478 703Q1499 676 1531 694Q1499 710 1478 703Z',h(1478,1525,'fff1e0','d9e3ff','a6cdfd'))
 }
-module.exports={bois,premierPlan,crete}
+module.exports={sapin,bois,premierPlan,crete}

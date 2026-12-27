@@ -21,6 +21,7 @@ const SPANS := [34, 54, 59, 56, 61, 58, 62, 67, 70, 67, 72, 81, 77, 85, 90]
 const CROWD := 3
 # Indices de formation. Les parcours courts conservent les rencontres spéciales
 # (8 et 9) et la dernière traversée. Les trois renforts précèdent le boss.
+const GARDEN := [0, 1, 2, 3, 4, 14]
 const SHORT := [0, 1, 2, 3, 4, 8, 9, 14]
 const STANDARD := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14]
 const FINALE := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
@@ -103,20 +104,30 @@ func is_valid() -> bool:
 		seen[units[i].id] = true
 	return true
 
-func make_waves(number: int, visitors: Array[Species], final_power: float) -> Array[WaveDefinition]:
+func make_waves(number: int, visitors: Array[Species], final_power: float,
+		legacy_garden := false) -> Array[WaveDefinition]:
 	var result: Array[WaveDefinition] = []
 	if number < 1 or not is_valid():
 		return result
 	var latest := (number - 1) % 5
+	var garden := number == 1 and not legacy_garden
+	var schedule: Array = GARDEN if garden else SCHEDULES[latest]
 	var biome := floori((number - 1) / 5.0)
 	var regulars := mini(latest + 1, 4)
 	var loot := 0
+	var weights: Array[int] = []
 	var weight := 0
-	for i: int in SCHEDULES[latest]:
+	for i: int in schedule:
 		var wave := WaveDefinition.new()
+		if garden and i in [2, 14]:
+			# Huit versements de la ville répartis sur six vagues.
+			wave.city_payments = 2
 		wave.title = TITLES[i]
 		wave.spawn_span = SPANS[i]
 		var pressure: float = APPROACH[number][result.size()] if number in APPROACH else PRESSURE[i]
+		if garden and i == GARDEN.back():
+			# Deux préparations de moins avant la dernière traversée du prologue.
+			pressure = .62
 		wave.power = maxf(1.0 + .11 * i, final_power * pressure)
 		var formation: Array = GROUPS[i]
 		if i == 9:
@@ -153,20 +164,21 @@ func make_waves(number: int, visitors: Array[Species], final_power: float) -> Ar
 			wave.title = finish[2]
 			wave.hint = "Vitesse +%d %%. Répartis tes tirs sur plusieurs virages avant la serre." % wave.haste_percent
 		elif companion and i > 0 and not special:
-			# Une tortue au Jardin, deux sur le Sillon, puis un trio.
-			_accompany(wave, mini(number, CROWD))
+			_accompany(wave, 2 * result.size() if garden else mini(number, CROWD))
 			if latest == 0 and i == 1:
 				wave.title = companion.display_name
 				wave.hint = companion.guide
 		for group in wave.groups:
 			loot += group.count * group.species.loot
-		weight += WEIGHTS[i]
+		# Garder la prime d’ouverture du tutoriel et répartir le solde ensuite.
+		weights.append(0 if garden and i == 0 else WEIGHTS[i])
+		weight += weights.back()
 		result.append(wave)
 	# Le butin est versé à la mort, donc cette réserve se calcule avant le
 	# premier départ. Une fuite ou un vol ne sont jamais compensés ensuite.
 	var pool := maxi(0, GOLD[mini(number, GOLD.size()) - 1] - loot - MIN_REWARD * result.size())
 	for j in result.size():
-		var part: int = WEIGHTS[SCHEDULES[latest][j]]
+		var part := weights[j]
 		var extra := roundi(float(pool) * part / weight)
 		result[j].reward = MIN_REWARD + extra
 		pool -= extra

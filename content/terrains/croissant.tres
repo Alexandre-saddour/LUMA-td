@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/relief_precalcule.gd" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/croissant/relief.png" id="sol"]
+
+[resource]
+script = ExtResource("relief")
+image = ExtResource("sol")
+cadre = Rect2(-320, 136, 2560, 944)
+remplace_details = true
+signature = 2389234830
+signature_cours = 1827315424

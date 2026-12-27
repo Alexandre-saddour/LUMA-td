@@ -8,13 +8,14 @@ const SIDE_MENUS := ["pause", "pilots", "won", "lost"]
 const NAV_RADIUS := 20
 const CARD_RADIUS := 24
 const SMALL_PILL_RADIUS := 17
-const TOWER_ROW := Rect2(474, 924, 980, 120)
+const DOCK_HEIGHT := 240.0
+const TOWER_ROW := Rect2(411, 925, 1098, 146)
 const TOWER_ARROWS := {
-	"tower_prev": Rect2(399, 954, 60, 60), "tower_next": Rect2(1461, 954, 60, 60),
+	"tower_prev": Rect2(376, 968, 31, 54), "tower_next": Rect2(1513, 968, 31, 54),
 }
-const VISIBLE_TOWERS := 3
+const VISIBLE_TOWERS := 9
 const TOWER_STRIDE := TOWER_ROW.size.x / VISIBLE_TOWERS
-const PILOT_PORTRAIT := Rect2(36, 924, 356, 120)
+const PILOT_PORTRAIT := Rect2(26, 939, 338, 122)
 const PILOT_COLUMNS := 2
 const SKIN_TABS := ["tours", "pilote", "ville"]
 const CITY_TABS := ["serre", "phare", "marche", "technologie", "usine", "genetique", "atelier"]
@@ -38,7 +39,9 @@ const PRIORITY_NAMES := {
 const SPECIALIZATION_ACTIONS := ["specialize_a", "specialize_b"]
 const SETTINGS_SLIDERS := ["sound", "music"]
 const SETTINGS_SLIDER_KNOB := 16.0
-const START := Rect2(1540, 924, 344, 120)
+# Sous le disque, le nuage bleu nuit occupe en moyenne les 142 dernières unités de nuages.svg.
+const START_CLOUD_HEIGHT := roundf(DOCK_HEIGHT * 142.0 / 304.0)
+const START := Rect2(1553, REFERENCE_SIZE.y - START_CLOUD_HEIGHT, 334, START_CLOUD_HEIGHT)
 const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
 const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
 const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
@@ -290,8 +293,8 @@ func hit(p: Vector2, modal: String, ready: bool, selected: bool, broken := false
 	var dock_point := p - Vector2(0, margin.y)
 	if dock_point.y < TOWER_ROW.position.y - 12:
 		return ""
-	if START.grow(4).has_point(p - Vector2(margin.x, margin.y)):
-		return "start" if ready else "pause"
+	if START.has_point(p - margin):
+		return "start" if ready else "pause_wave"
 	if selected:
 		return _find_action(dock_point, MANAGE)
 	if broken:

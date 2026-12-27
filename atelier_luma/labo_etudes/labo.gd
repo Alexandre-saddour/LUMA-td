@@ -4,6 +4,7 @@ const DOSSIER := "res://atelier_luma/labo_etudes/"
 const REFERENCES := "res://.agents/skills/luma-map-art/references/images/"
 const SERIES := ["glace", "citadelle", "couchant"]
 
+@export var etude_initiale := "derive"
 var cartes: Array[Dictionary] = []
 var index := 0
 var bouton_pause: Button
@@ -19,6 +20,8 @@ func _ready() -> void:
 		var serie: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin + "dessin/plan.json"))
 		for cle in serie.ordre:
 			var fiche: Dictionary = serie[cle]
+			if cle == etude_initiale:
+				index = cartes.size()
 			cartes.append({
 				"cle": cle, "biome": serie.biome, "profil": profil, "nom": fiche.nom,
 				"scene": chemin + cle + ".tscn",

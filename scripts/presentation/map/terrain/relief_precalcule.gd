@@ -8,6 +8,8 @@ const Empreinte := preload("empreinte.gd")
 ## L'ouverture du sol laisse passer l'illustration et lui porte une ombre.
 @export var piste_encaissee := false
 @export_storage var signature := 0
+## Seulement si les lits et leurs traversées font partie du dessin.
+@export_storage var signature_cours := 0
 
 
 static func mesurer(chemin: Path2D) -> int:
@@ -23,5 +25,16 @@ static func mesurer(chemin: Path2D) -> int:
 	return etat.hash()
 
 
+static func mesurer_cours(chemin: Path2D) -> int:
+	var etat := ""
+	for lit in chemin.cours:
+		if not lit or not lit.courbe:
+			return 0
+		var profil := Empreinte.signature([lit.courbe], lit.largeur, chemin.projection_y)
+		etat += "%d/%.4f|" % [profil, lit.appui]
+	return etat.hash()
+
+
 func valable(chemin: Path2D) -> bool:
-	return image != null and cadre.has_area() and signature == mesurer(chemin)
+	return image != null and cadre.has_area() and signature == mesurer(chemin) \
+			and (not signature_cours or signature_cours == mesurer_cours(chemin))

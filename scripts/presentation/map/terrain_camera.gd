@@ -6,14 +6,16 @@ extends RefCounted
 const ECRAN := Vector2(1920, 1080)
 const TERRAIN := BoardLayout.TERRAIN
 # Zone à garder entière entre les commandes, en pixels de l’illustration.
-# Elle inclut les portails latéraux, le haut des serres et les socles de devant.
-const CADRE_ILE := Rect2(60, 150, 1800, 700)
+# Le cadre s’étend sous les socles de devant pour laisser voir le pied de l’île.
+const CADRE_ILE := Rect2(30, 150, 1860, 724)
 const PAS := 0.25
+const MINIMUM := 0.50
+const INITIAL := 0.95
 const MAXIMUM := 2.5
 const PANEL_SCALE := 0.95
 
 var cadrage := Transform2D.IDENTITY
-var zoom := 1.0
+var zoom := INITIAL
 var _jardin: MapView
 var _echelle_initiale: float
 var _curseur := Vector2.ZERO
@@ -29,28 +31,43 @@ func _init(jardin: MapView) -> void:
 
 func ensemble() -> void:
 	panel_mode(false)
-	agrandir(1.0, Vector2.ZERO, Vector2.ZERO)
+	agrandir(INITIAL, Vector2.ZERO, Vector2.ZERO)
+
+
+func palier(pas: float) -> float:
+	# La molette et le clavier s’arrêtent sur la vue de départ dans les deux sens.
+	var cible := zoom + pas
+	if (zoom < INITIAL and cible > INITIAL) or (zoom > INITIAL and cible < INITIAL):
+		return INITIAL
+	return cible
 
 
 func deplacer(origine: Vector2) -> void:
+	# Le cadrage contient déjà le zoom de départ.
+	var rapport := zoom / INITIAL
+	if zoom <= INITIAL:
+		# En reculant, garder l’île centrée entre les deux bandeaux.
+		_jardin.position = cadrage.origin.lerp(terrain_area().get_center(), 1.0 - rapport)
+		_parallaxe()
+		return
 	# Le zoom parcourt la partie de l’illustration visible en vue d’ensemble.
 	var visible := Rect2(-_margin, ECRAN + _margin * 2.0)
 	var limites := visible.intersection(cadrage * Rect2(Vector2.ZERO, ECRAN))
-	var coin := cadrage.origin * zoom
-	_jardin.position = origine.clamp(coin + limites.end * (1.0 - zoom), coin + limites.position * (1.0 - zoom))
+	var coin := cadrage.origin * rapport
+	_jardin.position = origine.clamp(coin + limites.end * (1.0 - rapport), coin + limites.position * (1.0 - rapport))
 	_parallaxe()
 
 
 func agrandir(facteur: float, point_ecran: Vector2, point_carte: Vector2) -> void:
-	# Conserve le même point sous la molette ou entre les deux doigts.
-	zoom = clampf(facteur, 1.0, MAXIMUM)
-	_jardin.scale = cadrage.get_scale() * _echelle_initiale * zoom
+	# En agrandissant la vue de départ, conserver le point sous la molette ou entre les deux doigts.
+	zoom = clampf(facteur, MINIMUM, MAXIMUM)
+	_jardin.scale = cadrage.get_scale() * _echelle_initiale * (zoom / INITIAL)
 	deplacer(point_ecran - point_carte * _jardin.scale)
 
 
 func suivre(point_carte: Vector2) -> void:
 	# Laisse la tête de la tour en vue en parcourant les socles au clavier.
-	if zoom > 1:
+	if zoom > INITIAL:
 		var point: Vector2 = _jardin.to_global(point_carte)
 		var haut := Vector2(120, 115 + 150 * _jardin.taille_tours * _jardin.scale.y)
 		deplacer(_jardin.position + point.clamp(haut, Vector2(1720, 790)) - point)
@@ -91,7 +108,7 @@ func resize_display(margin: Vector2) -> void:
 	_margin = margin
 	var zone := terrain_area()
 	var rapport := zone.size / CADRE_ILE.size
-	var facteur := minf(rapport.x, rapport.y)
+	var facteur := minf(rapport.x, rapport.y) * INITIAL
 	var origine := zone.get_center() - CADRE_ILE.get_center() * facteur
 	cadrage = Transform2D(0.0, Vector2.ONE * facteur, 0.0, origine)
 	agrandir(zoom, centre, ancre)

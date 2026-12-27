@@ -3,13 +3,43 @@
 [ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/cours.gd" id="cours"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/croissant/horizon.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/croissant/nuages.png" id="nuages"]
+[ext_resource type="Resource" path="res://content/terrains/croissant.tres" id="relief"]
+[ext_resource type="PackedScene" path="res://scenes/port_croissant.tscn" id="port"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/planete.svg" id="planete"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_croissant.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/chemin_croissant.svg" id="piste"]
 [ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="terrain"]
+
+[sub_resource type="Curve2D" id="Deversoir"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 48, 746, 353, 0, -56, 0, 48, 700, 484, -40, -34, 44, 37, 776, 573, -24, -45, 22, 42, 853, 666, 0, -56, 0, 24, 878, 746, 0, -24, 0, 0, 878, 791)
+}
+point_count = 6
+
+[sub_resource type="Resource" id="Cascade"]
+script = ExtResource("cours")
+courbe = SubResource("Deversoir")
+largeur = 64.0
+appui = 14.0
+
+[sub_resource type="Curve2D" id="Fontaine"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 12, 42, 1082, 341, 2, -33, -2, 38, 1102, 447, 29, -7, 0, 0, 1064, 506)
+}
+point_count = 3
+
+[sub_resource type="Resource" id="Canal"]
+script = ExtResource("cours")
+courbe = SubResource("Fontaine")
+largeur = 56.0
+appui = 12.0
 
 [sub_resource type="Curve2D" id="Route"]
 bake_interval = 2.0
@@ -54,6 +84,25 @@ scale = Vector2(2.94117647, 2.94117647)
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
 
+[node name="CielOuest" type="Sprite2D" parent="Decor/Ile"]
+show_behind_parent = true
+position = Vector2(-512, 0)
+texture = ExtResource("nuages")
+centered = false
+hframes = 2
+region_filter_clip_enabled = true
+use_parent_material = true
+
+[node name="CielEst" type="Sprite2D" parent="Decor/Ile"]
+show_behind_parent = true
+position = Vector2(2560, 0)
+texture = ExtResource("nuages")
+centered = false
+hframes = 2
+frame = 1
+region_filter_clip_enabled = true
+use_parent_material = true
+
 [node name="Planete" parent="Decor" index="1"]
 position = Vector2(25, 89)
 scale = Vector2(0.283333333, 0.283333333)
@@ -83,11 +132,16 @@ rayon = 25.0
 hauteur = 9.0
 graine = 146
 
+[node name="Port" parent="Decor" instance=ExtResource("port")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.94117647, 2.94117647)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 2832151041
+cours = Array[ExtResource("cours")]([SubResource("Cascade"), SubResource("Canal")])
 profil = ExtResource("terrain")
 graine = 948
 voies = Array[ExtResource("voie")]([SubResource("Portail_2"), SubResource("Portail_3")])
@@ -284,3 +338,6 @@ scale = Vector2(1.17647059, 1.17647059)
 
 [node name="Portee" parent="." index="4"]
 guider_avant_depart = true
+
+[connection signal="animate" from="." to="Decor/Port" method="actualiser"]
+[connection signal="partie_liee" from="." to="Decor/Port" method="installer"]

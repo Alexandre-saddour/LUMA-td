@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/horizon.png" id="fond"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/nuages.png" id="nuages"]
 [ext_resource type="Resource" path="res://content/terrains/crateres.tres" id="relief"]
 [ext_resource type="PackedScene" path="res://scenes/jardins_crateres.tscn" id="jardins"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/planete.svg" id="planete"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/crateres/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_03.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/chemin_03.svg" id="piste"]
 [ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="terrain"]
@@ -45,6 +45,7 @@ scale = Vector2(2.27272727, 2.27272727)
 texture = ExtResource("fond")
 
 [node name="CielOuest" type="Sprite2D" parent="Decor/Ile"]
+show_behind_parent = true
 position = Vector2(-512, 0)
 texture = ExtResource("nuages")
 centered = false
@@ -52,6 +53,7 @@ hframes = 2
 region_filter_clip_enabled = true
 
 [node name="CielEst" type="Sprite2D" parent="Decor/Ile"]
+show_behind_parent = true
 position = Vector2(2560, 0)
 texture = ExtResource("nuages")
 centered = false
@@ -60,15 +62,16 @@ frame = 1
 region_filter_clip_enabled = true
 
 [node name="Planete" parent="Decor" index="1"]
-position = Vector2(25, 89)
-scale = Vector2(0.283333333, 0.283333333)
+position = Vector2(1027, 61)
+scale = Vector2(0.223, 0.223)
 texture = ExtResource("planete")
 
 [node name="Details" parent="Decor" index="2"]
 texture = ExtResource("details")
 
 [node name="Brise" parent="Decor" index="3"]
-ambiance = 5
+ambiance = 0
+quantite = 10
 
 [node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
 supports = PackedStringArray("Socle_07")
@@ -93,6 +96,7 @@ graine = 161
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.27272727, 2.27272727)
 curve = SubResource("Route")
+relief_actif = true
 relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 1496711839

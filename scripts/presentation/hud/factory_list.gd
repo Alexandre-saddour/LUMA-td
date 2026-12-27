@@ -292,15 +292,36 @@ func render() -> void:
 		var action: String = "tech_model_" + id
 		var rect: Rect2 = ui.buttons[action]
 		var selected: bool = id == model
-		ui.box(rect, action, Color("13517e") if selected else Color("15335e"), HudCanvas.CYAN if selected else Color("28507a"), 23)
+		var owned := ui.session.city.owns_model(id)
+		var purchasable := not owned and not ui.session.city.needs_research(id)
+		var affordable := purchasable and ui.session.wallet.can_afford(ui.session.wallet.price(CityState.MODEL_COST[id]))
+		var fill := Color("13517e") if selected else (Color("18456e") if purchasable else Color("15335e"))
+		var edge := HudCanvas.CYAN if selected else (Color("ffe184") if affordable else (Color("5ca9d6") if purchasable else Color("28507a")))
+		ui.box(rect, action, fill, edge, 23)
 		var span := minf(110, rect.size.x - 12)
-		if ui.session.city.owns_model(id):
+		if owned:
 			canvas.draw_tower_portrait(id, rect.get_center() - Vector2(0, 3), span)
 			ui.art("acquis", rect.end - Vector2(19, 19), 28)
+		elif purchasable:
+			var center := rect.get_center() - Vector2(0, 3)
+			var glow := Color("ffe184") if affordable else HudCanvas.CYAN
+			canvas.draw_circle(center, span * 0.44, Color(glow, 0.14 if affordable else 0.09), true, -1, true)
+			canvas.draw_circle(center, span * 0.29, Color(glow, 0.12 if affordable else 0.07), true, -1, true)
+			canvas.draw_tower_portrait(id, center, span)
+			if affordable:
+				NueesScenery.draw_star_gleam(canvas, Vector2(rect.end.x - 18, rect.position.y + 18), 11.0, Color("fff3a3"))
+			_draw_purchase_badge(rect.end - Vector2(19, 19), affordable)
 		else:
 			draw_locked_portrait(id, rect.get_center(), span)
-			if not ui.session.city.needs_research(id):
-				ui.art("disponible", rect.end - Vector2(19, 19), 28)
+
+func _draw_purchase_badge(center: Vector2, affordable: bool) -> void:
+	canvas.draw_circle(center, 15.0, Color("051b42"), true, -1, true)
+	if affordable:
+		canvas.draw_coin(center, 27.0)
+	else:
+		canvas.draw_circle(center, 13.0, Color("3c6088"), true, -1, true)
+		canvas.draw_circle(center, 11.5, Color("12325a"), true, -1, true)
+		canvas.draw_coin(center, 22.0)
 
 func draw_locked_portrait(id: String, center: Vector2, span: float) -> void:
 	var style := canvas.tower_skin(id)
@@ -453,13 +474,18 @@ func render_sheet() -> void:
 		return
 	var center := Vector2(sheet.button_rect.get_center().x, 365)
 	canvas.draw_image(ResearchCanvas.ORBIT_ART, center.x, center.y, sheet.button_rect.size.x)
-	draw_locked_portrait(model, center, 152)
+	if city.needs_research(model):
+		draw_locked_portrait(model, center, 152)
+	else:
+		canvas.draw_tower_portrait(model, center, 160)
 	canvas.draw_label(info.name, center.x, 482, 39, HudCanvas.PAPER, false, sheet.button_rect.size.x)
 	sheet.section("Prérequis", REQUIREMENTS_Y, 0, 76)
 	var remaining := ui.research.missing_for(model).size()
 	var total: int = info.req.size()
 	var count_x := sheet.button_rect.position.x + ui.width("Prérequis", 24) + 14
-	ui.pill_count("%d / %d" % [total - remaining, total], Rect2(count_x, REQUIREMENTS_Y + 1, 62, 28), Color("234877"), ResearchCanvas.LIGHT, 19)
+	var done := remaining == 0
+	ui.pill_count("%d / %d" % [total - remaining, total], Rect2(count_x, REQUIREMENTS_Y + 1, 62, 28),
+			Color("10445a") if done else Color("234877"), ResearchCanvas.MINT if done else ResearchCanvas.LIGHT, 19)
 	for id in info.req:
 		sheet.row("tech_link_" + id, id)
 	if city.needs_research(model):

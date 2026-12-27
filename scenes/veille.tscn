@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/veille.gd" id="veille"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/opale/veille.png" id="motifs"]
+
+[node name="Veille" type="Node2D"]
+script = ExtResource("veille")
+chutes = Array[Vector4]([Vector4(1537, 383, 53, 157), Vector4(1080, 430, 36, 112)])
+
+[node name="Belvederes" type="Sprite2D" parent="."]
+position = Vector2(-320, 0)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 4096, 1792)
+region_filter_clip_enabled = true
+
+[node name="Lanterne1" type="Sprite2D" parent="."]
+position = Vector2(112, 227)
+scale = Vector2(0.37, 0.37)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-154, -72)
+region_enabled = true
+region_rect = Rect2(12, 1808, 308, 332)
+region_filter_clip_enabled = true
+
+[node name="Lanterne2" type="Sprite2D" parent="."]
+position = Vector2(250, 146)
+scale = Vector2(0.53, 0.53)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-154, -72)
+region_enabled = true
+region_rect = Rect2(332, 1808, 308, 332)
+region_filter_clip_enabled = true
+
+[node name="Lanterne3" type="Sprite2D" parent="."]
+position = Vector2(407, 55)
+scale = Vector2(0.405, 0.405)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-154, -72)
+region_enabled = true
+region_rect = Rect2(652, 1808, 308, 332)
+region_filter_clip_enabled = true
+
+[node name="Lunette" type="Sprite2D" parent="."]
+position = Vector2(1216, 130)
+scale = Vector2(0.54, 0.54)
+rotation = -0.46
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-30, -46)
+region_enabled = true
+region_rect = Rect2(972, 1808, 216, 92)
+region_filter_clip_enabled = true

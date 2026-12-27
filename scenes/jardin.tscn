@@ -3,12 +3,28 @@
 [ext_resource type="PackedScene" path="res://scenes/terrasse.tscn" id="terrasse"]
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/jardin/ciel.png" id="fond"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/planete.svg" id="planete"]
-[ext_resource type="Texture2D" path="res://assets/atlas/nacre/socle.svg" id="support"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/jardin/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/decor_01.svg" id="details"]
 [ext_resource type="Texture2D" path="res://assets/atlas/nacre/chemin_01.svg" id="piste"]
 [ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="terrain"]
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/cours.gd" id="cours"]
+[ext_resource type="Resource" path="res://content/terrains/jardin.tres" id="relief"]
+[ext_resource type="PackedScene" path="res://scenes/verger.tscn" id="verger"]
+
+[sub_resource type="Curve2D" id="Source"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 55, 934, 223, 0, -50, 0, 53, 1022, 336, 22, -86, -26, 102, 953, 445, 83, -67, -52, 42, 871, 560, 0, -60, 0, 50, 851, 676, 0, -44, 0, 0, 851, 791)
+}
+point_count = 6
+
+[sub_resource type="Resource" id="Riviere"]
+script = ExtResource("cours")
+courbe = SubResource("Source")
+largeur = 64.0
+appui = 19.0
 
 [sub_resource type="Curve2D" id="Route"]
 bake_interval = 2.0
@@ -28,25 +44,26 @@ scale = Vector2(1.88679245, 1.88679245)
 texture = ExtResource("fond")
 
 [node name="Planete" parent="Decor" index="1"]
-position = Vector2(25, 89)
-scale = Vector2(0.283333333, 0.283333333)
+position = Vector2(1159, 20)
+scale = Vector2(0.255, 0.255)
 texture = ExtResource("planete")
 
 [node name="Details" parent="Decor" index="2"]
 texture = ExtResource("details")
 
 [node name="Brise" parent="Decor" index="3"]
-ambiance = 5
+ambiance = 0
+quantite = 10
 
 [node name="Terrasse_01" parent="Decor" instance=ExtResource("terrasse")]
-supports = PackedStringArray("Socle_08", "Socle_10", "Socle_02")
-rayon = 55.0
+supports = PackedStringArray("Socle_08", "Socle_02")
+rayon = 43.0
 hauteur = 25.0
 graine = 8
 
 [node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
-supports = PackedStringArray("Socle_09", "Socle_12", "Socle_07")
-rayon = 51.0
+supports = PackedStringArray("Socle_12", "Socle_13")
+rayon = 45.0
 hauteur = 21.0
 graine = 76
 
@@ -62,11 +79,16 @@ rayon = 48.0
 hauteur = 20.0
 graine = 206
 
+[node name="Verger" parent="Decor" instance=ExtResource("verger")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(1.88679245, 1.88679245)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 996239651
+cours = Array[ExtResource("cours")]([SubResource("Riviere")])
 profil = ExtResource("terrain")
 graine = 227
 
@@ -139,3 +161,5 @@ scale = Vector2(1, 1)
 [node name="Sortie" parent="Acces" index="1"]
 position = Vector2(3196.226415, 945.2830189)
 scale = Vector2(1, 1)
+
+[connection signal="animate" from="." to="Decor/Verger" method="actualiser"]

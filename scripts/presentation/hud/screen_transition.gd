@@ -311,6 +311,11 @@ func _clear_depart() -> void:
 	_depart_planet_tex = null
 	_depart_planet_rect = Rect2()
 
+func arrive_from_city(city_centre: Vector2, city_zoom: float) -> void:
+	_hud.city.actualiser()
+	_hud.city.carte.placer(city_centre, city_zoom)
+	_city_travel(true)
+
 func arrive_upward(voyage: Dictionary) -> void:
 	_clear_depart()
 	if _capture:

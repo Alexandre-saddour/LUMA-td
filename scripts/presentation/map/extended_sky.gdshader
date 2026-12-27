@@ -8,6 +8,7 @@ uniform vec4 field = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec2 extent = vec2(1920.0, 1080.0);
 uniform vec2 sky_region = vec2(1.0);
 uniform bool fixed_arrival = false;
+uniform bool panorama = false;
 uniform bool hide_interior = false;
 uniform float top_feather = 0.0;
 uniform float side_feather = 0.0;
@@ -32,6 +33,13 @@ void fragment() {
 	vec3 sky = texture(TEXTURE, far_uv).rgb * (0.54 + 0.18 * depth);
 	float fade = smoothstep(0.0, 220.0 - 100.0 * depth, distance_px);
 	vec3 color = mix(edge, sky, fade);
+	if (panorama && outside.x != 0.0) {
+		// 384 px à l'ouest, 384 px à l'est, rangés côte à côte.
+		float dx = uv.x - edge_uv.x;
+		float u = 0.5 + sign(dx) * max(0.5 / 1024.0, abs(dx) * 1920.0 / 768.0);
+		vec3 clouds = texture(sky_fill, vec2(u, edge_uv.y)).rgb;
+		color = mix(clouds, sky, smoothstep(0.125, 0.2, abs(dx)));
+	}
 	if (fixed_arrival && distance_px == 0.0) {
 		vec2 stencil = texture(island_mask, uv).rg;
 		// Réserver le ciel d'origine en dehors de l'île. La partie qui était

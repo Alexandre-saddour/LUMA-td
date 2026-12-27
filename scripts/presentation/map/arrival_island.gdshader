@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 // Le canal rouge conserve uniquement la silhouette de l'île dans l'illustration.
-uniform sampler2D island_mask : filter_linear, repeat_disable;
+uniform sampler2D island_mask : hint_default_black, filter_linear, repeat_disable;
 uniform float settled = 0.0;
 
 void fragment() {

@@ -402,7 +402,7 @@ func play(s: GameSession) -> bool:
 			# Même en dépensant toute la réserve, reste-t-il assez de puissance au rang 3 ?
 			budget = defense + g.gold
 		if n == 1:
-			budget = mini(ceiling, 75 + w * 95)
+			budget = ceiling if w == g.waves.size() - 1 else mini(ceiling, 75 + w * 95)
 		if n == 1 and w == 1:
 			if not g.build(placement[1], "luciole"):
 				return false
@@ -448,7 +448,7 @@ func play(s: GameSession) -> bool:
 		earned += g.current_wave.income
 		bonus += g.current_wave.city_income
 		if n == 1 and w == g.waves.size() - 2 and mode != "prodigue":
-			_invest(s, 75)
+			_invest(s, ceiling - defense)
 
 	if n == 30 and mode == "parfait" and g.state == "won":
 		_invest(s, 0)

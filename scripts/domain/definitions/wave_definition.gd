@@ -12,6 +12,7 @@ extends Resource
 @export var haste_percent := 0
 ## Bonus d’or de fin de vague, en plus du butin des créatures arrêtées.
 @export var reward: int = 0
+var city_payments := 1
 @export var first_spawn: float = 0.32
 ## Durée du flux d’ennemis. À zéro, utiliser directement les intervalles des groupes.
 @export var spawn_span := 0.0

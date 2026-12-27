@@ -273,12 +273,18 @@ func _begin_arrival() -> void:
 	_arrive()
 
 func _arrive() -> void:
-	# Rejoindre le cadrage de jeu en rapprochant l'île, avec le ciel sur un plan distinct.
+	# Les rives occupent tout le cadre. Pendant l'approche, garder les voiliers
+	# au niveau de l'horizon fixe et les bords du dessin hors champ.
 	var travel := smoothstep(0.0, FIELD_ARRIVAL, _elapsed)
-	var factor := lerpf(0.62, 1.0, travel)
+	var baie := _terrain.get_node_or_null("Decor/Verger") as CanvasItem
+	var littoral := baie != null and baie.visible
+	var factor := lerpf(0.90 if littoral else 0.62, 1.0, travel)
 	var frame := _field_end.scaled(Vector2.ONE * factor)
-	frame.origin += HudLayout.REFERENCE_SIZE * 0.5 * (1.0 - factor)
-	frame.origin += Vector2(116, 142) * (1.0 - travel)
+	if littoral:
+		frame.origin += Vector2(960, 184) * (1.0 - factor)
+	else:
+		frame.origin += HudLayout.REFERENCE_SIZE * 0.5 * (1.0 - factor)
+		frame.origin += Vector2(116, 142) * (1.0 - travel)
 	_terrain.transform = frame
 	field_depth = 1.0 - travel
 	var stagger := (FIELD_ARRIVAL - 1.18 - 0.42) / maxi(1, _slots.size() - 1)

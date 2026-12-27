@@ -34,7 +34,8 @@ static func dessiner(c: CanvasItem, d: Dictionary, t: float) -> void:
 	c.draw_set_transform(r.position, 0., Vector2.ONE * k)
 	match id:
 		"port-1":
-			_phare(c, t)
+			lanterne(c, t, Vector2(100, 66))
+			DETAIL.eclat(c, Vector2(98, 14), 7. * maxf(0., sin(1.9 * t)) ** 7)
 		"port-2":
 			_vapeur(c, Vector2(106, 114), t, 3, 24.)
 		"port-4":
@@ -74,8 +75,9 @@ static func dessiner(c: CanvasItem, d: Dictionary, t: float) -> void:
 	c.draw_set_transform(Vector2.ZERO)
 
 
-static func _phare(c: CanvasItem, t: float) -> void:
-	var source := Vector2(100, 66)
+## Même mouvement dans le port et dans la baie. Chaque scène place sa lentille
+## au centre des vitres et choisit la portée en fonction du panorama.
+static func lanterne(c: CanvasItem, t: float, source: Vector2, portee := 176., intensite := 1.) -> void:
 	var tour := t * .95 + .31
 	var face := sin(tour)
 	var flamme := source + Vector2(16 * cos(tour), 0)
@@ -88,8 +90,9 @@ static func _phare(c: CanvasItem, t: float) -> void:
 		if puissance < .005:
 			continue
 		var bord := source + Vector2(21. * signf(cote), 0.)
-		var loin := bord + Vector2(176. * cote, 37. * face * sens)
+		var loin := bord + Vector2(176. * cote, 37. * face * sens) * (portee / 176.)
 		var largeur := Vector2(0, 20. + 18. * absf(cote))
+		puissance *= intensite
 		_faisceau(c, bord, loin, largeur, puissance * .31)
 		_faisceau(c, bord, loin, largeur * .57, puissance * .38)
 		_faisceau(c, bord, loin, largeur * .12, puissance * .42)
@@ -97,7 +100,6 @@ static func _phare(c: CanvasItem, t: float) -> void:
 		c.draw_circle(flamme, 33. - i * 4.4, Color(1., .89, .32, force * (.04 + i * .017)), true, -1, true)
 	c.draw_circle(flamme, 5. + force * 2., Color(1., 1., .82, force), true, -1, true)
 	DETAIL.eclat(c, flamme, 3. + 7. * maxf(0., face) ** 12)
-	DETAIL.eclat(c, Vector2(98, 14), 7. * maxf(0., sin(1.9 * t)) ** 7)
 
 
 static func _faisceau(c: CanvasItem, depart: Vector2, fin: Vector2, v: Vector2, alpha: float) -> void:

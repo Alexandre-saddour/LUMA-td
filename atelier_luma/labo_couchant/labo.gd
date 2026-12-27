@@ -1,6 +1,18 @@
 extends "res://atelier_luma/commun/visionneuse.gd"
 
 const CARTES := [
+	{"nom": "Les Carillons d’automne", "titre": "Les carillons",
+		"scene": preload("carillons.tscn"), "image": preload("modeles/carillons.png")},
+	{"nom": "Le Torii des marées", "titre": "Le torii",
+		"scene": preload("torii.tscn"), "image": preload("modeles/torii.png")},
+	{"nom": "La Brume des hortensias", "titre": "Les hortensias",
+		"scene": preload("brume.tscn"), "image": preload("modeles/brume.png")},
+	{"nom": "La Fenêtre du soir", "titre": "La fenêtre",
+		"scene": preload("fenetre.tscn"), "image": preload("modeles/fenetre.png")},
+	{"nom": "Les Éventails d’or", "titre": "Les éventails",
+		"scene": preload("eventails.tscn"), "image": preload("modeles/eventails.png")},
+	{"nom": "La Roue des carpes", "titre": "Les carpes",
+		"scene": preload("roue.tscn"), "image": preload("modeles/roue.png")},
 	{"nom": "La Vallée des lanternes", "titre": "Les lanternes",
 		"scene": preload("lanternes.tscn"), "image": preload("modeles/lanternes.png")},
 	{"nom": "Le Vent des bambous", "titre": "Les bambous",
@@ -54,6 +66,7 @@ func _changer(pas: int) -> void:
 	cadre.move_child(plan, 0)
 	plan.placer(instant)
 	cible.texture = CARTES[index].image
+	centre *= cible.texture.get_size() / taille_carte
 	taille_carte = cible.texture.get_size()
 	for nom in interrupteurs:
 		plan.couches[nom].visible = interrupteurs[nom].button_pressed

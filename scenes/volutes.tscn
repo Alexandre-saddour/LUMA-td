@@ -4,7 +4,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/glace/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/volutes/aurore.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/volutes/large.png" id="panorama"]
+[ext_resource type="PackedScene" path="res://scenes/veillee.tscn" id="veillee"]
+[ext_resource type="Resource" path="res://content/terrains/volutes.tres" id="relief"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/planete.svg" id="planete"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_12.svg" id="details"]
@@ -56,6 +59,21 @@ scale = Vector2(3.44827586, 3.44827586)
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
 
+[node name="Ouest" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(-512, 0)
+texture = ExtResource("panorama")
+centered = false
+hframes = 2
+region_filter_clip_enabled = true
+
+[node name="Est" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(2560, 0)
+texture = ExtResource("panorama")
+centered = false
+hframes = 2
+frame = 1
+region_filter_clip_enabled = true
+
 [node name="Planete" parent="Decor" index="1"]
 position = Vector2(22, 90)
 scale = Vector2(0.246666667, 0.246666667)
@@ -67,17 +85,17 @@ texture = ExtResource("details")
 [node name="Brise" parent="Decor" index="3"]
 ambiance = 3
 
-[node name="Fleur_de_givre_01" type="Sprite2D" parent="Decor" index="4"]
+[node name="Fleur_de_givre_01" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(520, 632)
 scale = Vector2(0.172910663, 0.172910663)
 texture = ExtResource("fleur-de-givre")
 
-[node name="Perce_neige_02" type="Sprite2D" parent="Decor" index="5"]
+[node name="Perce_neige_02" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(1316, 712)
 scale = Vector2(0.167647059, 0.167647059)
 texture = ExtResource("perce-neige")
 
-[node name="Perce_neige_03" type="Sprite2D" parent="Decor" index="6"]
+[node name="Perce_neige_03" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(776, 508)
 scale = Vector2(-0.147058824, 0.147058824)
 texture = ExtResource("perce-neige")
@@ -100,9 +118,13 @@ rayon = 28.0
 hauteur = 13.0
 graine = 140
 
+[node name="Veillee" parent="Decor" instance=ExtResource("veillee")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(3.44827586, 3.44827586)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 4113288418
 profil = ExtResource("terrain")
@@ -301,3 +323,5 @@ scale = Vector2(1.37931034, 1.37931034)
 
 [node name="Portee" parent="." index="4"]
 guider_avant_depart = true
+
+[connection signal="animate" from="." to="Decor/Veillee" method="actualiser"]

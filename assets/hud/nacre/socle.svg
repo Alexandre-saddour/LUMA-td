@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="112" height="112" viewBox="-56 -80 112 112">
+<defs>
+<linearGradient id="stone" x2="1" y2="0"><stop stop-color="#8664c6"/><stop offset=".22" stop-color="#baa1fa"/><stop offset=".58" stop-color="#947fdc"/><stop offset="1" stop-color="#614cae"/></linearGradient>
+<linearGradient id="pearl" x1="0" x2=".95" y1=".5" y2=".25"><stop stop-color="#ffd4e4"/><stop offset=".28" stop-color="#fff5ed"/><stop offset=".7" stop-color="#e6ebff"/><stop offset="1" stop-color="#abcfff"/></linearGradient>
+<linearGradient id="moonPool" x1="0" x2=".35" y1="0" y2=".9"><stop stop-color="#6962bf"/><stop offset="1" stop-color="#d0bcfb"/></linearGradient>
+<g id="disque">
+  <path d="M-46 0V10C-46 19 -25 26 0 26S46 19 46 10V0Z" fill="#19206e"/>
+  <path d="M-46 0V8C-46 17 -25 24 0 24S46 17 46 8V0Z" fill="url(#stone)"/>
+  <path d="M-34 10L-27 12V21L-34 19ZM-18 13L-14 14V23L-18 22ZM18 13L23 12V22L18 23Z" fill="#eee7ff" opacity=".37"/>
+  <path d="M32 10L36 8V18L32 20Z" fill="#5037ad" opacity=".38"/>
+  <ellipse rx="46" ry="16.5" fill="url(#pearl)"/>
+  <ellipse rx="38.5" ry="12.2" fill="url(#moonPool)"/>
+  <ellipse cy="1" rx="33" ry="9.5" fill="#432a9b" opacity=".46"/>
+</g>
+</defs>
+<ellipse cx="0" cy="22" rx="45" ry="10" fill="#080b56" opacity=".48"/>
+<use xlink:href="#disque"/>
+</svg>

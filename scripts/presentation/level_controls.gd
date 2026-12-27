@@ -46,6 +46,7 @@ func reset() -> void:
 	if _pressed and not _pressed.get("slider", "").is_empty():
 		_session.preferences_changed.emit()
 	_hud.active_slider = ""
+	_hud.wave_button_pressed = false
 	_hud.atlas.stop_scroll()
 	_hud.achievements_panel.stop_scroll()
 	_hud.towers.stop_scroll()
@@ -156,12 +157,13 @@ func handle(event: InputEvent) -> void:
 				_action("tech_next_item")
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _can_zoom(event.position):
 			var step := maxf(event.factor, 0.1) * (_zoom() * 0.2 if _session.modal == "city" else TerrainCamera.PAS)
-			var factor := _zoom() + (step if event.button_index == MOUSE_BUTTON_WHEEL_UP else -step)
+			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				step = -step
 			if _session.modal == "city":
-				_hud.city.carte.molette(factor, event.position)
+				_hud.city.carte.molette(_zoom() + step, event.position)
 				_hover(event.position, false)
 			else:
-				_zoom_at(event.position, factor)
+				_zoom_at(event.position, _hud.camera.palier(step))
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			if _session.modal in ["targeting", "specialization"]:
 				_action("back")
@@ -273,7 +275,7 @@ func _hover(point: Vector2, touch: bool) -> void:
 		if _pressed.row == _hud.towers:
 			# Un geste vers le terrain emporte la tour. Une fois le défilement
 			# engagé, le même geste ne peut plus déclencher une construction.
-			scrolling = scrolling and point.y >= HudLayout.TOWER_ROW.position.y and absf(delta.x) > absf(delta.y) * 1.6
+			scrolling = scrolling and point.y >= _hud.layout.tower_row_area().position.y and absf(delta.x) > absf(delta.y) * 1.6
 		if _pressed.pan or scrolling:
 			_pressed.pan = true
 			_hud.hover = ""
@@ -314,11 +316,12 @@ func _click(point: Vector2, pressed: bool, touch: bool, middle := false) -> void
 	if pressed and city:
 		_hud.city.carte.interrompre_roue()
 	var mini := city and _hud.city.hit(point) == "mini"
-	var movable := mini or (_terrain(point) and (city or _zoom() > 1))
+	var movable := mini or (_terrain(point) and (city or _zoom() > TerrainCamera.INITIAL))
 	var row = _row_at(point, true)
 	if middle and pressed and not (movable or row):
 		return
 	_hover(point, touch)
+	_hud.wave_button_pressed = pressed and _hud.hover in ["start", "pause_wave"]
 	if pressed:
 		if not middle and _session.modal == "settings" and _hud.hover in HudLayout.SETTINGS_SLIDERS:
 			var slider := _hud.hover
@@ -444,7 +447,7 @@ func _key(key: int, shift: bool) -> void:
 		_action("change")
 		return
 	if key == KEY_TAB and _session.modal == "":
-		# Sur les niveaux à plus de trois tours, Tab fait défiler la rangée.
+		# Les catalogues qui dépassent la rangée défilent avec Tab.
 		if _hud.layout.scrollable and not _session.selected and not _session.selected_broken:
 			var possible := _hud.layout.can_scroll_left if shift else _hud.layout.can_scroll_right
 			if possible:
@@ -520,8 +523,8 @@ func _action(id: String) -> void:
 		return
 	match id:
 		"full": fullscreen_requested.emit()
-		"pause", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting":
-			_session.menu(id)
+		"pause", "pause_wave", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting":
+			_session.menu("pause" if id == "pause_wave" else id)
 			return
 		_ when id in GameSession.CITY_MENUS:
 			_session.menu(id)
@@ -567,8 +570,9 @@ func _action(id: String) -> void:
 			return
 		"back":
 			var page := _session.modal
+			var continuing := page == "city" and _session.can_continue
 			_session.back()
-			if page not in GameSession.CITY_MENUS:
+			if not continuing and page not in GameSession.CITY_MENUS:
 				feedback.emit("back")
 			return
 		"tower_prev": _hud.towers.scroll(-1)
@@ -587,7 +591,7 @@ func _action(id: String) -> void:
 				var index := _session.chosen if _session.chosen >= 0 else hover_slot
 				var anchor := _session.game.board.slots[index] if index >= 0 else _map.to_local(center)
 				var step := TerrainCamera.PAS if id == "zoom_in" else -TerrainCamera.PAS
-				_hud.camera.agrandir(_zoom() + step, center, anchor)
+				_hud.camera.agrandir(_hud.camera.palier(step), center, anchor)
 				if hover_slot >= 0:
 					_hud.camera.suivre(_session.game.board.slots[hover_slot])
 			feedback.emit("zoom")

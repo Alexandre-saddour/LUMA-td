@@ -234,11 +234,13 @@ func _pause_clavier(niveau: Node, limite: Cadence) -> void:
 	_touche(niveau, KEY_ENTER)
 	_verifier(Engine.max_fps == 60 and s.modal == "settings", "Entrée ouvre les paramètres au réveil")
 	_touche(niveau, KEY_ESCAPE)
+	# Simuler un catalogue plus long que le bandeau de la campagne.
+	hud.towers.configure(HudLayout.TOWER_ROW, HudLayout.VISIBLE_TOWERS, HudLayout.VISIBLE_TOWERS + 1, true)
 	hud.towers.scroll(1)
 	limite._awake_until = 0
 	niveau._process(GameSession.STEP)
 	_verifier(Engine.max_fps == 60, "Défilement en cours")
-	hud.towers.stop_scroll()
+	hud.towers.setup(hud.layout, niveau.level, hud.skin, s)
 	hud.achievement_toast._on_unlocked(Achievements.CATALOG.keys()[0])
 	limite._awake_until = 0
 	niveau._process(GameSession.STEP)

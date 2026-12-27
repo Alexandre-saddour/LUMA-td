@@ -1,0 +1,300 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/aiguilles.gd" id="vent"]
+[ext_resource type="Texture2D" path="res://assets/atlas/desert/aiguilles/canyon.png" id="atlas"]
+
+[node name="Canyon" type="Node2D"]
+script = ExtResource("vent")
+chute = Vector4(1708, 602, 818, 68)
+
+[node name="Roc441" type="Sprite2D" parent="."]
+position = Vector2(441, 775)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(16, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc455" type="Sprite2D" parent="."]
+position = Vector2(455, 815)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(232, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc610" type="Sprite2D" parent="."]
+position = Vector2(610, 835)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(448, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc1320" type="Sprite2D" parent="."]
+position = Vector2(1320, 784)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(664, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc1290" type="Sprite2D" parent="."]
+position = Vector2(1290, 835)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(880, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc1543" type="Sprite2D" parent="."]
+position = Vector2(1543, 769)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(1096, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc1795" type="Sprite2D" parent="."]
+position = Vector2(1795, 715)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(1312, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="Roc1814" type="Sprite2D" parent="."]
+position = Vector2(1814, 654)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-100, -84)
+region_enabled = true
+region_rect = Rect2(1528, 640, 200, 206)
+region_filter_clip_enabled = true
+
+[node name="CactusOuest" type="Sprite2D" parent="."]
+position = Vector2(403, 269)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-232, -248)
+region_enabled = true
+region_rect = Rect2(1206, 16, 446, 284)
+region_filter_clip_enabled = true
+
+[node name="Herbes" type="Sprite2D" parent="."]
+position = Vector2(650, 236)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-146, -134)
+region_enabled = true
+region_rect = Rect2(618, 862, 280, 170)
+region_filter_clip_enabled = true
+
+[node name="Sentinelle" type="Sprite2D" parent="."]
+position = Vector2(164, 396)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-140, -272)
+region_enabled = true
+region_rect = Rect2(900, 16, 290, 302)
+region_filter_clip_enabled = true
+
+[node name="Agaves" type="Sprite2D" parent="."]
+position = Vector2(713, 450)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-152, -140)
+region_enabled = true
+region_rect = Rect2(314, 862, 288, 176)
+region_filter_clip_enabled = true
+
+[node name="Floraison" type="Sprite2D" parent="."]
+position = Vector2(606, 557)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-148, -156)
+region_enabled = true
+region_rect = Rect2(16, 862, 282, 188)
+region_filter_clip_enabled = true
+
+[node name="Epine" type="Sprite2D" parent="."]
+position = Vector2(1228, 439)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-140, -136)
+region_enabled = true
+region_rect = Rect2(914, 862, 296, 164)
+region_filter_clip_enabled = true
+
+[node name="Coeur" type="Sprite2D" parent="."]
+position = Vector2(1285, 509)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-172, -134)
+region_enabled = true
+region_rect = Rect2(1226, 862, 326, 164)
+region_filter_clip_enabled = true
+
+[node name="Corniche" type="Sprite2D" parent="."]
+position = Vector2(1526, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-240, -286)
+region_enabled = true
+region_rect = Rect2(424, 16, 460, 322)
+region_filter_clip_enabled = true
+
+[node name="BordDuVent" type="Sprite2D" parent="."]
+position = Vector2(1773, 420)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-234, -178)
+region_enabled = true
+region_rect = Rect2(1188, 392, 424, 210)
+region_filter_clip_enabled = true
+
+[node name="Soleils" type="Sprite2D" parent="."]
+position = Vector2(1590, 613)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-162, -126)
+region_enabled = true
+region_rect = Rect2(1568, 862, 360, 154)
+region_filter_clip_enabled = true
+
+[node name="Perchoir" type="Sprite2D" parent="."]
+position = Vector2(204, 688)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-148, -122)
+region_enabled = true
+region_rect = Rect2(16, 1066, 390, 154)
+region_filter_clip_enabled = true
+
+[node name="Queue" type="Sprite2D" parent="."]
+position = Vector2(184, 647)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-304, -46)
+region_enabled = true
+region_rect = Rect2(16, 16, 392, 360)
+region_filter_clip_enabled = true
+
+[node name="Serres" type="Sprite2D" parent="."]
+position = Vector2(204, 688)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-88, -46)
+region_enabled = true
+region_rect = Rect2(882, 1066, 176, 72)
+region_filter_clip_enabled = true
+
+[node name="Corps" type="Sprite2D" parent="."]
+position = Vector2(204, 688)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-140, -210)
+region_enabled = true
+region_rect = Rect2(888, 392, 284, 214)
+region_filter_clip_enabled = true
+
+[node name="Aile" type="Sprite2D" parent="."]
+position = Vector2(177, 615)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-176, -56)
+region_enabled = true
+region_rect = Rect2(1744, 640, 260, 202)
+region_filter_clip_enabled = true
+
+[node name="Huppe" type="Sprite2D" parent="."]
+position = Vector2(210, 545)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-218, -190)
+region_enabled = true
+region_rect = Rect2(1628, 392, 304, 210)
+region_filter_clip_enabled = true
+
+[node name="Tete" type="Sprite2D" parent="."]
+position = Vector2(212, 575)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-188, -138)
+region_enabled = true
+region_rect = Rect2(1668, 16, 342, 280)
+region_filter_clip_enabled = true
+
+[node name="Yeux" type="Sprite2D" parent="."]
+position = Vector2(212, 575)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-74, -54)
+region_enabled = true
+region_rect = Rect2(422, 1066, 214, 108)
+region_filter_clip_enabled = true
+
+[node name="Paupieres" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(212, 575)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-74, -54)
+region_enabled = true
+region_rect = Rect2(652, 1066, 214, 108)
+region_filter_clip_enabled = true
+
+[node name="Embleme" type="Sprite2D" parent="."]
+position = Vector2(960, 843)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-300, -124)
+region_enabled = true
+region_rect = Rect2(16, 392, 600, 232)
+region_filter_clip_enabled = true
+
+[node name="Joyau" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0)
+position = Vector2(960, 843)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("atlas")
+centered = false
+offset = Vector2(-120, -122)
+region_enabled = true
+region_rect = Rect2(632, 392, 240, 224)
+region_filter_clip_enabled = true

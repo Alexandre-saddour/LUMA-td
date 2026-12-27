@@ -90,12 +90,19 @@ function reverbere(){
   ligne('M589 80Q590 70 601 68','ffffdb',1.65)
   lumiere(599,79,18,17,'fff8dc',.6)
 }
-function terrasse(){
+function observatoire(){
   plateforme()
   grille(false)
   reverbere()
   coupole()
   grille(true)
+}
+function terrasseSansBanc(){
+  observatoire()
+  balustre(588,174,.96)
+}
+function terrasse(){
+  observatoire()
   groupe(c=>{
     c.translate(596,169)
     c.rotate(-.048)
@@ -118,4 +125,4 @@ function lunette(){
   ovale(72.5,-.4,5.8,11.6,v(-12,10,'b0e8ff','fafdff','ffffff'))
   ligne('M23 -7L51 -9M59 -11L70 -14','fff9ad',1.6)
 }
-module.exports={terrasse,lunette}
+module.exports={terrasse,terrasseSansBanc,lunette}

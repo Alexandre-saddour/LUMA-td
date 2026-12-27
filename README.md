@@ -22,7 +22,7 @@ godot --path .
 
 Pour ouvrir le projet dans l’éditeur, utilise `godot --path . --editor` puis **F5**.
 
-Le bandeau commence par **Luciole, Givre et Comète**. Fais-le défiler pour voir les sept autres modèles. Pour construire, fais glisser une tour vers un **+** ou clique sur la tour puis sur le **+**. Si la liste dépasse trois tours, elle défile horizontalement et s’arrête à chaque extrémité.
+Le bandeau du bas affiche les neuf tours avec leur prix et leur raccourci de **1 à 9**. Survole une tour pour lire son nom, son rôle et les étapes de déblocage. Pour construire, fais glisser une tour vers un **+** ou clique sur la tour puis sur le **+**.
 
 Clique sur le bouton de vitesse ou appuie sur **V** pour passer de **×1** à **×2**, **×3**, **×4** puis **×5**. Un nouvel appui rétablit **×1**. Le jeu enregistre ton meilleur score pour chaque niveau.
 

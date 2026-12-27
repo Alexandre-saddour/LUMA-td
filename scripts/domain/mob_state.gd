@@ -355,7 +355,7 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 		var u := clampf(1.0 - (phase_end - now) / HOP_DURATION, 0.0, 1.0)
 		jump_height = 4.0 * u * (1.0 - u) * 64.0
 		var airborne := clampf((phase_end - now + dt) / dt, 0.0, 1.0) if dt > 0 else 0.0
-		speed_now *= 1.0 + 2.0 * airborne
+		speed_now *= 1.0 + 3.5 * airborne
 		if now >= phase_end:
 			phase = ""
 	var next := distance + speed_now * dt * (-1.0 if returning else 1.0)

@@ -158,11 +158,15 @@ func _ready() -> void:
 		recommencer()
 	if _transition and _arrivee and not session.story_active:
 		audio.play("travel")
-		if not _voyage.is_empty():
+		if _voyage.get("from_city", false):
+			_transition.arrive_from_city(_voyage.city_centre, _voyage.city_zoom)
+			_voyage = {}
+		elif not _voyage.is_empty():
 			_transition.arrive_upward(_voyage)
 			_voyage = {}
 		else:
 			_transition.arrive(_vignette, _bouton_depart)
+		_prologue.refresh(0.0)
 	elif not _voyage.is_empty():
 		_liberer_voyage()
 	_update_cadence()
@@ -493,6 +497,13 @@ func _ouvrir_niveau(suivant: Node) -> void:
 				"planet_rect": _transition._planet_screen_rect(origin),
 			}
 			_voyage_cible = suivant._voyage
+		elif session.modal == "city":
+			_transition.finish()
+			suivant._voyage = {
+				"from_city": true,
+				"city_centre": hud.city.carte.centre,
+				"city_zoom": hud.city.carte.zoom,
+			}
 		else:
 			var action: String = {"new_game": "erase_progress", "switch": "change", "atlas": "visit"}.get(
 				session.modal, "level%d" % suivant.level.number)

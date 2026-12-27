@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/fjord.gd" id="fjord"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/pont/fjord.png" id="motifs"]
+
+[node name="Fjord" type="Node2D"]
+script = ExtResource("fjord")
+cascade = Vector2(491, 746)
+
+[node name="Radeau" type="Node2D" parent="."]
+position = Vector2(1647, 792)
+
+[node name="Foret" type="Sprite2D" parent="."]
+position = Vector2(193, 72)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(8, 530, 732, 430)
+region_filter_clip_enabled = true
+
+[node name="Cristaux" type="Sprite2D" parent="."]
+position = Vector2(580, 140)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(756, 530, 376, 308)
+region_filter_clip_enabled = true
+
+[node name="Chalet" type="Sprite2D" parent="."]
+position = Vector2(1300, 56)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(734, 8, 968, 464)
+region_filter_clip_enabled = true
+
+[node name="Geode" type="Sprite2D" parent="."]
+position = Vector2(1619, 463)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(8, 976, 326, 240)
+region_filter_clip_enabled = true
+
+[node name="Bosquet" type="Sprite2D" parent="."]
+position = Vector2(10, 485)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(8, 8, 710, 506)
+region_filter_clip_enabled = true
+
+[node name="Glacon" type="Sprite2D" parent="Radeau"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-358, -124)
+region_enabled = true
+region_rect = Rect2(1148, 530, 716, 286)
+region_filter_clip_enabled = true
+
+[node name="Queue" type="Sprite2D" parent="Radeau"]
+position = Vector2(68, -19)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-30, -86)
+region_enabled = true
+region_rect = Rect2(990, 976, 136, 112)
+region_filter_clip_enabled = true
+
+[node name="Corps" type="Sprite2D" parent="Radeau"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-184, -180)
+region_enabled = true
+region_rect = Rect2(350, 976, 364, 224)
+region_filter_clip_enabled = true
+
+[node name="Tete" type="Node2D" parent="Radeau"]
+position = Vector2(-33, -39)
+
+[node name="Fourrure" type="Sprite2D" parent="Radeau/Tete"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-124, -128)
+region_enabled = true
+region_rect = Rect2(730, 976, 244, 214)
+region_filter_clip_enabled = true
+
+[node name="Sommeil" type="Sprite2D" parent="Radeau/Tete"]
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-78, -22)
+region_enabled = true
+region_rect = Rect2(1142, 976, 136, 44)
+region_filter_clip_enabled = true
+
+[node name="Reveil" type="Sprite2D" parent="Radeau/Tete"]
+visible = false
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-78, -22)
+region_enabled = true
+region_rect = Rect2(1294, 976, 136, 44)
+region_filter_clip_enabled = true

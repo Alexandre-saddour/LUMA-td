@@ -1,40 +1,42 @@
-const {serie,forme,ligne,v,lumiere,glace,neige,glaçon,sapin,pont}=require('./glace.cjs')
-const {nuages,refletAurore}=require('./ciel.cjs')
-const ciel={soleil:[145,111,29],mer:[126,154,[[250,142,422,24],[571,164,361,22],[495,363,447,42]]],
-  relief:[[26,74,86,87,'767cc9'],[482,103,50,133,'3184cd'],[827,77,80,138,'3571ce']],
-  arcs:[['M130 94C266 73 222 62 325 53Q396 46 409 -8'],['M235 95C406 9 455 117 527 -8'],['M633 114Q727 58 813 42','56c7ff',.6]]}
-function sol(){
-  for(const [x,y,w,b] of [[266,116,146,23],[477,132,90,16],[573,109,91,24],[323,144,65,8],[604,148,34,7]])
-    glaçon(x,y,w,b)
-  for(const [x,y] of [[147,335],[325,313],[451,339],[609,326],[705,338]])refletAurore(`M${x} ${y}q-19 26 6 62`)
-  for(const [x,t,w] of [[121,349,86],[404,351,118],[717,357,72]])lumiere(x,t,w,52,'05eaff',.5)
-  glace('M10 217L114 127L222 194L209 288L172 345Q124 369 55 369L24 348L8 312L23 281Z',222,368,93,26,[[88,367,76,45],[165,353,58,72]])
-  neige('M16 182Q14 160 52 146Q109 114 155 150C265 186 203 201 212 225L208 263Q178 271 193 283Q201 296 176 299Q151 327 94 322Q39 357 8 311Q4 299 25 286Q1 270 15 255L27 232Q-4 218 31 200Z',134,329,[
-    ['M14 255Q75 185 198 174C151 131 15 122 14 255Z',163,215],['M15 325Q94 312 153 307Q133 346 15 344Z',306,332]
-  ])
-  glace('M275 213L527 199L550 258L514 331Q472 379 385 370L299 337L274 288L284 256Z',228,369,391,29,[[391,371,100,79]])
-  neige('M275 221Q267 209 344 176Q378 173 391 158Q416 148 440 166Q456 160 498 184Q545 189 545 221L542 283Q519 287 534 302Q522 321 478 319Q422 353 345 332Q308 299 276 295Q266 276 298 256Z',153,344,[
-    ['M292 216Q379 180 418 146Q444 178 521 193C450 139 379 233 292 216Z',154,210],
-    ['M276 253C386 252 369 182 499 222C381 204 445 265 276 253Z',217,251]
-  ])
-  glace('M597 191L776 132L850 154L842 232L812 318L758 361L677 379L643 339L627 281L599 270Z',157,374,724,25,[[704,373,66,119],[814,294,53,117]])
-  neige('M597 192Q601 180 633 168Q619 119 780 94Q879 117 831 178Q804 193 842 220Q853 237 833 237Q799 236 778 268Q797 296 751 293Q714 324 657 311Q637 309 655 291Q604 282 626 260L627 220Q606 214 597 192Z',101,316,[
-    ['M586 239Q670 213 681 155Q717 104 849 125L849 65H624Z',114,219],
-    ['M633 301Q737 316 824 216Q801 294 633 316Z',266,309]
-  ])
-}
-function relief(){
-  pont(246,237,85)
-  pont(583,237,91)
-  serie(glaçon,[[192,371,73,11],[250,387,38,6],[277,414,95,14],[355,426,40,7],[320,439,25,6],[539,368,45,7],[595,390,90,14],[577,431,51,9],[643,424,33,6]])
-}
-function decor(){serie(sapin,[[91,152,.47],[61,166,.38],[131,164,.36],[683,124,.32],[719,114,.34]])}
-function avant(){nuages(-31,417,159,61,2);nuages(-93,476,654,38,10);nuages(435,482,430,54,7);nuages(678,440,268,69,3)}
-function bord(){
-  // Les couronnements recouvrent le filet de chaussée, les arches restent en dessous.
-  for(const [x,w] of [[246,85],[583,91]])for(let i=-1;i<2;i++){
-    glaçon(x+i*w/3,224,w/3-1,5)
-    glaçon(x+i*w/3,250,w/3-1,8)
+// À la dérive · étude 04. Les motifs détaillés suivent le repère du modèle.
+// Les angles, les points d'accès et les centres de la piste viennent du plan.
+const {createCanvas}=require('@napi-rs/canvas')
+const {groupe,poser}=require('./glace.cjs')
+const {firmament,bancs,planete}=require('./derive/horizon.cjs')
+const {mer,horizon,floes}=require('./derive/mer.cjs')
+const {blocs}=require('./derive/plaques.cjs')
+const {pins,voutes,couronnements,piste,spirale,village}=require('./derive/ponts.cjs')
+
+function repere(peindre,douceur=.82){
+  return ()=>{
+    poser(0,0,855/1672,peindre,481/941)
+    // Une seule diffusion par calque pour garder les jonctions opaques.
+    if(douceur)groupe(c=>{
+      const {width,height}=c.canvas
+      const copie=createCanvas(width,height)
+      copie.getContext('2d').drawImage(c.canvas,0,0)
+      c.resetTransform()
+      c.clearRect(0,0,width,height)
+      c.filter='blur('+douceur+'px)'
+      c.drawImage(copie,0,0)
+    })
   }
 }
-module.exports={ciel,sol,relief,decor,avant,bord}
+function planche(p){
+  return {
+    ciel:repere(()=>{firmament();mer();horizon()}),
+    sol:repere(()=>{voutes();blocs()}),
+    relief:repere(floes),
+    avant:repere(bancs),
+    decor:repere(pins),
+    piste:repere(()=>piste(p),0),
+    bord:repere(couronnements),
+    cadres:{avant:[0,303,855,178],piste:[0,76,855,355],bord:[189,208,452,61]}
+  }
+}
+function motifs(couche){
+  couche('planete_derive',repere(planete,.56),[-55,-44,110,88])
+  couche('portail_derive',repere(spirale),[-42,-78,100,100])
+  couche('serre_derive',repere(village),[-53,-85,132,108])
+}
+module.exports={planche,motifs}

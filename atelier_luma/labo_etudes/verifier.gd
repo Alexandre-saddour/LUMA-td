@@ -20,6 +20,7 @@ func _examiner() -> void:
 	var cartes: Array = labo.cartes
 	_verifier(cartes.size() == 21, "Nombre d’études")
 	_verifier(labo.masque.visible and labo.separateur.visible and labo.plan.visible, "Vue initiale")
+	_verifier(labo.plan.cle == labo.etude_initiale, "Ouverture sur l’étude choisie")
 	await _photo("Comparaison", root)
 	var p := Vector2(labo._coupe(), labo.cadre.size.y * .5)
 	_clic(p, MOUSE_BUTTON_LEFT, true)
@@ -40,6 +41,7 @@ func _examiner() -> void:
 	_touche(KEY_TAB)
 	_verifier(not labo.outils.visible, "Masquage de l’interface")
 	_touche(KEY_TAB)
+	labo._ouvrir(0)
 	for i in cartes.size():
 		var carte: Node2D = labo.plan
 		var cle: String = cartes[i].cle

@@ -1,0 +1,244 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/jardin.gd" id="jardin"]
+[ext_resource type="Script" path="res://scripts/presentation/map/jardinier.gd" id="jardinier"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/jardin/verger.png" id="motifs"]
+
+[node name="Verger" type="Node2D"]
+script = ExtResource("jardin")
+cascades = PackedVector4Array(80, 529, 617, 103, 128, 623, 710, 82, 223, 717, 805, 121, 323, 810, 884, 102)
+
+[node name="Voilier" type="Sprite2D" parent="."]
+position = Vector2(546, 211)
+scale = Vector2(0.355, 0.355)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-86, -112)
+region_enabled = true
+region_rect = Rect2(3694, 2178, 172, 160)
+region_filter_clip_enabled = true
+
+[node name="Voile" type="Sprite2D" parent="."]
+position = Vector2(1330, 212)
+scale = Vector2(0.28, 0.28)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-86, -112)
+region_enabled = true
+region_rect = Rect2(3878, 2178, 172, 160)
+region_filter_clip_enabled = true
+
+[node name="Phare" type="Sprite2D" parent="."]
+position = Vector2(855, 82)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(3456, 12, 580, 900)
+region_filter_clip_enabled = true
+
+[node name="Lanterne" type="Node2D" parent="."]
+position = Vector2(967, 168.464)
+scale = Vector2(1.1215238095238096, 1.1215238095238096)
+
+[node name="Flamme" type="Sprite2D" parent="."]
+position = Vector2(967, 108)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-12, -22)
+region_enabled = true
+region_rect = Rect2(1266, 3836, 208, 92)
+region_filter_clip_enabled = true
+
+[node name="Barque" type="Sprite2D" parent="."]
+position = Vector2(1040, 380)
+scale = Vector2(0.415, 0.415)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-86, -68)
+region_enabled = true
+region_rect = Rect2(1082, 3836, 172, 98)
+region_filter_clip_enabled = true
+
+[node name="Belvedere" type="Sprite2D" parent="."]
+position = Vector2(-196, -50)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(12, 1132, 1716, 1034)
+region_filter_clip_enabled = true
+
+[node name="Village" type="Sprite2D" parent="."]
+position = Vector2(1418, -88)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(12, 3068, 1632, 756)
+region_filter_clip_enabled = true
+
+[node name="Jardins" type="Sprite2D" parent="."]
+position = Vector2(1518, 182)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1740, 1132, 1058, 964)
+region_filter_clip_enabled = true
+
+[node name="Criques" type="Sprite2D" parent="."]
+position = Vector2(402, 303)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(3142, 3068, 794, 258)
+region_filter_clip_enabled = true
+
+[node name="Abris" type="Sprite2D" parent="."]
+position = Vector2(1151, 278)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(2810, 1132, 716, 748)
+region_filter_clip_enabled = true
+
+[node name="Source" type="Sprite2D" parent="."]
+position = Vector2(592, 550)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(12, 3836, 928, 230)
+region_filter_clip_enabled = true
+
+[node name="Rive" type="Sprite2D" parent="."]
+position = Vector2(-80, 421)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1430, 2178, 1460, 818)
+region_filter_clip_enabled = true
+
+[node name="Cote" type="Sprite2D" parent="."]
+position = Vector2(1045, 654)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1656, 3068, 1474, 364)
+region_filter_clip_enabled = true
+
+[node name="Coquillages" type="Sprite2D" parent="."]
+position = Vector2(-48, 554)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(12, 2178, 1406, 878)
+region_filter_clip_enabled = true
+
+[node name="Nacre" type="Sprite2D" parent="."]
+position = Vector2(1155, 872)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(2902, 2178, 780, 282)
+region_filter_clip_enabled = true
+
+[node name="Seau" type="Sprite2D" parent="."]
+position = Vector2(1287, 754)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(3538, 1132, 546, 316)
+region_filter_clip_enabled = true
+
+[node name="Fleurs" type="Sprite2D" parent="."]
+position = Vector2(-335, 611)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1686, 12, 1758, 1068)
+region_filter_clip_enabled = true
+
+[node name="Feuilles" type="Sprite2D" parent="."]
+position = Vector2(1430, 580)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(12, 12, 1662, 1108)
+region_filter_clip_enabled = true
+
+[node name="Jardinier" type="Node2D" parent="."]
+position = Vector2(1427, 867)
+scale = Vector2(1.15, 1.15)
+script = ExtResource("jardinier")
+
+[node name="Coquille" type="Node2D" parent="Jardinier"]
+position = Vector2(-52, -3)
+
+[node name="Dessin" type="Sprite2D" parent="Jardinier/Coquille"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-50, -48)
+region_enabled = true
+region_rect = Rect2(1606, 3836, 96, 68)
+region_filter_clip_enabled = true
+
+[node name="Buste" type="Node2D" parent="Jardinier"]
+position = Vector2(14, -4)
+
+[node name="Dessin" type="Sprite2D" parent="Jardinier/Buste"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-56, -86)
+region_enabled = true
+region_rect = Rect2(952, 3836, 118, 100)
+region_filter_clip_enabled = true
+
+[node name="Manche" type="Node2D" parent="Jardinier/Buste"]
+position = Vector2(-4, -19)
+
+[node name="Dessin" type="Sprite2D" parent="Jardinier/Buste/Manche"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-48, -22)
+region_enabled = true
+region_rect = Rect2(1714, 3836, 72, 52)
+region_filter_clip_enabled = true
+
+[node name="Main" type="Node2D" parent="Jardinier/Buste/Manche"]
+position = Vector2(-21, 5)
+
+[node name="Dessin" type="Sprite2D" parent="Jardinier/Buste/Manche/Main"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-80, -36)
+region_enabled = true
+region_rect = Rect2(1486, 3836, 108, 84)
+region_filter_clip_enabled = true
+
+[node name="Casque" type="Node2D" parent="Jardinier/Buste"]
+position = Vector2(-12, -27)
+
+[node name="Dessin" type="Sprite2D" parent="Jardinier/Buste/Casque"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-70, -114)
+region_enabled = true
+region_rect = Rect2(3948, 3068, 130, 132)
+region_filter_clip_enabled = true

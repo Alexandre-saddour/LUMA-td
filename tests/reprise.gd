@@ -34,6 +34,25 @@ func _reouvrir() -> Node:
 	current_scene.set_process(false)
 	return current_scene
 
+func _ancien_jardin() -> void:
+	var scene := JARDIN.instantiate()
+	var niveau: LevelDefinition = scene.level
+	var plateau: BoardLayout = scene.carte.layout()
+	scene.free()
+	var ancien := niveau.duplicate() as LevelDefinition
+	ancien.waves = ancien.roster.make_waves(1, ancien.visitors, ancien.final_power, true)
+	var s := Luma.new_session()
+	s.start(ancien, plateau)
+	s.game.wave = 6
+	s.game.launch()
+	s.game.step(0.5)
+	var copie := Luma.new_session()
+	copie.profile.wallet = GoldWallet.new(s.game.gold)
+	_verifier(Snapshot.resume(copie, niveau, plateau, Snapshot.capture(s))
+			and copie.game.wave == 7 and copie.game.waves.size() == 8
+			and copie.game.current_wave.spawned == 1 and niveau.waves.size() == 6,
+			"Reprise de la septième vague de l’ancien Jardin")
+
 func _ancienne_campagne() -> void:
 	for numero in [2, 5]:
 		var niveau = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
@@ -289,6 +308,7 @@ func _jouer() -> void:
 	_nouvelles_rencontres()
 	_opale_v4()
 	_succes_sniper()
+	_ancien_jardin()
 	_ancienne_campagne()
 	_anciennes_voies()
 	_ancien_trace(1, 9, 3188.7947)

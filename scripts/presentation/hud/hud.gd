@@ -9,6 +9,9 @@ extends HudCanvas
 
 const Notices := preload("notices.gd")
 const INTRO_HUD_DURATION := 1.10
+const PILOT_ORBIT := preload("res://assets/hud/nacre/orbite.svg")
+const LAUNCH_ORBIT := preload("res://assets/hud/nacre/lancement.svg")
+const HEAVY_FONT: Font = preload("res://assets/hud/nacre/Nunito-Black.woff2")
 
 var layout := HudLayout.new()
 var camera: TerrainCamera
@@ -16,6 +19,11 @@ var clouds: BattleClouds
 var extended_sky: ExtendedSky
 var in_full := false
 var active_slider := ""
+var wave_button_pressed := false
+var _orbit_motion: Tween
+var _orbit_target := 1.0
+var _orbit_scale := 1.0
+var _orbit_angle := 0.0
 ## Le même bouton reste éclairé au clavier, même au repos.
 var keyboard_selection := false
 var notices: Notices
@@ -55,10 +63,7 @@ func preview(definition: LevelDefinition, theme_data: GameSkin) -> void:
 func _can_preview() -> bool:
 	if not skin.common_error().is_empty():
 		return false
-	if _level.waves.is_empty() or not _level.waves[0] or _level.waves[0].groups.is_empty():
-		return false
-	var group := _level.waves[0].groups[0]
-	if not group or not group.species or not skin.creatures.get(group.species.id) or not skin.creatures[group.species.id].right:
+	if _level.waves.is_empty() or not _level.waves[0]:
 		return false
 	for definition in _level.towers:
 		if not definition or definition.ranks.is_empty() or not definition.ranks[0]:
@@ -154,7 +159,7 @@ func intro_arrival(time: float) -> void:
 	_place_cards()
 	_sync_panel()
 	if clouds and not _shop_state:
-		clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, 244.0))
+		clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, HudLayout.DOCK_HEIGHT))
 	queue_redraw()
 
 func _battle_clouds_visible() -> bool:
@@ -205,7 +210,7 @@ func resize_display() -> void:
 	if camera:
 		camera.resize_display(layout.margin)
 	city.resize_display()
-	for canvas in [$Menus, city, shop, atlas, research_tree, achievements_panel, achievement_toast]:
+	for canvas in [towers, $Menus, city, shop, atlas, research_tree, achievements_panel, achievement_toast]:
 		canvas.queue_redraw()
 	_revision.clear()
 	queue_redraw()
@@ -226,12 +231,11 @@ func refresh() -> void:
 		_session.city.built.size(), _session.city.research.learned.size(), _session.city.factory.size()]
 	if cards != _cards_revision:
 		_cards_revision = cards
-		towers.hover = hover
-		towers.queue_redraw()
+		towers.refresh(hover)
 
 	var signature := [
 		cards, g.life, g.wave, g.defeated, g.mobs.size(),
-		_wave_icon() if g.state == "wave" else null,
+		wave_button_pressed,
 		_session.modal, layout.pilot_choice, g.current_wave.resolved if g.current_wave else 0, _session.chosen, _session.confirm_sell,
 		_session.speed, _session.sound_volume, _session.music_volume, active_slider, _session.run_in_background, _session.mute_in_background, _session.skip_story, _session.auto_victory,
 		in_full, _session.best, _session.profile.prologue, _session.can_open_skin_shop, _session.shows_skin_shortcut,
@@ -250,6 +254,7 @@ func refresh() -> void:
 			_sync_panel()
 		return
 	_revision = signature
+	_sync_orbit()
 	_sync_cards_transition()
 	if menu_changed or not _session.modal.is_empty():
 		var in_shop := _session.modal in ["skins", "purchase"]
@@ -276,7 +281,7 @@ func refresh() -> void:
 			city.hover = hover if _session.modal == "city" else ""
 			city.actualiser()
 	if clouds and not _shop_state and not _city_state:
-		clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, 244.0))
+		clouds.set_battle_mode(_battle_clouds_visible(), _intro_shift(0.07, 0.72, HudLayout.DOCK_HEIGHT))
 	queue_redraw()
 
 func over_study(point: Vector2) -> bool:
@@ -331,18 +336,27 @@ func combat_actions() -> Array:
 			actions.append("buy%d" % slot)
 	if _session.game.state == "ready":
 		actions.append("start")
+	elif _session.game.state == "wave":
+		actions.append("pause_wave")
 	return actions
 
-func _wave_icon() -> Texture2D:
-	var g := _session.game
-	for enemy in g.mobs:
-		if enemy.species.boss:
-			var style := skin.creatures[enemy.species.id]
-			return style.frame(enemy, g.time)
-	if not g.mobs.is_empty():
-		var mob := g.mobs[0]
-		return skin.creatures[mob.species.id].frame(mob, g.time)
-	return skin.creatures[g.current_wave.next_species.id].right
+func _sync_orbit() -> void:
+	var lit := hover in ["start", "pause_wave"]
+	var target := (0.97 if wave_button_pressed else 1.05) if lit else 1.0
+	if target == _orbit_target:
+		return
+	_orbit_target = target
+	if _orbit_motion:
+		_orbit_motion.kill()
+	_orbit_motion = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_orbit_motion.tween_method(func(size: float) -> void:
+		_orbit_scale = size
+		queue_redraw()
+	, _orbit_scale, target, 0.19)
+	_orbit_motion.tween_method(func(angle: float) -> void:
+		_orbit_angle = angle
+		queue_redraw()
+	, _orbit_angle, deg_to_rad(8) if lit else 0.0, 0.29)
 
 func _draw() -> void:
 	if not skin or not _level:
@@ -354,7 +368,7 @@ func _draw() -> void:
 		_header(1, _level.start_gold, _level.start_life, "ready", true, 1)
 		_guide()
 		_tower_arrows()
-		_launch(1, _level.waves[0].groups[0].species)
+		_wave_button(1, false)
 		return
 	if (MenuNavigation.visiting_city(_session.flow) and not _city_state) or (_session.story_active and _intro_time < 0.0):
 		return
@@ -390,11 +404,12 @@ func _draw() -> void:
 			move_draw(Vector2(0, margin.y + _cards_shift() + dock_shift))
 			if not _session.selected and not _session.selected_broken:
 				_tower_arrows()
+				if towers.visible and hover.begins_with("buy"):
+					var index := hover.trim_prefix("buy").to_int()
+					if layout.cards.has(index):
+						_dock_hint(towers.hint(index), layout.cards[index].get_center().x, HudLayout.TOWER_ROW.position.y - 42)
 			move_draw(margin + Vector2(0, _intro_shift(0.48, 0.62, 160.0) + dock_shift))
-			if g.state == "wave":
-				_wave_status(wave)
-			else:
-				_launch(n, wave.boss if wave.boss else wave.next_species)
+			_wave_button(n, g.state == "wave")
 		move_draw(Vector2(0, -margin.y))
 		if notices.label:
 			_toast()
@@ -403,7 +418,7 @@ func _draw() -> void:
 
 func _header(n: int, gold: int, life: int, state: String, sound: bool, speed: int) -> void:
 	var top := -_intro_shift(0.01, 0.66, 180.0)
-	var bottom := _intro_shift(0.07, 0.72, 244.0)
+	var bottom := _intro_shift(0.07, 0.72, HudLayout.DOCK_HEIGHT)
 	var hud_a := 1.0 - (_shop_state.hud_alpha if _shop_state else (_city_state.battle_hud_alpha if _city_state else 0.0))
 	var hud_m := _shop_state.hud_move if _shop_state else (_city_state.battle_hud_move if _city_state else 0.0)
 	var wallet_a := 1.0 - (_shop_state.hud_wallet_alpha if _shop_state else (_city_state.battle_hud_alpha if _city_state else 0.0))
@@ -536,18 +551,29 @@ func _guide(wave: WaveRun = null) -> void:
 		hint = ["En chemin", "%d sur %d" % [wave.size - wave.resolved, wave.size]]
 	var pilot := _session.collection.current("pilote") if _session else "pilote"
 	var tex := skin.pilot_texture(pilot)
-	var box := HudLayout.PILOT_PORTRAIT
-	if hover == "pilots":
-		draw_rounded(box, 28, Color("2b5687a3"))
-	var center := box.position + Vector2(63, 60)
-	draw_circle(center, 52, _alpha(Color("153d75")), true, -1, true)
-	draw_arc(center, 52, 0, TAU, 96, _alpha(HUD_SKY if hover == "pilots" else HUD_MUTED), 3, true)
-	_pilot_image(tex, center, 100.0 * minf(1, float(tex.get_width()) / tex.get_height()))
-	draw_frame(Rect2(126, 1000, 38, 38), 19, NAVY, HUD_SKY)
-	_symbol("changer", 133, 1007, 24)
-	draw_text_at(hint[0], 176, 950, 20, HUD_SKY, 215)
-	draw_text_at(title, 176, 989, 29, HUD_INK, 215)
-	draw_text_at(hint[1], 176, 1021, 22, HUD_MUTED, 215)
+	var center := HudLayout.PILOT_PORTRAIT.position + Vector2(60, 61)
+	var lit := hover == "pilots"
+	draw_circle(center + Vector2(0, 4), 49, _alpha(Color("473986")), true, -1, true)
+	draw_circle(center, 48, _alpha(Color("153d75")), true, -1, true)
+	_pilot_image(tex, center, 92.0 * minf(1, float(tex.get_width()) / tex.get_height()))
+	draw_image(PILOT_ORBIT, center.x, center.y + 2, 141)
+	draw_frame(Rect2(110, 1019, 33, 33), 17, Color("2257c7") if lit else Color("1c338f"), Color("68f5f4"))
+	_symbol("changer", 116, 1025, 21)
+	var small := get_screen_transform().get_scale().x < 0.8
+	draw_label(hint[0], 158, 968, 22 if small else 20, Color("80ffea"), true, 211, DOCK_FONT)
+	draw_label(title, 158, 1000, 26, HUD_INK, true, 211, DOCK_FONT)
+	draw_label(hint[1], 158, 1032, 21 if small else 20, Color("d8e6ff"), true, 211)
+	if lit:
+		_dock_hint("Changer de pilote", 132, 912)
+
+func _dock_hint(text: String, x: float, y: float) -> void:
+	var width := minf(510, HEAVY_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 36)
+	var box := Rect2(x - width * 0.5, y - 22, width, 44)
+	var fill := Color("fff9eb")
+	draw_rounded(Rect2(box.position + Vector2(0, 4), box.size), 22, Color("fab5d1"))
+	draw_rounded(box, 22, fill)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 10, y + 21), Vector2(x, y + 31), Vector2(x + 10, y + 21)]), _alpha(fill))
+	draw_label(text, x, y, 21, Color("172263"), false, width - 36, HEAVY_FONT)
 
 func _tower_arrows() -> void:
 	if not layout.scrollable:
@@ -564,32 +590,42 @@ func _tower_arrows() -> void:
 		for dy in [-11, 11]:
 			draw_hud_line(tip, tip + Vector2(-direction * 11, dy), ink, 4)
 
-func _enemy_badge(texture: Texture2D) -> void:
-	var width := 102.0 * minf(1, float(texture.get_width()) / texture.get_height())
-	draw_image(texture, 1820, 984, width)
-
-func _wave_status(wave: WaveRun) -> void:
+func _wave_button(n: int, running: bool) -> void:
 	var box := HudLayout.START
-	_hud_card(box, "pause", true)
-	_symbol("pause", 1558, 942, 30)
-	draw_text_at("En cours", 1600, 975, 31, HUD_SKY, 161)
-	var remaining := wave.size - wave.resolved
-	draw_text_at("%d créatures" % remaining, 1563, 1013, 23, HUD_MUTED, 201)
-	draw_meter(Rect2(1564, 1028, 206, 7), float(wave.resolved) / wave.size, HUD_SKY)
-	_enemy_badge(_wave_icon())
-
-func _launch(n: int, enemy: Species) -> void:
-	_hud_card(HudLayout.START, "start", false, true)
-	_symbol("lancer", 1558, 942, 34)
-	draw_text_at("Lancer", 1603, 975, 33, NAVY, 155)
-	draw_text_at("Vague %d" % n, 1563, 1015, 23, NAVY, 118)
-	var reward := _level.waves[n - 1].reward
-	if _session:
-		reward += _session.city.income_per_wave
-	if reward > 0:
-		draw_coin(Vector2(1706, 1007), 27)
-		draw_text_at("+%d" % reward, 1725, 1015, 23, NAVY, 60)
-	_enemy_badge(skin.creatures[enemy.id].right)
+	var center := Vector2(box.end.x - 72, box.get_center().y)
+	# L’orbite reste dans la zone tactile d’origine, même au survol.
+	var scale_factor := Vector2.ONE * _orbit_scale * 0.78
+	# Seul l’anneau tourne. Les symboles de lecture et de pause restent droits.
+	local_draw_transform(center, _orbit_angle, scale_factor)
+	draw_image(LAUNCH_ORBIT, 0, 0, 144)
+	local_draw_transform(center, 0.0, scale_factor)
+	if running:
+		draw_texture_rect(SYMBOLS.pause, Rect2(-23, -23, 46, 46), false, _alpha(Color("061b45")))
+	else:
+		_symbol("lancer", -24, -23, 46)
+	local_draw_transform(Vector2.ZERO)
+	# Les centres des deux lignes encadrent celui de la planète à 15 px de part et d’autre.
+	var right := center.x - 66
+	var title_y := center.y - 15
+	var caption_y := center.y + 15
+	draw_text_at("Pause" if running else "Lancer", right, title_y + 10, 27, Color.WHITE, 0, HORIZONTAL_ALIGNMENT_RIGHT, HEAVY_FONT)
+	var caption := "Vague %d" % n
+	var px := 21 if get_screen_transform().get_scale().x < 0.8 else 19
+	if not running:
+		var definition := _level.waves[n - 1]
+		var reward := definition.reward
+		if _session:
+			reward += _session.city.income_per_wave * definition.city_payments
+		if reward > 0:
+			var label := "+%d" % reward
+			# Réserver la pièce et ses deux espacements, même pour les gains à quatre chiffres.
+			var span := DOCK_FONT.get_string_size(caption + label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			px = mini(px, floori(px * (right - box.position.x - 36) / span))
+			var width := DOCK_FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			draw_text_at(label, right, caption_y + px * 0.34, px, Color("ffeb9e"), 0, HORIZONTAL_ALIGNMENT_RIGHT, DOCK_FONT)
+			draw_image(DOCK_COIN, right - width - 14, caption_y, 19)
+			right -= width + 36
+	draw_text_at(caption, right, caption_y + px * 0.34, px, Color("e3efff"), 0, HORIZONTAL_ALIGNMENT_RIGHT, DOCK_FONT)
 
 func _toast() -> void:
 	var fade := notices.opacity

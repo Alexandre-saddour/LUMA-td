@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="112" height="112" viewBox="-56 -80 112 112">
+<defs>
+<linearGradient id="aqua" x1="0" x2=".19" y1="0" y2="1"><stop stop-color="#58ffd5"/><stop offset="1" stop-color="#00badd"/></linearGradient>
+<g id="turquoise">
+  <ellipse cy="13" rx="51" ry="18" fill="#1edaff" opacity=".26"/>
+  <path d="M-47 0V9C-47 18 -25 25 0 25S47 18 47 9V0Z" fill="url(#aqua)"/>
+  <ellipse rx="47" ry="17" fill="#d9fff4"/>
+  <ellipse rx="41" ry="13" fill="#5cffe2"/><ellipse cy="1" rx="34" ry="10" fill="#03bcd3"/>
+</g>
+</defs>
+<use xlink:href="#turquoise"/>
+</svg>

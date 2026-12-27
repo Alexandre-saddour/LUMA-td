@@ -27,7 +27,7 @@ Défends la serre pendant 8 vagues sur les deux premières cartes de chaque biom
 
 Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mène à la serre par son propre chemin. Jusqu’à quatre portails peuvent être ouverts dès le départ. Quand un portail est grisé, son numéro indique la vague à partir de laquelle les créatures peuvent l’emprunter. Aux croisements, les créatures restent sur leur voie. Observe les flèches animées avant la première vague pour repérer les passages successifs. Dès le premier rang de Luciole, tu peux trouver sur chaque carte au moins un socle qui couvre deux voies ou, sur une carte à portail unique, deux passages distincts du même chemin. Les [30 cartes de l’atlas](README.md#les-30-cartes-et-leurs-boss) commencent avec 12 cœurs, 15 à 60 socles libres et aucune tour. Tu démarres avec **0 or** et une première Luciole offerte dans le jardin. Entre les vagues, prends tout le temps voulu pour préparer tes tours.
 
-- Le bandeau montre trois modèles à la fois sur les neuf disponibles. Fais défiler la liste avec le doigt, la souris, la molette, le pavé tactile ou les flèches. La flèche grisée indique la fin de la liste dans cette direction.
+- Le bandeau du bas présente les neuf modèles avec leur apparence équipée et leur coût de construction. Un cadenas indique une tour à étudier ou à acheter à l’usine. Un prix rose signale un manque d’or.
 - Choisis une tour puis un **+**, ou touche un emplacement avant de choisir la tour. Tu peux aussi faire glisser la tour vers le haut et la déposer sur un **+**.
 - Luciole est disponible dès le départ pour 75 pièces d’or. Pour Givre et Comète, termine les recherches au [Centre technologique](#centre-technologique) puis achète le modèle à l’[usine](#usine). Chaque tour commence au niveau 1 et peut atteindre le niveau 5.
 - Dans le jardin, essaie **Luciole sur le socle 02**, puis une seconde sur le **08** après la première vague. Clique sur un **+** pour voir la portée de Luciole. Avec une tour sélectionnée, [le tracé jaune](atelier_luma/Guide/References/portee_citadelle.jpg) indique les portions du chemin à sa portée.
@@ -37,13 +37,13 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 
 | Commande | Fonction |
 | --- | --- |
-| 1, 2, 3 sur la carte | Choisir Luciole, Givre ou Comète |
+| 1 à 9 sur la carte | Choisir la tour qui porte ce numéro |
 | T sur une Luciole ou une Comète sélectionnée | Ouvrir ou fermer le menu de ciblage après la recherche **Ciblage** |
 | 1 à 4 dans Ciblage | Appliquer immédiatement la priorité à la tour sélectionnée |
 | 5 dans Ciblage | Activer ou désactiver la priorité aux ennemis stratégiques en gardant le mode choisi |
 | Entrée après un choix par numéro ou Échap | Fermer le menu en conservant la priorité |
 | Maj + Entrée | Appliquer les deux réglages à toutes les tours du modèle |
-| Tab ou Maj + Tab, puis Entrée | Parcourir les boutons de la carte ou de la pause et valider. Sur une carte à plus de trois modèles, Tab fait défiler les tours. |
+| Tab ou Maj + Tab, puis Entrée | Parcourir les boutons de la carte ou de la pause et valider. Sur une carte personnalisée de plus de neuf modèles, Tab fait défiler les tours. |
 | 1, 2, 3 au Centre technologique | Choisir Armement, Chimie ou Énergétique |
 | T au Centre technologique | Ouvrir le catalogue des tours |
 | Flèches au Centre technologique | Sélectionner la recherche voisine |
@@ -62,8 +62,8 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 | ← → ou Maj + ← → dans Cartes et bestiaire | Changer de carte ou rejoindre le début du biome voisin |
 | 1 à 9 ou Maj + 1 à 9 dans Cartes et bestiaire | Sélectionner une carte de 01 à 09 ou de 10 à 18, puis Entrée pour jouer |
 | Début ou Fin dans Cartes et bestiaire | Sélectionner la première ou la dernière carte |
-| Molette, pincement ou + et − sur la carte | Zoomer jusqu’à ×2,5. Glisser pour déplacer la carte |
-| 0, Début ou bouton central de cadrage | Rétablir la vue d’ensemble |
+| Molette, pincement ou + et − sur la carte | Ajuster le zoom de 50 % à 250 %. Au-dessus de 95 %, glisser pour déplacer la carte |
+| 0 ou Début sur la carte | Revenir au cadrage de départ à 95 % |
 | C | Ouvrir ou fermer Ma ville en dehors des vagues |
 | M, F hors de la boutique de skins | Son, plein écran |
 | P | Pause |

@@ -9,6 +9,7 @@ const EXTENSION := preload("res://scripts/presentation/map/extended_sky.gdshader
 const ARRIVAL_ISLAND := preload("res://scripts/presentation/map/arrival_island.gdshader")
 # Le masque et le complément de ciel sont alignés sur l'illustration Nacre.
 const NACRE := "res://assets/atlas/nacre/ile.png"
+const JARDIN := "res://assets/atlas/nacre/jardin/ciel.png"
 const NACRE_MASK := preload("res://assets/atlas/nacre/ile_masque.png")
 const NACRE_SKY_FILL := preload("res://assets/atlas/nacre/ciel_complement.png")
 
@@ -83,15 +84,33 @@ func _init(view: MapView) -> void:
 	_background.z_index = -100
 	add_child(_background)
 	if _terrain and _terrain.texture:
+		# Au dézoom, les deux bords du ciel deviennent visibles. Leurs images
+		# partagent une texture et le filtrage ne doit pas déborder d’une moitié sur l’autre.
+		for side in ["CielOuest", "CielEst"]:
+			var strip := _terrain.get_node_or_null(side) as Sprite2D
+			if strip and strip.texture and strip.hframes == 2 and strip.region_filter_clip_enabled:
+				strip.region_rect = Rect2(Vector2.ZERO, strip.texture.get_size())
+				strip.region_enabled = true
+				strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_fixed_field = _terrain.global_transform * _terrain.get_rect()
 		_terrain_material = _terrain.material
 		var shader_material := ShaderMaterial.new()
 		shader_material.shader = EXTENSION
-		shader_material.set_shader_parameter("terrain", _terrain.texture)
 		shader_material.set_shader_parameter("stars", STARS)
 		shader_material.set_shader_parameter("island_mask", NACRE_MASK)
-		shader_material.set_shader_parameter("sky_fill", NACRE_SKY_FILL)
 		_background.material = shader_material
+		_terrain.texture_changed.connect(_set_sky)
+		_set_sky()
+
+func _set_sky() -> void:
+	# Le ciel dessiné se prolonge sur écran large. L'illustration d'origine
+	# utilise ce même échantillonneur pour le fond caché derrière l'île.
+	var panorama := _terrain.texture != null and _terrain.texture.resource_path == JARDIN
+	var fill := load("res://assets/atlas/nacre/jardin/nuages.png") if panorama else NACRE_SKY_FILL
+	_background.material.set_shader_parameter("terrain", _terrain.texture)
+	_background.material.set_shader_parameter("panorama", panorama)
+	_background.material.set_shader_parameter("sky_fill", fill)
+	_last_field = Rect2()
 
 func resize(area: Rect2, framing := Transform2D.IDENTITY) -> void:
 	_area = area
@@ -108,14 +127,17 @@ func resize(area: Rect2, framing := Transform2D.IDENTITY) -> void:
 func refresh(depth := 0.0, arriving := false, settled := 0.0) -> void:
 	if not _background.material or transition_locked:
 		return
-	var fixed := arriving and _terrain.texture.resource_path == NACRE
+	var fixed := arriving and _terrain.texture.resource_path in [NACRE, JARDIN]
 	if fixed != _arrival:
 		_arrival = fixed
-		_background.material.set_shader_parameter("fixed_arrival", _arrival)
+		# Dans le Jardin, le ciel est déjà complet derrière l'île transparente.
+		var decouper := _terrain.texture.resource_path == NACRE
+		_background.material.set_shader_parameter("fixed_arrival", _arrival and decouper)
 		if _arrival:
 			var material := ShaderMaterial.new()
 			material.shader = ARRIVAL_ISLAND
-			material.set_shader_parameter("island_mask", NACRE_MASK)
+			if decouper:
+				material.set_shader_parameter("island_mask", NACRE_MASK)
 			_terrain.material = material
 		else:
 			_terrain.material = _terrain_material

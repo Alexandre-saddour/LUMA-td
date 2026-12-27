@@ -20,10 +20,7 @@ func _ready() -> void:
 		format = Vector2(carte.format[0], carte.format[1])
 	var ile := _groupe("Ile")
 	_calque(ile, "ciel_" + cle)
-	var p: Array = carte.planete
-	var k: float = p[2] / 90.36
-	_poser(ile, load(_dossier + "planete.svg"),
-			Rect2(p[0]-143.36*k,p[1]-108.36*k,300*k,220*k))
+	_planete(ile)
 	_calque(_groupe("Sol"), "sol_" + cle)
 	var relief := _groupe("Terrasses")
 	_calque(relief, "relief_" + cle)
@@ -48,6 +45,13 @@ func _ready() -> void:
 	for couche in couches.values():
 		couche.scale = format / DESSIN
 	placer(0.)
+
+
+func _planete(ile: Node2D) -> void:
+	var p: Array = carte.planete
+	var k: float = p[2] / 90.36
+	_poser(ile, load(_dossier + "planete.svg"),
+			Rect2(p[0]-143.36*k,p[1]-108.36*k,300*k,220*k))
 
 
 func _acces() -> void:

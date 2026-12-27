@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="112" height="80" viewBox="-56 -80 112 80">
+<defs>
+<path id="ray" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10"/>
+<linearGradient id="aura" x2="0" y2="1"><stop stop-color="#89fff2" stop-opacity="0"/><stop offset="1" stop-color="#4cffe5" stop-opacity=".85"/></linearGradient>
+</defs>
+<path fill="url(#aura)" d="M-56 -73H56L44 1H-44Z"/>
+<g class="traces" fill="#ffffcd"><use xlink:href="#ray" transform="translate(-41 -25) scale(.83)"/><use xlink:href="#ray" transform="translate(43 -58) scale(.66)"/><circle cx="-42" cy="-37" r="2"/><circle cx="45" cy="-29" r="3"/></g>
+</svg>

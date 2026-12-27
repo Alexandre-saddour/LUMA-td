@@ -9,10 +9,10 @@ const MAX_STEPS := 14400
 
 # Chaque action précède une vague. [socle, nom] construit, [socle] améliore.
 const COMET_FIRST := [
-	[7, "comete"], [4, "luciole"], [6, "luciole"], [6], [7], [4], [1, "givre"], [6]
+	[7, "comete"], [4, "luciole"], [6, "luciole"], [6], [7], [6]
 ]
 const LASER_FIRST := [
-	[1, "luciole"], [4, "luciole"], [6, "comete"], [1], [6], [4], [6], [1]
+	[1, "luciole"], [4, "luciole"], [6, "comete"], [1], [6], [6]
 ]
 
 var board: BoardLayout
@@ -57,7 +57,8 @@ func _check_all() -> bool:
 		return false
 	var game := Simulation.new(LEVEL, board, Luma.campaign(), null, ville_equipee())
 	_check(game.towers.count(null) == 15, "Les quinze socles doivent être libres.")
-	_check(game.waves.size() == 8, "Huit vagues attendues.")
+	_check(game.waves.size() == 6, "Six vagues attendues.")
+	_check(Array(Bestiary.new(LEVEL).entries[1].counts) == [0, 2, 4, 6, 8, 10], "Carapaces du Jardin")
 	_check(game.gold == 150 and game.life == 12, "Budget ou vie de départ incorrects.")
 	_check(board.route.sample(0.0).origin.is_equal_approx(entrance), "Le chemin doit partir du portail.")
 	_check(board.route.sample(board.route.length).origin.is_equal_approx(exit_position), "Le chemin doit finir à la serre.")
@@ -102,7 +103,7 @@ func _check_all() -> bool:
 		var result := _run(plan)
 		_check(result.state == "won" and result.life == 12, "Victoire parfaite attendue.")
 		_check(result.gold == 150 + 1816 + 8 * 2 - result.tower_spending, "Économie de référence modifiée.")
-		_check(result.defeated == 444, "Les 444 créatures doivent être arrêtées.")
+		_check(result.defeated == 291, "Les 291 créatures doivent être arrêtées.")
 		_check(not result.sell(1) and not result.launch(), "La victoire doit clore la partie.")
 	var loss := _run([])
 	_check(loss.state == "lost" and loss.life == 0 and loss.wave == 1, "Défaite sans tour attendue à la vague 1.")
@@ -114,7 +115,7 @@ func _check_all() -> bool:
 		if id not in city.built:
 			_check(city.build(id, funds), "Réparation de " + id)
 	var win := _run(LASER_FIRST, city)
-	_check(win.gold == 150 + 1816 + 8 * 469 - win.tower_spending and win.current_wave.city_income == 469, "Huit revenus avec 100 de bonheur, dernière vague comprise.")
+	_check(win.gold == 150 + 1816 + 8 * 469 - win.tower_spending and win.current_wave.city_income == 2 * 469, "Huit revenus avec 100 de bonheur, dernière vague comprise.")
 	var defeat := _run([], city)
 	_check(defeat.gold == 150 and defeat.current_wave.city_income == 0, "Aucun revenu de la ville sur la vague perdue.")
 	return true
@@ -147,7 +148,7 @@ func _run(plan: Array, city := ville_equipee()) -> Simulation:
 		_check(events.get("lose") == 1, "Signal de défaite incorrect.")
 	else:
 		_check(events.get("win") == 1 and events.get("boss") == 0, "Une victoire sans boss au jardin.")
-		_check(events.get("clear") == 7, "Les sept premières vagues donnent un bonus.")
+		_check(events.get("clear") == 5, "Les cinq premières vagues donnent un bonus.")
 	print("Vague %d • %d cœurs, %d or, %d créatures arrêtées." % [
 		game.wave, game.life, game.gold, game.defeated
 	])

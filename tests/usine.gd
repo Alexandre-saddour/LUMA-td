@@ -296,7 +296,8 @@ func _catalogue(stockage: Preferences) -> void:
 		_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == avant - CityState.MODEL_COST[id] and s.game.gold == avant - CityState.MODEL_COST[id], "Achat enregistré • " + id)
 	_clic("back")
 	_touche(KEY_ESCAPE)
-	_verifier(s.game.gold == 0 and s.city.factory.size() == nouveaux.size() and layout.tower_count == 9 and layout.scrollable, "Six achats et neuf tours dans le bandeau")
+	_verifier(s.game.gold == 0 and s.city.factory.size() == nouveaux.size() and layout.tower_count == 9
+			and layout.cards.size() == 9 and not layout.scrollable, "Six achats et neuf tours visibles ensemble")
 	niveau.queue_free()
 	await process_frame
 	_verifier(stockage.reset_progress() == OK, "Réinitialisation des modèles")

@@ -11,8 +11,10 @@ function piste(p){
 }
 preparer(__dirname,(id,p)=>{
   const dessin=require('./'+id+'.cjs')
+  if(dessin.planche)return dessin.planche(p)
   return {...dessin,ciel:()=>ciel(dessin.ciel),piste:()=>piste(p),cadres:{avant:[0,303,855,178],piste:[0,76,855,355]}}
 },{
+  motifs:require('./derive.cjs').motifs,
   planete:s=>s.replace(/<circle cx="59\.3"[^>]+\/><circle cx="108"[^>]+\/><circle cx="57\.6"[^>]+\/><circle cx="106\.5"[^>]+\/>/,
     '<path d="M51 61Q60 73 66 58M100 48Q109 60 115 45" stroke="#00175c" stroke-width="4.3" stroke-linecap="round" fill="none"/>')
     .replace('#B4FAFF','#ffed92').replace('#E4F7FF','#fff1b1').replace('#B2B7FF','#ffbb4b')

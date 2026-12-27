@@ -5,7 +5,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ile.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
 [ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
-[ext_resource type="Texture2D" path="res://assets/atlas/glace/ile.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/pont/horizon.png" id="fond"]
+[ext_resource type="Texture2D" path="res://assets/atlas/glace/pont/large.png" id="large"]
+[ext_resource type="PackedScene" path="res://scenes/fjord.tscn" id="fjord"]
+[ext_resource type="Resource" path="res://content/terrains/pont.tres" id="relief"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/planete.svg" id="planete"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/socle.svg" id="support"]
 [ext_resource type="Texture2D" path="res://assets/atlas/glace/decor_10.svg" id="details"]
@@ -34,21 +37,20 @@ identifiant = "Portail_02"
 ouverture = 4
 courbe = SubResource("Route2")
 
-[sub_resource type="Curve2D" id="Source"]
+[sub_resource type="Curve2D" id="Ruisseau"]
 bake_interval = 2.0
 _data = {
-"points": PackedVector2Array(0, 0, -0.667, 14.5, 807, 367, -9.833, -17.0, 9.833, 17.0, 803, 454, -24.333, 3.833, 24.333, -3.833, 866, 469, -31.333, 3.5, 31.333, -3.5, 949, 431, -27.0, 1.5, 27.0, -1.5, 1054, 448, -7.333, 12.333, 7.333, -12.333, 1111, 422, 1.5, 13.333, -1.5, -13.333, 1098, 374, 17.167, 10.0, -17.167, -10.0, 1102, 342, 21.333, 20.0, -21.333, -20.0, 995, 314, 3.5, 15.333, 0, 0, 974, 222)
+"points": PackedVector2Array(0, 0, 30, -7, 418, 484, -24, -4, 33, 6, 489, 487, 0, -31, 0, 23, 531, 545, 0, -23, 0, 24, 519, 598, 0, -23, 0, 22, 519, 640, 12, -18, -14, 21, 502, 693, 0, -18, 0, 0, 491, 746)
 }
-point_count = 10
+point_count = 7
 
 [sub_resource type="Resource" id="Torrent"]
 script = ExtResource("lit")
-courbe = SubResource("Source")
-largeur = 32.0
-matiere = 3
+courbe = SubResource("Ruisseau")
+largeur = 42.0
 ouvrage = 2
-chute = -1
-appui = 8.0
+chute = 1.0
+appui = 25.0
 
 [node name="Pont" instance=ExtResource("base")]
 scale = Vector2(0.431, 0.431)
@@ -59,6 +61,21 @@ scale = Vector2(2.32018561, 2.32018561)
 
 [node name="Ile" parent="Decor" index="0"]
 texture = ExtResource("fond")
+
+[node name="Ouest" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(-512, 0)
+texture = ExtResource("large")
+centered = false
+hframes = 2
+region_filter_clip_enabled = true
+
+[node name="Est" type="Sprite2D" parent="Decor/Ile"]
+position = Vector2(2560, 0)
+texture = ExtResource("large")
+centered = false
+hframes = 2
+frame = 1
+region_filter_clip_enabled = true
 
 [node name="Planete" parent="Decor" index="1"]
 position = Vector2(22, 90)
@@ -71,22 +88,22 @@ texture = ExtResource("details")
 [node name="Brise" parent="Decor" index="3"]
 ambiance = 3
 
-[node name="Fleur_de_givre_01" type="Sprite2D" parent="Decor" index="4"]
+[node name="Fleur_de_givre_01" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(1012, 588)
 scale = Vector2(0.16426513, 0.16426513)
 texture = ExtResource("fleur-de-givre")
 
-[node name="Perce_neige_02" type="Sprite2D" parent="Decor" index="5"]
+[node name="Perce_neige_02" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(948, 576)
 scale = Vector2(0.188235294, 0.188235294)
 texture = ExtResource("perce-neige")
 
-[node name="Perce_neige_03" type="Sprite2D" parent="Decor" index="6"]
+[node name="Perce_neige_03" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(656, 324)
 scale = Vector2(-0.161764706, 0.161764706)
 texture = ExtResource("perce-neige")
 
-[node name="Fleur_de_givre_04" type="Sprite2D" parent="Decor" index="7"]
+[node name="Fleur_de_givre_04" type="Sprite2D" parent="Decor/Details"]
 position = Vector2(908, 316)
 scale = Vector2(-0.167146974, 0.167146974)
 texture = ExtResource("fleur-de-givre")
@@ -98,13 +115,13 @@ hauteur = 16.0
 graine = 4
 
 [node name="Terrasse_02" parent="Decor" instance=ExtResource("terrasse")]
-supports = PackedStringArray("Socle_20", "Socle_06")
+supports = PackedStringArray("Socle_20")
 rayon = 32.0
 hauteur = 16.0
 graine = 87
 
 [node name="Terrasse_03" parent="Decor" instance=ExtResource("terrasse")]
-supports = PackedStringArray("Socle_13", "Socle_23", "Socle_15")
+supports = PackedStringArray("Socle_13", "Socle_23")
 rayon = 33.0
 hauteur = 14.0
 graine = 147
@@ -115,9 +132,13 @@ rayon = 32.0
 hauteur = 15.0
 graine = 230
 
+[node name="Fjord" parent="Decor" instance=ExtResource("fjord")]
+
 [node name="Chemin" parent="." index="1"]
 scale = Vector2(2.32018561, 2.32018561)
 curve = SubResource("Route")
+relief_actif = true
+relief_precalcule = ExtResource("relief")
 illustration = ExtResource("piste")
 signature_illustration = 2468780925
 profil = ExtResource("terrain")
@@ -257,3 +278,5 @@ scale = Vector2(-1, 1)
 
 [node name="Portee" parent="." index="4"]
 guider_avant_depart = true
+
+[connection signal="animate" from="." to="Decor/Fjord" method="actualiser"]

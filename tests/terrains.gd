@@ -168,28 +168,89 @@ func _crateres() -> void:
 	var carte: MapView = jeu.carte
 	var fond := carte.get_node("Decor/Ile/Collines") as CanvasItem
 	var jardins := carte.get_node("Decor/Jardins") as CanvasItem
+	var ile := carte.get_node("Decor/Ile") as Sprite2D
+	var horizon := ile.texture
+	var ciel := ile.get_node("CielOuest") as Sprite2D
+	var roue := jardins.get_node("Face/Roue") as Sprite2D
+	var bateau := jardins.get_node("BateauRose") as Sprite2D
+	var axe := roue.global_position
+	var rotation := roue.rotation
+	var amarre := bateau.position
 	var lunette := jardins.get_node("Lunette") as Sprite2D
+	var canne := jardins.get_node("Canne") as Sprite2D
+	var casque := jardins.get_node("Casque") as Sprite2D
 	var details := carte.get_node("Decor/Details") as CanvasItem
 	_verifier(fond.visible and jardins.visible and not details.visible, "Les cratères et leurs accessoires sont actifs en campagne")
 	var angle := lunette.rotation
 	jeu.actualiser(0.75)
+	_verifier(ciel.show_behind_parent and ile.get_node("CielEst").show_behind_parent, "Le ciel élargi passe derrière les rives du moulin")
+	_verifier(roue.rotation < rotation and roue.global_position.is_equal_approx(axe), "Les pales descendent côté cascade et le moyeu reste fixe")
+	_verifier(not bateau.position.is_equal_approx(amarre), "Le bateau en papier flotte dès la préparation")
 	_verifier(not is_equal_approx(angle, lunette.rotation), "La lunette bouge dès la préparation")
+	jeu.actualiser(1.1)
+	var touche := Vector2(canne.rotation, casque.rotation)
+	jeu.actualiser(0.55)
+	var geste := Vector2(canne.rotation, casque.rotation)
+	_verifier(geste.x < touche.x and geste.y < touche.y, "Le pêcheur relève la canne et la tête après la touche")
 	angle = lunette.rotation
+	rotation = roue.rotation
+	amarre = bateau.position
 	jeu.session.menu("pause")
 	jeu.actualiser(0.75)
+	_verifier(is_equal_approx(rotation, roue.rotation) and amarre == bateau.position, "La pause arrête la roue et les bateaux")
 	_verifier(is_equal_approx(angle, lunette.rotation), "La pause arrête le décor")
+	_verifier(geste.is_equal_approx(Vector2(canne.rotation, casque.rotation)), "La pause fige le pêcheur en plein geste")
 	var socle := carte.socle_par_id("Socle_19")
 	var origine := socle.position
 	socle.position.x += 20.0
 	await process_frame
 	_verifier(not fond.visible and not jardins.visible and details.visible, "Le socle déplacé invalide le bassin et ses accessoires ensemble")
+	_verifier(ile.texture.resource_path == ExtendedSky.NACRE and not ciel.visible, "En édition, le sol de Nacre remplace le panorama")
 	_verifier(carte.get_node("Chemin").illustration_active, "La piste reste indépendante des cratères")
 	socle.position = origine
 	await process_frame
 	_verifier(fond.visible and jardins.visible and not details.visible, "Le retour du socle restaure les deux calques")
+	_verifier(ile.texture == horizon and ciel.visible, "Le retour du socle rétablit le ciel et ses prolongements")
 	carte.get_node("Chemin").relief_precalcule = null
 	await process_frame
 	_verifier(fond.visible and not jardins.visible, "Le relief dynamique ne conserve pas les accessoires des anciens bassins")
+	jeu.free()
+
+func _huit() -> void:
+	var jeu := preload("res://scenes/niveau_04.tscn").instantiate()
+	jeu.preferences = false
+	jeu.session.sound = false
+	jeu.session.skip_story = true
+	root.add_child(jeu)
+	jeu.set_process(false)
+	var carte: MapView = jeu.carte
+	var ile := carte.get_node("Decor/Ile") as Sprite2D
+	var ciel := ile.get_node("CielEst") as Sprite2D
+	var escale := carte.get_node("Decor/Escale") as Node2D
+	var voilier := escale.get_node("Voilier") as Node2D
+	_verifier(escale.has_node("Ponton") and not escale.has_node("Astronaute"), "Le ponton reste libre")
+	var voile := voilier.get_node("Voile").material as ShaderMaterial
+	var fanion := voilier.get_node("Fanion").material as ShaderMaterial
+	var horizon := ile.texture
+	_verifier(escale.visible and ciel.visible and horizon.resource_path.ends_with("huit/horizon.png"), "Le huit céleste en campagne")
+	var depart := voilier.transform
+	jeu.actualiser(1.6)
+	_verifier(not depart.is_equal_approx(voilier.transform), "Le voilier roule au mouillage")
+	var vent: float = voile.get_shader_parameter("instant")
+	_verifier(vent > 0.0 and fanion.get_shader_parameter("instant") == vent, "La voile et le fanion suivent la même brise")
+	var roulis := voilier.transform
+	jeu.session.menu("pause")
+	jeu.actualiser(0.7)
+	_verifier(voilier.transform.is_equal_approx(roulis), "La pause arrête le roulis")
+	_verifier(voile.get_shader_parameter("instant") == vent and fanion.get_shader_parameter("instant") == vent, "La pause fige les tissus")
+	var socle := carte.socle_par_id("Socle_28")
+	var origine := socle.position
+	socle.position.x += 20.0
+	await process_frame
+	_verifier(not escale.visible and not ciel.visible and ile.texture != horizon, "Le changement de palier restaure le fond de base")
+	socle.position = origine
+	await process_frame
+	_verifier(escale.visible and ciel.visible and ile.texture == horizon, "Le ciel et le voilier reviennent avec le palier")
 	jeu.free()
 
 func _reprise() -> void:
@@ -261,6 +322,7 @@ func _executer() -> void:
 	await _scene()
 	await _precalcul()
 	await _crateres()
+	await _huit()
 	_reprise()
 	print("Terrains • tracés, traversées, terrasses, précalcul, reprise • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

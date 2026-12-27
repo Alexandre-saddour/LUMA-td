@@ -30,7 +30,8 @@ func _touche(code: int) -> void:
 	event.keycode = code
 	event.pressed = true
 	current_scene._input(event)
-	current_scene.actualiser(0.0)
+	if current_scene:
+		current_scene.actualiser(0.0)
 
 func _bouton(id: String) -> void:
 	var rect: Rect2 = current_scene.hud.layout.menu_buttons(current_scene.session.modal)[id]
@@ -137,12 +138,11 @@ func _jouer() -> void:
 	_verifier(s.modal == "skins", "Ouverture de la boutique réparée")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_C)
-	_bouton("continue")
 	await process_frame
 	await process_frame
 	jeu = current_scene
 	jeu.set_process(false)
-	_verifier(jeu.level.number == 2 and jeu.session.skip_story and jeu.session.services_unlocked, "Réglage transmis à la carte suivante")
+	_verifier(jeu.level.number == 2 and jeu.session.modal == "" and jeu.session.skip_story and jeu.session.services_unlocked, "Quitter la ville après victoire ouvre la carte suivante avec le réglage transmis")
 	_acces(true)
 	_basculer(false)
 	_acces(true)

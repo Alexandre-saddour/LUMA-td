@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("relief")
 image = ExtResource("sol")
-cadre = Rect2(32, 128, 1856, 912)
+cadre = Rect2(-320, -40, 2560, 1160)
 remplace_details = true
-signature = 1589062065
+signature = 742742874

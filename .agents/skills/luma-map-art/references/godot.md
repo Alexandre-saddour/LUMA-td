@@ -46,7 +46,7 @@ Le [diagnostic commun](../../../../atelier_luma/commun/emprise.gd) mesure les ax
 
 - `marges_axe_px` mesure la distance minimale des axes aux bords gauche, droit et bas de `BoardLayout.TERRAIN`, accès inclus. Une valeur faible peut correspondre à un simple départ.
 - `trajets_dans_les_bandes_px` estime la longueur cumulée projetée dans les 100 pixels latéraux et, par tiers, à partir de la ligne 760. Les abords du départ et de l’arrivée (55 et 45 px) et les conflits avec l’interface sont exclus. Un tronçon commun compte pour chaque voie. Les bandes peuvent se recouper. Ces repères viennent de [l’annotation de la 29](images/citadelle/fracture-29-emprise.png). Ils servent à repérer une bande à explorer, sans imposer de quota.
-- `a_verifier_pres_interface` signale les voies et les socles proches des commandes de zoom ou des limites jouables en tenant compte de la largeur de piste et de la cible tactile. Regarder aussi les tours construites et les créatures en mouvement.
+- `a_verifier_pres_interface` signale les voies et les socles proches des limites jouables en tenant compte de la largeur de piste et de la cible tactile. Le zoom au geste ou au clavier laisse les côtés libres. Regarder aussi les tours construites et les créatures en mouvement.
 
 Sur une composition nouvelle, essayer de prolonger une ou plusieurs voies dans les espaces délaissés. Contrôler la silhouette des terrains, le maintien des socles, la largeur entière des pistes et les traversées. Si le parcours change, comparer séparément longueurs, tronçons sans couverture, couverture par emplacement et résultats en combat. Deux routes de longueur égale peuvent offrir des temps de tir différents.
 

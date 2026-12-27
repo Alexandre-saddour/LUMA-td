@@ -33,9 +33,8 @@ static func mesurer(carte: MapView) -> Dictionary:
 	var ecran := carte.transform
 	var echelle := ecran.x.length()
 	var demi_piste: float = carte.get_node("Chemin").largeur * echelle * .5
-	var zoom: Rect2 = HudLayout.ZOOM.zoom_in.merge(HudLayout.ZOOM.zoom_out).grow(6.)
+	# Le zoom au geste ou au clavier ne réserve plus de place sur le plateau.
 	var libre := CADRE.grow(-demi_piste)
-	var commandes := zoom.grow(demi_piste)
 	var bords := Rect2(ecran * plateau.route.sample(0).origin, Vector2.ZERO)
 	var bandes := {"ouest": 0., "est": 0., "bas_ouest": 0., "bas_centre": 0., "bas_est": 0.}
 	var alertes: Array[String] = []
@@ -44,20 +43,20 @@ static func mesurer(carte: MapView) -> Dictionary:
 		var fin := ecran * voie.sample(voie.length).origin
 		var precedent := debut
 		bords = bords.expand(debut)
-		var gene := not libre.has_point(debut) or commandes.has_point(debut)
+		var gene := not libre.has_point(debut)
 		# Au plus un pixel de trajet par pas, y compris avec un tracé très dense.
 		var pas := maxi(1, ceili(voie.length * echelle))
 		for i in range(1, pas + 1):
 			var p := ecran * voie.sample(voie.length * i / pas).origin
 			bords = bords.expand(p)
-			gene = gene or not libre.has_point(p) or commandes.has_point(p)
+			gene = gene or not libre.has_point(p)
 			var longueur := p.distance_to(precedent)
 			precedent = p
 			# Écarter les abords immédiats des accès. Un portail décalé tout
 			# seul en bordure ne doit pas compter comme un lacet jouable.
 			if p.distance_to(debut) < 55. or p.distance_to(fin) < 45.:
 				continue
-			if not libre.has_point(p) or commandes.has_point(p):
+			if not libre.has_point(p):
 				continue
 			if p.x < CADRE.position.x + COTE:
 				bandes.ouest += longueur
@@ -72,7 +71,7 @@ static func mesurer(carte: MapView) -> Dictionary:
 	var rayon := maxf(42., 77. * echelle)
 	for i in plateau.slots.size():
 		var socle := ecran * plateau.slots[i]
-		if not CADRE.grow(-rayon).has_point(socle) or zoom.grow(rayon).has_point(socle):
+		if not CADRE.grow(-rayon).has_point(socle):
 			alertes.append(plateau.slot_ids[i])
 	for cle in bandes:
 		bandes[cle] = roundi(bandes[cle])

@@ -1,6 +1,6 @@
 # LUMA · Comparer les 21 études
 
-Double-cliquer sur **Labo - Avant-après.command** à la racine du projet, ou ouvrir [labo.tscn](labo.tscn) dans Godot 4.7 et appuyer sur **F6**. Le volet de gauche montre la référence. Celui de droite montre la reconstruction animée dans Godot. Glisser la ligne pour les comparer au même cadrage.
+Double-cliquer sur **Labo - Avant-après.command** à la racine du projet, ou ouvrir [labo.tscn](labo.tscn) dans Godot 4.7 et appuyer sur **F6**. Le volet de gauche montre la référence. Celui de droite montre la reconstruction animée dans Godot. Glisser la ligne pour les comparer au même cadrage. Le labo s’ouvre sur **04 · À la dérive**. Le menu donne accès aux 21 planches.
 
 | Action | Commande |
 | --- | --- |
@@ -22,9 +22,15 @@ Le [labo de l’étang](../labo_couchant/LISEZ-MOI.md) reste indépendant. Les n
 
 ## Origine et limites
 
-Les dessins et mouvements de ces trois séries proviennent d’une copie locale antérieure de l’atelier. Les calques ont été recalculés à partir du code. La [visionneuse](labo.gd) charge les PNG fournis depuis le skill. Les [scènes autonomes](carte.gd) assemblent uniquement leurs calques, les mouvements, les socles et les accès. On peut les lancer individuellement avec **F6**.
+La première version de ces trois séries provient d’une copie locale antérieure de l’atelier. Les calques ont été recalculés à partir du code. La [visionneuse](labo.gd) charge les PNG fournis depuis le skill. Les [scènes autonomes](carte.gd) assemblent uniquement leurs calques, les mouvements, les socles et les accès. On peut les lancer individuellement avec **F6**.
 
 Les tracés et les ponts sont dessinés pour chaque maquette. Les socles utilisent les textures du jeu. Leurs couleurs, certains volumes et les accessoires peuvent différer des illustrations. Les mouvements sont des propositions. Avec **T**, les éléments intégrés au relief restent visibles. Ce labo n’ouvre aucune partie et ne modifie aucune carte de campagne.
+
+### 04 · À la dérive
+
+La [nouvelle maquette](glace/derive.tscn) conserve le [tracé, les chevrons, les accès et les neuf socles](glace/dessin/plan.json). Le [dessin](glace/dessin/derive.cjs) sépare le ciel et l’eau, les appuis et les plaques, les glaces flottantes, les nuages proches, les sapins, la piste et les chaperons des ponts. La scène anime les éclats de l’eau et applique une [palette locale](glace/socle_derive.gdshader) aux socles de glace. Le portail et la serre reprennent les formes de [l’atelier de la Citadelle](../labo_citadelle/dessin/chaines/acces.cjs) avec des reflets et des pieds adaptés à la neige.
+
+Dans la vue **T**, suivre les deux pieds de chaque arche. En rétablissant la piste, vérifier que les deux rangées de blocs laissent le chevron entier. La [fiche Banquise](../../.agents/skills/luma-map-art/references/biome-glace.md#à-la-dérive) conserve la planche, le rendu et le terrain isolé.
 
 ## Refaire les captures
 

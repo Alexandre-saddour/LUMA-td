@@ -1,163 +1,169 @@
-// Motifs des études, placés dans le repère du décor, à l'échelle de la carte 3.
-// Le premier rectangle contient le sujet dans le jeu. Le second repère
-// est son coin dans la planche groupée, en unités de dessin (texture ×2).
-const {forme,v,h,ligne,ovale,lumiere,poser,galet,disque,massif,fleur}=require('../../labo_trois_lunes/dessin/nacre.cjs')
-const {ponton,assis,barque,coquillage}=require('../../labo_trois_lunes/dessin/coquilles.cjs')
-const {arbreFleuri,lanterne}=require('../../labo_trois_lunes/dessin/the.cjs')
-const {terrasse,lunette}=require('../../labo_observatoire/dessin/terrasse.cjs')
-const {lotus,feuille,feuille_fendue}=require('../../labo_observatoire/dessin/lotus.cjs')
-const {cerisier}=require('../../labo_moulin/dessin/fleurs.cjs')
-const {bouquet,touffe,liane,herbe}=require('../../labo_nacre/dessin/vegetation.cjs')
+// Les rectangles sont exprimés dans le repère du décor, avant mise en atlas.
+// Les sujets mobiles utilisent un rectangle local et leur point de pivot.
+const {forme,v,h,gradient,ligne,ovale,poser,galet,lotier}=require('../../labo_trois_lunes/dessin/nacre.cjs')
+const {terrasseSansBanc,lunette}=require('../../labo_observatoire/dessin/terrasse.cjs')
+const {palme,buisson,bouquet,fleur}=require('../jardin/flore.cjs')
+const {feuillage,rameau,premierPlan,liane}=require('./fleurs.cjs')
+const {village}=require('./hameau.cjs')
+const {axe,tambour,devant,rayons,boutique}=require('./moulin.cjs')
+const {ponton,pecheur}=require('./ponton.cjs')
 
-function dome(){
-  massif(355,232,.94,true)
-  poser(375,228,.77,cerisier,.8)
-  massif(370,239,.59,true)
-  poser(516,185,.73,()=>poser(-460,-151,1,terrasse))
-  galet(647,219,.52,'lilas')
-  fleur(665,216,.56,true)
-  galet(289,256,.71,'bleu')
-  fleur(333,251,.69,true)
-  touffe(300,259,.54,true)
+function observatoire(){
+  buisson(1648,205,1.23)
+  palme(1756,258,.8,1)
+  buisson(1734,266,1.05,-1,2)
+  poser(1620,239,.84,()=>poser(-460,-151,1,terrasseSansBanc))
+  buisson(1575,263,.54,1,2)
+  bouquet(1525,256,.69,-1)
+  bouquet(1741,287,.92)
+  bouquet(1799,302,.73,-1)
+  liane(1718,282,.43)
+  buisson(1584,273,.44)
+  buisson(1815,326,.74)
 }
 
-function bois(){
-  galet(1390,203,.88,'lilas')
-  massif(1355,211,.79,true)
-  touffe(1390,211,.4,true)
-  poser(1576,227,-.46,cerisier,.56)
-  massif(1575,238,.67,true)
-  poser(1482,213,.62,arbreFleuri)
-  bouquet(1614,245,.49)
+function col(){
+  palme(909,594,.45)
+  buisson(1005,603,.91,-1)
+  buisson(929,611,1.02,1,2)
+  bouquet(907,624,1.13)
+  buisson(1010,616,.57)
+  liane(874,620,.52,-1)
+  fleur(957,592,.81,true,-.12)
+  fleur(992,606,.39,false,.2)
+  galet(1044,620,.35)
 }
-
-function galerie(){
-  // Enfoncer la porte et deux hublots dans la falaise, entre les deux
-  // profils de la corniche. Le dessous de la dernière marche rejoint le sol.
-  forme('M293 783V753Q293 719 324 718Q359 719 359 756V793Z',h(287,368,'897fe4','b9b0fd','7972cd'))
-  forme('M301 783V752C301 718 351 718 351 757V792Z','081866')
-  forme('M307 785V757C307 727 343 727 343 758V790Z',v(734,786,'ffa200','ffeb00','ffbf06'))
-  ligne('M326 735V787','ee9d09',1.8)
-  ovale(333,765,2.1,3,'b66704')
-  for(const [x,y] of [[253,733],[398,775]]){
-    ovale(x,y,20,20,'6372e9')
-    disque(x,y,14)
-    lumiere(x,y,48,41,'ffbc00',.18)
-  }
-  lumiere(320,776,57,51,'ffc14c',.37)
-  forme('M296 781L355 782L403 812Q373 821 314 806Z','203293',.46)
-  for(let i=0;i<3;i++){
-    poser(299+9*i,776+i*10,1,()=>{
-      forme('M0 0L9 5V11L0 6Z','6565c8')
-      forme('M9 5L61 9V15L9 11Z',h(9,61,'8785e1','bea7e8'))
-      forme('M0 0L52 4L61 9L9 5Z',v(0,8,'fff7db','ffdcd8'))
-      ligne('M9 5L61 9','fff8eb',.95)
-    })
-  }
-  liane(199,649,.69)
-  liane(456,756,.74)
-  massif(208,785,.72,true)
-  fleur(241,794,.57,true)
-  galet(283,802,.48,'lilas')
-  massif(466,825,.99,true)
-  bouquet(430,825,.68,false)
-  galet(519,840,.78)
-  galet(484,848,.38)
+function terrasses(){
+  palme(624,263,.39)
+  buisson(593,256,.59,-1,2)
+  liane(405,252,.38)
+  bouquet(387,256,.61,-1,false)
+  buisson(233,299,.38)
+  liane(234,293,.45,-1)
+  buisson(765,243,.46)
+  palme(770,240,.29)
+  buisson(930,249,.42,1,2)
+  buisson(1120,233,.57)
+  palme(1144,241,.34,-1)
+  fleur(1150,227,.31,false)
+  buisson(1305,257,.51,1,2)
 }
-
-function embarcadere(){
-  galet(726,795,.76,'coquille')
-  massif(759,794,.61,true)
-  fleur(701,802,.68,true)
-  poser(830,812,.80,ponton)
-  poser(830,806,.86,assis)
-  poser(759,839,.41,feuille_fendue)
-  poser(1082,823,.72,lotus)
-  poser(1161,814,.53,feuille)
-  poser(1006,840,.47,feuille_fendue)
+function bassins(){
+  galet(291,427,.53)
+  buisson(307,423,.47,1,2)
+  buisson(270,437,.41)
+  fleur(275,418,.35,false)
+  poser(376,516,.63,lotier)
+  poser(107,312,.55,lotier)
+  galet(1615,447,.61)
+  buisson(1611,438,.53,-1)
+  buisson(1640,457,.49,1,2)
+  bouquet(1631,440,.47,-1,false)
+  poser(1547,514,.61,lotier)
+  poser(1589,518,.25,lotier)
 }
-
-function rivage(){
-  liane(1284,776,.6)
-  liane(1325,772,.43)
-  massif(1350,772,.43,true)
-  massif(1278,776,.64,true)
-  poser(1308,779,.33,coquillage)
-  poser(1261,777,.28,coquillage)
-  galet(1380,767,.30,'bleu')
+function sud(){
+  galet(357,771,.53)
+  buisson(410,784,.66,-1,2)
+  galet(431,796,.45)
+  buisson(458,796,.51)
+  palme(652,807,.44,-1)
+  buisson(691,811,.43)
+  galet(631,815,.46)
+  ponton()
+  buisson(820,802,.3)
+  galet(852,802,.43)
 }
-
-function ouest(){
-  massif(174,328,.68,true)
-  galet(194,337,.66,'lilas')
-  fleur(220,331,.56,true)
+function rive(){
+  buisson(127,642,.66)
+  bouquet(187,642,.55,-1)
+  buisson(81,615,.53,-1,2)
+  liane(127,624,.89,-1)
+  liane(151,626,.51)
+  galet(528,742,.61)
+  bouquet(508,738,.54,1,false)
 }
 function est(){
-  galet(1754,330,.58)
-  herbe(1784,347,.63)
-  bouquet(1735,338,.67)
+  bouquet(1840,530,.58)
+  palme(1876,532,.56,-1)
+  buisson(1886,566,.65,-1,2)
+  liane(1876,558,.96)
+  liane(1805,605,.51)
+  bouquet(1755,618,.42,-1,false)
 }
-function jardin(){
-  galet(152,644,.81)
-  massif(204,661,.97,true)
-  poser(193,653,.56,coquillage)
-  bouquet(245,669,.48)
+function flancs(){
+  buisson(461,394,.53)
+  galet(492,402,.38)
+  bouquet(509,405,.51,-1,false)
+  galet(1429,401,.63)
+  palme(1408,401,.36,-1)
+  buisson(1379,391,.39,1,2)
+  galet(462,601,.43)
+  buisson(458,598,.48)
+  fleur(463,583,.39,true)
+  buisson(1454,612,.65,1,2)
+  bouquet(1480,608,.43,1,false)
 }
-function treille(){
-  galet(1748,610,.69)
-  herbe(1794,599,.82)
-  fleur(1760,617,.65,true)
-  liane(1736,621,.9)
-  liane(1694,639,.62)
+function lacets(){
+  galet(-55,532,1.26)
+  buisson(-109,538,1.13,-1)
+  palme(-50,552,.82)
+  bouquet(-24,556,.78,-1,false)
+  buisson(102,527,.41)
+  palme(78,521,.45,-1)
+  bouquet(74,552,.51)
+  palme(1829,404,.28)
+  galet(1822,403,.39)
+  palme(1957,416,.78,-1)
+  buisson(1987,420,.82,1,2)
+  bouquet(1929,416,.84,-1,false)
+  liane(1345,732,.73)
+  buisson(1351,734,.46,1,2)
+  bouquet(1345,738,.41)
+  galet(1390,708,.34)
 }
-function source(){
-  poser(486,474,.32,lotus)
-  poser(535,461,.35,feuille)
+
+function papier(rose=false){
+  const [blanc,clair,centre,fonce,nuit]=rose?['fffafd','ffbde6','ff75bb','f13a8e','b82973']:['ffffd1','fff781','ffcf10','ff9700','d35600']
+  ovale(0,1,43,6,'0058a9',.66)
+  ovale(0,5,26,2,centre,.5)
+  forme('M-42 -29L-16 -23L3 -43L21 -25L43 -31L27 -2L-19 -1Z',v(-43,0,clair,centre,fonce))
+  forme('M-41 -28L-1 -14L-18 -1Z',gradient(-39,-30,-24,-5,clair,centre))
+  forme('M-22 -18L3 -43L7 -13Z',h(-24,4,fonce,clair))
+  forme('M4 -43L30 -20L6 -11Z',h(3,27,centre,fonce,nuit))
+  forme('M-19 1L-2 -15L43 -31L27 0Z',gradient(1,-21,23,-2,clair,centre,fonce))
+  forme('M-2 -15L28 -2L-19 -2Z',v(-14,0,fonce,centre))
+  ligne('M-42 -29L-2 -15L43 -31M-17 -21L3 -43L23 -24M3 -43L6 -19M-1 -15L26 -3',blanc,1.65)
+  ligne('M-20 -2H27',clair,1.4)
 }
-function ruisseau(){
-  forme('M1385 432Q1402 415 1441 421Q1465 424 1470 449Q1442 439 1393 443Z',v(421,445,'7384ec','243fac'))
-  forme('M1385 432Q1409 410 1449 422L1460 435Q1428 428 1391 436Z','98adfe')
-  galet(1434,431,.51,'lilas')
-  galet(1452,437,.33,'bleu')
-  touffe(1408,435,.45,true)
-  poser(1437,476,.39,feuille_fendue)
-}
-function fleurs(){
-  galet(1119,192,.65)
-  massif(1155,193,.47,true)
-  bouquet(1124,199,.62)
-}
-function rochers(){
-  galet(823,197,.59,'lilas')
-  touffe(787,203,.6,true)
-}
-function droite(){
-  galet(1844,506,.96)
-  touffe(1812,524,.65)
-  bouquet(1853,512,.69,false)
-}
-function gauche(){
-  herbe(58,517,.69)
-  bouquet(87,531,.54)
-}
+
 const atlas=[
-  ['Observatoire',[250,74,460,198],[4,4],dome],
-  ['Bosquet',[1300,78,356,193],[472,4],bois],
-  ['Galerie',[141,629,425,236],[4,209],galerie],
-  ['Ponton',[647,706,548,166],[438,209],embarcadere],
-  ['Jardin',[105,591,180,89],[836,4],jardin],
-  ['Treille',[1652,539,200,212],[4,453],treille],
-  ['Lotus',[1210,696,228,167],[212,453],rivage],
-  ['Ouest',[125,294,135,55],[448,385],ouest],
-  ['Est',[1686,292,146,69],[592,385],est],
-  ['Fleurs',[1080,152,116,62],[746,385],fleurs],
-  ['Rochers',[750,153,110,66],[872,385],rochers],
-  ['Source',[449,439,111,58],[447,463],source],
-  ['Ruisseau',[1378,405,104,86],[571,463],ruisseau],
-  ['Gauche',[16,452,104,91],[681,463],gauche],
-  ['Droite',[1773,449,126,87],[793,463],droite],
-  ['Lunette',[-11,-20,102,40],[449,560],lunette,[516+23*.73,185-84*.73,.73]],
-  ['Lanterne',[-36,-6,72,76],[553,560],lanterne,[1482-66*.62,213-93*.62,.62]],
-  ['Bateau',[-41,-45,82,57],[632,560],barque,[937,817,.76]]
+  ['Ramure',[1260,-54,970,308],rameau],
+  ['Source',[-230,-115,833,400],feuillage],
+  ['Tambour',[176,48,237,254],tambour],
+  ['Roue',[-98,-98,196,196],rayons,[...axe,1]],
+  ['Moyeu',[192,63,366,244],devant],
+  ['Boutique',[59,45,629,253],boutique],
+  ['Observatoire',[1410,123,500,237],observatoire],
+  ['Lunette',[-11,-20,102,40],lunette,[1620+23*.84,239-84*.84,.84]],
+  ['Coteaux',[185,151,1177,223],terrasses],
+  ['Jardin',[797,484,305,239],col],
+  ['Village',[1234,624,758,263],village],
+  ['Voute',[14,546,577,221],rive],
+  ['Treille',[1694,422,287,278],est],
+  ['LotusOuest',[54,268,391,276],bassins],
+  ['LotusEst',[1491,362,239,181],bassins],
+  ['PointeOuest',[397,321,183,299],flancs],
+  ['PointeEst',[1327,330,210,302],flancs],
+  ['Feuilles',[-216,411,358,176],lacets],
+  ['Galets',[1746,295,316,144],lacets],
+  ['TreilleBasse',[1268,669,154,165],lacets],
+  ['Ponton',[301,713,612,162],sud],
+  ['Barque',[-50,-51,100,66],()=>papier(),[744,826,.74]],
+  ['BateauRose',[-50,-51,100,66],()=>papier(true),[837,838,.83]],
+  ['Bateau',[-50,-51,100,66],()=>papier(),[930,848,.89]],
+  ...pecheur,
+  ['PalmesOuest',[-348,686,945,452],premierPlan],
+  ['PalmesEst',[1274,630,980,508],premierPlan]
 ]
 module.exports={atlas}

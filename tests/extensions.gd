@@ -80,16 +80,12 @@ func _key(code: int, shift := false) -> void:
 	root.push_input(event, true)
 	_scene.actualiser(0.0)
 
-func _check_row(first: int) -> void:
+func _check_row() -> void:
 	var hud: GameHud = _scene.hud
-	for i in 120:
-		if not hud.towers.is_processing():
-			break
-		await process_frame
-	_check(not hud.towers.is_processing() and hud.layout.cards.size() == 3, "Trois cartes alignées.")
-	for i in 3:
-		var center := HudLayout.TOWER_ROW.get_center() + Vector2((i - 1) * HudLayout.TOWER_STRIDE, 0)
-		_check(hud.hit(center) == "buy%d" % (first + i), "Ordre de la liste de quatre tours.")
+	_check(not hud.layout.scrollable and hud.layout.cards.size() == 4, "Quatre tours visibles ensemble.")
+	for i in 4:
+		var center := HudLayout.TOWER_ROW.get_center() + Vector2((i - 1.5) * HudLayout.TOWER_STRIDE, 0)
+		_check(hud.hit(center) == "buy%d" % i, "Ordre de la liste de quatre tours.")
 
 func _click(point: Vector2) -> void:
 	for down in [true, false]:
@@ -121,7 +117,7 @@ func _run() -> void:
 	_check(game.life == 5 and game.gold == 110 and game.waves.size() == 1, "Paramètres du niveau.")
 	_check(game.waves[0].boss.id == "nuage", "Boss de la nouvelle vague.")
 	_check(hud.skin.mint == Color.GOLD and hud.layout.tower_count == 4, "Thème et catalogue.")
-	await _check_row(0)
+	_check_row()
 	_key(KEY_B)
 	_check(hud.atlas.pages.size() == 1 and hud.atlas.current.book.level == game.level, "Carte indépendante dans le bestiaire.")
 	_check(hud.atlas.entry.species.id == "nuage" and hud.atlas.entry.counts.size() == 1, "Bestiaire de la vague de test.")
@@ -130,23 +126,21 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	_check(_scene.carte.get_node("Chemin").skin.path_middle == Color.PINK and SKIN.path_middle != Color.PINK,
 			"Couleurs du chemin indépendantes du jardin.")
-	_click(HudLayout.TOWER_ARROWS.tower_next.get_center())
-	await _check_row(1)
+	_check_row()
 	_click(hud.layout.cards[3].get_center())
 	_check(session.buy == "aurore", "Choix de la quatrième tour à la souris.")
 	_key(KEY_ESCAPE)
+	hud.hover = "start"
 	_key(KEY_TAB, true)
-	await _check_row(0)
+	_check(hud.hover == "buy3", "Maj + Tab revient sur la quatrième tour.")
 	_key(KEY_TAB, true)
-	await _check_row(0)
+	_check(hud.hover == "buy2", "Navigation vers la tour précédente.")
 	_key(KEY_TAB)
-	await _check_row(1)
+	_check(hud.hover == "buy3", "Tab avance vers la quatrième tour.")
 	_key(KEY_TAB)
-	await _check_row(1)
-	_key(KEY_TAB, true)
-	await _check_row(0)
+	_check(hud.hover == "start", "Le lancement suit la dernière tour.")
 	_key(KEY_4)
-	await _check_row(1)
+	_check_row()
 	_check(session.buy == "aurore" and hud.hit(hud.layout.cards[3].get_center()) == "buy3", "La quatrième tour reste à droite.")
 	_click(board.slots[0])
 	_click(board.slots[0])

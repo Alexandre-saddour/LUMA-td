@@ -15,8 +15,8 @@ mkdir -p build
 if [ ! -f .godot/global_script_class_cache.cfg ]; then
   godot --headless --path . --import
 fi
-if [ "${1:-}" = crateres ]; then
-  node atelier_luma/terrains/crateres/calculer.cjs ${essai:+essai}
+if [ "${1:-}" = aiguilles ] || [ "${1:-}" = desert ] || [ "${1:-}" = dunes ] || [ "${1:-}" = crateres ] || [ "${1:-}" = jardin ] || [ "${1:-}" = opale ] || [ "${1:-}" = huit ] || [ "${1:-}" = croissant ] || [ "${1:-}" = pont ] || [ "${1:-}" = glacier ] || [ "${1:-}" = volutes ]; then
+  node "atelier_luma/terrains/$1/calculer.cjs" ${essai:+essai}
 else
   godot --path . --rendering-method gl_compatibility --audio-driver Dummy --minimized \
     --resolution 320x180 --script res://atelier_luma/terrains/precalculer.gd -- "${1:-remparts}" ${essai:+essai}

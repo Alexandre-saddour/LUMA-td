@@ -127,4 +127,4 @@ function bouquets(){
   f(1358,788,[-12,-11,.78,true],[12,-12,.94])
   f(1581,667,[-1,-13,.96],[19,-5,.56])
 }
-module.exports={cerisiers,bouquets}
+module.exports={cerisiers,bouquets,ombelle,couronne,liane,haie}

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/terrain/relief_precalcule.gd" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/huit/relief.png" id="sol"]
+
+[resource]
+script = ExtResource("relief")
+image = ExtResource("sol")
+cadre = Rect2(-320, -40, 2560, 1160)
+remplace_details = true
+signature = 905836776

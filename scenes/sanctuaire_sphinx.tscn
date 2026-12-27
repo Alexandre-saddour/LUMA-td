@@ -1,0 +1,230 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/map/sphinx.gd" id="sphinx"]
+[ext_resource type="Texture2D" path="res://assets/atlas/desert/sphinx/sanctuaire.png" id="motifs"]
+
+[node name="Sanctuaire" type="Node2D"]
+script = ExtResource("sphinx")
+cascades = PackedVector4Array(420, 710, 776, 35, 1575, 704, 753, 14)
+
+[node name="Contrefort" type="Sprite2D" parent="."]
+position = Vector2(211, 177)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(16, 532, 394, 316)
+region_filter_clip_enabled = true
+
+[node name="Cime" type="Sprite2D" parent="."]
+position = Vector2(605, 172)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(384, 1144, 198, 212)
+region_filter_clip_enabled = true
+
+[node name="Figuier" type="Sprite2D" parent="."]
+position = Vector2(739, 134)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(426, 532, 288, 290)
+region_filter_clip_enabled = true
+
+[node name="Dune" type="Sprite2D" parent="."]
+position = Vector2(1287, 191)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(598, 1144, 232, 200)
+region_filter_clip_enabled = true
+
+[node name="Arche" type="Sprite2D" parent="."]
+position = Vector2(1580, 204)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1482, 532, 384, 274)
+region_filter_clip_enabled = true
+
+[node name="Col" type="Sprite2D" parent="."]
+position = Vector2(540, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1660, 864, 258, 222)
+region_filter_clip_enabled = true
+
+[node name="Corolle" type="Sprite2D" parent="."]
+position = Vector2(635, 541)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(338, 864, 310, 256)
+region_filter_clip_enabled = true
+
+[node name="Ilot" type="Sprite2D" parent="."]
+position = Vector2(944, 285)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1162, 532, 304, 276)
+region_filter_clip_enabled = true
+
+[node name="Nenuphar" type="Sprite2D" parent="."]
+position = Vector2(1103, 366)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(846, 1144, 246, 144)
+region_filter_clip_enabled = true
+
+[node name="Ambre" type="Sprite2D" parent="."]
+position = Vector2(1306, 449)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(930, 864, 236, 246)
+region_filter_clip_enabled = true
+
+[node name="Porte" type="Sprite2D" parent="."]
+position = Vector2(1500, 391)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(664, 864, 250, 248)
+region_filter_clip_enabled = true
+
+[node name="Dattiers" type="Sprite2D" parent="."]
+position = Vector2(1550, 683)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1182, 864, 462, 228)
+region_filter_clip_enabled = true
+
+[node name="Palmier" type="Sprite2D" parent="."]
+position = Vector2(1734, 723)
+scale = Vector2(0.335, 0.335)
+texture = ExtResource("motifs")
+centered = false
+rotation = -0.13
+offset = Vector2(-90, -472)
+region_enabled = true
+region_rect = Rect2(16, 16, 482, 500)
+region_filter_clip_enabled = true
+
+[node name="Rejet" type="Sprite2D" parent="."]
+position = Vector2(1699, 740)
+scale = Vector2(-0.21, 0.21)
+texture = ExtResource("motifs")
+centered = false
+rotation = 0.02
+offset = Vector2(-90, -472)
+region_enabled = true
+region_rect = Rect2(514, 16, 482, 500)
+region_filter_clip_enabled = true
+
+[node name="Rocaille" type="Sprite2D" parent="."]
+position = Vector2(1588, 668)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1882, 532, 402, 266)
+region_filter_clip_enabled = true
+
+[node name="Lac" type="Sprite2D" parent="."]
+position = Vector2(1280, 694)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1934, 864, 312, 222)
+region_filter_clip_enabled = true
+
+[node name="Or" type="Sprite2D" parent="."]
+position = Vector2(998, 672)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(16, 864, 306, 264)
+region_filter_clip_enabled = true
+
+[node name="Pointe" type="Sprite2D" parent="."]
+position = Vector2(624, 717)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(730, 532, 416, 284)
+region_filter_clip_enabled = true
+
+[node name="Sphinx" type="Sprite2D" parent="."]
+position = Vector2(136, 487)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1012, 16, 802, 434)
+region_filter_clip_enabled = true
+
+[node name="Sommeil" type="Sprite2D" parent="."]
+position = Vector2(367, 550)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1236, 1144, 242, 104)
+region_filter_clip_enabled = true
+
+[node name="Eveil" type="Sprite2D" parent="."]
+position = Vector2(367, 550)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+visible = false
+region_enabled = true
+region_rect = Rect2(1494, 1144, 242, 104)
+region_filter_clip_enabled = true
+
+[node name="Eclat" type="Sprite2D" parent="."]
+position = Vector2(422, 528)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+offset = Vector2(-56, -56)
+region_enabled = true
+region_rect = Rect2(1108, 1144, 112, 112)
+region_filter_clip_enabled = true
+
+[node name="Floraison" type="Sprite2D" parent="."]
+position = Vector2(120, 669)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(1830, 16, 504, 348)
+region_filter_clip_enabled = true
+
+[node name="Lotus" type="Sprite2D" parent="."]
+position = Vector2(473, 730)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("motifs")
+centered = false
+region_enabled = true
+region_rect = Rect2(16, 1144, 352, 214)
+region_filter_clip_enabled = true

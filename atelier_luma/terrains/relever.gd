@@ -3,6 +3,7 @@ extends SceneTree
 ## Le repère, les Bézier et la signature proviennent de la scène, sans copie du tracé.
 const Precalcul := preload("res://scripts/presentation/map/terrain/relief_precalcule.gd")
 const Reliefs := preload("reliefs.gd")
+const Pont := preload("res://scripts/presentation/map/terrain/pont.gd")
 
 
 func _initialize() -> void:
@@ -41,6 +42,28 @@ func _relever() -> void:
 			var b := p + courbe.get_point_out(i)
 			segments.append([p.x, p.y, a.x, a.y, b.x, b.y])
 		plan.voies.append(segments)
+	# Les ouvrages d'un relief illustré ont les mêmes appuis qu'en mode dynamique.
+	plan["signature_cours"] = Precalcul.mesurer_cours(chemin)
+	plan["cours"] = []
+	for lit in chemin.cours:
+		if not lit or not lit.courbe or lit.courbe.point_count < 2:
+			push_error("Cours incomplet dans " + args[0])
+			carte.free()
+			releve.free()
+			quit(1)
+			return
+		var points := []
+		for p in lit.courbe.get_baked_points():
+			points.append([p.x, p.y])
+		var ponts := []
+		for pont in Pont.trouver(chemin.courbes(), lit, plan.largeur, plan.projection):
+			var t: Transform2D = pont.pose
+			ponts.append({
+				"pose": [t.x.x, t.x.y, t.y.x, t.y.y, t.origin.x, t.origin.y],
+				"longueur": pont.demi_longueur, "largeur": pont.demi_largeur,
+				"anomalie": pont.anomalie
+			})
+		plan.cours.append({"points": points, "largeur": lit.largeur, "ponts": ponts})
 	print(JSON.stringify(plan, "", true, true))
 	carte.free()
 	releve.free()

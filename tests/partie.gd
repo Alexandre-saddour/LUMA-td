@@ -125,7 +125,7 @@ func _jouer() -> void:
 	for touche in [KEY_F1, KEY_QUESTION]:
 		_touche(touche)
 		_verifier(jeu.session.modal.is_empty(), "La touche %s laisse le jeu actif" % OS.get_keycode_string(touche))
-	_clic(Vector2(600, 965))
+	_clic(jeu.hud.layout.cards[0].get_center())
 	_clic(places[2])
 	_verifier(jeu.session.game.towers[2] != null and jeu.session.game.gold == 75, "Achat à la souris")
 	_clic(places[2])
@@ -133,7 +133,7 @@ func _jouer() -> void:
 	_verifier(jeu.session.confirm_sell and jeu.session.game.gold == 75, "Vente à confirmer")
 	_clic(HudLayout.MANAGE.sell.get_center())
 	_verifier(jeu.session.game.towers[2] == null and jeu.session.game.gold == 150, "Vente au prix initial")
-	_glisser(Vector2(1280, 967), places[1])
+	_glisser(jeu.hud.layout.cards[2].get_center(), places[1])
 	_verifier(jeu.session.game.gold == 0 and jeu.session.game.towers[1] != null, "Achat tactile")
 	_touche(KEY_1)
 	_verifier(jeu.session.buy == "" and jeu.session.game.gold == 0, "Fonds insuffisants")
@@ -144,8 +144,13 @@ func _jouer() -> void:
 	_clic(jeu.hud.layout.cards[0].get_center())
 	_clic(places[1])
 	_verifier(jeu.session.game.towers[1].definition.id == "luciole" and jeu.session.game.gold == 75, "Changement de tour avant la vague")
-	_clic(HudLayout.START.get_center())
+	var orbite := Vector2(HudLayout.START.end.x - 72, HudLayout.START.get_center().y)
+	var libelle := HudLayout.START.position + Vector2(120, 38)
+	_glisser_barre(orbite, Vector2(1570, 850), true)
+	_verifier(jeu.session.game.state == "ready" and not jeu.hud.wave_button_pressed, "Relâcher hors de l’orbite annule le lancement")
+	_clic(libelle)
 	_verifier(jeu.session.game.state == "wave", "Démarrage à la souris")
+	_verifier(jeu.hud.hit(orbite) == "pause_wave" and "pause_wave" in jeu.hud.combat_actions(), "Orbite disponible au clavier pour mettre en pause")
 	_verifier("city" not in jeu.hud.combat_actions() and "start" not in jeu.hud.combat_actions(), "Le clavier ignore les commandes indisponibles pendant une vague")
 	_clic(places[1])
 	_verifier(jeu.session.selected != null and "sell" not in jeu.hud.combat_actions() and jeu.hud.hit(HudLayout.MANAGE.sell.get_center()).is_empty(), "Revente verrouillée pendant la vague")
@@ -158,7 +163,7 @@ func _jouer() -> void:
 	_verifier(jeu.session.modal.is_empty() and not jeu.session.can_open_skin_shop, "La boutique reste inaccessible depuis le terrain pendant la vague")
 	jeu.session.advance(0.7)
 	var cadre_combat: Transform2D = jeu.carte.transform
-	_clic(HudLayout.START.get_center())
+	_clic(orbite, true)
 	_verifier(is_equal_approx(jeu.carte.scale.x, cadre_combat.x.x * TerrainCamera.PANEL_SCALE), "Le terrain recule derrière la pause")
 	var horloge: float = jeu.session.game.time
 	jeu.session.advance(1.0)
@@ -336,56 +341,34 @@ func _jouer() -> void:
 	_clic(places[1])
 	_verifier("sell" in jeu.hud.combat_actions() and jeu.hud.hit(HudLayout.MANAGE.sell.get_center()) == "sell", "Revente déverrouillée entre deux vagues")
 	_touche(KEY_ESCAPE)
-	var cartes := {"luciole": jeu.hud.layout.cards[0].get_center().x, "givre": jeu.hud.layout.cards[1].get_center().x, "comete": jeu.hud.layout.cards[2].get_center().x}
+	var cartes := {}
+	for index in jeu.hud.layout.cards:
+		cartes[jeu.session.game.catalog[index].id] = jeu.hud.layout.cards[index].get_center()
 	for action in preload("res://tests/balance.gd").LASER_FIRST.slice(1):
 		if not action.is_empty():
 			_clic(places[action[0]], true)
 			if action.size() == 1:
 				_touche(KEY_A)
 			else:
-				_clic(Vector2(cartes[action[1]], 965), true)
+				_clic(cartes[action[1]], true)
 		_touche(KEY_SPACE)
 		await _fin_vague()
 		print("Vague %d • %d cœurs • %d or" % [jeu.session.game.wave, jeu.session.game.life, jeu.session.game.gold])
-	_verifier(jeu.session.modal == "won" and jeu.session.game.life == 12 and jeu.session.game.gold == 1002 and jeu.session.best == 3, "Victoire parfaite")
-	_verifier(vus.keys() == ["pom", "carapace"] and jeu.session.game.defeated == 444, "Les 444 Pom et Carapaces du jardin")
+	_verifier(jeu.session.modal == "won" and jeu.session.game.life == 12 and jeu.session.game.gold == 1237 and jeu.session.best == 3, "Victoire parfaite")
+	_verifier(vus.keys() == ["pom", "carapace"] and jeu.session.game.defeated == 291, "Les 291 Pom et Carapaces du jardin")
 	_verifier(jeu.hud.hit(HudLayout.PANEL_CLOSE.get_center()).is_empty(), "Aucune croix sur le bilan de victoire")
 	for point in [Vector2(1474, 821), Vector2(1752, 821)]:
 		_verifier(jeu.hud.hit(point).is_empty(), "Aucun ancien bouton de service sur la victoire")
 	var victoire: Dictionary = jeu.hud.layout.menu_buttons("won")
 	_verifier(victoire.has("city") and not victoire.has("close"), "Bouton Ma ville sans croix sur la victoire")
-	_clic(victoire.city.get_center(), true)
-	_verifier(jeu.session.modal == "city", "Ville depuis le bouton du bilan de victoire")
-	_touche(KEY_ESCAPE)
-	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 1002, "Retour à la victoire sans construire")
-	_touche(KEY_C)
-	_verifier(jeu.session.modal == "city", "Ville depuis la victoire au clavier")
-	_touche(KEY_ESCAPE)
-	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 1002, "Retour à la victoire sans construire")
 	_touche(KEY_S)
 	_verifier(jeu.session.modal == "won", "Pas d’accès direct à la boutique depuis la victoire")
-	_touche(KEY_C)
-	_touche(KEY_S)
-	_verifier(jeu.session.modal == "city" and jeu.hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique dans la ville")
-	_clic(jeu.hud.city._bouton_fiche().get_center())
-	_verifier(jeu.session.can_open_skin_shop and jeu.session.game.gold == 822, "Déblocage de la boutique")
-	_touche(KEY_S)
-	_verifier(jeu.session.modal == "skins", "Boutique ouverte depuis la ville")
-	_touche(KEY_DOWN) # Les veilleurs du port
-	_touche(KEY_1)
-	_touche(KEY_ENTER)
-	_touche(KEY_ESCAPE)
-	_verifier(jeu.session.modal == "city", "Retour à la ville après achat")
-	if jeu.session.dialogue_active:
-		_touche(KEY_ESCAPE)
-	_touche(KEY_ESCAPE)
-	_verifier(jeu.session.modal == "won" and jeu.session.game.gold == 802, "Achat après la victoire")
 	_touche(KEY_B)
 	_verifier(jeu.session.modal == "atlas" and jeu.hud.atlas.current.stars == 3, "Bestiaire et nouveau record après la victoire")
 	_touche(KEY_ESCAPE)
 	_verifier(jeu.session.modal == "won", "Retour au résultat après le bestiaire")
 	_clic(jeu.hud.layout.menu_buttons("won").restart.get_center())
-	_verifier(jeu.session.game.wave == 0 and jeu.session.game.gold == 802 and jeu.session.speed == 1, "Relance avec le solde après achat")
+	_verifier(jeu.session.game.wave == 0 and jeu.session.game.gold == 1237 and jeu.session.speed == 1, "Relance avec le solde conservé")
 	_verifier(jeu.session.game.towers.count(null) == 15, "Tous les socles libres après une victoire")
 	_touche(KEY_P)
 	for point in [Vector2(795, 699), Vector2(762, 789), Vector2(992, 789), Vector2(1189, 789)]:
@@ -397,7 +380,7 @@ func _jouer() -> void:
 	_touche(KEY_SPACE)
 	await _fin_vague()
 	_verifier(jeu.session.modal == "lost" and jeu.session.game.life == 0 and jeu.session.game.wave == 1, "Défaite sans tours")
-	_verifier(jeu.session.game.gold == 802, "Le solde initial est restauré après la défaite")
+	_verifier(jeu.session.game.gold == 1237, "Le solde initial est restauré après la défaite")
 	var defaite: Dictionary = jeu.hud.layout.menu_buttons("lost")
 	_verifier(defaite.keys() == ["city", "restart"], "Seuls Ma ville et Réessayer figurent sur le bilan")
 	_verifier(jeu.hud.hit(HudLayout.PANEL_CLOSE.get_center()).is_empty(), "Aucune croix sur le bilan de défaite")
@@ -412,8 +395,34 @@ func _jouer() -> void:
 	_touche(KEY_B)
 	_verifier(jeu.session.modal == "lost", "Retour au résultat depuis le bestiaire")
 	_clic(defaite.restart.get_center())
-	_verifier(jeu.session.game.gold == 802 and jeu.session.game.life == 12, "Relance après la défaite")
+	_verifier(jeu.session.game.gold == 1237 and jeu.session.game.life == 12, "Relance après la défaite")
 	_verifier(jeu.session.game.towers.count(null) == 15, "Tous les socles libres après une défaite")
+	# Après une victoire, passer par la ville puis quitter ouvre directement la carte suivante.
+	jeu.session.game.state = "won"
+	jeu.session.game.events.finished.emit(true)
+	jeu.actualiser(0.0)
+	_clic(jeu.hud.layout.menu_buttons("won").city.get_center(), true)
+	_verifier(jeu.session.modal == "city", "Ville depuis le bouton du bilan de victoire")
+	_touche(KEY_S)
+	_verifier(jeu.session.modal == "city" and jeu.hud.city.selection == CityState.SKIN_SHOP, "Repérage de la boutique dans la ville")
+	_clic(jeu.hud.city._bouton_fiche().get_center())
+	_verifier(jeu.session.can_open_skin_shop and jeu.session.game.gold == 1057, "Déblocage de la boutique")
+	_touche(KEY_S)
+	_verifier(jeu.session.modal == "skins", "Boutique ouverte depuis la ville")
+	_touche(KEY_DOWN) # Les veilleurs du port
+	_touche(KEY_1)
+	_touche(KEY_ENTER)
+	_touche(KEY_ESCAPE)
+	_verifier(jeu.session.modal == "city", "Retour à la ville après achat")
+	if jeu.session.dialogue_active:
+		_touche(KEY_ESCAPE)
+	var precedent: Node = jeu
+	_touche(KEY_ESCAPE)
+	while not current_scene or current_scene == precedent:
+		await process_frame
+	jeu = current_scene
+	jeu.set_process(false)
+	_verifier(jeu.level.number == 2 and jeu.session.modal == "" and jeu.session.game.gold == 1037, "Quitter la ville après une victoire ouvre directement la carte suivante avec le solde à jour")
 	await process_frame
 	print("Fin du test du niveau • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

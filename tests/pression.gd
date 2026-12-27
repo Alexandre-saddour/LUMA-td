@@ -26,7 +26,7 @@ func _initialize() -> void:
 		_rencontres(niveau, connus, biome)
 		total += niveau.waves.size()
 		foule += livre.total
-	_verifier(total == 330 and foule == 20109, "Effectif des six biomes")
+	_verifier(total == 328 and foule == 19956, "Effectif des six biomes")
 	_reprise()
 	_ronde()
 	_reprise_finale(4, {

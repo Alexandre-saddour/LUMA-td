@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="110" viewBox="0 0 150 110">
+<defs>
+ <linearGradient id="perle" x1=".2" y1="0" x2=".8" y2="1">
+  <stop offset=".10" stop-color="#fffcdf"/><stop offset=".39" stop-color="#ffe4f9"/>
+  <stop offset=".74" stop-color="#8bcaff"/><stop offset="1" stop-color="#51f2ff"/>
+ </linearGradient>
+</defs>
+<circle cx="74.5" cy="52.5" r="50.5" stroke="url(#perle)" stroke-width="4" fill="none"/>
+<path d="M25 51C-26 99 72 92 126 46Q160 13 119 23" fill="none" stroke="#91feff" stroke-width="3"/>
+<path d="M27 52Q1 78 34 78" fill="none" stroke="#e5feff" stroke-width="2"/>
+<circle cx="138" cy="32" r="5" fill="#ffe479"/>
+<circle cx="12" cy="68" r="3" fill="#fffdf3"/>
+</svg>

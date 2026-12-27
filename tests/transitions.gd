@@ -322,6 +322,8 @@ func _parcourir() -> void:
 	await _dessiner()
 	_avancer()
 	_verifier(menus.visible and menus.position.x == 0.0 and menus._celebration > 0.4, "Animation des étoiles de victoire")
+	# Sur la dernière carte (sans carte suivante), quitter la ville revient au bilan.
+	s.configure_destinations(s.game.level.number, [s.game.level.number])
 	_clic(hud.layout.menu_buttons("won").city.get_center() + Vector2(hud.layout.margin.x, 0), true)
 	_verifier(s.modal == "city" and transition._effect == Transition.CITY and not transition._returning, "Même voyage vers la ville depuis la victoire")
 	if not transition._city_state:
@@ -333,6 +335,7 @@ func _parcourir() -> void:
 	_verifier(s.modal == "won" and transition._returning and not menus.visible and is_equal_approx(transition._city_state.ribbon_t, rideau_victoire), "Demi-tour victoire ↔ ville sans saut ni panneau devant les nuages")
 	_avancer(75)
 	_verifier(menus.visible and not hud.city.visible and not transition.visible, "Retour au bilan de victoire")
+	s.configure_destinations(s.game.level.number, jeu.destinations.keys())
 	_clavier(KEY_S)
 	_verifier(s.modal == "won" and not transition.visible, "Boutique inaccessible directement depuis la victoire")
 	jeu.recommencer()
@@ -471,5 +474,26 @@ func _parcourir() -> void:
 	_clavier(KEY_ESCAPE)
 	_avancer()
 	_verifier(jeu.carte.transform.is_equal_approx(cadre_quatre), "La caméra revient au cadrage exact après une interruption de la montée")
+	# Victoire -> Ma ville -> Retour : arrive directement sur la carte suivante avec le retour nuageux de la ville.
+	jeu.session.game.state = "won"
+	jeu.session.game.events.finished.emit(true)
+	_avancer()
+	var ville_btn: Rect2 = jeu.hud.layout.menu_buttons("won").city
+	ville_btn.position.x += jeu.hud.layout.margin.x
+	_clic(ville_btn.get_center())
+	_avancer(75)
+	_verifier(jeu.session.modal == "city" and jeu.hud.city.visible and not transition.visible, "Arrivée en ville depuis la victoire")
+	precedent = jeu
+	_clavier(KEY_ESCAPE)
+	while not current_scene or current_scene == precedent:
+		await process_frame
+	jeu = current_scene
+	jeu.set_process(false)
+	jeu.set_process_input(false)
+	transition = jeu._transition
+	_verifier(jeu.level.number == 5 and jeu.session.modal == "" and transition != null and transition.visible and transition._effect == Transition.CITY and transition._returning and jeu.hud.city.visible, "Quitter la ville après victoire ouvre la carte suivante avec transition ville → combat")
+	var cadre_cinq: Transform2D = transition._battle_origin
+	_avancer(75)
+	_verifier(not transition.visible and not jeu.hud.city.visible and jeu.carte.transform.is_equal_approx(cadre_cinq) and jeu.carte.modulate.a == 1.0 and jeu.carte.get_node("Decor/Planete").visible and not jeu._extended_sky.transition_locked and not jeu._clouds._horizon_layer.visible and not jeu._clouds._cumulus_layer.visible, "Carte suivante rétablie après le départ de la ville")
 	print("Transitions • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))

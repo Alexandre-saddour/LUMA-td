@@ -36,7 +36,7 @@ function bille(x,y,r){
   ovale(x,y,r,r,v(y-r,y+r,'ffe72e','ffce00','db8405'))
   ovale(x-r*.36,y-r*.58,r*.31,r*.29,'fffec4')
 }
-function serre(){
+function serre(pisteHorizontale=true){
   ovale(1400,652,97,17,'23642d',.43)
   ovale(1405,647,82,13,'183f39',.61)
   // Les deux capteurs et le fanion passent derrière la coupole.
@@ -93,7 +93,7 @@ function serre(){
   forme('M1336 658Q1336 623 1357 622C1377 621 1382 644 1381 662Z',v(622,661,'fff5c3','ffd390'))
   forme('M1342 658Q1341 629 1357 629Q1373 629 1372 661Z',v(629,660,'ff9308','ffe109'))
   ligne('M1342 658Q1341 629 1357 629Q1373 629 1372 661','ff9917',2.3)
-  forme('M1312 651Q1368 657 1396 665L1381 671H1315Z','ffb1b1')
+  if(pisteHorizontale)forme('M1312 651Q1368 657 1396 665L1381 671H1315Z','ffb1b1')
   ligne('M1336 658Q1356 659 1376 661','ffd89d',1.8)
   lumiere(1356,642,34,35,'ffcb57',.27)
   for(const [x,y,k] of [[1322,651,.86],[1409,668,1],[1479,616,.68]]){

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="304" viewBox="0 848 2048 304">
+<defs>
+<linearGradient id="mist" x1="0" y1="0" x2=".05" y2="1"><stop stop-color="#ffefd7"/><stop offset=".31" stop-color="#ffd1df"/><stop offset=".61" stop-color="#d5b6fb"/><stop offset="1" stop-color="#8f87f8"/></linearGradient>
+<linearGradient id="skyP" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a1eaff"/><stop offset=".47" stop-color="#6ea6ff"/><stop offset="1" stop-color="#525be1"/></linearGradient>
+<linearGradient id="softC" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#8ec4ff"/><stop offset=".4" stop-color="#4f75eb"/><stop offset="1" stop-color="#38399e"/></linearGradient>
+<linearGradient id="layerC" gradientUnits="userSpaceOnUse" x1="55" x2="60" y1="942" y2="1135"><stop stop-color="#3d64e4"/><stop offset=".49" stop-color="#2b42b6"/><stop offset="1" stop-color="#142983"/></linearGradient>
+<linearGradient id="layerD" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="965" y2="1158"><stop stop-color="#253fad"/><stop offset=".55" stop-color="#152e8b"/><stop offset="1" stop-color="#101d63"/></linearGradient>
+<linearGradient id="leaf" x1="0" x2=".6" y1="0" y2="1"><stop stop-color="#47d7a6"/><stop offset=".53" stop-color="#07aa96"/><stop offset="1" stop-color="#076080"/></linearGradient>
+<linearGradient id="leafDeep" x1=".8" x2=".3" y1="0" y2=".87"><stop stop-color="#0eaf93"/><stop offset="1" stop-color="#074072"/></linearGradient>
+<linearGradient id="pink" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe4ea"/><stop offset=".3" stop-color="#ffa7d4"/><stop offset="1" stop-color="#fc5696"/></linearGradient>
+<path id="ray" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10"/>
+<linearGradient id="lily" x1="0" x2=".4" y1="0" y2="1"><stop stop-color="#fffff4"/><stop offset=".56" stop-color="#ffefdd"/><stop offset="1" stop-color="#ffa4c7"/></linearGradient>
+<linearGradient id="pollen" x1=".2" x2=".6" y1="0" y2="1"><stop stop-color="#fff77e"/><stop offset=".55" stop-color="#ffda16"/><stop offset="1" stop-color="#ff9636"/></linearGradient>
+<g id="petals">
+  <ellipse cx="0" cy="-13" rx="14" ry="17"/>
+  <ellipse cx="-15" cy="-6" rx="19" ry="12" transform="rotate(32 -15 -6)"/>
+  <ellipse cx="15" cy="-6" rx="19" ry="12" transform="rotate(-32 15 -6)"/>
+  <ellipse cx="-11" cy="3" rx="16" ry="9" transform="rotate(13 -11 3)"/>
+  <ellipse cx="11" cy="3" rx="16" ry="9" transform="rotate(-13 11 3)"/>
+ </g>
+<g id="blossom">
+  <ellipse cx="1" cy="10" rx="32" ry="7" fill="#023769" opacity=".28"/>
+  <use xlink:href="#petals"/>
+  <path d="M0 5L-28 -12Q-17 -14 -5 -1L-3 -23Q3 -27 4 -23L3 -1Q14 -14 27 -12L5 5Z" fill="#fff" opacity=".27"/>
+  <circle cy="3" r="8.5" fill="url(#pollen)"/><ellipse cx="-3" cy="0" rx="3.5" ry="2" fill="#fff9bd" transform="rotate(-28 -3 0)"/>
+ </g>
+<g id="sprig">
+  <path fill="url(#leafDeep)" d="M0 0C-50 13 -103 -4 -97 -30C-92 -49 -66 -51 -47 -39C-68 -72 -39 -95 -17 -71C-4 -57 0 -22 0 0Z"/>
+  <path fill="url(#leaf)" d="M0 0C-28 11 -77 -4 -77 -25C-77 -42 -55 -48 -37 -38Q-17 -26 0 0Z"/>
+  <path fill="#65e1b0" opacity=".66" d="M-77 -25C-77 -42 -55 -48 -37 -38Q-24 -30 -13 -17C-34 -37 -63 -13 -77 -25Z"/>
+  <path fill="url(#leaf)" d="M-6 0C-21 -31 -22 -74 1 -82C32 -91 42 -36 -6 0Z"/>
+  <path fill="#6fe994" opacity=".7" d="M1 -82C21 -89 37 -60 13 -24Q20 -60 1 -82Z"/>
+  <path fill="#008783" d="M-13 3C-53 4 -71 -17 -55 -24C-41 -30 -28 -22 -13 3Z"/>
+ </g>
+</defs>
+<path fill="url(#mist)" d="M-8 885C52 865 132 901 143 955C177 924 255 940 270 993C292 982 307 982 323 991C358 958 409 967 430 996C461 981 505 994 523 1025L553 1155H-8Z"/>
+<path fill="#ffadd0" d="M-7 902C52 890 109 926 122 974C164 948 226 952 254 1004C291 989 316 994 338 1011Q374 981 432 1021L456 1158H-7Z"/>
+<path fill="url(#skyP)" d="M2048 855C1989 866 1949 904 1942 950C1912 931 1867 941 1849 969C1817 919 1736 919 1703 982C1675 971 1649 977 1627 996C1601 958 1548 966 1527 1007Q1480 986 1440 1034L1427 1154H2048Z"/>
+<path fill="url(#mist)" d="M2048 912C2019 903 1958 922 1946 966C1900 955 1875 978 1861 1008Q1805 974 1755 1023L1750 1153H2048Z"/>
+<!-- Les creux entre les nuages laissent place aux portraits soulevés et aux raccourcis. -->
+<path fill="url(#skyP)" d="M-4 944C15 929 61 928 94 958Q119 947 146 962C171 904 253 891 293 957Q308 955 322 967C350 951 377 962 397 979
+ C426 934 473 925 521 948C563 916 635 921 678 950C709 928 755 929 790 948
+ C836 917 920 920 966 949C1000 930 1047 926 1085 948C1122 909 1208 919 1237 946
+ C1267 921 1306 928 1332 948C1364 916 1429 917 1468 947C1508 927 1572 922 1600 950
+ Q1637 949 1668 1005L1704 1068V1156H-4Z"/>
+<path fill="url(#softC)" d="M0 914C38 914 68 932 86 956C122 943 152 958 171 980C192 931 254 925 290 977Q332 965 362 996
+ C392 964 431 934 479 963C532 925 605 940 639 965C678 941 733 944 764 970
+ Q798 943 851 961C895 921 957 940 992 971C1020 947 1067 942 1096 958
+ C1135 926 1208 935 1238 968C1288 935 1325 943 1361 962C1395 925 1453 945 1481 963
+ C1513 939 1582 934 1623 986C1656 944 1720 926 1757 970C1791 951 1811 965 1829 983C1867 945 1929 959 1950 989C1975 965 2010 960 2048 973V1156H0Z"/>
+<path fill="url(#layerC)" d="M0 927C36 907 92 916 120 974C148 957 178 956 207 978C248 947 332 966 345 1013
+ C409 971 462 954 508 980C542 945 618 942 662 973C704 947 772 944 808 975
+ Q849 951 901 968C936 944 1005 943 1044 979C1079 958 1105 955 1130 968
+ C1171 943 1229 942 1265 974C1304 947 1332 957 1351 968C1388 937 1436 941 1465 971
+ C1500 944 1572 939 1610 1007C1616 1004 1660 997 1704 1015C1730 969 1804 967 1824 997C1856 969 1897 971 1916 991C1947 924 2012 925 2048 949V1160H0Z"/>
+<path fill="url(#layerD)" d="M0 989C24 995 46 1002 62 1025C80 1000 114 985 153 1002C197 952 303 963 331 1029C372 1005 409 1011 424 1056C466 1011 515 1022 541 1037Q620 980 701 1051C737 1036 800 1039 831 1063C874 1027 927 1023 976 1038Q1021 1013 1085 1023C1151 993 1236 1025 1273 1049C1310 1023 1351 1024 1380 1037C1431 1001 1502 1007 1548 1060Q1618 1069 1652 1088C1655 1056 1702 1012 1762 1041C1782 997 1858 988 1884 1028C1923 988 1977 1011 1990 1032C2002 1011 2019 992 2048 987V1160H0Z"/>
+<path d="M0 1105Q42 1055 133 1100C179 1074 248 1103 267 1145Q331 1105 370 1154H0ZM2048 1054Q1988 1053 1960 1100Q1903 1089 1860 1132C1830 1097 1747 1115 1724 1154H2048Z" fill="#101e67"/>
+<g class="lumieres" fill="#c6ffff" opacity=".85">
+<use xlink:href="#ray" transform="translate(1619 991) scale(.9)"/><use xlink:href="#ray" transform="translate(385 1039) scale(.8)"/>
+<use xlink:href="#ray" transform="translate(159 963) scale(.7)"/><use xlink:href="#ray" transform="translate(1611 1129) scale(.46)"/>
+<circle cx="393" cy="1020" r="2.3"/><circle cx="31" cy="980" r="3"/><circle cx="169" cy="951" r="2.4"/><circle cx="1650" cy="988" r="2.5"/><circle cx="1985" cy="931" r="3.2"/>
+<use xlink:href="#ray" transform="translate(1921 968) scale(1.05)"/>
+</g>
+<g fill="#ffdf81"><use xlink:href="#ray" transform="translate(409 976) scale(.76)"/><use xlink:href="#ray" transform="translate(1620 1036) scale(.66)"/></g>
+
+<!-- Feuillages du pilote -->
+<g transform="translate(22 1068)">
+ <use xlink:href="#sprig" transform="translate(4 -23) rotate(-17) scale(1.05)"/>
+ <use xlink:href="#sprig" transform="translate(10 57) rotate(28) scale(.93)"/>
+ <use xlink:href="#sprig" transform="translate(76 95) rotate(19) scale(1.14)"/>
+ <use xlink:href="#sprig" transform="translate(90 104) rotate(-32) scale(.69)"/>
+ <use xlink:href="#blossom" fill="url(#pink)" transform="translate(2 51) rotate(22) scale(.96)"/>
+ <use xlink:href="#blossom" fill="url(#lily)" transform="translate(55 66) rotate(12) scale(.53)"/>
+ <use xlink:href="#blossom" fill="url(#lily)" transform="translate(26 77) scale(.36)"/>
+</g>
+</svg>

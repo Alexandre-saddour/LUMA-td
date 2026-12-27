@@ -20,6 +20,33 @@ func _image() -> void:
 	await process_frame
 	RenderingServer.force_draw(false)
 
+func _selection(s: GameSession, hud: GameHud) -> void:
+	var rang := hud.towers
+	var duree := TowerList.AURA_DURATION
+	s.select_card(0)
+	hud.refresh()
+	_verifier(s.buy == "luciole" and rang._aura[0] == 0, "Sélection immédiate, lumière progressive")
+	var animation := rang._aura_motion
+	animation.custom_step(duree * 0.5)
+	var intensite := rang._aura[0]
+	_verifier(intensite > 0 and intensite < 1, "Allumage en cours")
+	hud.hover = "buy1"
+	hud.refresh()
+	_verifier(rang._aura_motion == animation and rang._aura[1] == 0, "Le survol laisse l’aura sur le modèle choisi")
+	s.select_card(1)
+	hud.refresh()
+	_verifier(rang._aura[0] == intensite, "Une sélection rapide reprend la luminosité affichée")
+	rang._aura_motion.custom_step(duree * 0.5)
+	_verifier(rang._aura[0] > 0 and rang._aura[0] < intensite and rang._aura[1] > 0, "Les deux auras se croisent")
+	rang._aura_motion.custom_step(duree)
+	_verifier(rang._aura[0] == 0 and rang._aura[1] == 1, "Seul le nouveau socle reste allumé")
+	s.select_card(1)
+	hud.refresh()
+	rang._aura_motion.custom_step(duree * 0.5)
+	_verifier(s.buy.is_empty() and rang._aura[1] > 0 and rang._aura[1] < 1, "Extinction progressive au second clic")
+	rang._aura_motion.custom_step(duree)
+	_verifier(rang._aura[1] == 0, "Extinction complète")
+
 func _tester() -> void:
 	var vue := SubViewport.new()
 	vue.size = Vector2i(1920, 1080)
@@ -85,6 +112,7 @@ func _tester() -> void:
 	s.cancel()
 	await _image()
 	_verifier(not panneau.visible and not portee._pointilles.visible and portee._passages.is_empty(), "Aucun vestige après désélection")
+	_selection(s, hud)
 	jeu.free()
 	await process_frame
 	print("Indications • %d erreur(s)" % erreurs)

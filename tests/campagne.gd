@@ -4,10 +4,10 @@ extends SceneTree
 const JARDIN := preload("res://scenes/niveau_01.tscn")
 const CRATERES := preload("res://scenes/niveau_03.tscn")
 # Temps de combat en secondes du parcours précédent avec ce même plan.
-const DUREES_JARDIN := [10.85, 18.65, 20.33, 18.70, 19.70, 16.40, 20.30, 22.77]
+const DUREES_JARDIN := [10.85, 18.65, 20.33, 18.70, 19.70, 22.77]
 const PLAN_JARDIN := [
 	[[2, "luciole"]], [[4, "luciole"]], [[2]], [[2]], [[4], [4]],
-	[[11, "luciole"], [11]], [], [],
+	[[11, "luciole"], [11]],
 ]
 const PLAN_OPALE := [
 	[[9, "luciole"], [9], [9], [14, "luciole"]], [[14]], [[14]],
@@ -194,7 +194,10 @@ func _phare() -> void:
 	_verifier(s.modal == "city" and current_scene.hud.city.visible and not current_scene._prologue.visible and s.city.income_per_wave == 1, "Le joueur reste en ville devant le phare reconstruit")
 	_verifier(is_equal_approx(carte_ville.zoom, 1.55) and Rect2(300, 180, 1320, 720).has_point(carte_ville.ecran(carte_ville.foyer(CityState.LIGHTHOUSE))), "Caméra maintenue sur le phare")
 	_touche(KEY_ESCAPE)
-	_verifier(s.modal == "won", "Retour à la victoire avec les services accessibles")
+	await process_frame
+	await process_frame
+	current_scene.set_process(false)
+	_verifier(current_scene.level.number == 2 and current_scene.session.modal == "" and current_scene.session.services_unlocked, "Quitter la ville après le phare ouvre la carte suivante")
 
 func _victoire(plan: Array, solde: int) -> void:
 	var s: GameSession = current_scene.session
@@ -215,9 +218,12 @@ func _victoire(plan: Array, solde: int) -> void:
 		current_scene.actualiser(0.0)
 	_verifier(s.game.state == "won" and s.game.life == 12, "Victoire • " + s.game.level.title)
 	if s.profile.prologue == "rebuild":
-		_phare()
-	_passer_transmission()
-	_verifier(s.modal == "won", "Bilan de victoire")
+		await _phare()
+		s = current_scene.session
+		_passer_transmission()
+	else:
+		_passer_transmission()
+		_verifier(s.modal == "won", "Bilan de victoire")
 	_verifier(not s.city.modules_revealed, "Les victoires seules ne révèlent pas les modules")
 	_solde(solde)
 	print("%s • %d or" % [s.game.level.title, s.game.gold])
@@ -253,17 +259,21 @@ func _jouer() -> void:
 	_verifier(debut.session.game.towers.count(null) == 15, "Première carte sans tours")
 	_verifier(debut.session.game.gold == 0, "Premier profil de la Citadelle à zéro or")
 	_intro()
-	_victoire(PLAN_JARDIN, 1101)
+	await _victoire(PLAN_JARDIN, 1101)
+	_verifier(current_scene.level.number == 2 and current_scene.session.game.towers.count(null) == current_scene.session.game.board.slots.size(),
+			"Nouvelle carte sans tours")
+	_verifier(current_scene.session.city.research.completed() == ["luciole"], "Ouverture avec Luciole seulement")
+	_verifier(current_scene.session.city.factory.is_empty(), "Aucun modèle accordé en changeant de carte")
 	_touche(KEY_B)
 	_touche(KEY_ESCAPE)
 	_touche(KEY_C)
-	_verifier(not debut.session.shows_skin_shortcut and not debut.hud.city.skins_button.has_area(), "Boutique non proposée dans le volet gauche avant la carte 3")
+	_verifier(not current_scene.session.shows_skin_shortcut and not current_scene.hud.city.skins_button.has_area(), "Boutique non proposée dans le volet gauche avant la carte 3")
 	_touche(KEY_S)
-	_verifier(debut.session.modal == "city" and debut.hud.city.selection.is_empty(), "Raccourci S inactif avant réparation ou carte 3")
-	debut.hud.city.activer("lieu_" + CityState.SKIN_SHOP)
-	_verifier(debut.session.modal == "city" and debut.hud.city.selection == CityState.SKIN_SHOP, "Maison du marché réparable directement sur l’île")
+	_verifier(current_scene.session.modal == "city" and current_scene.hud.city.selection.is_empty(), "Raccourci S inactif avant réparation ou carte 3")
+	current_scene.hud.city.activer("lieu_" + CityState.SKIN_SHOP)
+	_verifier(current_scene.session.modal == "city" and current_scene.hud.city.selection == CityState.SKIN_SHOP, "Maison du marché réparable directement sur l’île")
 	_touche(KEY_ENTER)
-	_verifier(debut.session.can_open_skin_shop and debut.hud.city.skins_button.has_area(), "Bouton Skins visible une fois la boutique réparée")
+	_verifier(current_scene.session.can_open_skin_shop and current_scene.hud.city.skins_button.has_area(), "Bouton Skins visible une fois la boutique réparée")
 	_touche(KEY_S)
 	_touche(KEY_TAB)
 	_touche(KEY_2)
@@ -283,9 +293,9 @@ func _jouer() -> void:
 	_passer_transmission()
 	_touche(KEY_C)
 	_touche(KEY_B)
-	for i in debut.hud.atlas.pages.size():
-		debut.hud.atlas.select_map(i)
-		var page: MapAtlas.Page = debut.hud.atlas.current
+	for i in current_scene.hud.atlas.pages.size():
+		current_scene.hud.atlas.select_map(i)
+		var page: MapAtlas.Page = current_scene.hud.atlas.current
 		_verifier(page.slot_count > 0 and page.starters.is_empty(), "Aperçu sans tour • " + page.book.level.title)
 		_verifier(page.greenhouse == page.theme.outfits.serre_canopee, "Mise à jour des aperçus")
 		if page.view:
@@ -293,9 +303,10 @@ func _jouer() -> void:
 			var maison: Sprite2D = page.view.get_node("Acces/Sortie/Serre_01")
 			_verifier(maison.texture == page.greenhouse, "Serre de la vue vivante")
 	_touche(KEY_ESCAPE)
-	await _suivant(2, 521)
 	_apparence("pilote_lunaire", "serre_canopee")
-	_victoire(PLAN_OPALE, 1447)
+	await _victoire(PLAN_OPALE, 1447)
+	var rejouer: Vector2 = current_scene.hud.layout.menu_buttons("won").restart.get_center()
+	_toucher(roundi(rejouer.x), roundi(rejouer.y))
 	_touche(KEY_C)
 	_touche(KEY_S)
 	_touche(KEY_RIGHT)
@@ -315,14 +326,12 @@ func _jouer() -> void:
 	_solde(1047)
 	_touche(KEY_ESCAPE)
 	_touche(KEY_C)
-	var rejouer: Vector2 = current_scene.hud.layout.menu_buttons("won").restart.get_center()
-	_toucher(roundi(rejouer.x), roundi(rejouer.y))
-	_victoire(PLAN_OPALE, 1973)
+	await _victoire(PLAN_OPALE, 1973)
 	await _suivant(3, 1973, true)
 	_apparence("pilote_amanite", "serre_lagon")
 	# Les quatre apparences ont coûté 800. Rejouer le sillon permet
 	# de financer les deux modèles dès la troisième carte.
-	_victoire(PLAN_CRATERES, 1476)
+	await _victoire(PLAN_CRATERES, 1476)
 	_verifier(current_scene.session.city.skin_shop_promoted, "Boutique proposée après la victoire sur la carte 3")
 	_verifier(not current_scene.hud.layout.menu_buttons("won").has("new_game"), "Nouvelle partie absente de la victoire")
 	_verifier(stockage.records().size() == 3, "Les trois records sont conservés")
@@ -393,7 +402,7 @@ func _jouer() -> void:
 	_verifier(relance.session.game.towers[2] != null and relance.session.game.towers.count(null) == 14, "Première Luciole placée à la main")
 	_solde(0)
 	# La première Luciole vient d’être placée à la main.
-	_victoire([[]] + PLAN_JARDIN.slice(1), 1101)
+	await _victoire([[]] + PLAN_JARDIN.slice(1), 1101)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
 	print("Campagne et skins • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

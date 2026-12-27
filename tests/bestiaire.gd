@@ -63,7 +63,7 @@ func _pogo() -> void:
 	jeu._combat.hit(pogo, 1)
 	_verifier(style.frame(pogo, jeu.time, true) == style.variants.pogo_bond_surprise, "Réaction en plein bond")
 	_avancer(jeu, .4)
-	_verifier(is_equal_approx(pogo.distance - depart, pogo.species.speed * 1.9)
+	_verifier(is_equal_approx(pogo.distance - depart, pogo.species.speed * (4.5 * .6 + .1))
 			and pogo.jump_height == 0 and style.frame(pogo, jeu.time) == style.variants.pogo_apres, "Réception après un seul bond")
 	jeu._combat.hit(pogo, 1)
 	_avancer(jeu, .2)

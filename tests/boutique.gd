@@ -45,7 +45,7 @@ func _economie() -> void:
 			continue
 		var nom := fichier.get_basename()
 		var niveau := load("res://content/levels/%s" % fichier) as LevelDefinition
-		_verifier(niveau.waves.size() == [8, 8, 12, 12, 15][(niveau.number - 1) % 5], "Calendrier • " + nom)
+		_verifier(niveau.waves.size() == (6 if niveau.number == 1 else [8, 8, 12, 12, 15][(niveau.number - 1) % 5]), "Calendrier • " + nom)
 		var boss := 0
 		for i in niveau.waves.size():
 			var vague := niveau.waves[i]
@@ -57,7 +57,7 @@ func _economie() -> void:
 					_verifier(i == niveau.waves.size() - 1, "Boss uniquement à la fin • " + nom)
 					boss += groupe.count
 		_verifier(boss == int(niveau.number % 5 == 0), "Un boss par cinquième carte • " + nom)
-	_verifier(total == 115631, "Butin et bonus des 330 vagues")
+	_verifier(total == 115631, "Butin et bonus des 328 vagues")
 	var collection := SkinCollection.new()
 	var wallet := GoldWallet.new(9180)
 	for id in SkinCollection.PRICES:
@@ -197,7 +197,8 @@ func _jouer() -> void:
 	_verifier(retour.session.game.gold == 0 and retour.session.game.towers.count(null) == 15, "Retour au jardin sans prime ni tour")
 	var socle: Vector2 = retour.carte.to_global(retour.session.game.board.slots[1])
 	_clic(roundi(socle.x), roundi(socle.y))
-	_clic(600, 965)
+	var bouton_luciole: Vector2 = retour.hud.layout.cards[0].get_center()
+	_clic(roundi(bouton_luciole.x), roundi(bouton_luciole.y))
 	_verifier(retour.session.game.towers[1] != null and retour.session.game.gold == 0, "Placement gratuit sur le socle choisi")
 	retour.session.launch()
 	for i in 1400:
