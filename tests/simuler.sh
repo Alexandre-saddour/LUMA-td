@@ -1,8 +1,10 @@
 #!/bin/sh
 # Depuis un projet importé. Les journaux sont séparés des sauvegardes de jeu.
+# tests/simuler.sh dossier [--avant build/eval/temoin] [--sortie bilan.html]
 set -eu
 cd "$(dirname "$0")/.."
-dossier=${1:-passe2}
+dossier=${1:-mesures}
+if [ "$#" -gt 0 ]; then shift; fi
 sortie=build/eval/"$dossier"
 mkdir -p "$sortie"
 mesurer() {
@@ -22,7 +24,7 @@ attendre() {
     return "$statut"
 }
 # Quatre instances au maximum pour limiter le chargement des textures.
-for lot in 'decouverte prudent collection depensier' 'impatient mixte minimaliste tacticien' 'batisseur specialiste reference integral'; do
+for lot in 'decouverte prudent collection depensier' 'impatient mixte minimaliste tacticien' 'batisseur specialiste reference integral' 'sobre sans prevoyant econome'; do
     jobs=""
     for profil in $lot; do
         mesurer campagnes "$profil" "$profil" &
@@ -32,7 +34,7 @@ for lot in 'decouverte prudent collection depensier' 'impatient mixte minimalist
 done
 mesurer calendrier calendrier
 mesurer reparations reparations
-for banc in arsenal classement duos placement artillerie; do
+for banc in arsenal classement clairiere; do
     jobs=""
     for indice in 0 1 2 3; do
         mesurer "$banc" "$banc-$indice" "$indice" 4 &
@@ -40,5 +42,7 @@ for banc in arsenal classement duos placement artillerie; do
     done
     attendre
 done
+mesurer clairiere bombardement 0 1 artillerie
+mesurer clairiere batterie 0 1 batterie
 mesurer contres contres
-python3 tests/support/rapport_equilibrage.py --apres "$sortie"
+python3 tests/support/rapport_equilibrage.py --apres "$sortie" "$@"

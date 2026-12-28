@@ -74,9 +74,13 @@ func _initialize() -> void:
 	for famille in [Research.TECH, Research.GEN, Research.MODULES]:
 		for id in famille:
 			catalogue[id] = famille[id].name
+	var couts := {"luciole": 0}
+	couts.merge(CityState.MODEL_COST)
 	var file := FileAccess.open(dossier.path_join("calendrier.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify({"cartes":cartes,"catalogue":catalogue,"modeles":modeles,
-		"skins":SkinCollection.PRICES}))
+		"skins":SkinCollection.PRICES, "deblocages":couts, "lieux":ville.sites.size(),
+		"constellations":Research.CONSTELLATIONS, "variantes":preload("res://tests/support/variantes.gd").BASE,
+		"profils":preload("res://tests/support/joueur.gd").PROFILS}))
 	file.close()
 	print("%d ennemis • %d or" % [ennemis,total])
 	quit()

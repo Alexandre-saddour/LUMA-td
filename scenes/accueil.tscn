@@ -1,0 +1,398 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/accueil.gd" id="accueil"]
+[ext_resource type="Texture2D" path="res://assets/accueil/000_ciel.png" id="ciel"]
+[ext_resource type="Texture2D" path="res://assets/accueil/003_poussiere_01.png" id="poussiere_01"]
+[ext_resource type="Texture2D" path="res://assets/accueil/004_poussiere_02.png" id="poussiere_02"]
+[ext_resource type="Texture2D" path="res://assets/accueil/005_poussiere_03.png" id="poussiere_03"]
+[ext_resource type="Texture2D" path="res://assets/accueil/007_etoile_01.png" id="etoile_01"]
+[ext_resource type="Texture2D" path="res://assets/accueil/008_etoile_02.png" id="etoile_02"]
+[ext_resource type="Texture2D" path="res://assets/accueil/009_etoile_03.png" id="etoile_03"]
+[ext_resource type="Texture2D" path="res://assets/accueil/010_etoile_04.png" id="etoile_04"]
+[ext_resource type="Texture2D" path="res://assets/accueil/011_etoile_05.png" id="etoile_05"]
+[ext_resource type="Texture2D" path="res://assets/accueil/030_nuage_rose.png" id="nuage_rose"]
+[ext_resource type="Texture2D" path="res://assets/accueil/032_nuages_lointains.png" id="nuages_lointains"]
+[ext_resource type="Texture2D" path="res://assets/accueil/034_nuages_milieu.png" id="nuages_milieu"]
+[ext_resource type="Texture2D" path="res://assets/accueil/036_nuages_proches.png" id="nuages_proches"]
+[ext_resource type="Texture2D" path="res://assets/accueil/047_comete_01_traine.png" id="comete_01_traine"]
+[ext_resource type="Texture2D" path="res://assets/accueil/048_comete_01_coeur.png" id="comete_01_coeur"]
+[ext_resource type="Texture2D" path="res://assets/accueil/049_comete_02_traine.png" id="comete_02_traine"]
+[ext_resource type="Texture2D" path="res://assets/accueil/050_comete_02_coeur.png" id="comete_02_coeur"]
+[ext_resource type="Texture2D" path="res://assets/accueil/070_luma_aura.png" id="luma_aura"]
+[ext_resource type="Texture2D" path="res://assets/accueil/071_luma_anneau_arriere.png" id="luma_anneau_arriere"]
+[ext_resource type="Texture2D" path="res://assets/accueil/072_luma_globe.png" id="luma_globe"]
+[ext_resource type="Texture2D" path="res://assets/accueil/073_luma_courant_nord.png" id="luma_courant_nord"]
+[ext_resource type="Texture2D" path="res://assets/accueil/074_luma_courant_sud.png" id="luma_courant_sud"]
+[ext_resource type="Texture2D" path="res://assets/accueil/075_luma_reflet.png" id="luma_reflet"]
+[ext_resource type="Texture2D" path="res://assets/accueil/076_luma_joue_gauche.png" id="luma_joue_gauche"]
+[ext_resource type="Texture2D" path="res://assets/accueil/076_luma_joue_droite.png" id="luma_joue_droite"]
+[ext_resource type="Texture2D" path="res://assets/accueil/077_luma_oeil_gauche.png" id="luma_oeil_gauche"]
+[ext_resource type="Texture2D" path="res://assets/accueil/077_luma_oeil_droit.png" id="luma_oeil_droit"]
+[ext_resource type="Texture2D" path="res://assets/accueil/078_luma_sourire.png" id="luma_sourire"]
+[ext_resource type="Texture2D" path="res://assets/accueil/079_luma_anneau_avant.png" id="luma_anneau_avant"]
+[ext_resource type="Texture2D" path="res://assets/accueil/088_asteroide_01.png" id="asteroide_01"]
+[ext_resource type="Texture2D" path="res://assets/accueil/089_asteroide_02.png" id="asteroide_02"]
+[ext_resource type="Texture2D" path="res://assets/accueil/090_asteroide_03.png" id="asteroide_03"]
+[ext_resource type="Texture2D" path="res://assets/accueil/091_asteroide_04.png" id="asteroide_04"]
+[ext_resource type="Texture2D" path="res://assets/accueil/092_asteroide_05.png" id="asteroide_05"]
+[ext_resource type="Texture2D" path="res://assets/accueil/142_etoile_halo.png" id="etoile_halo"]
+[ext_resource type="Texture2D" path="res://assets/accueil/143_etoile_coeur.png" id="etoile_coeur"]
+[ext_resource type="Texture2D" path="res://assets/accueil/150_astro_jambe_loin.png" id="astro_jambe_loin"]
+[ext_resource type="Texture2D" path="res://assets/accueil/151_astro_botte_loin.png" id="astro_botte_loin"]
+[ext_resource type="Texture2D" path="res://assets/accueil/152_astro_jambe_proche.png" id="astro_jambe_proche"]
+[ext_resource type="Texture2D" path="res://assets/accueil/153_astro_botte_proche.png" id="astro_botte_proche"]
+[ext_resource type="Texture2D" path="res://assets/accueil/155_astro_corps.png" id="astro_corps"]
+[ext_resource type="Texture2D" path="res://assets/accueil/156_astro_sac.png" id="astro_sac"]
+[ext_resource type="Texture2D" path="res://assets/accueil/158_astro_casque.png" id="astro_casque"]
+[ext_resource type="Texture2D" path="res://assets/accueil/159_astro_gant.png" id="astro_gant"]
+[ext_resource type="Texture2D" path="res://assets/accueil/160_astro_bras.png" id="astro_bras"]
+[ext_resource type="Texture2D" path="res://assets/accueil/161_astro_echarpe.png" id="astro_echarpe"]
+[ext_resource type="Texture2D" path="res://assets/accueil/162_astro_col.png" id="astro_col"]
+
+[node name="Accueil" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("accueil")
+
+[node name="Illustration" type="Node2D" parent="."]
+
+[node name="Ciel" type="Node2D" parent="Illustration"]
+
+[node name="ciel" type="Sprite2D" parent="Illustration/Ciel"]
+position = Vector2(0, 0)
+texture = ExtResource("ciel")
+centered = false
+
+[node name="Etoiles" type="Node2D" parent="Illustration"]
+
+[node name="poussiere_01" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(244, 162)
+texture = ExtResource("poussiere_01")
+centered = false
+
+[node name="poussiere_02" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(259, 102)
+texture = ExtResource("poussiere_02")
+centered = false
+
+[node name="poussiere_03" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(172, 90)
+texture = ExtResource("poussiere_03")
+centered = false
+
+[node name="etoile_01" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(2163, 193)
+texture = ExtResource("etoile_01")
+centered = false
+
+[node name="etoile_02" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(2046, 710)
+texture = ExtResource("etoile_02")
+centered = false
+
+[node name="etoile_03" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(2912, 227)
+texture = ExtResource("etoile_03")
+centered = false
+
+[node name="etoile_04" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(3458, 515)
+texture = ExtResource("etoile_04")
+centered = false
+
+[node name="etoile_05" type="Sprite2D" parent="Illustration/Etoiles"]
+position = Vector2(3663, 433)
+texture = ExtResource("etoile_05")
+centered = false
+
+[node name="Nuages" type="Node2D" parent="Illustration"]
+
+[node name="nuage_rose" type="Sprite2D" parent="Illustration/Nuages"]
+position = Vector2(1757, 1617)
+texture = ExtResource("nuage_rose")
+centered = false
+
+[node name="nuages_lointains" type="Sprite2D" parent="Illustration/Nuages"]
+position = Vector2(-78, 1427)
+texture = ExtResource("nuages_lointains")
+centered = false
+
+[node name="nuages_milieu" type="Sprite2D" parent="Illustration/Nuages"]
+position = Vector2(-78, 1546)
+texture = ExtResource("nuages_milieu")
+centered = false
+
+[node name="nuages_proches" type="Sprite2D" parent="Illustration/Nuages"]
+position = Vector2(-78, 1723)
+texture = ExtResource("nuages_proches")
+centered = false
+
+[node name="Cometes" type="Node2D" parent="Illustration"]
+
+[node name="comete_01_traine" type="Sprite2D" parent="Illustration/Cometes"]
+position = Vector2(3095, 59)
+texture = ExtResource("comete_01_traine")
+centered = false
+
+[node name="comete_01_coeur" type="Sprite2D" parent="Illustration/Cometes"]
+position = Vector2(3113, 169)
+texture = ExtResource("comete_01_coeur")
+centered = false
+
+[node name="comete_02_traine" type="Sprite2D" parent="Illustration/Cometes"]
+position = Vector2(3354, 181)
+texture = ExtResource("comete_02_traine")
+centered = false
+
+[node name="comete_02_coeur" type="Sprite2D" parent="Illustration/Cometes"]
+position = Vector2(3367, 274)
+texture = ExtResource("comete_02_coeur")
+centered = false
+
+[node name="Luma" type="Node2D" parent="Illustration"]
+
+[node name="luma_aura" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(1883, 51)
+texture = ExtResource("luma_aura")
+centered = false
+
+[node name="luma_anneau_arriere" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2016, 663)
+texture = ExtResource("luma_anneau_arriere")
+centered = false
+
+[node name="luma_globe" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2171, 347)
+texture = ExtResource("luma_globe")
+centered = false
+
+[node name="luma_courant_nord" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2180, 356)
+texture = ExtResource("luma_courant_nord")
+centered = false
+
+[node name="luma_courant_sud" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2529, 1118)
+texture = ExtResource("luma_courant_sud")
+centered = false
+
+[node name="luma_reflet" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2275, 453)
+texture = ExtResource("luma_reflet")
+centered = false
+
+[node name="luma_joue_gauche" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2310, 1027)
+texture = ExtResource("luma_joue_gauche")
+centered = false
+
+[node name="luma_joue_droite" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2858, 843)
+texture = ExtResource("luma_joue_droite")
+centered = false
+
+[node name="luma_oeil_gauche" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2380, 919)
+texture = ExtResource("luma_oeil_gauche")
+centered = false
+
+[node name="luma_oeil_droit" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2756, 790)
+texture = ExtResource("luma_oeil_droit")
+centered = false
+
+[node name="luma_sourire" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2549, 947)
+texture = ExtResource("luma_sourire")
+centered = false
+
+[node name="luma_anneau_avant" type="Sprite2D" parent="Illustration/Luma"]
+position = Vector2(2016, 658)
+texture = ExtResource("luma_anneau_avant")
+centered = false
+
+[node name="Rochers" type="Node2D" parent="Illustration"]
+
+[node name="asteroide_01" type="Sprite2D" parent="Illustration/Rochers"]
+position = Vector2(3458, 1216)
+texture = ExtResource("asteroide_01")
+centered = false
+
+[node name="asteroide_02" type="Sprite2D" parent="Illustration/Rochers"]
+position = Vector2(3602, 1011)
+texture = ExtResource("asteroide_02")
+centered = false
+
+[node name="asteroide_03" type="Sprite2D" parent="Illustration/Rochers"]
+position = Vector2(3346, 1425)
+texture = ExtResource("asteroide_03")
+centered = false
+
+[node name="asteroide_04" type="Sprite2D" parent="Illustration/Rochers"]
+position = Vector2(3513, 1123)
+texture = ExtResource("asteroide_04")
+centered = false
+
+[node name="asteroide_05" type="Sprite2D" parent="Illustration/Rochers"]
+position = Vector2(3724, 1151)
+texture = ExtResource("asteroide_05")
+centered = false
+
+[node name="Etincelle" type="Node2D" parent="Illustration"]
+
+[node name="etoile_halo" type="Sprite2D" parent="Illustration/Etincelle"]
+position = Vector2(1783, 886)
+texture = ExtResource("etoile_halo")
+centered = false
+
+[node name="etoile_coeur" type="Sprite2D" parent="Illustration/Etincelle"]
+position = Vector2(1934, 1036)
+texture = ExtResource("etoile_coeur")
+centered = false
+
+[node name="Astronaute" type="Node2D" parent="Illustration"]
+
+[node name="astro_jambe_loin" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1499, 1412)
+texture = ExtResource("astro_jambe_loin")
+centered = false
+
+[node name="astro_botte_loin" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1456, 1470)
+texture = ExtResource("astro_botte_loin")
+centered = false
+
+[node name="astro_jambe_proche" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1609, 1424)
+texture = ExtResource("astro_jambe_proche")
+centered = false
+
+[node name="astro_botte_proche" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1559, 1532)
+texture = ExtResource("astro_botte_proche")
+centered = false
+
+[node name="astro_corps" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1580, 1313)
+texture = ExtResource("astro_corps")
+centered = false
+
+[node name="astro_sac" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1549, 1327)
+texture = ExtResource("astro_sac")
+centered = false
+
+[node name="astro_casque" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1598, 1078)
+texture = ExtResource("astro_casque")
+centered = false
+
+[node name="astro_gant" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1883, 1215)
+texture = ExtResource("astro_gant")
+centered = false
+
+[node name="astro_bras" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1782, 1254)
+texture = ExtResource("astro_bras")
+centered = false
+
+[node name="astro_echarpe" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1294, 1268)
+texture = ExtResource("astro_echarpe")
+centered = false
+
+[node name="astro_col" type="Sprite2D" parent="Illustration/Astronaute"]
+position = Vector2(1604, 1280)
+texture = ExtResource("astro_col")
+centered = false
+
+[node name="Menu" type="Control" parent="."]
+layout_mode = 0
+offset_right = 580.0
+offset_bottom = 724.0
+mouse_filter = 2
+
+[node name="Continuer" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 320.0
+offset_right = 502.0
+offset_bottom = 400.0
+text = "Continuer"
+
+[node name="NouvellePartie" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 422.0
+offset_right = 502.0
+offset_bottom = 502.0
+text = "Nouvelle Partie"
+
+[node name="Parametres" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 524.0
+offset_right = 502.0
+offset_bottom = 604.0
+text = "Paramètres"
+
+[node name="Quitter" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 626.0
+offset_right = 502.0
+offset_bottom = 706.0
+text = "Quitter"
+
+[node name="Voile" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.05, 0.23, 0.69)
+
+[node name="Dialogue" type="PanelContainer" parent="Voile"]
+layout_mode = 0
+offset_right = 780.0
+
+[node name="Contenu" type="VBoxContainer" parent="Voile/Dialogue"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="Titre" type="Label" parent="Voile/Dialogue/Contenu"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+
+[node name="Options" type="VBoxContainer" parent="Voile/Dialogue/Contenu"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Message" type="Label" parent="Voile/Dialogue/Contenu"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Voile/Dialogue/Contenu"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Retour" type="Button" parent="Voile/Dialogue/Contenu/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 76)
+text = "Retour"
+
+[node name="Effacer" type="Button" parent="Voile/Dialogue/Contenu/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 76)
+text = "Tout effacer"

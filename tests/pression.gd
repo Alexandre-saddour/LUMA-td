@@ -28,6 +28,7 @@ func _initialize() -> void:
 		foule += livre.total
 	_verifier(total == 328 and foule == 19956, "Effectif des six biomes")
 	_reprise()
+	_relais()
 	_ronde()
 	_reprise_finale(4, {
 		"Socle_03": Vector2(2014.563, 1361.651),
@@ -76,6 +77,36 @@ func _rencontres(niveau: LevelDefinition, connus: Dictionary, biome: int) -> voi
 	_verifier(boss == int(n%5 == 0) and origines.size() == biome+1, "Origines et boss • %d" % n)
 	_verifier(biome == 0 or composes >= niveau.waves.size()-3, "Trois espèces • %d" % n)
 	_verifier(biome < 3 or divers >= niveau.waves.size()-3, "Quatre espèces • %d" % n)
+
+func _relais() -> void:
+	for n in BiomeRoster.RELAYS:
+		var scene = load("res://scenes/niveau_%02d.tscn" % n).instantiate()
+		var carte: BoardLayout = scene.carte.layout()
+		var niveau: LevelDefinition = scene.level
+		scene.free()
+		for i in range(niveau.waves.size() - 2, niveau.waves.size()):
+			var s := Luma.new_session()
+			s.start(niveau, carte)
+			s.game.wave = i
+			s.game.launch()
+			var active := s.game.current_wave
+			s.game.step(active._times[5])
+			var data := Snapshot.capture(s)
+			var prochaine := active.next_species
+			for ancienne in [false, true]:
+				if ancienne:
+					# Le prochain départ du calendrier resserré est déjà dépassé.
+					data.waves[i]._elapsed = active._times[10]
+				var suite := Luma.new_session()
+				suite.profile.wallet = GoldWallet.new(s.game.gold)
+				if not Snapshot.resume(suite, niveau, carte, data):
+					_verifier(false, "Reprise du relais • %d" % n)
+					continue
+				var reprise := suite.game.current_wave
+				_verifier(reprise.spawned == active.spawned and reprise.next_species == prochaine
+						and reprise._elapsed == active._elapsed, "Départ et horloge du relais • %d" % n)
+				suite.game.step(GameSession.STEP)
+				_verifier(reprise.spawned == active.spawned, "Aucune rafale à la reprise • %d" % n)
 
 func _ronde() -> void:
 	var scene := preload("res://scenes/niveau_06.tscn").instantiate()

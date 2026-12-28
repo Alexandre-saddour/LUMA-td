@@ -218,10 +218,11 @@ func _jouer() -> void:
 	s2.toggle_skip_story()
 	_verifier(s2.highlight_tech.is_empty(), "Activer Skip story efface le clignotement en cours")
 	_clic(HudLayout.HEADER.pause.get_center())
-	_bouton("new_game")
-	_bouton("erase_progress")
-	await process_frame
-	await process_frame
+	_bouton("main_menu")
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session

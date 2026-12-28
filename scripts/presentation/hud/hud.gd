@@ -33,6 +33,7 @@ var _revision := []
 var _cards_revision := []
 @onready var _panel := preload("tower_panel.gd").new()
 var _last_modal := ""
+var _pause_error := ""
 var _intro_time := -1.0
 var _shop_state: NueesScenery.State
 var _city_state: NueesScenery.CityTravelState
@@ -215,8 +216,14 @@ func resize_display() -> void:
 	_revision.clear()
 	queue_redraw()
 
+func show_pause_error(message: String) -> void:
+	_pause_error = message
+	queue_redraw()
+
 func refresh() -> void:
-	in_full = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	if _session.modal != "pause":
+		_pause_error = ""
+	in_full = GameWindow.is_fullscreen(get_window())
 	layout.services_unlocked = _session.services_unlocked
 	var g := _session.game
 	var t := _session.selected
@@ -388,6 +395,8 @@ func _draw() -> void:
 			draw_label("Vague %d / %d" % [clampi(game.wave + int(game.state == "ready"), 1, game.waves.size()), game.waves.size()], 80, 91, 24, HUD_MUTED, true)
 			_draw_alpha = 1.0
 			move_draw(Vector2.ZERO)
+			if _pause_error:
+				_toast(_pause_error, true, 1.0, HudLayout.SIDE_PANEL.position.x / 2)
 		return
 	var g := _session.game
 	var n := clampi(g.wave + int(g.state == "ready"), 1, g.waves.size())
@@ -412,7 +421,7 @@ func _draw() -> void:
 			_wave_button(n, g.state == "wave")
 		move_draw(Vector2(0, -margin.y))
 		if notices.label:
-			_toast()
+			_toast(notices.label, notices.alert, notices.opacity)
 	_draw_alpha = 1.0
 	move_draw(Vector2.ZERO)
 
@@ -627,12 +636,11 @@ func _wave_button(n: int, running: bool) -> void:
 			right -= width + 36
 	draw_text_at(caption, right, caption_y + px * 0.34, px, Color("e3efff"), 0, HORIZONTAL_ALIGNMENT_RIGHT, DOCK_FONT)
 
-func _toast() -> void:
-	var fade := notices.opacity
-	var w := minf(1250.0, HUD_FONT.get_string_size(notices.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 62)
+func _toast(message: String, alert: bool, fade: float, center := 960.0) -> void:
+	var w := minf(1250.0, HUD_FONT.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 62)
 	var top := achievement_toast.notice_y() if achievement_toast else 100.0
-	var rect := Rect2(960 - w * 0.5, top, w, 55)
-	var edge := Color("ff929f") if notices.alert else Color("3185ad")
+	var rect := Rect2(center - w * 0.5, top, w, 55)
+	var edge := Color("ff929f") if alert else Color("3185ad")
 	draw_rounded(rect, 18, Color(NAVY, fade), 0, false)
 	draw_rounded(rect.grow(1), 19, Color(edge, fade), 2, false)
-	draw_text_at(notices.label, 960, top + 36.0, 25, Color(Color("ffbec2") if notices.alert else PAPER, fade), w - 42, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_text_at(message, center, top + 36.0, 25, Color(Color("ffbec2") if alert else PAPER, fade), w - 42, HORIZONTAL_ALIGNMENT_CENTER)

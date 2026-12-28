@@ -2,7 +2,9 @@
 
 [Le niveau du jardin](scenes/niveau_01.tscn) réunit deux éléments indépendants. La **carte** fournit le chemin, les socles, leur occupation initiale, le décor et le thème. La **définition du niveau** fournit les règles, les vagues et le catalogue des tours. Plusieurs niveaux peuvent partager une carte ou réutiliser les mêmes espèces.
 
-[**Équilibrage du 24 décembre**](EQUILIBRAGE_2026-12-24.md) · [Rapport interactif des dix profils](EQUILIBRAGE_2026-12-24.html) · [Tier list des tours et modules](EQUILIBRAGE_2026-12-24.html#tiers)
+[**Équilibrage du 28 décembre**](EQUILIBRAGE_2026-12-28.md) · [Rapport interactif des dix profils](EQUILIBRAGE_2026-12-28.html) · [Tier list des tours et modules](EQUILIBRAGE_2026-12-28.html#tiers)
+
+[Bilan du 24 décembre](EQUILIBRAGE_2026-12-24.md) · [Rapport du 24 décembre](EQUILIBRAGE_2026-12-24.html)
 
 Le [rapport antérieur](EQUILIBRAGE.html) et ses [tableaux](EQUILIBRAGE.md) précèdent la refonte des chemins et l’allongement des vagues.
 
@@ -218,7 +220,7 @@ La clé `collection/usine` associe les modèles achetés à leurs paliers de por
 
 `Combat.hit` soustrait l’armure avec un plancher d’un dégât. Sur la vague 6 de la carte 26, `MobState.impact_armor` ajoute aux 40 points fixes un supplément de 0 à 205 points, proportionnel à la vitesse effective entre 1,5 et 3 fois la vitesse de base. Le signal `MatchEvents.damaged` expose la puissance après protections et la perte effective de PV.
 
-`BiomeRoster.GOLD` fixe le montant maximal hors ville de chaque carte. La génération réserve le butin de tous les groupes et 5 or par vague, puis répartit le solde entre les primes avec `WEIGHTS`. Les fuites et vols restent à la charge du joueur. [Le test de pression](tests/pression.gd) vérifie que le butin et les primes tiennent dans chaque enveloppe, que les visiteurs sont connus et que les départs restent distincts.
+`BiomeRoster.GOLD` fixe le montant maximal hors ville de chaque carte. La génération réserve le butin de tous les groupes et `MIN_REWARD` par vague, puis répartit le solde entre les primes avec `WEIGHTS`. [La génération des vagues](scripts/domain/definitions/biome_roster.gd) peut inverser ces poids pour financer la défense plus tôt. Les fuites et vols restent à la charge du joueur. [Le test de pression](tests/pression.gd) vérifie que le butin et les primes tiennent dans chaque enveloppe, que les visiteurs sont connus et que les départs restent distincts.
 
 Les vagues Floraison soignent les ennemis par dixièmes de seconde. `MobState.heal` applique la réduction de Blessure profonde avec arrondi à l’entier supérieur, limite le soin aux PV manquants et émet `inhibited` si la récupération est bloquée. [Le test de Floraison](tests/support/floraison.gd) compare quatre défenses sur les cartes 22, 27 et 29. [Les campagnes avec erreurs](tests/support/campagnes.gd) enregistrent ensuite les achats, les déblocages et les dépenses avec un départ à zéro. [Le pilote](tests/support/joueur.gd) partage les transactions du parcours historique. [La procédure complète](tests/simuler.sh) rejoue les dix profils, les témoins et les combats isolés.
 

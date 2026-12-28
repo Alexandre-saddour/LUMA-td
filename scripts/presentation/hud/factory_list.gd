@@ -205,15 +205,7 @@ func _factory_shadow(foot: Vector2, factor: float, opacity: float) -> void:
 		Vector2(166, 58) * factor), false, Color(1, 1, 1, opacity))
 
 func _assembly_sparks(center: Vector2, age: float) -> void:
-	var progress := age / ASSEMBLY_SPARK_TIME
-	if progress < 0.0 or progress >= 1.0:
-		return
-	for i in 6:
-		var direction := Vector2.from_angle(i * TAU / 6.0 + 0.35)
-		var p := center + direction * lerpf(9.0, 37.0, progress)
-		var ink := HudCanvas.CYAN if i % 2 else HudCanvas.YELLOW
-		ink.a = 1.0 - progress
-		canvas.draw_line(p, p + direction * lerpf(10.0, 2.0, progress), ink, 3.0, true)
+	AssemblyMotion.draw_sparks(canvas, center, age / ASSEMBLY_SPARK_TIME, HudCanvas.CYAN, HudCanvas.YELLOW)
 
 func _assembly_ease(progress: float) -> float:
 	return AssemblyMotion.sample(progress)

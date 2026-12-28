@@ -1,0 +1,2007 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LUMA · Équilibrage de la campagne</title>
+    <style>
+      :root {
+        --ink: #172e3b;
+        --muted: #546977;
+        --line: #dce4e5;
+        --paper: #f2f6f5;
+        --teal: #086956;
+        --brick: #a7362d;
+        --focus: #3e62ca;
+        --mint: #a2eed5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.53 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        margin: 0;
+      }
+      header,
+      nav {
+        background: #102e3d;
+        color: #eef6fa;
+      }
+      .wrap {
+        margin: auto;
+        max-width: 1390px;
+        padding-inline: clamp(16px, 4vw, 60px);
+      }
+      header .wrap,
+      .row,
+      .tools,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header .wrap {
+        padding-block: 19px 13px;
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: 4px;
+        font-weight: 840;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand:before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        display: inline-block;
+        border: 5px solid var(--mint);
+        border-top-color: #f6cb81;
+        border-radius: 50%;
+        transform: rotate(38deg);
+      }
+      .tag,
+      small,
+      .fine {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tag,
+      th {
+        font-weight: 680;
+        letter-spacing: 0.065em;
+        text-transform: uppercase;
+        font-size: 11px;
+      }
+      header .tag,
+      nav a {
+        color: #c3d6dc;
+      }
+      nav {
+        position: sticky;
+        z-index: 5;
+        top: 0;
+      }
+      nav .wrap {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      nav a {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        display: block;
+        padding: 12px 1px 14px;
+        text-decoration: none;
+        border-bottom: 3px solid transparent;
+      }
+      nav a.act {
+        color: var(--mint);
+        border-color: var(--mint);
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 3px;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(27px, 3.8vw, 46px);
+        line-height: 1.13;
+        font-weight: 720;
+        letter-spacing: -0.043em;
+        margin: 8px 0 12px;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.025em;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p + p {
+        margin-top: 8px;
+      }
+      .lead {
+        max-width: 880px;
+        color: #425c6c;
+        font-size: 16px;
+      }
+      main {
+        padding-block: 30px;
+      }
+      .stats,
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px;
+        margin: 21px 0 8px;
+      }
+      .cards {
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      }
+      .stat,
+      .panel,
+      .cards article,
+      details {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .stat,
+      .cards article {
+        padding: 16px 19px;
+      }
+      .stat b {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.22;
+        letter-spacing: -0.035em;
+        display: block;
+        margin: 4px 0;
+      }
+      .stat:first-child {
+        background: #154c50;
+        color: white;
+        border-color: #154c50;
+      }
+      .stat:first-child small,
+      .stat:first-child .tag {
+        color: #bee7dd;
+      }
+      .cards article p {
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      .panel,
+      details {
+        margin-top: 20px;
+        overflow: hidden;
+      }
+      .block,
+      summary {
+        padding: 18px 22px;
+      }
+      .block > p,
+      .block > .tools {
+        margin-top: 6px;
+      }
+      .block > p:first-child {
+        margin-top: 0;
+      }
+      .block + .block {
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 670;
+      }
+      summary:hover {
+        background: #f8faf9;
+      }
+      .tools {
+        justify-content: flex-start;
+        align-items: end;
+        gap: 12px 17px;
+        margin-top: 18px;
+      }
+      select,
+      input,
+      button,
+      .tog a {
+        color: var(--ink);
+        font: inherit;
+        font-weight: 550;
+        background: white;
+        border: 1px solid #c8d7dc;
+        border-radius: 9px;
+        padding: 8px 12px;
+        max-width: 100%;
+        min-height: 40px;
+      }
+      select,
+      button {
+        cursor: pointer;
+      }
+      select,
+      input {
+        font-size: 14px;
+      }
+      label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        max-width: 100%;
+      }
+      label select,
+      label input {
+        display: block;
+        margin-top: 4px;
+        min-width: 145px;
+      }
+      button:hover,
+      .tog a:hover {
+        border-color: var(--teal);
+      }
+      a:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: -3px;
+      }
+      .tog {
+        display: flex;
+        gap: 5px;
+        background: #dfe9e8;
+        padding: 4px;
+        border-radius: 12px;
+      }
+      .tog a {
+        background: transparent;
+        text-decoration: none;
+        min-height: auto;
+        padding: 6px 16px;
+        font-size: 13px;
+        border: 0;
+      }
+      .tog a.sel {
+        background: white;
+        box-shadow: 0 1px 3px #29465426;
+      }
+      .tabl {
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        border-collapse: separate;
+        white-space: nowrap;
+        font-size: 13.5px;
+        text-align: right;
+      }
+      th,
+      td {
+        border-top: 1px solid #e4ebec;
+        padding: 10px 12px;
+      }
+      th {
+        background: #f6f9fa;
+        color: #4f6472;
+        font-size: 10.5px;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 22px;
+        text-align: left;
+        position: sticky;
+        left: 0;
+        background: #fff;
+        z-index: 1;
+      }
+      th:first-child {
+        background: #f6f9fa;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 22px;
+      }
+      td.left,
+      th.left {
+        text-align: left;
+      }
+      tbody tr:hover td {
+        background: #f4faf8;
+      }
+      td a {
+        text-decoration: none;
+        font-weight: 625;
+      }
+      td a:hover {
+        text-decoration: underline;
+      }
+      td small {
+        font-size: 12px;
+      }
+      .chip,
+      .tier {
+        font-weight: 730;
+        font-size: 12px;
+        display: inline-block;
+        border-radius: 7px;
+        line-height: 1.4;
+        padding: 3px 8px;
+      }
+      .tier {
+        min-width: 30px;
+        text-align: center;
+        margin-right: 6px;
+      }
+      .S {
+        background: #fbe2a7;
+        color: #764500;
+      }
+      .A,
+      .good {
+        color: var(--teal);
+      }
+      .A {
+        background: #d3f1e4;
+      }
+      .B,
+      .chip {
+        background: #e2ecfe;
+        color: #2d4d8c;
+      }
+      .C {
+        background: #ede8fc;
+        color: #644889;
+      }
+      .D {
+        background: #ffe5db;
+        color: #993f28;
+      }
+      .bad {
+        color: var(--brick);
+      }
+      .rail {
+        display: flex;
+        min-width: 300px;
+        gap: 2px;
+        align-items: stretch;
+      }
+      .rail a,
+      .rail span {
+        height: 18px;
+        flex: 1;
+        background: #e6eded;
+        border-radius: 3px;
+      }
+      .rail .ok {
+        background: #369581;
+      }
+      .rail .again {
+        background: #e5ad46;
+      }
+      .rail .lost {
+        background: #d3564b;
+      }
+      .rail > *:nth-child(5n):not(:last-child) {
+        margin-right: 5px;
+      }
+      .rail a:hover {
+        outline: 2px solid #172e3b;
+      }
+      .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin: 0 5px 0 12px;
+      }
+      .dot:first-child {
+        margin-left: 0;
+      }
+      .mini {
+        display: inline-block;
+        width: 65px;
+        height: 7px;
+        background: #e0e9ed;
+        border-radius: 3px;
+        margin-right: 6px;
+        vertical-align: middle;
+        overflow: hidden;
+      }
+      .mini i {
+        display: block;
+        height: 100%;
+        background: #27907e;
+      }
+      .mini i.warn {
+        background: #c1693e;
+      }
+      .call {
+        border-left: 3px solid #31927b;
+        padding: 12px 18px;
+        background: #e3f1ea;
+        border-radius: 0 10px 10px 0;
+        margin-top: 20px;
+        font-size: 14px;
+      }
+      footer {
+        padding-block: 22px 40px;
+        border-top: 1px solid var(--line);
+      }
+      footer button {
+        font-size: 13px;
+      }
+      body[data-ready="tiers"] th {
+        white-space: normal;
+        line-height: 1.35;
+      }
+      body[data-ready="tiers"] td,
+      body[data-ready="tiers"] th {
+        padding-inline: 9px;
+      }
+      body[data-ready="tiers"] :is(td, th):first-child {
+        padding-left: 16px;
+      }
+      body[data-ready="tiers"] :is(td, th):last-child {
+        white-space: normal;
+        min-width: 125px;
+      }
+      body[data-ready="tiers"] table {
+        font-size: 13px;
+      }
+      @media (max-width: 850px) {
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .stat {
+          padding: 13px;
+        }
+        .block,
+        summary {
+          padding: 15px;
+        }
+        th:first-child,
+        td:first-child {
+          padding-left: 14px;
+        }
+        nav .wrap {
+          gap: 17px;
+        }
+        td:first-child {
+          max-width: 178px;
+          white-space: normal;
+        }
+        table {
+          font-size: 13px;
+        }
+        header .wrap {
+          padding-block: 14px 6px;
+        }
+        header .tag {
+          font-size: 10px;
+          letter-spacing: 0;
+        }
+        .stats {
+          gap: 8px;
+        }
+        .stat .tag {
+          letter-spacing: 0.03em;
+        }
+        .lead {
+          font-size: 15px;
+        }
+      }
+      @media (max-width: 600px) {
+        header .wrap {
+          gap: 4px;
+        }
+        header .tag {
+          font-size: 10px;
+        }
+        nav .wrap {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 0 6px;
+        }
+        nav a {
+          font-size: 12px;
+          padding: 8px 0 6px;
+          text-align: center;
+        }
+        .tier {
+          margin-right: 4px;
+          min-width: 24px;
+          padding: 3px 4px;
+        }
+        td:first-child {
+          min-width: 108px;
+          padding-inline: 12px;
+          max-width: 145px;
+        }
+        .tog {
+          margin-bottom: 10px;
+        }
+        label {
+          width: 100%;
+        }
+        select {
+          width: 100%;
+        }
+        .stat {
+          padding: 10px;
+        }
+        .stat b {
+          font-size: 22px;
+        }
+        .row {
+          gap: 0;
+        }
+        h2 {
+          font-size: 19px;
+        }
+      }
+      @media print {
+        nav,
+        button,
+        select,
+        .tools {
+          display: none;
+        }
+        .tabl {
+          overflow: visible;
+        }
+        table {
+          font-size: 9px;
+        }
+        td,
+        th {
+          padding: 4px;
+        }
+        .panel {
+          break-inside: avoid;
+        }
+        a {
+          text-decoration: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">LUMA</div>
+        <div class="tag" id="date">Équilibrage · Campagne</div>
+      </div>
+    </header>
+    <nav aria-label="Sections"><div class="wrap" id="nav"></div></nav>
+    <main id="vue" class="wrap">
+      <p>Ouverture du rapport de campagne…</p>
+      <noscript>Activez JavaScript dans un navigateur récent pour consulter les journaux embarqués.</noscript>
+    </main>
+    <div class="wrap">
+      <footer>
+        <small id="source"></small><button id="export" hidden>Exporter les mesures en JSON ↓</button>
+      </footer>
+    </div>
+    <script id="mesures" type="application/octet-stream"></script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const fmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }),
+        nb = (x) => (x == null ? "—" : fmt.format(x));
+      const esc = (x) =>
+        String(x)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const total = (a, f) => a.reduce((s, x) => s + f(x), 0),
+        sum = (a, k) => total(a, (x) => x[k]),
+        avg = (a, k) => (a.length ? sum(a, k) / a.length : null);
+      const uniq = (a) => [...new Set(a)],
+        win = (m) => m.vie > 0,
+        lost = (m) => !win(m),
+        shots = (v) => sum(Object.values(v.tours), 5);
+      const leaks = (v) => total(Object.values(v.fuites), (x) => x),
+        waves = (a) => a.flatMap((m) => m.vagues),
+        score = (a, f) => nb(total(a, f));
+      const money = (x) => (x < 0 ? `<span class="bad">${nb(x)}</span>` : nb(x)),
+        delta = (x) => (x == null ? "—" : (x > 0 ? "+" : "") + nb(x));
+      const precision = (x) =>
+        x == null ? "—" : x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const names = {
+        decouverte: "Découverte",
+        depensier: "Dépensier",
+        prudent: "Prudent",
+        collection: "Collection",
+        impatient: "Impatient",
+        mixte: "Mixte",
+        batisseur: "Bâtisseur",
+        minimaliste: "Minimaliste",
+        tacticien: "Tacticien",
+        specialiste: "Spécialiste",
+        reference: "Référence",
+        integral: "Intégral",
+        sans: "Sans achats",
+        sobre: "Référence ajustée",
+        prevoyant: "Mixte ajusté",
+        econome: "Tacticien ajusté",
+      };
+      const pages = {
+        synthese: "Synthèse",
+        economie: "Économie",
+        cartes: "Cartes et vagues",
+        journal: "Parties",
+        tiers: "Tier list",
+        essais: "Essais et méthode",
+      };
+      let D, A, B, P, Q, U, phase;
+      const carte = (n) => A.cartes[n - 1],
+        nom = (id) => esc(A.catalogue[id] || id),
+        cid = (n) => "C" + String(n).padStart(2, "0");
+      const build = (a) => Object.values(a.tours).filter((t) => t[5] > 0),
+        models = (a) => uniq(waves(a).flatMap((v) => build(v).map((t) => t[0])));
+      const path = (p, a = A) => a.parties[p] || [],
+        ok = (p, a = A) => path(p, a).filter(win),
+        main = (a = A) => P.flatMap((p) => path(p, a));
+      const html = (k, v) => `<span class="${k}">${v}</span>`,
+        fine = (v) => html("fine", v);
+      const tag = (t) => (t ? html("tier " + t, t) : "—");
+      function link(page, params = {}) {
+        return "#" + page + "?" + new URLSearchParams({ jeu: phase, ...params });
+      }
+      const go = (page, text, params = {}) => `<a href="${link(page, params)}">${text}</a>`;
+      const maplink = (n) => go("cartes", cid(n), { n });
+      const play = (p, t, n, e, v) => go("journal", t, { p, ...(n ? { n, e: e || 1, v: v || 1 } : {}) });
+      function stat(t, v, s) {
+        return `<div class="stat"><div class="tag">${t}</div><b>${v}</b><small>${s}</small></div>`;
+      }
+      const stats = (...a) => `<div class="stats">${a.join("")}</div>`;
+      const panel = (t, subtitle, body) =>
+        `<section class="panel"><div class="block"><h2>${t}</h2>${subtitle ? `<p class="fine">${subtitle}</p>` : ""}</div>${body}</section>`;
+      const block = (t) => `<div class="block">${t}</div>`,
+        note = (t) => `<div class="call">${t}</div>`;
+      function table(head, rows, left = []) {
+        const cells = (r, k) =>
+          "<tr>" +
+          r.map((v, i) => `<${k}${left.includes(i) ? ' class="left"' : ""}>${v ?? "—"}</${k}>`).join("") +
+          "</tr>";
+        return `<div class="tabl"><table><thead>${cells(head, "th")}</thead><tbody>${rows.map((r) => cells(r, "td")).join("")}</tbody></table></div>`;
+      }
+      const meter = (n) =>
+        `<span class="mini"><i class="${n > 85 ? "warn" : ""}" style="width:${Math.min(n, 100)}%"></i></span>${nb(n)} %`;
+      function choose(title, key, options, value, reset = "") {
+        return `<label>${title}<select data-key="${key}" data-reset="${reset}">${options.map(([id, text]) => `<option value="${id}" ${String(id) === String(value) ? "selected" : ""}>${esc(text)}</option>`).join("")}</select></label>`;
+      }
+      function intro(title, desc) {
+        const tabs = B
+          ? `<div class="tog">${["avant", "apres"].map((k, i) => `<a class="${k === phase ? "sel" : ""}" href="${link(U.page, { ...U.args, jeu: k })}">${i ? "Après" : "Avant"}</a>`).join("")}</div>`
+          : "";
+        return `<div class="row"><div><div class="tag">Campagne · ${phase === "avant" ? "Référence initiale" : "Version mesurée"}</div><h1>${title}</h1></div>${tabs}</div><p class="lead">${desc}</p>`;
+      }
+      function outcome(m) {
+        return win(m) ? html("good", m.vie + " ♥") : html("bad", "V" + m.vagues.length + " · " + esc(m.echec));
+      }
+      function errorCount(a, k) {
+        return total(a, (m) => m.erreurs.filter((e) => e[0] === k).length);
+      }
+      function first(p, cond) {
+        let i = A.reparations[p].findIndex(cond);
+        return i < 0 ? "—" : maplink(i + 1);
+      }
+      function firstDiff(p, decisions) {
+        if (!B || !path(p, B).length) return "—";
+        const before = path(p, phase === "avant" ? D.apres : B);
+        for (const m of path(p)) {
+          const prev = before.find((t) => t.n === m.n && t.essai === m.essai);
+          for (const [i, w] of m.vagues.entries()) {
+            const z = prev?.vagues[i],
+              choice = (m, v) => [m.panier, Object.entries(v.tours).map(([j, t]) => [j, ...t.slice(0, 5)])];
+            if (
+              !z ||
+              JSON.stringify(decisions ? choice(m, w) : w) !== JSON.stringify(decisions ? choice(prev, z) : z)
+            )
+              return play(p, cid(m.n) + " · V" + (i + 1), m.n, m.essai, i + 1);
+          }
+        }
+        return "—";
+      }
+      function summary() {
+        const a = main(),
+          won = a.filter(win),
+          failures = a.filter(lost),
+          end = A.cartes.length;
+        const complete = (p) => ok(p).length === end;
+        const last = end - 5;
+        const at25 = P.filter((p) => ok(p).length >= last);
+        const all = (a) => total(P, (p) => +(ok(p, a).length === end));
+        const previous =
+          B && phase === "apres" ? nb(all(B)) + " sur la série initiale" : "avec erreurs programmées";
+        const duos = A.clairiere.concat(A.bombardement || []);
+        const finishers = P.filter(complete)
+          .map((p) => play(p, names[p], end, ok(p).at(-1).essai))
+          .join(" et ");
+        const alternatives = Q.filter((p) => A.variantes?.[p] && complete(p) && !complete(A.variantes[p])).map(
+          (p) => play(p, names[p], end, ok(p).at(-1).essai),
+        );
+        const changed =
+          phase === "apres" && B
+            ? P.filter((p) => ok(p).length > ok(p, B).length).map(
+                (p) => names[p] + " (" + ok(p, B).length + " → " + ok(p).length + ")",
+              )
+            : [];
+        const bilan = [
+          finishers ? "Campagnes gagnées dans le groupe principal · " + finishers + "." : "",
+          changed.length ? "Progression en cartes gagnées · " + changed.join(", ") + "." : "",
+          alternatives.length
+            ? "Les variantes " + alternatives.join(", ") + " atteignent aussi la dernière victoire."
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const line = (p) => {
+          const ms = path(p),
+            m = ms.at(-1),
+            v = ms.filter(win);
+          const strip = A.cartes
+            .map(({ n, nom }) => {
+              const r = ms.filter((x) => x.n === n),
+                x = r.at(-1);
+              if (!x) return "<span></span>";
+              const state = !x.vie ? "lost" : x.essai > 1 ? "again" : "ok";
+              return `<a class="${state}" aria-label="${cid(n)}" title="${esc(nom)} · ${x.essai} essai(s) · ${x.vie} ♥" href="${link("journal", { p, n, e: x.essai, v: x.vagues.length })}"></a>`;
+            })
+            .join("");
+          return [
+            play(p, names[p]),
+            B && path(p, B).length ? ok(p, B).length : "—",
+            `<b>${v.length} / ${end}</b>`,
+            `<div class="rail">${strip}</div>`,
+            ms.length - v.length,
+            complete(p)
+              ? html("good", "Terminé")
+              : play(p, cid(m.n) + " · V" + m.vagues.length, m.n, m.essai, m.vagues.length),
+            models(v).length,
+            nb(m.fin),
+          ];
+        };
+        const head = [
+          "Profil",
+          "Avant",
+          "Gagnées",
+          "Une case par carte",
+          "Défaites",
+          "Arrêt",
+          "Modèles actifs",
+          "Solde",
+        ];
+        const legend =
+          '<span class="dot" style="background:#369581"></span>Premier essai<span class="dot" style="background:#e5ad46"></span>Après reprise<span class="dot" style="background:#d3564b"></span>Blocage<span class="dot" style="background:#e6eded"></span>Non atteinte';
+        const biomes = uniq(A.cartes.map((c) => c.biome));
+        const rows = biomes.map((b, i) => {
+          const ms = a.filter((m) => m.biome === b),
+            success = ms.filter(win),
+            seq = waves(success),
+            maps = A.cartes.filter((c) => c.biome === b),
+            ws = maps.flatMap((m) => m.vagues);
+          return [
+            esc(b),
+            go("cartes", cid(maps[0].n) + " – " + cid(maps.at(-1).n), { n: maps[0].n }),
+            P.filter((p) => ok(p).length >= maps.at(-1).n).length,
+            ms.length - success.length,
+            ws.length,
+            nb(sum(ws, "nombre")),
+            Math.max(...ws.map((w) => w.pic)),
+            nb(avg(success, "vie")),
+            nb(avg(success, "defense")),
+            success.length ? money((sum(success, "gains") - sum(success, "defense")) / success.length) : "—",
+            nb(sum(seq, "degats")),
+          ];
+        });
+        const stops = A.cartes
+          .map((c) => ({ n: c.n, k: failures.filter((m) => m.n === c.n).length }))
+          .filter((c) => c.k)
+          .sort((a, b) => b.k - a.k);
+        const map = stops[0],
+          margin = sum(won, "gains") - sum(won, "defense");
+        return (
+          intro(
+            "Difficulté de la campagne",
+            `${P.length} parcours avec erreurs et ${Q.length} témoins distincts. Chaque case ouvre une tentative. Ces simulations décrivent des stratégies déterministes et ne prédisent pas le taux de réussite des joueurs.`,
+          ) +
+          stats(
+            stat("Campagnes terminées", all(A) + " / " + P.length, previous),
+            stat("Tentatives", a.length, won.length + " victoires · " + failures.length + " défaites"),
+            stat(
+              "Ville finançable à " + cid(last),
+              at25.filter((p) => A.reparations[p][last - 1].total === A.lieux).length + " / " + at25.length,
+              "parmi les profils arrivés jusque-là",
+            ),
+            stat(
+              "Ennemis prévus",
+              nb(sum(A.cartes, "nombre")),
+              A.cartes.length + " cartes · " + A.cartes.flatMap((c) => c.vagues).length + " vagues",
+            ),
+          ) +
+          (bilan ? note(bilan) : "") +
+          panel("Les dix parcours", legend, table(head, P.map(line), [3, 5])) +
+          `<div class="cards"><article><h3>${map ? "Pic de défaites · " + maplink(map.n) : "Aucun échec"}</h3><p>${map ? nb(map.k) + " tentatives perdues sur " + esc(carte(map.n).nom) + ". Les reprises sont comptées individuellement." : ""}</p></article>
+ <article><h3>Marge après défense</h3><p>${won.length ? nb(margin / won.length) : "—"} pièces en moyenne par victoire, avant réparation ou achat permanent. ${go("economie", "Voir les soldes")}</p></article>
+ <article><h3>Défenses à deux tours sur ${maplink(6)}</h3><p>${duos.filter((t) => t.victoire).length} victoire(s) sur ${duos.length} essais avec le budget d’une partie neuve. ${go("essais", "Voir les conditions")}</p></article></div>` +
+          panel(
+            "Les six biomes",
+            "Les cœurs, la défense et la marge sont des moyennes par victoire. Les dégâts utiles sont cumulés sur les victoires. Le pic compte les départs planifiés en cinq secondes.",
+            table(
+              [
+                "Biome",
+                "Cartes",
+                "Ont fini",
+                "Défaites",
+                "Vagues",
+                "Départs",
+                "Pic / 5 s",
+                "Cœurs",
+                "Défense",
+                "Marge",
+                "Dégâts",
+              ],
+              rows,
+              [1],
+            ),
+          ) +
+          panel(
+            "Témoins et variantes",
+            "Ces parcours restent hors des totaux précédents. Chaque achat est financé par le portefeuille de la partie. " +
+              go("essais", "Consulter le protocole"),
+            table(head, Q.map(line), [3, 5]),
+          ) +
+          panel(
+            "Erreurs et décisions",
+            "Sur toutes les tentatives. Un placement secondaire indique un choix autre que le meilleur selon la couverture du pilote. Le premier écart compare les données de vague entre les deux séries. La décision compare les achats, les socles, les rangs et les modules.",
+            table(
+              [
+                "Profil",
+                "Socles secondaires",
+                "Attentes",
+                "Reventes",
+                "Perte à la revente",
+                "Premier écart",
+                "Décision modifiée",
+              ],
+              P.map((p) => {
+                const ms = path(p);
+                return [
+                  play(p, names[p]),
+                  ...["socle", "attente", "revente"].map((k) => errorCount(ms, k)),
+                  score(ms, (m) =>
+                    total(
+                      m.erreurs.filter((e) => e[0] === "revente"),
+                      (e) => e[2],
+                    ),
+                  ),
+                  firstDiff(p, false),
+                  firstDiff(p, true),
+                ];
+              }),
+            ),
+          )
+        );
+      }
+      function economy() {
+        const p = U.args.p in A.parties ? U.args.p : D.apres.variantes?.[U.args.p] || "mixte",
+          a = path(p),
+          ms = a.filter(win),
+          w = waves(ms),
+          last = ms.at(-1);
+        const margin = sum(ms, "gains") - sum(ms, "defense"),
+          before = A.cartes.length - 5;
+        const rows = P.concat(Q).map((k) => {
+          const t = ok(k),
+            v = t.at(-1),
+            paid = sum(t, "achats"),
+            totalG = sum(t, "gains"),
+            cost = sum(t, "defense"),
+            e = A.reparations[k][before - 1];
+          return [
+            go("economie", names[k], { p: k }),
+            t.length,
+            nb(totalG),
+            nb(sum(t, "ville")),
+            nb(cost),
+            money(totalG - cost),
+            nb(paid),
+            nb(v?.fin),
+            v?.lieux,
+            first(k, (z) => z.total === A.lieux),
+            first(k, (z) => z.lieux === A.lieux),
+            e ? e.lieux + " → " + e.total : "—",
+            nb(e?.cout),
+            nb(e?.reste),
+          ];
+        });
+        const details = ms.map((m, i) => {
+          const s = A.reparations[p][i];
+          return [
+            play(p, cid(m.n) + " · " + esc(m.nom), m.n, m.essai),
+            nb(m.depart),
+            nb(m.gains),
+            nb(m.ville),
+            nb(m.pose),
+            nb(m.rang),
+            nb(m.revente),
+            nb(m.defense),
+            money(m.gains - m.defense),
+            nb(m.achats),
+            nb(m.fin),
+            nb(Math.min(...m.vagues.map((v) => v.or))),
+            m.lieux,
+            nb(m.rente),
+            s.total,
+            nb(s.cout),
+          ];
+        });
+        const content = P.concat(Q).map((k) => {
+          const t = ok(k),
+            z = t.at(-1),
+            skins = t.flatMap((m) => m.panier.filter((a) => a[0] === "skin").map((a) => a[1]));
+          const sim = A.reparations[k].at(-1);
+          const price = total(
+            Object.entries(A.skins).filter(([id]) => !skins.includes(id)),
+            (x) => x[1],
+          );
+          return [
+            play(k, names[k]),
+            z?.tech,
+            z?.etudes,
+            z?.modules,
+            z ? total(Object.values(z.usine), (o) => total(Object.values(o), (n) => n)) : 0,
+            models(t).length,
+            skins.length,
+            nb(z?.apresVictoire),
+            nb(price),
+            sim?.collection ? sim.collection + " / " + Object.keys(A.skins).length : "—",
+            z?.n === A.cartes.length && z.modules === A.tiers.modules.length ? money(z.fin - price) : "—",
+          ];
+        });
+        return (
+          intro(
+            "Économie et progression",
+            "Les totaux excluent les tentatives annulées. La marge finance les achats permanents et les cartes suivantes. Les essais de réparation utilisent une copie du portefeuille après chaque victoire.",
+          ) +
+          panel(
+            "Trésorerie et réparations",
+            "« Possible » indique la première victoire où la ville peut être achevée. « Réalisé » indique quand les réparations sont effectivement terminées. Sur la copie de " +
+              cid(before) +
+              ", la dernière colonne donne le solde après les réparations accessibles.",
+            table(
+              [
+                "Profil",
+                "Gagnées",
+                "Recettes",
+                "Dont ville",
+                "Défense",
+                "Marge",
+                "Achats",
+                "Solde",
+                "Lieux",
+                "Possible",
+                "Réalisé",
+                cid(before) + " · copie",
+                "Coût restant",
+                "Solde copie",
+              ],
+              rows,
+            ),
+          ) +
+          panel(
+            "Contenu acquis",
+            "Les apparences payantes peuvent aussi servir à ouvrir les Constellations. La copie teste les achats d’apparences restants dans l’ordre du catalogue à partir du solde final. La dernière colonne indique la marge ou le manque après la campagne si tous les modules sont acquis.",
+            table(
+              [
+                "Profil",
+                "Techs",
+                "Études",
+                "Modules",
+                "Paliers usine",
+                "Modèles actifs",
+                "Skins payés",
+                "Achats après finale",
+                "Skins restants en or",
+                "Sur copie",
+                "Après tous les skins",
+              ],
+              content,
+            ),
+          ) +
+          `<div class="tools">${selectProfile(p)}</div>` +
+          stats(
+            stat("Marge cumulée", nb(margin), names[p]),
+            stat("Défense", nb(sum(ms, "defense")), nb(sum(ms, "revente")) + " de reventes déduites"),
+            stat("Investissements", nb(sum(ms, "achats")), nb(sum(ms, "ville")) + " apportés par la ville"),
+            stat(
+              "Solde enregistré",
+              nb(last?.fin),
+              nb(sum(w, "vol") - sum(w, "restitue")) + " de vols nets déjà déduits",
+            ),
+          ) +
+          panel(
+            "Livre de comptes · " + names[p],
+            "Minimum en poche avant départ, après la défense. Les deux dernières colonnes indiquent les lieux atteignables sur une copie et le prix de toutes les réparations manquantes.",
+            table(
+              [
+                "Carte",
+                "Entrée",
+                "Recettes",
+                "Dont ville",
+                "Pose",
+                "Rangs",
+                "Revendre",
+                "Défense",
+                "Marge",
+                "Achats",
+                "Sortie",
+                "Minimum",
+                "Lieux",
+                "Rente",
+                "Copie",
+                "À réparer",
+              ],
+              details,
+            ),
+          ) +
+          panel(
+            "Tentatives annulées",
+            "Le solde restauré est vérifié contre celui de l’entrée. Les montants dépensés ou collectés pendant la tentative ne sont pas reportés.",
+            a.some(lost)
+              ? table(
+                  ["Tentative", "Entrée", "Recettes observées", "Défense", "Achats", "Vague", "Restauré"],
+                  a
+                    .filter(lost)
+                    .map((m) => [
+                      play(p, cid(m.n) + " · essai " + m.essai, m.n, m.essai, m.vagues.length),
+                      nb(m.depart),
+                      nb(sum(m.vagues, "gains")),
+                      nb(m.defense),
+                      nb(m.achats),
+                      m.vagues.length,
+                      nb(m.fin),
+                    ]),
+                )
+              : block("Aucune défaite enregistrée."),
+          )
+        );
+      }
+      function selectProfile(p) {
+        return choose(
+          "Profil",
+          "p",
+          P.concat(Q).map((k) => [k, names[k]]),
+          p,
+          "n e v",
+        );
+      }
+      function mapPage() {
+        const n = carte(+U.args.n) ? +U.args.n : 1,
+          c = carte(n),
+          all = main(),
+          ms = all.filter((m) => m.n === n),
+          good = ms.filter(win);
+        const before = D.avant?.cartes[n - 1];
+        const byWave = c.vagues.map((w, i) => {
+          const z = before?.vagues[i],
+            u = ms.map((m) => m.vagues[i]).filter(Boolean),
+            a = u.filter((v) => v.reste);
+          const mod = [
+            ["vitesse", " % vitesse"],
+            ["armure", " armure"],
+            ["elan", " élan"],
+            ["soins", " % soins"],
+          ]
+            .filter(([k]) => w[k])
+            .map(([k, s]) => w[k] + s)
+            .join(" · ");
+          return [
+            `<b>${i + 1}</b> · ${esc(w.titre)}`,
+            w.voies,
+            w.nombre,
+            Object.keys(w.especes).length,
+            nb(w.pv),
+            nb(w.duree),
+            z ? delta(w.duree - z.duree) : "—",
+            w.pic,
+            mod || "—",
+            nb(w.prime),
+            u.length,
+            u.length - a.length,
+            score(u, leaks),
+            nb(avg(a, "pic")),
+            nb(avg(a, "renforts")),
+            nb(avg(a, "degats")),
+            a.length ? meter(avg(a, "trajet")) : "—",
+          ];
+        });
+        const maps = A.cartes.map((m) => {
+          const a = all.filter((x) => x.n === m.n),
+            v = a.filter(win),
+            f = v.map((x) => x.vagues.at(-1)),
+            mm = sum(v, "gains") - sum(v, "defense");
+          return [
+            go("cartes", cid(m.n) + " · " + esc(m.nom), { n: m.n }),
+            m.vagues.length,
+            nb(m.nombre),
+            nb(sum(m.vagues, "pv")),
+            nb(m.or),
+            v.length,
+            a.length - v.length,
+            nb(avg(v, "vie")),
+            f.length ? nb(total(f, (x) => Object.keys(x.tours).length) / f.length) : "—",
+            f.length ? nb(total(f, (x) => build(x).length) / f.length) : "—",
+            v.length ? money(mm / v.length) : "—",
+            nb(sum(waves(v), "degats")),
+          ];
+        });
+        return (
+          intro(
+            "Cartes et vagues",
+            "Sélectionnez une carte pour examiner son calendrier, la pression sur les voies et les défenses jouées. Les résultats agrégés portent sur les dix profils avec erreurs.",
+          ) +
+          `<div class="tools">${choose(
+            "Carte",
+            "n",
+            A.cartes.map((m) => [m.n, cid(m.n) + " · " + m.nom]),
+            n,
+          )}</div>` +
+          stats(
+            stat("Départs", nb(c.nombre), c.biome),
+            stat("PV programmés", nb(sum(c.vagues, "pv")), "hors renforts et soins"),
+            stat("Pic sur 5 secondes", Math.max(...c.vagues.map((w) => w.pic)), "sans les invocations"),
+            stat(
+              "Recettes hors ville",
+              nb(c.or),
+              before ? delta(c.or - before.or) + " depuis la référence" : "butin et primes",
+            ),
+          ) +
+          panel(
+            cid(n) + " · " + esc(c.nom),
+            "Écart de durée en secondes depuis la référence. Les fuites sont cumulées sur les tentatives. Le pic en jeu, les renforts, les dégâts et le trajet maximal des ennemis éliminés sont des moyennes sur les vagues passées.",
+            table(
+              [
+                "Vague",
+                "Voies",
+                "Départs",
+                "Espèces",
+                "PV",
+                "Durée",
+                "Écart",
+                "Pic / 5 s",
+                "Effets",
+                "Prime",
+                "Essais",
+                "Échecs",
+                "Fuites",
+                "Pic en jeu",
+                "Renforts",
+                "Dégâts",
+                "Trajet max.",
+              ],
+              byWave,
+              [8],
+            ),
+          ) +
+          `<details><summary>Ordre des groupes et couverture de chaque socle</summary>${block(c.vagues.map((w, i) => `<p><b>V${i + 1}</b> · ${w.groupes.map(([k, a]) => esc(k) + " × " + a).join(" → ")}</p>`).join(""))}${block("Longueurs de voie · " + c.longueurs.map(nb).join(" / ") + ". Couverture estimée au rayon de base de Luciole, par pas de huit unités au sol.")}${table(
+            ["Socle", ...c.longueurs.map((_, i) => "Voie " + (i + 1))],
+            c.couverture.map((z, i) => [i + 1, ...z.map(nb)]),
+          )}</details>` +
+          panel(
+            "Tentatives sur cette carte",
+            "Ouvrir une ligne pour retrouver la défense et le détail des vagues.",
+            ms.length
+              ? table(
+                  ["Profil", "Essai", "Issue", "Or initial", "Défense", "Achats", "Dégâts", "Fuites", "Solde"],
+                  P.flatMap((p) =>
+                    path(p)
+                      .filter((m) => m.n === n)
+                      .map((m) => [
+                        play(p, names[p], n, m.essai, m.vagues.length),
+                        m.essai,
+                        outcome(m),
+                        nb(m.depart),
+                        nb(m.defense),
+                        nb(m.achats),
+                        nb(sum(m.vagues, "degats")),
+                        score(m.vagues, leaks),
+                        nb(m.fin),
+                      ]),
+                  ),
+                )
+              : block("Aucun des dix profils n’a atteint cette carte."),
+          ) +
+          panel(
+            "Ensemble de la campagne",
+            "Les nombres de tours correspondent à la dernière vague des victoires. Une tour active a tiré au moins une fois sur cette vague.",
+            table(
+              [
+                "Carte",
+                "Vagues",
+                "Départs",
+                "PV",
+                "Or max.",
+                "Gagnées",
+                "Perdues",
+                "Cœurs",
+                "Posées",
+                "Actives",
+                "Marge moy.",
+                "Dégâts utiles",
+              ],
+              maps,
+            ),
+          )
+        );
+      }
+      function journal() {
+        const p = U.args.p in A.parties ? U.args.p : D.apres.variantes?.[U.args.p] || "mixte",
+          a = path(p),
+          m = a.find((t) => t.n == U.args.n && t.essai == (U.args.e || 1)) || a.at(-1),
+          n = m.n,
+          e = m.essai;
+        const index = +U.args.v > 0 && +U.args.v <= m.vagues.length ? +U.args.v : m.vagues.length,
+          v = m.vagues[index - 1],
+          c = carte(n);
+        const inGame = m.vagues,
+          rival = path(p, B || A).find((z) => z.n === n && z.essai === e),
+          z = rival?.vagues[index - 1];
+        const picker = choose(
+          "Carte et tentative",
+          "essai",
+          a.map((t) => [
+            t.n + "." + t.essai,
+            cid(t.n) +
+              " · " +
+              t.nom +
+              " / " +
+              t.essai +
+              (t.vie ? " · " + t.vie + " ♥" : " · échec V" + t.vagues.length),
+          ]),
+          n + "." + e,
+          "v",
+        );
+        const errors = m.erreurs.map((a) =>
+          a[0] === "attente"
+            ? "Achat oublié en V" + a[1]
+            : a[0] === "revente"
+              ? "Revente en V" + a[1] + " (−" + a[2] + ")"
+              : "Socle " + a[1] + " au lieu de " + a[2],
+        );
+        const defense = Object.entries(v.tours)
+          .sort(([a], [b]) => +a - +b)
+          .map(([j, t]) => [
+            j,
+            nom(t[0]),
+            t[1],
+            esc(t[3] || "—"),
+            t[4].map(nom).join(" + ") || "—",
+            nb(t[2]),
+            nb(t[5]),
+            nb(t[6]),
+            t[6] ? meter((t[6] / v.degats) * 100) : "—",
+          ]);
+        const comparison = (title, x) => [
+          title,
+          nb(x.or),
+          nb(x.depense),
+          build(x).length,
+          nb(shots(x)),
+          nb(x.degats),
+          nb(leaks(x)),
+          x.reste + " ♥",
+        ];
+        const income = c.vagues[index - 1];
+        return (
+          intro(
+            "Journal de partie",
+            "Chaque profil donne accès à toutes ses tentatives, y compris les défaites. Les gains sont comptés pendant la vague. La défense est cumulée depuis le début de la carte.",
+          ) +
+          `<div class="tools">${selectProfile(p)}${picker}${choose(
+            "Vague",
+            "v",
+            m.vagues.map((w, i) => [i + 1, i + 1 + " · " + w.titre]),
+            index,
+          )}</div>` +
+          stats(
+            stat(
+              names[p] + " · " + cid(n),
+              win(m) ? m.vie + " ♥" : "Échec V" + m.vagues.length,
+              "Essai " + e + " · " + c.biome,
+            ),
+            stat(
+              "Entrée → sortie",
+              nb(m.depart) + " → " + nb(m.fin),
+              win(m) ? "solde après achats" : "solde restauré à la défaite",
+            ),
+            stat("Défense", nb(m.defense), nb(m.pose) + " + " + nb(m.rang) + " − " + nb(m.revente)),
+            stat(
+              "Achats permanents",
+              nb(m.achats),
+              win(m) ? "dont " + nb(m.apresVictoire || 0) + " après la finale" : "annulés à la reprise",
+            ),
+          ) +
+          panel(
+            "Vague " + index + " · " + esc(v.titre),
+            income.groupes.map(([k, a]) => esc(k) + " × " + a).join(" → "),
+            table(
+              ["Série", "Or avant départ", "Défense", "Actives", "Tirs", "Dégâts", "Fuites", "Cœurs"],
+              [
+                ...(z && phase === "apres" ? [comparison("Avant", z)] : []),
+                comparison(phase === "avant" ? "Avant" : "Après", v),
+              ],
+            ) +
+              block(
+                `<p>${nb(v.pv)} PV apparus + ${nb(v.pvRenforts)} de renforts · ${nb(v.soins)} soins · ${nb(v.exces)} dégâts excédentaires · ${nb(v.secondes)} s de combat.</p><p>Butin ${nb(v.butin)} + prime ${nb(v.prime)} + ville ${nb(v.ville)} − vols ${nb(v.vol)} + restitutions ${nb(v.restitue)} = <b>${nb(v.gains)} pièces</b>.</p><p>Fuites · ${
+                  Object.entries(v.fuites)
+                    .map(([k, a]) => esc(k) + " × " + a)
+                    .join(" · ") || "aucune"
+                }</p>`,
+              ) +
+              table(
+                ["Socle", "Tour", "Rang", "Branche", "Modules", "Payé", "Tirs", "Dégâts", "Part utile"],
+                defense,
+                [1, 3, 4],
+              ),
+          ) +
+          panel(
+            "Déroulement de la tentative",
+            "Sélectionnez une vague pour afficher les tours correspondantes. Le trajet mesure la plus grande distance relative parcourue par un ennemi éliminé.",
+            table(
+              [
+                "Vague",
+                "Or au départ",
+                "Défense",
+                "Tours",
+                "Actives",
+                "Tirs",
+                "Dégâts",
+                "Excès",
+                "Gains",
+                "Dont ville",
+                "Pic en jeu",
+                "Renforts",
+                "Fuites",
+                "Cœurs",
+                "Trajet",
+              ],
+              inGame.map((w, i) => [
+                play(p, i + 1 + " · " + esc(w.titre), n, e, i + 1),
+                nb(w.or),
+                nb(w.depense),
+                Object.keys(w.tours).length,
+                build(w).length,
+                nb(shots(w)),
+                nb(w.degats),
+                nb(w.exces),
+                nb(w.gains),
+                nb(w.ville),
+                w.pic,
+                w.renforts,
+                leaks(w),
+                w.vie + " → " + w.reste,
+                meter(w.trajet),
+              ]),
+            ),
+          ) +
+          panel(
+            "Décisions et achats",
+            errors.join(" · ") || "Aucune erreur programmée sur cette tentative.",
+            m.panier.length
+              ? table(
+                  ["Catégorie", "Achat", "Coût"],
+                  m.panier.map(([f, k, o]) => [esc(f), nom(k), nb(o)]),
+                  [1],
+                )
+              : block("Aucun achat permanent."),
+          ) +
+          panel(
+            "Toutes les tentatives de " + names[p],
+            "Les lieux, technologies et modules tiennent compte de la restauration de la ville en cas de défaite.",
+            table(
+              [
+                "Carte",
+                "Essai",
+                "Issue",
+                "Or initial",
+                "Gains validés",
+                "Défense",
+                "Achats",
+                "Solde",
+                "Lieux",
+                "Techs",
+                "Études",
+                "Modules",
+              ],
+              a.map((t) => [
+                play(p, cid(t.n) + " · " + esc(t.nom), t.n, t.essai, t.vagues.length),
+                t.essai,
+                outcome(t),
+                nb(t.depart),
+                t.vie ? nb(t.gains) : "—",
+                nb(t.defense),
+                nb(t.achats),
+                nb(t.fin),
+                t.lieux,
+                t.tech,
+                t.etudes,
+                t.modules,
+              ]),
+            ),
+          )
+        );
+      }
+      function tiers() {
+        const all = A.tiers.modules,
+          r = U.args.r || "",
+          h = U.args.h || "",
+          t = U.args.t || "";
+        const old = (family, id) => D.historique?.tiers[family].find((x) => x.id === id);
+        const then = (family, id) => B?.tiers[family].find((x) => x.id === id);
+        const towerRows = A.tiers.tours.map((m) => {
+          const id = m.id,
+            a = A.banc.map((c) => c.tours[id][3]),
+            c = A.banc[m.meilleur];
+          return [
+            tag(m.tier) + go("tiers", nom(id), { t: id }),
+            tag(then("tours", id)?.tier),
+            tag(old("tours", id)?.tier),
+            nb(A.deblocages[id]),
+            nb(m.prix),
+            precision(m.gain),
+            precision(m.rendement),
+            nb(m.coeurs),
+            nb(avg(a, "degats")),
+            nb(avg(a, "tirs")),
+            cid(c.n) + " · V" + c.v,
+            m.paire.map(nom).join(" + "),
+          ];
+        });
+        const cat = A.modules[0].catalogue,
+          entries = all.filter(
+            (m) => (!r || r === m.tier) && (!h || cat[m.id].family === h) && (!t || cat[m.id].towers.includes(t)),
+          );
+        const focus = entries.find((m) => m.id === U.args.module) || entries[0],
+          prices = A.modules[0].remises;
+        const moduleRows = entries.map((m) => {
+          const id = m.id,
+            alt = old("modules", id),
+            before = then("modules", id),
+            info = cat[id];
+          const variation = alt && m.gain != null ? precision(m.gain - alt.gain) : "—";
+          return [
+            tag(m.tier) + go("tiers", nom(id), { r, h, t, module: id }),
+            tag(before?.tier),
+            tag(alt?.tier),
+            esc(info.family),
+            m.prix ? nb(m.prix) : "Déblocage",
+            m.economies ? nb(m.economies.at(-1)) + " or" : precision(m.gain),
+            variation,
+            precision(m.rendement),
+            nb(m.coeurs),
+            m.n ? m.positifs + " / " + m.n : "Remise",
+            m.n ? nom(m.modele) : m.amorti + " tours",
+          ];
+        });
+        let detail = "";
+        if (focus) {
+          const f = focus,
+            k = f.id,
+            info = cat[k];
+          const method = f.economies
+            ? `L’économie moyenne du rang 2 au rang 5 atteint ${nb(f.economies.at(-1))} pièces sur la tour bénéficiaire. L’achat est amorti après ${f.amorti} bénéficiaires améliorées au rang 5.`
+            : `Meilleur gain de ${precision(f.pic)} points avec ${nom(f.modele)} dans « ${esc(A.modules[f.meilleur].cas[0])} ». ${nb(f.signaux)} signaux enregistrés. ${k === "M035" ? nb(f.cibles) + " couples distincts par essai, soit " + nb(f.signaux - f.cibles) + " répétitions mesurées." : ""} Un effet passif peut agir sans signal.`;
+          const rows = f.economies
+            ? table(
+                ["Modèle", "Rang 2", "Rang 3", "Rang 4", "Rang 5"],
+                Object.entries(prices).map(([id, z]) => [nom(id), ...z.map(([a, b]) => a + " → " + b)]),
+              )
+            : table(
+                [
+                  "Scénario",
+                  "Tour",
+                  "Appui module",
+                  "Sans",
+                  "Avec",
+                  "Gain",
+                  "Cœurs sauvés",
+                  "Tirs avec",
+                  "Signaux",
+                ],
+                A.modules.flatMap((c) =>
+                  Object.entries(c.essais[k]).map(([id, [a, b, patch]]) => [
+                    esc(c.cas[0]),
+                    nom(id),
+                    patch ? nom(patch) : "—",
+                    precision(a[0]),
+                    precision(b[0]),
+                    precision(b[0] - a[0]),
+                    a[1] - b[1],
+                    b[2],
+                    b[3],
+                  ]),
+                ),
+                [1, 2],
+              );
+          detail = `<div class="block"><h3>${tag(f.tier)}${nom(k)}</h3><p>${esc(info.detail)}</p><p class="fine">${method} ${A.constellations[k] ? "Il faut " + A.constellations[k] + " skins de tours pour le déblocage." : ""}</p></div><details><summary>Détail des mesures · ${nom(k)}</summary>${rows}</details>`;
+        }
+        const list = Object.keys(A.modeles).map((k) => [k, A.catalogue[k]]),
+          model = t || A.tiers.tours[0].id;
+        const tower = table(
+          [
+            "Vague",
+            "Appuis",
+            "Vide",
+            "R3 de base",
+            "R3 usine",
+            "R5 usine",
+            "R5 équipé",
+            "Dégâts utiles",
+            "Excès",
+            "Cœurs sauvés",
+          ],
+          A.banc.map((c) => {
+            const a = c.tours[model],
+              z = a[3];
+            return [
+              maplink(c.n) + " · V" + c.v,
+              c.appuis,
+              precision(c.vide.score),
+              ...a.map((e) => precision(e.score)),
+              nb(z.degats),
+              nb(z.exces),
+              c.vide.pertes - z.pertes,
+            ];
+          }),
+        );
+        const filters = `<div class="tools">${choose("Compatible avec", "t", [["", "Toutes les tours"], ...list], t, "module")}${choose("Rang", "r", [["", "Tous les rangs"], ..."SABCD".split("").map((v) => [v, v])], r, "module")}${choose(
+          "Famille",
+          "h",
+          [
+            ["", "Toutes les familles"],
+            ...uniq(all.map((m) => cat[m.id].family))
+              .sort()
+              .map((v) => [v, v]),
+          ],
+          h,
+          "module",
+        )}${go("tiers", "Tout afficher")}</div>`;
+        const ref = D.historique
+          ? "La colonne « Archive » et l’écart de gain renvoient au rapport du " +
+            new Date(D.historique.nom.replace("EQUILIBRAGE_", "") + "T12:00:00").toLocaleDateString("fr-FR", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            }) +
+            "."
+          : "";
+        return (
+          intro(
+            "Tier list des tours et modules",
+            "Le rang mesure un rendement relatif en combat. Le gain est la variation moyenne du score en points, le rendement est ramené à 1 000 pièces. " +
+              ref,
+          ) +
+          panel(
+            A.tiers.tours.length + " tours · du rang S au rang D",
+            "Chaque tour de rang 5 équipée remplace un socle vide, avec les mêmes Canons d’appui. Le rendement utilise le coût de la tour sur la carte. Cliquez sur un modèle pour voir ses modules compatibles.",
+            table(
+              [
+                "Tour",
+                "Avant",
+                "Archive",
+                "Déblocage",
+                "Coût local",
+                "Gain",
+                "Rendement",
+                "Cœurs sauvés",
+                "Dégâts moy.",
+                "Tirs moy.",
+                "Meilleure vague",
+                "Montage",
+              ],
+              towerRows,
+              [11],
+            ),
+          ) +
+          `<details><summary>${nom(model)} · détail des quatre configurations sur dix vagues</summary>${tower}${block("Les quatre colonnes de rang indiquent le score. Les dégâts et les cœurs concernent le rang 5 équipé.")}${table(
+            [
+              "Rang",
+              "Prix cumulé",
+              "Dégâts",
+              "Période",
+              "Portée",
+              "Dégâts usine",
+              "Période usine",
+              "Portée usine",
+            ],
+            A.modeles[model].map(([price, d, s, r, fd, fs, fr], i) => [
+              i + 1,
+              nb(price),
+              d,
+              precision(s) + " s",
+              r == null ? "∞" : nb(r),
+              fd,
+              precision(fs) + " s",
+              fr == null ? "∞" : nb(fr),
+            ]),
+          )}</details>` +
+          panel(
+            "Modules · " + entries.length + " sur " + all.length,
+            "Comparaisons à tour identique. Un clic sur le nom affiche les mesures détaillées sous le tableau. La colonne « Positifs » compte les gains strictement positifs. Les déblocages gratuits sont classés sur le gain brut.",
+            block(filters) +
+              (entries.length
+                ? table(
+                    [
+                      "Module",
+                      "Avant",
+                      "Archive",
+                      "Famille",
+                      "Prix",
+                      "Gain",
+                      "Écart archive",
+                      "Rendement",
+                      "Cœurs sauvés",
+                      "Positifs",
+                      "Meilleur modèle",
+                    ],
+                    moduleRows,
+                    [3, 10],
+                  )
+                : block("Aucun résultat avec ces filtres.")) +
+              detail,
+          ) +
+          note(
+            "La note D peut indiquer un usage spécialisé ou un manque d’occasions. Les récompenses de collection sont mesurées avec les skins débloqués. " +
+              go("essais", "Lire les conditions et les seuils de classement"),
+          )
+        );
+      }
+      function trials() {
+        const t = A.clairiere,
+          extra = A.bombardement || [],
+          duos = t.concat(extra),
+          prev = D.avant;
+        const tests = duos.map((x, i) => [
+          (x.modeles || ["luciole", "luciole"]).map(nom).join(" + "),
+          x.socles.join(" · "),
+          nb(x.or),
+          nb(x.cout),
+          x.rangs?.join(" · ") || "—",
+          x.vies.join(" → "),
+          nb(x.degats),
+          x.victoire ? "Victoire" : "Échec V" + x.vies.length,
+        ]);
+        const mapDiff = prev
+          ? D.apres.cartes.flatMap((m, i) => {
+              const old = prev.cartes[i],
+                changes = m.vagues.flatMap((w, j) => {
+                  const z = old.vagues[j];
+                  let f = [];
+                  if (z.duree !== w.duree) f.push(nb(z.duree) + " → " + nb(w.duree) + " s");
+                  if (z.vitesse !== w.vitesse) f.push("hâte " + z.vitesse + " → " + w.vitesse + " %");
+                  return f.length ? ["V" + (j + 1) + " · " + f.join(", ")] : [];
+                });
+              const shifted = m.vagues.some((v, j) => v.prime !== old.vagues[j].prime);
+              return changes.length || shifted
+                ? [
+                    [
+                      maplink(m.n),
+                      changes.join(" / ") || "Sans changement",
+                      nb(old.or),
+                      nb(m.or),
+                      delta(m.or - old.or),
+                      nb(sum(old.vagues.slice(0, 5), "prime")) + " → " + nb(sum(m.vagues.slice(0, 5), "prime")),
+                    ],
+                  ]
+                : [];
+            })
+          : [];
+        const pair = t[0].paire.map(nom).join(" + ");
+        const stable =
+          prev &&
+          D.apres.cartes.every((c, i) =>
+            ["longueurs", "couverture"].every((k) => JSON.stringify(c[k]) === JSON.stringify(prev.cartes[i][k])),
+          );
+        const compare = prev
+          ? D.apres.cartes.flatMap((m, i) => {
+              const old = prev.cartes[i],
+                z = m.vagues.at(-1),
+                q = old.vagues.at(-1);
+              if (q.duree === z.duree && q.vitesse === z.vitesse) return [];
+              const ps = P.filter((p) => [D.apres, prev].every((a) => ok(p, a).length >= m.n));
+              const stats = (a) => ps.map((p) => ok(p, a)[i].vagues.at(-1)),
+                a = stats(prev),
+                b = stats(D.apres);
+              const mean = (k) => nb(avg(a, k)) + " → " + nb(avg(b, k));
+              return [
+                [
+                  maplink(m.n),
+                  ps.length,
+                  q.pic + " → " + z.pic,
+                  mean("pic"),
+                  mean("trajet"),
+                  score(a, leaks) + " → " + score(b, leaks),
+                  mean("reste"),
+                ],
+              ];
+            })
+          : [];
+        const report = panel(
+          "Deux tours dans la clairière",
+          `Nouveau départ pour les cartes 1 à 5. Soldes après victoire · ${t[0].entree.map(nb).join(" → ")}. Le premier groupe teste deux Lucioles avec ${pair}. ${extra.length ? "Le second finance l’Artillerie en changeant les achats à l’entrée de la carte." : ""} Chaque essai recommence avec le même budget de sa série, puis les améliorations sont payées au fil des vagues. Les combinaisons testées ne couvrent pas tous les équipements possibles.`,
+          table(
+            [
+              "Défense",
+              "Socles",
+              "Après achats",
+              "Coût local",
+              "Rangs atteints",
+              "Cœurs après chaque vague",
+              "Dégâts",
+              "Résultat",
+            ],
+            tests,
+            [5],
+          ) +
+            (extra.length
+              ? block(
+                  [extra[0], extra[1]]
+                    .map(
+                      (x) =>
+                        "<p><b>" +
+                        x.modeles.map(nom).join(" + ") +
+                        "</b> · " +
+                        x.achats.map(([f, k, o]) => nom(k) + " (" + nb(o) + ")").join(" · ") +
+                        "</p>",
+                    )
+                    .join(""),
+                )
+              : ""),
+        );
+        const teams = A.contres.map((z) => [
+          maplink(z.n) + " · V" + z.v,
+          z.equipe.map((k) => (k ? nom(k) : "sans second module")).join(" / "),
+          nb(z.cout),
+          nb(z.pertes),
+          nb(z.degats),
+          nb(z.soins),
+        ]);
+        const scenarios = A.modules.map((z) => [
+          esc(z.cas[0]),
+          z.cas[1],
+          z.cas[2],
+          z.cas[3],
+          z.cas[4] + " %",
+          z.cas[5] + " %",
+          z.cas[6].map(([m, k]) => esc(m) + " × " + k).join(" · "),
+          z.cas[7].map(nom).join(" + ") || "—",
+          z.combats,
+        ]);
+        const placements = A.banc.map((c) => {
+          const a = c.tours.luciole[3],
+            b = c.deplace,
+            m = carte(c.n);
+          return [
+            maplink(c.n) + " · V" + c.v,
+            c.socle + " → " + c.autre,
+            nb(total(m.couverture[c.socle - 1], (x) => x)) +
+              " → " +
+              nb(total(m.couverture[c.autre - 1], (x) => x)),
+            a.tirs + " → " + b.tirs,
+            nb(a.degats) + " → " + nb(b.degats),
+            a.pertes + " → " + b.pertes,
+            precision(b.score - a.score),
+          ];
+        });
+        return (
+          intro(
+            "Essais et méthode",
+            "Les parties de campagne commencent avec le portefeuille du jeu. Les comparaisons isolées utilisent des ressources de test pour terminer la vague et compter toutes les pertes. Aucun gain du laboratoire ne finance la campagne.",
+          ) +
+          (mapDiff.length
+            ? panel(
+                "Réglages de cette passe",
+                "Les plafonds excluent les revenus de la ville. La dernière colonne compare le total des primes des cinq premières vagues. Les durées indiquent le temps entre le premier et le dernier départ.",
+                table(
+                  ["Carte", "Cadence et vitesse", "Plafond avant", "Plafond après", "Écart", "Primes V1–5"],
+                  mapDiff,
+                  [1],
+                ),
+              )
+            : "") +
+          (compare.length
+            ? panel(
+                "Pression de la dernière vague",
+                "Comparaison sur les mêmes profils, uniquement pour les cartes gagnées avant et après. Le pic en jeu et le trajet maximal sont des moyennes. Les fuites sont cumulées." +
+                  (stable
+                    ? " Longueurs des voies et couvertures des socles inchangées sur toutes les cartes."
+                    : ""),
+                table(
+                  [
+                    "Carte",
+                    "Profils communs",
+                    "Départs / 5 s",
+                    "Pic en jeu",
+                    "Trajet en %",
+                    "Fuites",
+                    "Cœurs moyens",
+                  ],
+                  compare,
+                ),
+              )
+            : "") +
+          panel(
+            "Profils de campagne",
+            "Les placements sont choisis parmi les meilleurs socles de chaque voie, en réduisant la dispersion après une défaite. Le budget est une cible initiale, jamais un crédit. L’oubli concerne la préparation de la quatrième vague. La revente à perte est tentée avant la troisième.",
+            table(
+              [
+                "Profil",
+                "Priorité",
+                "Budget",
+                "Choix de socles",
+                "Oubli toutes les…",
+                "Revente toutes les…",
+                "Essais max.",
+              ],
+              P.map((p) => {
+                const [pol, b, d, o, r, k] = A.profils[p];
+                return [
+                  play(p, names[p]),
+                  esc(pol),
+                  b + " %",
+                  d,
+                  o ? o + " cartes" : "—",
+                  r ? r + " cartes" : "—",
+                  k,
+                ];
+              }),
+              [1],
+            ) +
+              block(
+                "<p><b>Référence et Intégral.</b> Deux budgets optimisés. Intégral mobilise les neuf modèles. Ces témoins peuvent dépenser après la victoire finale pour compléter la collection. Les autres profils investissent avant les combats.</p>" +
+                  (A.parties.sobre
+                    ? "<p><b>Référence ajustée.</b> La quatrième Luciole de C21 passe du socle 10 au 26. Les budgets des cartes 25, 28 et 30 reprennent ceux du témoin Intégral.</p>"
+                    : "") +
+                  (A.parties.prevoyant
+                    ? "<p><b>Mixte et Tacticien ajustés.</b> Mêmes erreurs que les profils d’origine. Réparations ciblées dès C20, achats recentrés sur le Canon et les modules utiles, puis budgets de défense révisés. En C28, les Lucioles ouvrent devant les Canons. Les variantes modifient plusieurs décisions ensemble.</p>"
+                    : "") +
+                  (A.parties.sans
+                    ? "<p><b>Sans achats.</b> Le profil Mixte conserve la défense locale, sans investir dans la ville, les technologies, les modules ni l’Usine.</p>"
+                    : ""),
+              ),
+          ) +
+          report +
+          panel(
+            "Retirer un modèle ou un module",
+            "Une vague isolée, avec l’Usine et les recherches au maximum. Chaque carte conserve ses positions entre les essais. Sur C26, confronter Comète et Givre à leurs remplaçants teste l’intérêt d’un quatrième modèle en plus de Luciole, Canon et Comète. Les nombres de cœurs peuvent dépasser la réserve normale.",
+            table(
+              ["Vague", "Composition", "Coût local", "Cœurs perdus", "Dégâts utiles", "Soins reçus"],
+              teams,
+              [1],
+            ),
+          ) +
+          panel(
+            "Une Luciole sur un autre socle",
+            "Les Canons d’appui, la Luciole de rang 5 et ses modules restent identiques. La couverture additionne les longueurs de voie au rayon de rang 1, pour comparer la géométrie seule.",
+            table(
+              ["Vague", "Socle", "Couverture", "Tirs", "Dégâts utiles", "Cœurs perdus", "Écart de score"],
+              placements,
+            ),
+          ) +
+          panel(
+            "Construction de la tier list",
+            nb(sum(A.modules, "combats")) +
+              " combats de modules, avec réutilisation des témoins identiques. Les séries emploient une piste à deux passages. La dernière mesure concerne le boss et son escorte.",
+            table(
+              ["Scénario", "Puissance", "Durée", "Armure", "Soins", "Hâte", "Ennemis", "Appuis", "Combats"],
+              scenarios,
+              [6, 7],
+            ) +
+              block(`<p><b>Tours.</b> Pour chaque vague, une position vide puis chaque modèle, avec un Canon par voie. Le score sur 100 pondère les PV de départ des ennemis éliminés par la fraction de route qui leur restait. Les renforts sont exclus de ce score. Le classement retient le rang 5 équipé. Les autres configurations sont consultables dans la tier list.</p>
+ <p><b>Modules.</b> Tour de rang 5 contre la même tour sans le module, pour tous les modèles compatibles. Les appuis sont de rang 3. ${nom("M080")} et ${nom("M083")} sont associés à ${nom("M001")} quand la tour le permet, dans les deux essais. Le score additionne 70 points pour la part de PV retirée après déduction des soins et 30 pour les éliminations précoces. Un gain positif moyen peut masquer des scénarios défavorables.</p>
+ <p><b>Rangs.</b> Gain moyen pour 1 000 pièces, comparé à la médiane de la catégorie. Seuils S, A, B, C de 1,25 / 1,05 / 0,85 / 0,60 pour les tours et 2 / 1,25 / 0,85 / 0,50 pour les modules. En dessous, rang D. Les modules sans prix utilisent le gain brut rapporté au gain médian. Achats groupés est classé selon le nombre de tours bénéficiaires pour amortir l’achat, avec des seuils de 4, 8, 12 et 16.</p>
+ <p><b>Limites.</b> Les effets sans signal ne peuvent pas être comptés comme des déclenchements. La collection est complète, avec une apparence portée par modèle. Les effets conditionnels dépendent de la géométrie et de la composition. Un rang peut évoluer quand la médiane change, même à gain constant.</p>`),
+          )
+        );
+      }
+      function render() {
+        const [page, query] = location.hash.slice(1).split("?");
+        U = {
+          page: Object.hasOwn(pages, page) ? page : "synthese",
+          args: Object.fromEntries(new URLSearchParams(query)),
+        };
+        phase = U.args.jeu === "avant" && D.avant ? "avant" : "apres";
+        A = D[phase];
+        B = D.avant;
+        P = D.profils;
+        Q = Object.keys(A.parties).filter((p) => !P.includes(p));
+        $("nav").innerHTML = Object.entries(pages)
+          .map(([k, t]) => `<a class="${U.page === k ? "act" : ""}" href="${link(k)}">${t}</a>`)
+          .join("");
+        $("vue").innerHTML = {
+          synthese: summary,
+          economie: economy,
+          cartes: mapPage,
+          journal,
+          tiers,
+          essais: trials,
+        }[U.page]();
+        document.title = pages[U.page] + " · LUMA · " + D.date;
+        document.body.dataset.ready = U.page;
+        if (U.page === "tiers" && U.args.module)
+          $("vue").querySelector(".block h3")?.scrollIntoView({ block: "center" });
+        else if (U.page === "tiers" && (U.args.r || U.args.h || U.args.t))
+          $("vue").querySelector(".tools")?.scrollIntoView({ block: "center" });
+        else window.scrollTo(0, 0);
+      }
+      $("vue").addEventListener("change", (ev) => {
+        const el = ev.target,
+          a = { ...U.args };
+        if (!el.dataset.key) return;
+        for (const k of el.dataset.reset.split(" ")) delete a[k];
+        if (el.dataset.key === "essai") [a.n, a.e] = el.value.split(".");
+        else a[el.dataset.key] = el.value;
+        location.hash = link(U.page, a);
+      });
+      async function openReport() {
+        const raw = Uint8Array.from(atob($("mesures").textContent.trim()), (c) => c.charCodeAt(0));
+        const data = new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"));
+        D = await new Response(data).json();
+        $("date").textContent =
+          "Équilibrage · " +
+          new Date(D.date + "T12:00:00").toLocaleDateString("fr-FR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          });
+        $("source").textContent =
+          "LUMA · Simulation Godot en pas fixes" +
+          (D.revision ? " · Référence " + D.revision : "") +
+          " · Rapport autonome";
+        $("export").hidden = false;
+        $("export").onclick = () => {
+          const el = document.createElement("a");
+          el.href = URL.createObjectURL(new Blob([JSON.stringify(D)], { type: "application/json" }));
+          el.download = "LUMA-" + D.date + ".json";
+          el.click();
+          setTimeout(() => URL.revokeObjectURL(el.href), 5000);
+        };
+        window.addEventListener("hashchange", render);
+        render();
+      }
+      openReport().catch((e) => {
+        $("vue").textContent = "Impossible de lire les mesures dans ce navigateur. " + e.message;
+        console.error(e);
+      });
+    </script>
+  </body>
+</html>

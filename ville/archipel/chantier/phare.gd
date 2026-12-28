@@ -2,6 +2,7 @@ extends "res://ville/archipel/chantier/plan.gd"
 ## La lumière qui dessine la tour remonte jusqu'au mât, puis passe dans la lanterne.
 const FOYER := Vector2(100, 66)
 const MAT := Vector2(100, 16)
+var echelle_signal := 1.
 
 
 func installer(planete: Texture2D) -> void:
@@ -66,12 +67,12 @@ func acteurs() -> void:
 	var angle := lerpf(-.40, .22, smoothstep(.03, 1., u))
 	var dir := Vector2.from_angle(angle)
 	var n := dir.orthogonal()
-	var longueur := smoothstep(0., .26, u) * 390.
+	var longueur := smoothstep(0., .26, u) * 390. * echelle_signal
 	if longueur < .25:
 		return
 	for signe in [-1, 1]:
 		for i in 3:
-			var rayon: float = [94., 59., 15.][i]
+			var rayon: float = [94., 59., 15.][i] * echelle_signal
 			var bord: Vector2 = FOYER + dir * signe * longueur
 			var a: float = intensite * [.25, .44, .53][i]
 			var teinte := Color(OR if i == 0 else CREME, a)
@@ -82,8 +83,8 @@ func acteurs() -> void:
 		for i in 6:
 			var t := clampf((u - .04 - i * .065) / .5, 0., 1.)
 			var q: Vector2 = FOYER + dir * (47. + i * 28. + 12. * t) * signe + n * (8. * sin(4.7 * i))
-			_eclat(q, (4. + i % 3 * 2.) * sin(t * PI), IVOIRE, t * .7)
-	_lueur(FOYER, 78., Color(OR, intensite * .87))
-	_lueur(FOYER, 38., Color(CREME, intensite))
-	_eclat(FOYER, 24. * intensite, CREME, .51 * u)
-	_eclat(MAT, 9. * sin(u * PI), OR, .42 * u)
+			_eclat(q, (4. + i % 3 * 2.) * sin(t * PI) * echelle_signal, IVOIRE, t * .7)
+	_lueur(FOYER, 78. * echelle_signal, Color(OR, intensite * .87))
+	_lueur(FOYER, 38. * echelle_signal, Color(CREME, intensite))
+	_eclat(FOYER, 24. * intensite * echelle_signal, CREME, .51 * u)
+	_eclat(MAT, 9. * sin(u * PI) * echelle_signal, OR, .42 * u)

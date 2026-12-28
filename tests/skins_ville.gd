@@ -34,7 +34,8 @@ func _clic(p: Vector2, tactile := false) -> void:
 		event.position = p
 		event.pressed = presse
 		root.push_input(event, true)
-	current_scene.actualiser(0.0)
+	if current_scene:
+		current_scene.actualiser(0.0)
 
 func _relire() -> GameSession:
 	var profil := Luma.new_session()
@@ -198,10 +199,11 @@ func _jouer() -> void:
 	_touche(KEY_ESCAPE)
 	_touche(KEY_ESCAPE)
 	_touche(KEY_P)
-	_clic(HudLayout.MENUS.pause.new_game.get_center())
-	current_scene._nouvelle_partie()
-	await process_frame
-	await process_frame
+	_clic(HudLayout.MENUS.pause.main_menu.get_center())
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	var vide := _relire()
 	_verifier(vide.collection.owned.is_empty() and vide.collection.equipped.is_empty() and vide.city.built.is_empty(), "Effacement de la ville et des skins")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))

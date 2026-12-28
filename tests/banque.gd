@@ -134,10 +134,11 @@ func _jouer() -> void:
 	_profil(depart, 4)
 	_clic(current_scene.hud.layout.menu_buttons("lost").restart.get_center())
 	_touche(KEY_P)
-	_clic(current_scene.hud.layout.menu_buttons("pause").new_game.get_center())
-	_clic(HudLayout.MENUS.new_game.erase_progress.get_center())
-	await process_frame
-	await process_frame
+	_clic(current_scene.hud.layout.menu_buttons("pause").main_menu.get_center())
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	_profil(0, 0)
 	_verifier(current_scene.session.city.built.is_empty(), "Lieux et progression effacés")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))

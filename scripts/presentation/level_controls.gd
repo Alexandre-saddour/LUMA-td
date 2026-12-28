@@ -5,6 +5,7 @@ extends RefCounted
 signal feedback(cue: String)
 
 signal restart_requested
+signal main_menu_requested
 signal new_game_requested
 signal fullscreen_requested
 
@@ -523,7 +524,10 @@ func _action(id: String) -> void:
 		return
 	match id:
 		"full": fullscreen_requested.emit()
-		"pause", "pause_wave", "settings", "admin", "atlas", "achievements", "new_game", "city", "pilots", "targeting":
+		"main_menu" when _session.modal == "pause":
+			main_menu_requested.emit()
+			return
+		"pause", "pause_wave", "settings", "admin", "atlas", "achievements", "city", "pilots", "targeting":
 			_session.menu("pause" if id == "pause_wave" else id)
 			return
 		_ when id in GameSession.CITY_MENUS:

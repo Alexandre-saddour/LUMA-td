@@ -201,17 +201,17 @@ La campagne de la Citadelle utilise un profil neuf dans `user://citadelle.cfg`. 
 
 ## Reprendre ou repartir de zéro
 
-Au prochain lancement, tu retrouves automatiquement la carte, la vague, les cœurs, les tours et toute ta progression. Si tu as quitté pendant un combat, la partie reprend en pause au moment de la sauvegarde. Clique sur **Reprendre** pour continuer.
+Dans le menu principal, clique sur **Continuer** pour retrouver la carte, la vague, les cœurs et les tours de ta sauvegarde. Si tu as quitté pendant un combat, la partie reprend en pause au moment de la sauvegarde. Clique sur **Reprendre** pour continuer.
 
 Après une [victoire](atelier_luma/Guide/References/victoire.jpg), clique sur **Continuer** ou appuie sur **Entrée** pour lancer la carte suivante avec ton or et ta progression. Au niveau 30, tu peux **Rejouer** ou appuyer sur **B** pour choisir une carte dans **Cartes et bestiaire**.
 
 À la perte du dernier cœur, le jeu [restaure ton point de départ](atelier_luma/Guide/References/point_de_depart.jpg). Tu retrouves l’or, la ville et les skins que tu avais en arrivant sur cette carte. [La même carte redémarre](atelier_luma/Guide/References/retour_carte.jpg) après cinq secondes, avec 12 cœurs et tous les socles libres. Clique sur **Réessayer** pour repartir immédiatement.
 
-Dans le [menu de pause](atelier_luma/Guide/References/pause.jpg), **Reprendre** te ramène à la partie en cours. **Recommencer** relance la carte à la première vague avec ton solde actuel et les emplacements libres. **Cartes et bestiaire** permet de choisir une autre carte.
+Dans le menu de pause, **Retour au menu principal** sauvegarde ta partie et te ramène à l’accueil. **Reprendre** te ramène au jeu. **Recommencer le niveau** relance la carte à la première vague avec ton solde actuel et les emplacements libres. **Cartes et bestiaire** permet de choisir une autre carte.
 
-Ouvre **Pause → Paramètres** pour régler le son, la musique et le jeu en arrière-plan. Dans **Pause → Admin**, tu peux activer les achats gratuits (même à 0 or), **Skip story** pour passer l’histoire, et **Victoire automatique** pour terminer la carte dès le lancement d’une vague. Le jeu mémorise ces réglages.
+Ouvre **Paramètres** depuis l’accueil ou la pause pour cocher **Plein écran**, régler la cadence d’affichage, le son, la musique et le jeu en arrière-plan. En jeu, la touche **F** active ou désactive le plein écran. Dans **Pause → Admin**, tu peux activer les achats gratuits (même à 0 or), **Skip story** pour passer l’histoire, et **Victoire automatique** pour terminer la carte dès le lancement d’une vague. Le jeu mémorise ces réglages.
 
-**Nouvelle partie → Tout effacer** [réinitialise la progression](atelier_luma/Guide/References/nouvelle_partie.jpg) sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), le port en ruine, les apparences classiques et les quinze socles libres. Les réglages de son, d’affichage et du panneau Admin restent inchangés.
+Depuis le menu principal, **Nouvelle Partie → Tout effacer** réinitialise la progression sur toutes les cartes. Tu repars [au jardin avec 0 or](atelier_luma/Guide/References/zero_jardin.jpg), le port en ruine, les apparences classiques et les quinze socles libres. Les réglages de son, d’affichage et du panneau Admin restent inchangés.
 
 ## Niveau 1 · Le jardin d’éveil
 

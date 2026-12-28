@@ -2,6 +2,7 @@ extends SceneTree
 ## godot --headless --script res://tests/support/campagnes.gd -- apres mixte
 ## Une ligne JSON par tentative, y compris les défaites annulées par le jeu.
 const Joueur := preload("res://tests/support/joueur.gd")
+const Variante := preload("res://tests/support/variantes.gd")
 var vague: Dictionary
 var passages: Array
 var jeu: Simulation
@@ -18,7 +19,7 @@ func _initialize() -> void:
 	var profils := Array(args.slice(1)) if args.size() > 1 else Joueur.PROFILS.keys()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dossier))
 	for id in profils:
-		if id not in Joueur.PROFILS:
+		if id not in Joueur.PROFILS and id not in Variante.BASE:
 			push_error("Profil inconnu " + id)
 			quit(1)
 			return
@@ -27,7 +28,7 @@ func _initialize() -> void:
 
 func _jouer(id: String, dossier: String) -> void:
 	var sortie := FileAccess.open(dossier.path_join(id + ".jsonl"), FileAccess.WRITE)
-	var joueur := Joueur.new(id)
+	var joueur: Joueur = Variante.new(id) if id in Variante.BASE else Joueur.new(id)
 	var s := Luma.new_session()
 	s.profile.wallet = GoldWallet.new(0)
 	s.profile.prologue = "intro"

@@ -52,7 +52,6 @@ var _storage: Preferences
 var _board: BoardLayout
 var _destination := Destination.new()
 var _pistes_arrivee: Array[AudioStream] = []
-var _windowed_mode := Window.MODE_MAXIMIZED
 var _window_focused := true
 var _leaving := false
 var _save_elapsed := 0.0
@@ -103,6 +102,7 @@ func _ready() -> void:
 	_apply_audio()
 	controls = LevelControls.new(session, carte, hud)
 	controls.restart_requested.connect(_relancer_niveau)
+	controls.main_menu_requested.connect(_retour_accueil)
 	controls.new_game_requested.connect(_nouvelle_partie)
 	session.configure_destinations(level.number, destinations.keys())
 	session.level_requested.connect(_changer_niveau)
@@ -171,19 +171,31 @@ func _ready() -> void:
 		_liberer_voyage()
 	_update_cadence()
 
-func _reprendre_carte(run: Dictionary) -> bool:
-	if scene_file_path != ProjectSettings.get_setting("application/run/main_scene") or run.get("id", "") in ["", level.id]:
-		return false
+func chemin_reprise(run: Dictionary) -> String:
+	if _arrivee or level.number != 1 or run.get("id", "") in ["", level.id]:
+		return ""
 	var numero: Variant = run.get("number")
 	if not numero is int or not destinations.has(numero):
-		return false
-	var niveau := _instancier_niveau(numero)
+		return ""
+	return destinations[numero]
+
+func niveau_repris(run: Dictionary) -> Node:
+	var chemin := chemin_reprise(run)
+	if chemin.is_empty():
+		return null
+	var niveau := _instancier_niveau(run.number, chemin)
 	if not niveau:
-		return false
+		return null
 	if niveau.level.id != run.id:
 		niveau.free()
-		return false
+		return null
 	niveau._storage = _storage
+	return niveau
+
+func _reprendre_carte(run: Dictionary) -> bool:
+	var niveau := niveau_repris(run)
+	if not niveau:
+		return false
 	set_process(false)
 	set_process_input(false)
 	_ouvrir_sauvegarde.call_deferred(niveau)
@@ -271,13 +283,15 @@ func _on_achievement_unlocked(_id: String) -> void:
 	# Attendre la fin de la simulation de cette image avant de la capturer.
 	_save_pending = true
 
-func _write_profile() -> void:
+func _write_profile() -> Error:
 	_save_pending = false
 	if preferences and not _leaving and session and session.game:
 		_save_elapsed = 0.0
 		var result := _storage.save(session, level.id)
 		if result != OK:
 			push_warning("Impossible de sauvegarder les préférences (%s)." % error_string(result))
+		return result
+	return OK
 
 func _liberer_voyage() -> void:
 	for cle in ["carte", "sky", "menus"]:
@@ -329,12 +343,9 @@ func _notification(what: int) -> void:
 		_write_profile()
 
 func _toggle_fullscreen() -> void:
-	var window := get_window()
-	if window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
-		window.mode = _windowed_mode
-	else:
-		_windowed_mode = window.mode
-		window.mode = Window.MODE_FULLSCREEN
+	session.fullscreen = not GameWindow.is_fullscreen(get_window())
+	GameWindow.set_fullscreen(get_window(), session.fullscreen)
+	_write_profile()
 	if _cadence:
 		_cadence.refresh_display(session.mode_affichage)
 
@@ -466,10 +477,29 @@ func _changer_niveau(numero: int) -> void:
 	suivant._pistes_arrivee = _destination.pistes
 	_ouvrir_niveau(suivant)
 
+func _retour_accueil() -> void:
+	if _leaving or session.modal != "pause":
+		return
+	if _write_profile() != OK:
+		hud.show_pause_error("Sauvegarde impossible. La partie reste en pause.")
+		return
+	var scene := load("res://scenes/accueil.tscn") as PackedScene
+	if not scene:
+		hud.show_pause_error("Impossible d’ouvrir le menu principal.")
+		return
+	var accueil := scene.instantiate()
+	accueil.stockage = _storage
+	controls.leave()
+	_leaving = true
+	if get_tree().change_scene_to_node(accueil) != OK:
+		_leaving = false
+		accueil.free()
+		hud.show_pause_error("Impossible d’ouvrir le menu principal.")
+
 func _nouvelle_partie() -> void:
 	if session.modal != "new_game":
 		return
-	var jardin := _instancier_niveau(1, ProjectSettings.get_setting("application/run/main_scene"))
+	var jardin := _instancier_niveau(1)
 	if not jardin:
 		session.menu("reset_error")
 		return
@@ -510,7 +540,6 @@ func _ouvrir_niveau(suivant: Node) -> void:
 			suivant._bouton_depart = hud.layout.menu_shape(session.modal, action)
 	suivant.preferences = preferences
 	suivant._storage = _storage
-	suivant._windowed_mode = _windowed_mode
 	suivant._cadence = _cadence
 	_leaving = true
 	var result := get_tree().change_scene_to_node(suivant)

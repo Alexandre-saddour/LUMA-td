@@ -170,13 +170,14 @@ func _jouer() -> void:
 	_verifier(jeu.session.game.time == horloge and jeu.session.modal == "pause", "Pause")
 	await process_frame
 	var boutons: Dictionary = jeu.hud.layout.menu_buttons("pause")
-	_verifier(boutons.size() == 9 and jeu.hud.hit(boutons.close.get_center()) == "back", "Neuf commandes en pause")
-	for action in ["resume", "settings", "admin", "restart", "atlas", "achievements", "full", "new_game"]:
+	_verifier(boutons.size() == 8 and jeu.hud.hit(boutons.close.get_center()) == "back", "Huit commandes en pause")
+	_verifier(not boutons.has("new_game") and not boutons.has("full"), "Nouvelle partie et plein écran absents de la pause")
+	for action in ["resume", "settings", "admin", "restart", "atlas", "achievements", "main_menu"]:
 		_verifier(boutons.has(action) and jeu.hud.hit(boutons[action].get_center()) == action, "Bouton en pause • " + action)
 	_clic(boutons.settings.get_center(), true)
 	var reglages := HudLayout.MENUS.settings
 	_verifier(jeu.session.modal == "settings" and MenuNavigation.backdrop(jeu.session.flow) == "pause", "Paramètres au-dessus de la pause")
-	_verifier(reglages.keys() == ["close", "sound", "music", "background", "mute_background", "frame_rate"], "Ordre des paramètres")
+	_verifier(reglages.keys() == ["close", "sound", "music", "background", "mute_background", "full", "frame_rate"], "Ordre des paramètres")
 	for action in reglages:
 		var zone: Rect2 = reglages[action]
 		_verifier(HudLayout.DIALOGS.settings.encloses(zone) and jeu.hud.hit(zone.get_center()) == ("back" if action == "close" else action), "Zone des paramètres • " + action)
@@ -261,7 +262,11 @@ func _jouer() -> void:
 	_touche(KEY_SPACE)
 	_verifier(jeu.session.mute_in_background, "Muet en arrière-plan activé au clavier")
 	_touche(KEY_TAB)
-	_verifier(jeu.hud.hover == "frame_rate", "Sélecteur après les options d’arrière-plan")
+	_verifier(jeu.hud.hover == "full", "Plein écran après les options d’arrière-plan")
+	_touche(KEY_SPACE)
+	_verifier(jeu.session.fullscreen and jeu.session.modal == "settings", "Plein écran activé au clavier sans quitter les paramètres")
+	_touche(KEY_TAB)
+	_verifier(jeu.hud.hover == "frame_rate", "Sélecteur après le plein écran")
 	_touche(KEY_TAB)
 	_verifier(jeu.hud.hover == "back", "Retour après le sélecteur")
 	_touche(KEY_TAB, true)
@@ -280,13 +285,13 @@ func _jouer() -> void:
 	_verifier(pref.save(jeu.session, jeu.level.id) == OK, "Sauvegarde des réglages arrière-plan et des volumes")
 	var relu := Luma.new_session()
 	pref.read(relu, jeu.level.id)
-	_verifier(relu.mode_affichage == "fluidite", "Relecture de la cadence manuelle")
+	_verifier(relu.fullscreen and relu.mode_affichage == "fluidite", "Relecture du plein écran et de la cadence manuelle")
 	_verifier(relu.run_in_background and relu.mute_in_background and is_equal_approx(relu.sound_volume, 0.80) and is_equal_approx(relu.music_volume, 0.35),
 		"Relecture des réglages arrière-plan et des volumes")
 	_verifier(pref.reset_progress() == OK, "Réinitialisation conserve les paramètres")
 	var apres_reset := Luma.new_session()
 	pref.read(apres_reset, jeu.level.id)
-	_verifier(apres_reset.mode_affichage == "fluidite", "Cadence conservée après nouvelle partie")
+	_verifier(apres_reset.fullscreen and apres_reset.mode_affichage == "fluidite", "Plein écran et cadence conservés après nouvelle partie")
 	_verifier(apres_reset.run_in_background and apres_reset.mute_in_background and is_equal_approx(apres_reset.sound_volume, 0.80) and is_equal_approx(apres_reset.music_volume, 0.35),
 		"Réglages arrière-plan et volumes conservés après nouvelle partie")
 	jeu.session.set_sound_volume(0.0)

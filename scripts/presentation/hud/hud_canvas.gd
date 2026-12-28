@@ -25,6 +25,8 @@ const SYMBOLS := {
 	"bas": preload("res://assets/hud/bas.svg"),
 	"bonus": preload("res://assets/hud/bonus.svg"),
 	"cadrer": preload("res://assets/hud/cadrer.svg"),
+	"caseCochee": preload("res://assets/hud/caseCochee.svg"),
+	"caseVide": preload("res://assets/hud/caseVide.svg"),
 	"changer": preload("res://assets/hud/changer.svg"),
 	"chevron": preload("res://assets/hud/chevron.svg"),
 	"chevronDroit": preload("res://assets/hud/chevronDroit.svg"),

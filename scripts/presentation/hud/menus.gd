@@ -158,6 +158,7 @@ func _settings() -> void:
 	_volume_setting("music", "Musique", _session.music_volume, "music", "music_muted")
 	_setting("background", "Jeu en arrière-plan", _session.run_in_background, "window", "Continuer en changeant de fenêtre")
 	_setting("mute_background", "Muet en arrière-plan", _session.mute_in_background, "muet", "Couper le son en changeant de fenêtre")
+	_setting("full", "Plein écran", in_full, "cadrer", "Raccourci clavier · F")
 	_frame_rate_setting(buttons.frame_rate)
 
 func _frame_rate_setting(rect: Rect2) -> void:
@@ -221,7 +222,10 @@ func _setting(action: String, caption: String, enabled: bool, icon: String, deta
 	draw_label(caption, center.x + 46, center.y - (16 if detail else 0), 32, PAPER, true, text_width)
 	if detail:
 		draw_label(detail, center.x + 46, center.y + 21, 23, PALE, true, text_width)
-	_toggle(rect, enabled)
+	if action == "full":
+		_symbol("caseCochee" if enabled else "caseVide", rect.end.x - 100, center.y - 24, 48)
+	else:
+		_toggle(rect, enabled)
 
 func _specialization() -> void:
 	var tower := _session.selected
@@ -421,10 +425,9 @@ func _pause(g: Simulation) -> void:
 	_side_button("settings", "Paramètres", false, false, "sliders")
 	_side_button("admin", "Admin", false, false, "bonus")
 	_side_button("restart", "Recommencer le niveau", false, false, "relancer")
-	_side_button("full", "Quitter le plein écran" if in_full else "Plein écran", false, false, "cadrer")
 	_side_button("atlas", "Cartes et bestiaire", false, false, "drapeau")
 	_side_button("achievements", "Succès  ·  %d / %d" % [_session.achievements.unlocked_count(), _session.achievements.total_count()], false, false, "trophy")
-	_side_button("new_game", "Nouvelle partie", false, false, "plus")
+	_side_button("main_menu", "Retour au menu principal", false, false, "retour")
 	_side_button("resume", "Reprendre", true, false, "lancer")
 
 func _pilots() -> void:

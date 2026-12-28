@@ -41,6 +41,15 @@ const FINISH := {
 	6: [72, 115, "La ronde éclair"],
 	7: [45, 30, "Le sprint des lanternes"],
 }
+# Resserrer les deux dernières escortes sans toucher à leur ordre, aux
+# découvertes ou au butin. Durées des deux défilés, puis hâte du dernier.
+const RELAYS := {
+	9: [52, 48, 40, "La danse des lampions"],
+	11: [50, 60, 15, "Le vent des dunes"],
+	13: [62, 58, 20, "La fuite des chapardeurs"],
+	17: [54, 54, 25, "Les patineurs"],
+	19: [63, 62, 10, "La colonne de glace"],
+}
 
 const TITLES := ["Les premiers pas", "Sur les talons", "En rangs serrés",
 	"Le premier relais", "Deux par deux", "La grande traversée",
@@ -57,7 +66,7 @@ const GOLD := [
 	2060, 2550, 3510, 3920, 5190,
 	2690, 2840, 3890, 3960, 5760,
 	2980, 3210, 4450, 4670, 6580,
-	4890, 3580, 4980, 5350, 7190,
+	6390, 4830, 6080, 6250, 7190,
 ]
 const MIN_REWARD := 5
 const WEIGHTS := [80, 101, 122, 134, 144, 153, 162, 165, 171, 175, 180, 188, 196, 205, 213]
@@ -134,11 +143,12 @@ func make_waves(number: int, visitors: Array[Species], final_power: float,
 			formation = _special(number, wave, formation)
 		if number == 26 and i == 8:
 			wave.title = "La déferlante"
-			wave.haste_percent = 160
+			wave.haste_percent = 135
 			wave.armor = 40
 			wave.momentum_armor = 205
 			wave.power *= .86
-			wave.hint = "Vitesse +160 %, armure 40 à 245 selon la vitesse. Ralentis le groupe avant de tirer."
+			wave.hint = "Vitesse +%d %%, armure %d à %d selon la vitesse. Ralentis le groupe avant de tirer." % [
+				wave.haste_percent, wave.armor, wave.armor + wave.momentum_armor]
 			# Les trois salves rapides sont entrecoupées d’escortes.
 			formation = [[0, 18, .025, 0], [-1, 8, .48, .3], [0, 16, .025, .4],
 				[-4, 8, .45, .2], [0, 16, .025, .4], [-3, 7, .48, .3]]
@@ -168,6 +178,17 @@ func make_waves(number: int, visitors: Array[Species], final_power: float,
 			if latest == 0 and i == 1:
 				wave.title = companion.display_name
 				wave.hint = companion.guide
+		if number in RELAYS and result.size() >= schedule.size() - 2:
+			var relay: Array = RELAYS[number]
+			var last: bool = i == schedule.back()
+			wave.spawn_span = relay[int(last)]
+			if last:
+				wave.haste_percent = relay[2]
+				wave.title = relay[3]
+				wave.hint = "Vitesse +%d %%. Couvre chaque portail avant l’arrivée du dernier groupe." % wave.haste_percent
+		if number == 26 and i == 4:
+			wave.haste_percent = 60
+			wave.hint = "Vitesse +%d %%. Prépare des ralentissements avant les trois salves blindées de la prochaine vague." % wave.haste_percent
 		for group in wave.groups:
 			loot += group.count * group.species.loot
 		# Garder la prime d’ouverture du tutoriel et répartir le solde ensuite.
@@ -177,6 +198,10 @@ func make_waves(number: int, visitors: Array[Species], final_power: float,
 	# Le butin est versé à la mort, donc cette réserve se calcule avant le
 	# premier départ. Une fuite ou un vol ne sont jamais compensés ensuite.
 	var pool := maxi(0, GOLD[mini(number, GOLD.size()) - 1] - loot - MIN_REWARD * result.size())
+	# Financer les ralentissements et les lignes de tirs lourds avant les
+	# assauts. Le plafond de la carte et les butins restent indépendants.
+	if number in [26, 28, 30]:
+		weights.reverse()
 	for j in result.size():
 		var part := weights[j]
 		var extra := roundi(float(pool) * part / weight)

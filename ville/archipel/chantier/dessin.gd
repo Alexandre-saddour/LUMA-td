@@ -46,6 +46,10 @@ func installer(planete: Texture2D) -> void:
 	direction = 1. if variation > 0. else -1.
 	filtre = ShaderMaterial.new()
 	filtre.shader = EFFETS
+	installer_lueur()
+
+
+func installer_lueur() -> void:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.50, 1.0])
 	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.77), Color(1, 1, 1, 0.21), Color(1, 1, 1, 0)])

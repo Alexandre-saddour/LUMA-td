@@ -175,10 +175,11 @@ func _jouer() -> void:
 	var profil := Luma.new_session()
 	stockage.read(profil, jeu.level.id)
 	_verifier(stockage.resume(profil, s.game.level, s.game.board, stockage.active_run()) and profil.game.auto_victory and profil.modal == "pause", "Option conservée en reprenant une vague en cours")
-	s.menu("new_game")
-	jeu._nouvelle_partie()
-	await process_frame
-	await process_frame
+	_bouton("main_menu")
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	jeu = current_scene
 	jeu.set_process(false)
 	s = jeu.session
@@ -197,8 +198,7 @@ func _jouer() -> void:
 	jeu.actualiser(0.0)
 	_verifier(s.modal == "city", "Reste en ville devant le phare après reconstruction")
 	s.back()
-	jeu.actualiser(0.0)
-	_bouton("continue")
+	_verifier(current_scene == null, "Quitter la ville lance directement la carte suivante")
 	await process_frame
 	await process_frame
 	jeu = current_scene

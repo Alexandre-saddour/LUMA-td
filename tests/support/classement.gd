@@ -98,13 +98,25 @@ func _essai(id: String, paire: String, piece: String) -> Array:
 	jeu.towers[0].custom_modules = PackedStringArray([paire,piece])
 	for j in appuis.size():
 		_poser(jeu,j+1,appuis[j],3)
-	var b := {"pv":0,"degats":0,"soins":0,"avance":0.0,"tirs":0}
+	var b := {"pv":0,"degats":0,"soins":0,"avance":0.0,"tirs":0,"signaux":0,"cible":-1}
+	var retours := {}
 	# Simulation remet les PV à zéro avant le signal de fuite. Comptabiliser
 	# les dégâts plafonnés, puis retrancher les soins réellement reçus.
 	jeu.events.spawned.connect(func(m):
 		b.pv += m.max_hp
 		m.healed.connect(func(soin,_reduit,_temps): b.soins += soin))
-	jeu.events.damaged.connect(func(_t,_m,_brut,utile): b.degats += utile)
+	jeu.events.damaged.connect(func(t,m,_brut,utile):
+		b.degats += utile
+		if t and t.slot == 0:
+			b.cible = m.id)
+	# Les passifs ne signalent pas forcément leur effet. Pour Déjà-vu, le
+	# signal suit immédiatement l'impact sur la cible revenue à portée.
+	jeu.events.module_triggered.connect(func(t,code,_point,_origine,_rayon):
+		if t and t.slot == 0 and code == piece:
+			b.signaux += 1
+			if code == "M035":
+				assert(b.cible >= 0)
+				retours[b.cible] = retours.get(b.cible, 0) + 1)
 	jeu.events.killed.connect(func(m):
 		b.avance += m.max_hp * (1.0 - clampf(m.distance / m.route.length,0,1)))
 	jeu.events.fired.connect(func(t,_m):
@@ -118,5 +130,5 @@ func _essai(id: String, paire: String, piece: String) -> Array:
 	assert(jeu.state == "won" and b.pv > 0 and b.tirs > 0)
 	# PV arrêtés (crédit partiel aux fuites blessées) et éliminations précoces.
 	var score: float = 70.0 * (b.degats - b.soins) / b.pv + 30.0 * b.avance/b.pv
-	cache[cle] = [snappedf(score,.001), 10000-jeu.life, b.tirs]
+	cache[cle] = [snappedf(score,.001), 10000-jeu.life, b.tirs, b.signaux, retours.size()]
 	return cache[cle]

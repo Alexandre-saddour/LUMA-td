@@ -46,7 +46,7 @@ const SIDE_PANEL := Rect2(1306, 0, 614, 1080)
 const PANEL_CLOSE := Rect2(1818, 24, 66, 66)
 const PANEL_PRIMARY := Rect2(1342, 966, 542, 78)
 const DIALOGS := {
-	"settings": Rect2(560, 118, 800, 844),
+	"settings": Rect2(560, 60, 800, 960),
 	"admin": Rect2(592, 226, 736, 628),
 	"targeting": Rect2(430, 125, 1060, 800),
 	"specialization": Rect2(410, 250, 1100, 580),
@@ -60,22 +60,22 @@ const RESULT_RIGHT := Rect2(1620, 966, 264, 78)
 const MENUS := {
 	"pause": {
 		"close": PANEL_CLOSE,
-		"settings": Rect2(1342, 520, 264, 60),
-		"admin": Rect2(1620, 520, 264, 60),
-		"restart": Rect2(1342, 592, 542, 60),
-		"full": Rect2(1342, 664, 542, 60),
-		"atlas": Rect2(1342, 736, 542, 60),
-		"achievements": Rect2(1342, 808, 542, 60),
-		"new_game": Rect2(1342, 880, 542, 60),
+		"settings": Rect2(1342, 520, 264, 72),
+		"admin": Rect2(1620, 520, 264, 72),
+		"restart": Rect2(1342, 606, 542, 72),
+		"atlas": Rect2(1342, 692, 542, 72),
+		"achievements": Rect2(1342, 778, 542, 72),
+		"main_menu": Rect2(1342, 864, 542, 72),
 		"resume": PANEL_PRIMARY,
 	},
 	"settings": {
-		"close": Rect2(1246, 153, 70, 70),
-		"sound": Rect2(604, 256, 712, 122),
-		"music": Rect2(604, 394, 712, 122),
-		"background": Rect2(604, 532, 712, 100),
-		"mute_background": Rect2(604, 648, 712, 100),
-		"frame_rate": Rect2(604, 764, 712, 156),
+		"close": Rect2(1246, 95, 70, 70),
+		"sound": Rect2(604, 198, 712, 122),
+		"music": Rect2(604, 336, 712, 122),
+		"background": Rect2(604, 474, 712, 100),
+		"mute_background": Rect2(604, 590, 712, 100),
+		"full": Rect2(604, 706, 712, 100),
+		"frame_rate": Rect2(604, 822, 712, 156),
 	},
 	"admin": {
 		"close": Rect2(1214, 261, 70, 70),

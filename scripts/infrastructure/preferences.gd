@@ -47,6 +47,18 @@ func active_run() -> Dictionary:
 		"number": config.get_value("partie", "numero", 0),
 		"data": config.get_value("partie", "simulation", {})}
 
+func has_progress() -> bool:
+	var config := ConfigFile.new()
+	if config.load(_path) != OK:
+		return false
+	if config.has_section("partie") or config.has_section("succes") or not _records(config).is_empty():
+		return true
+	if not config.has_section("collection"):
+		return false
+	# Le premier enregistrement des réglages initialise uniquement le prologue.
+	return config.get_section_keys("collection").size() > 1 \
+		or config.get_value("collection", "prologue", "") != "intro"
+
 func resume(session: GameSession, level: LevelDefinition, board: BoardLayout, run: Dictionary) -> bool:
 	return run.get("id") == level.id and RunSnapshot.resume(session, level, board, run.get("data"))
 
@@ -96,6 +108,7 @@ func read(session: GameSession, level_id: String) -> void:
 		)
 		session.run_in_background = config.get_value("parametres", "arriere_plan", false)
 		session.mute_in_background = config.get_value("parametres", "muet_arriere_plan", false) == true
+		session.fullscreen = config.get_value("parametres", "plein_ecran", false) == true
 		session.skip_story = config.get_value("parametres", "skip_story", false)
 		session.auto_victory = config.get_value("parametres", "auto_victory", config.get_value("parametres", "one_wave_victory", false))
 	profile.achievements.restore_profile(
@@ -134,23 +147,37 @@ func read(session: GameSession, level_id: String) -> void:
 		profile.seed_legacy_stories()
 	profile.sync_achievements(not profile.all_maps_unlocked and not session.auto_victory)
 
-func save(session: GameSession, level_id: String) -> Error:
-	var profile := session.profile
+func save_settings(session: GameSession) -> Error:
 	var config := ConfigFile.new()
 	var result := config.load(_path)
 	if result != OK and result != ERR_FILE_NOT_FOUND:
 		return result
+	if result == ERR_FILE_NOT_FOUND:
+		config.set_value("collection", "prologue", "intro")
+	_write_settings(config, session)
+	return _write(config)
+
+func _write_settings(config: ConfigFile, session: GameSession) -> void:
 	config.set_value("audio", "sons", session.sound)
 	config.set_value("audio", "musique", session.music)
 	config.set_value("audio", "volume_sons", session.remembered_sound_volume())
 	config.set_value("audio", "volume_musique", session.remembered_music_volume())
 	config.set_value("parametres", "arriere_plan", session.run_in_background)
 	config.set_value("parametres", "muet_arriere_plan", session.mute_in_background)
+	config.set_value("parametres", "plein_ecran", session.fullscreen)
 	config.set_value("parametres", "mode_affichage", session.mode_affichage)
 	config.set_value("parametres", "skip_story", session.skip_story)
 	config.set_value("parametres", "auto_victory", session.auto_victory)
 	if config.has_section_key("parametres", "one_wave_victory"):
 		config.erase_section_key("parametres", "one_wave_victory")
+
+func save(session: GameSession, level_id: String) -> Error:
+	var profile := session.profile
+	var config := ConfigFile.new()
+	var result := config.load(_path)
+	if result != OK and result != ERR_FILE_NOT_FOUND:
+		return result
+	_write_settings(config, session)
 	if profile.wallet:
 		config.set_value("parametres", "admin", profile.wallet.admin)
 		config.set_value("collection", "or", profile.wallet.balance)

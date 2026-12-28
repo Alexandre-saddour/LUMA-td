@@ -309,7 +309,8 @@ func _jouer() -> void:
 	_toucher(roundi(rejouer.x), roundi(rejouer.y))
 	_touche(KEY_C)
 	_touche(KEY_S)
-	_touche(KEY_RIGHT)
+	# La boutique se rouvre sur le dernier onglet consulté.
+	_boutique("tab_1")
 	_touche(KEY_3)
 	_touche(KEY_ENTER)
 	_touche(KEY_RIGHT)
@@ -366,16 +367,32 @@ func _jouer() -> void:
 	_touche(KEY_SPACE)
 	retour.session.advance(0.7)
 	var restant: int = retour.session.game.gold
+	var horloge: float = retour.session.game.time
 	_touche(KEY_P)
-	_toucher(roundi(HudLayout.MENUS.pause.new_game.get_center().x), roundi(HudLayout.MENUS.pause.new_game.get_center().y))
-	_verifier(retour.session.modal == "new_game", "Confirmation obligatoire en pause")
-	_touche(KEY_ESCAPE)
-	_verifier(retour.session.modal == "pause" and retour.session.game.state == "wave", "La vague reste en pause après annulation")
+	var menu: Vector2 = HudLayout.MENUS.pause.main_menu.get_center()
+	_toucher(roundi(menu.x), roundi(menu.y))
+	if current_scene:
+		push_error("Le retour au menu principal n’a pas démarré")
+		quit(1)
+		return
+	await scene_changed
+	_verifier(not current_scene.continuer.disabled, "Retour au menu avec une partie à continuer")
+	current_scene.nouvelle.pressed.emit()
+	_verifier(current_scene.effacer.is_visible_in_tree(), "Confirmation obligatoire à l’accueil")
+	current_scene.retour.pressed.emit()
+	current_scene.continuer.pressed.emit()
+	await scene_changed
+	var reprise: GameSession = current_scene.session
+	_verifier(reprise.modal == "pause" and reprise.game.state == "wave" and reprise.game.level.number == 3,
+			"Continuer retrouve la vague en pause sur la troisième carte")
+	_verifier(is_equal_approx(reprise.game.time, horloge) and reprise.game.towers[2] != null,
+			"L’horloge et la défense sont conservées après annulation")
 	_solde(restant)
-	_toucher(roundi(HudLayout.MENUS.pause.new_game.get_center().x), roundi(HudLayout.MENUS.pause.new_game.get_center().y))
-	_toucher(1160, 694)
-	await process_frame
-	await process_frame
+	_toucher(roundi(menu.x), roundi(menu.y))
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	var s: GameSession = current_scene.session
 	_verifier(s.game.level.number == 1 and s.game.wave == 0 and s.game.life == 12 and s.speed == 1, "Retour au jardin et réinitialisation de la partie")
 	_verifier(s.game.towers.count(null) == 15 and s.best == 0 and stockage.records().is_empty(), "Quinze socles libres et aucun record")

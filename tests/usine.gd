@@ -95,10 +95,10 @@ func _combat(carte: BoardLayout) -> void:
 		if artillerie:
 			for i in 5:
 				var rang := tour.definition.ranks[i]
-				_verifier(rang.damage == [36, 58, 90, 125, 216][i] and rang.period == 1.8
+				_verifier(rang.damage == [36, 58, 90, 125, 216][i] and rang.period == 2.0
 						and is_inf(rang.radius), "Artillerie • rang %d" % (i + 1))
-			_verifier(tour.paid == 1255 and tour.rank.damage == 216 and tour.rank.period == 1.8 and tour.rank.blast == 132
-					and is_inf(tour.radius) and tour.damage == 268 and is_equal_approx(tour.period, 1.8 / 1.30)
+			_verifier(tour.paid == 1255 and tour.rank.damage == 216 and tour.rank.period == 2.0 and tour.rank.blast == 132
+					and is_inf(tour.radius) and tour.damage == 268 and is_equal_approx(tour.period, 2.0 / 1.30)
 					and is_equal_approx(tour.blast_radius, 155.76), "Artillerie de rang 5 avant et après amélioration")
 			tour.specialization = TowerRank.CARPET
 			cible.place(carte.route, 200)

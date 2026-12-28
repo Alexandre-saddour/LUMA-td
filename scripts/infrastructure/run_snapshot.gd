@@ -173,10 +173,11 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 					order.append(game.species_by_id[group[0]])
 			if not game.current_wave.keep_order(order):
 				return false
-	elif data.version == ESCORTS and level.roster and level.number in BiomeRoster.FINISH \
-			and game.state == "wave" and game.wave == game.waves.size():
-		# La finale s'est resserrée sans changer l'ordre des départs.
-		# Recaler le prochain départ sans rejouer les précédents.
+	elif level.roster and game.state == "wave" and (
+			(data.version == ESCORTS and level.number in BiomeRoster.FINISH and game.wave == game.waves.size())
+			or (level.number in BiomeRoster.RELAYS and game.wave >= game.waves.size() - 1)):
+		# Même ordre de départ. Conserver l’horloge si elle se trouve encore
+		# entre les deux départs, sinon la recaler sans rafale de rattrapage.
 		game.current_wave.align_schedule()
 	var checkpoint := LevelCheckpoint.new(session.wallet, session.city, session.collection)
 	if not checkpoint.restore_state(data.get("checkpoint")):

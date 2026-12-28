@@ -81,6 +81,7 @@ var audio_enabled: bool:
 		return sound or music
 var run_in_background := false
 var mute_in_background := false
+var fullscreen := false
 var mode_affichage := "auto"
 var skip_story := false
 var auto_victory := false:
@@ -188,6 +189,7 @@ func inherit_from(previous: GameSession, new_game := false) -> void:
 	_muted_channels = previous._muted_channels.duplicate()
 	run_in_background = previous.run_in_background
 	mute_in_background = previous.mute_in_background
+	fullscreen = previous.fullscreen
 	mode_affichage = previous.mode_affichage
 	skip_story = previous.skip_story
 	auto_victory = previous.auto_victory

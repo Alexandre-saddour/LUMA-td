@@ -393,10 +393,11 @@ func _jouer() -> void:
 	_touche(KEY_ENTER, true)
 	_verifier(_relire().profile.strategic_models == PackedStringArray(["luciole"]), "Réactivation avant remise à zéro")
 	_touche(KEY_P)
-	_clic(HudLayout.MENUS.pause.new_game)
-	_clic(HudLayout.MENUS.new_game.erase_progress)
-	await process_frame
-	await process_frame
+	_clic(HudLayout.MENUS.pause.main_menu)
+	await scene_changed
+	current_scene.nouvelle.pressed.emit()
+	current_scene.effacer.pressed.emit()
+	await scene_changed
 	_verifier(current_scene.session.profile.target_defaults.is_empty() and _relire().profile.target_defaults.is_empty(), "Nouvelle partie sans préférences de modèle")
 	_verifier(current_scene.session.profile.strategic_models.is_empty() and _relire().profile.strategic_models.is_empty(), "Nouvelle partie sans priorité stratégique")
 	_verifier(not current_scene.session.city.targeting_unlocked and not _relire().city.targeting_unlocked, "Nouvelle partie avec cadenas")
