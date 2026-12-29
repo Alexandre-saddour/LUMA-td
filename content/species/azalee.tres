@@ -6,7 +6,7 @@
 script = ExtResource("species")
 id = "azalee"
 display_name = "Dame Azalée"
-hp = 21400
+hp = 32100
 speed = 89
 loot = 175
 hurt = 12
