@@ -17,7 +17,7 @@ func _verifier() -> void:
 	root.add_child(carte)
 	var ville := CityState.new(Luma.campaign())
 	var collection := SkinCollection.new()
-	var or_dispo := GoldWallet.new(23085)
+	var or_dispo := GoldWallet.new(27285)
 	var pack := CARTE.DONNEES
 	_exiger(pack.svg.size() == 222 and pack.plan.assets.size() == 222, "222 dessins")
 	for cle in pack.plan.assets:

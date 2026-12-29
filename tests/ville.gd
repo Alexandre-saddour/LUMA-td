@@ -200,7 +200,7 @@ func _reparations_verrouillees() -> void:
 func _parcours() -> void:
 	var carte := vue.carte
 	var nombre := 0
-	var reste := 23085
+	var reste := 27285
 	var production := 0
 	var iles := 1
 	var navettes := 0
@@ -326,7 +326,7 @@ func _jouer() -> void:
 	jardin._storage = stockage
 	jardin.session.sound = false
 	jardin.session.skip_story = true
-	jardin.session.profile.wallet = GoldWallet.new(23085)
+	jardin.session.profile.wallet = GoldWallet.new(27285)
 	root.add_child(jardin)
 	current_scene = jardin
 	jardin.set_process(false)

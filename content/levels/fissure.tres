@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://content/species/sautille.tres" id="sautille"]
 [ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
 [ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
+[ext_resource type="Resource" path="res://content/species/bouchon.tres" id="bouchon"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
 
 [resource]
 script = ExtResource("level")
@@ -29,6 +31,6 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 26.0
-visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("lampion"), ExtResource("galeo")])
+visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("bouchon"), ExtResource("meduse")])
 defeat_hint = "Les deux voies du bas ouvrent l’une après l’autre.\nPrépare la gauche, puis la droite."
 shortcut = Vector2(0.22, 0.45)

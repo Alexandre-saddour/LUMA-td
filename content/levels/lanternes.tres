@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
 [ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
 [ext_resource type="Resource" path="res://content/species/moumoute.tres" id="moumoute"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
 
 [resource]
 script = ExtResource("level")
@@ -30,5 +32,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 25.0
-visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("moumoute")])
+visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("moumoute"), ExtResource("meduse"), ExtResource("duvet")])
 defeat_hint = "Une tour sous chaque lanterne protège les ailes.\nPrépare le bas pour la vague 5."

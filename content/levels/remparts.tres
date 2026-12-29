@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
 [ext_resource type="Resource" path="res://content/species/glissou.tres" id="glissou"]
 [ext_resource type="Resource" path="res://content/species/duolys.tres" id="duolys"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
 
 [resource]
 script = ExtResource("level")
@@ -31,5 +32,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 33.0
-visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("glissou"), ExtResource("duolys")])
+visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("glissou"), ExtResource("duolys"), ExtResource("meduse")])
 defeat_hint = "Les deux créneaux défendent chacun une aile.\nPrépare le virage du bas avant la vague 5."

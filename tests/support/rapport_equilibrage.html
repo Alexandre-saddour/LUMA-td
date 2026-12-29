@@ -171,6 +171,54 @@
       .cards article {
         padding: 16px 19px;
       }
+      .panel > details {
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        margin: 0;
+      }
+      body[data-ready="comparaison"] .stat {
+        container-type: inline-size;
+      }
+      body[data-ready="comparaison"] .stat b {
+        font-size: clamp(16px, 11cqi, 30px);
+      }
+      .pressure {
+        display: flex;
+        overflow-x: auto;
+        padding: 0 15px 15px;
+      }
+      .pressure a {
+        flex: 1 0 39px;
+        padding: 4px 0;
+        text-align: center;
+        font-size: 12px;
+        text-decoration: none;
+      }
+      .pressure a:hover, .pressure a:focus-visible {
+        background: #e6f7f1;
+      }
+      .pressure small {
+        display: block;
+        color: var(--muted);
+        font-size: inherit;
+      }
+      .pressure .newBiome:not(:first-child) {
+        border-left: 1px solid var(--line);
+      }
+      .pressure a div {
+        display: flex;
+        height: 153px;
+        gap: 2px;
+        justify-content: center;
+        align-items: flex-end;
+        margin-bottom: 5px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pressure a div span {
+        width: 28%;
+        border-radius: 3px 3px 0 0;
+      }
       .stat b {
         font-size: clamp(24px, 3vw, 34px);
         line-height: 1.22;
@@ -555,7 +603,7 @@
           padding: 10px;
         }
         .stat b {
-          font-size: 22px;
+          font-size: clamp(17px, 4.6vw, 22px);
         }
         .row {
           gap: 0;
@@ -650,9 +698,13 @@
         sobre: "Référence ajustée",
         prevoyant: "Mixte ajusté",
         econome: "Tacticien ajusté",
+        mixte_cible: "Mixte · anti-soin",
+        tacticien_cible: "Tacticien · priorité au Canon",
+        avant_finale: "Achats avant la finale",
       };
       const pages = {
         synthese: "Synthèse",
+        comparaison: "Avant / après",
         economie: "Économie",
         cartes: "Cartes et vagues",
         journal: "Parties",
@@ -714,7 +766,7 @@
         return i < 0 ? "—" : maplink(i + 1);
       }
       function firstDiff(p, decisions) {
-        if (!B || !path(p, B).length) return "—";
+        if (!B || !path(p, B).length || !path(p, D.apres).length) return "—";
         const before = path(p, phase === "avant" ? D.apres : B);
         for (const m of path(p)) {
           const prev = before.find((t) => t.n === m.n && t.essai === m.essai);
@@ -750,13 +802,13 @@
         );
         const changed =
           phase === "apres" && B
-            ? P.filter((p) => ok(p).length > ok(p, B).length).map(
+            ? P.filter((p) => ok(p).length !== ok(p, B).length).map(
                 (p) => names[p] + " (" + ok(p, B).length + " → " + ok(p).length + ")",
               )
             : [];
         const bilan = [
           finishers ? "Campagnes gagnées dans le groupe principal · " + finishers + "." : "",
-          changed.length ? "Progression en cartes gagnées · " + changed.join(", ") + "." : "",
+          changed.length ? "Évolution des victoires · " + changed.join(", ") + "." : "",
           alternatives.length
             ? "Les variantes " + alternatives.join(", ") + " atteignent aussi la dernière victoire."
             : "",
@@ -909,6 +961,150 @@
               }),
             ),
           )
+        );
+      }
+      function comparisonPage() {
+        const c = D.apres, b = D.avant;
+        const pairs = c.cartes.map((m, i) => {
+          const played = (a) => P.map((p) => path(p, a).filter((x) => x.n === m.n));
+          const old = played(b), now = played(c);
+          const common = (j) => old[j].length && now[j].length;
+          const both = (j) => old[j].some(win) && now[j].some(win);
+          const sample = (ms, keep) => ms.filter((_, j) => keep(j));
+          const first = (ms) => sample(ms, common).map((u) => u[0]);
+          const last = (ms) => sample(ms, both).map((u) => u.at(-1));
+          return { m, prev: b.cartes[i], f: [first(old),first(now)], w: [last(old),last(now)] };
+        });
+        const old = pairs.flatMap((p) => p.f[0]), now = pairs.flatMap((p) => p.f[1]);
+        const fmtPair = (x, y) => nb(x) + " → " + nb(y);
+        const firstWins = (ms) => ms.filter(win).length;
+        const perfect = (ms) => ms.filter((m) => m.vie === 12).length;
+        const sent = (a) => a.cartes.flatMap((m) => m.vagues);
+        const previous = (a) => sum(sent(a), "invites");
+        const mean = (a, f) => a[0].length ? a.map((ms) => nb(total(ms, f) / ms.length)).join(" → ") : "—";
+        const count = (a, f) => a.map((ms) => nb(f(ms))).join(" → ");
+        const finale = (m) => m.vagues.at(-1);
+        const tableRows = pairs.map(({ m, f, w }) => [
+          maplink(m.n), f[0].length, count(f, firstWins), count(f, perfect), w[0].length,
+          mean(w, (p) => p.vie), mean(w, (p) => Object.keys(finale(p).tours).length),
+          mean(w, (p) => p.defense), mean(w, (p) => p.gains - p.defense),
+          mean(w, (p) => sum(p.vagues, "degats")),
+        ]);
+        const mass = pairs.map(({m,prev}) => {
+          const both = [prev, m];
+          const values = (f) => both.map((x) => nb(f(x.vagues))).join(" → ");
+          return [maplink(m.n),fmtPair(prev.nombre,m.nombre),values((a) => sum(a,"invites")),
+            values((a) => a.filter((v) => Object.keys(v.especes).length >= 5).length),
+            values((a) => sum(a,"pv")),values((a) => Math.max(...a.map((v) => v.pic))),
+            values((a) => sum(a,"duree")),values((a) => sum(a,"prime")),fmtPair(prev.or,m.or)];
+        });
+        return (
+          '<h1>Avant et après</h1><p class="lead">Les dix profils suivent les mêmes règles de décision dans les deux séries. Leurs achats dépendent du solde, des fuites et des reprises. Chaque flèche va de la campagne initiale à la campagne rééquilibrée.</p>' +
+          stats(
+            stat("Premiers essais gagnés", fmtPair(firstWins(old), firstWins(now)), "sur " + old.length + " essais comparables"),
+            stat("Douze cœurs", fmtPair(perfect(old), perfect(now)), "sur ces mêmes premiers essais"),
+            stat("Départs", fmtPair(sum(sent(b), "nombre"), sum(sent(c), "nombre")), "hors renforts invoqués"),
+            stat("Invités", fmtPair(previous(b), previous(c)), "issus des biomes précédents"),
+          ) +
+          pressureChart(b, c) +
+          panel("Difficulté à profil identique",
+            "Les premières colonnes portent sur les profils ayant tenté la carte dans les deux séries. Les moyennes à partir des cœurs portent uniquement sur les victoires communes, y compris après une reprise. La marge correspond aux recettes moins la défense locale.",
+            table(["Carte","Profils communs","Gagnés au 1er","12 ♥ au 1er","Victoires communes","Cœurs","Tours en finale","Défense","Marge","Dégâts utiles"],tableRows)) +
+          marginPanel(b,c) +
+          decisionPanel(c, "après") + decisionPanel(b, "avant") +
+          panel("Masses et compositions",
+            "Le calendrier est indépendant des joueurs. Le pic mesure les départs sur cinq secondes. La durée additionne les défilés, de la première à la dernière apparition. Le plafond réunit butins et primes, hors ville.",
+            table(["Carte","Départs","Invités","Vagues à 5 espèces ou plus","PV","Pic / 5 s","Durée (s)","Primes","Plafond"],mass))
+        );
+      }
+      function pressureChart(b, c) {
+        const measures = {
+          portee: ["Pic à portée des tours", (m) => Math.max(...m.vagues.map((w) => w.pic))],
+          terrain: ["Pic d’ennemis en jeu", (m) => m.pic],
+          rythme: ["Départs en cinq secondes", (m) => Math.max(...m.vagues.map((w) => w.pic))],
+          foule: ["Départs sur la carte", (m) => m.nombre],
+          anciens: ["Ennemis des biomes précédents", (m) => sum(m.vagues, "invites")],
+          variete: ["Espèces différentes sur une vague", (m) => Math.max(...m.vagues.map((w) => Object.keys(w.especes).length))],
+        };
+        if (!b.marges?.temoin || !c.marges?.temoin) {
+          delete measures.portee;
+          delete measures.terrain;
+        }
+        const options = Object.entries(measures).map(([k, [title]]) => [k, title]);
+        const key = Object.hasOwn(measures, U.args.mesure) ? U.args.mesure : options[0][0];
+        const measured = ["portee", "terrain"].includes(key);
+        const source = (s) => measured ? s.marges.temoin : s.cartes;
+        const value = measures[key][1];
+        const data = source(b).map((m, i) => [m.n, value(m), value(source(c)[i])]);
+        const high = Math.max(1, ...data.flatMap(([, x, y]) => [x, y]));
+        const bar = (v, color) => `<span style="height:${145 * v / high}px;background:${color}"></span>`;
+        const bars = data.map(([n, x, y]) => {
+          const label = esc(cid(n) + " · " + c.cartes[n - 1].nom + " · " + nb(x) + " → " + nb(y));
+          return `<a href="${link("cartes", { n })}" title="${label}" aria-label="${label}" class="${n % 5 === 1 ? "newBiome" : ""}">
+             <small>${nb(x)}</small><b>${nb(y)}</b>
+             <div>${bar(x, "#97aeba")}${bar(y, "var(--teal)")}</div>${cid(n)}</a>`;
+        }).join("");
+        const description = measured
+          ? "Même plan de défense initial sur les cartes 6 à 29. Les pics à portée sont échantillonnés tous les quarts de seconde."
+          : "Calendriers des 30 cartes, hors créatures invoquées en combat.";
+        return panel("Pression par carte", description + " Choisissez une carte pour ouvrir ses vagues.",
+          block('<div class="tools">' + choose("Mesure", "mesure", options, key) +
+            '<span><i class="dot" style="background:#97aeba"></i>Avant</span><span><i class="dot" style="background:var(--teal)"></i>Après</span></div>') +
+          '<div class="pressure">' + bars + "</div>");
+      }
+      function decisionPanel(series, label) {
+        if (!series.decisions) return "";
+        const tests = {
+          temoin: "Dernier essai",
+          socle: "Déplacer une tour",
+          anticiper: "Améliorer plus tôt",
+          budget: "Plafond +35 %",
+          luciole: "Ouvrir avec les Lucioles",
+          renfort: "Renforcer la voie du boss",
+          canon: "Remplacer les Snipers par des Canons",
+          usine: "Améliorer les Snipers à l’Usine",
+        };
+        const last = (p) => path(p, series).at(-1);
+        const groups = Object.keys(series.decisions).sort((a,b) => last(a).n - last(b).n).map((p) => {
+          const m = last(p), choices = Object.entries(series.decisions[p]);
+          const rows = choices.map(([id, c]) => [
+            tests[id] + (c.socles ? " · " + c.socles.join(" → ") : ""),
+            c.vie ? html("good", c.vie + " ♥") : html("bad", "Échec V" + c.vague),
+            nb(c.achats ?? m.achats), nb(c.defense), c.tours, nb(c.tirs), nb(c.degats), nb(c.fuites),
+          ]);
+          const ok = choices.filter(([, c]) => c.vie).length;
+          const title = cid(m.n) + " · " + names[p] + " · " + nb(m.depart) + " or au départ · " +
+            (ok ? ok + " choix gagnant" + (ok === 1 ? "" : "s") : "blocage maintenu");
+          return "<details><summary>" + title + "</summary>" + table(
+            ["Changement","Résultat","Achats durables","Défense","Tours","Tirs","Dégâts utiles","Fuites"], rows, [0],
+          ) + "</details>";
+        });
+        return panel("Reprendre après une défaite · " + label,
+          "Chaque ligne reprend la dernière tentative avec le même portefeuille. On change une décision à la fois. Le plafond de défense peut augmenter sans que l’or permette de le dépenser. Les tirs, dégâts et fuites s’arrêtent au résultat indiqué.",
+          groups.join(""));
+      }
+      function marginPanel(b,c) {
+        const initial = b.marges, current = c.marges;
+        if (!initial?.temoin || !initial.retrait || !current?.temoin || !current.retrait) return "";
+        const life = (z) => !z ? "—" : (z.vie ? z.vie + " ♥" : html("bad","Échec V" + z.vague)) + (z.manque ? "*" : "");
+        const line = (k) => initial[k].map((x, i) => {
+          const y = current[k][i];
+          const both = [x,y];
+          const values = (f) => both.map((p) => nb(f(p))).join(" → ");
+          const peak = (p) => Math.max(...p.vagues.map((w) => w.pic));
+          return [maplink(x.n), x.retrait || "—", life(x), life(y), k === "temoin" ? life(initial.reduction?.[i]) : "—",
+            values((p) => p.tours), values((p) => p.defense), values((p) => p.tirs), values((p) => p.degats),
+            values((p) => p.pic), values(peak), values((p) => sum(p.vagues,"exposition") / Math.max(1,sum(p.vagues,"cibles")))];
+        });
+        const head = ["Carte","Socle retiré","Avant","Après","Avant −10 %","Tours","Dépense","Tirs","Dégâts","Pic en jeu","À portée","Exposition (s)"];
+        const alive = (s) => s.filter(win).length;
+        return panel("Combien de tours sont nécessaires ?",
+          "Essais isolés sur C06 à C29. Chaque carte repart du solde après achats permanents et du plan de Référence ajustée de la série initiale. La colonne −10 % réduit les dégâts de base arrondis de tous les rangs sur la version initiale. Un astérisque signale au moins un achat impossible au moment prévu.",
+          block("Avec une tour de moins, " + alive(initial.retrait) + " cartes résistent avant et " + alive(current.retrait) +
+            " après, sur " + initial.retrait.length + ". La tour retirée est celle qui avait infligé le moins de dégâts utiles sur la carte initiale. Son éventuel soutien disparaît aussi. Ce test ne cherche pas le minimum absolu.") +
+          table(head,line("retrait")) +
+          "<details><summary>Défenses complètes et baisse générale des dégâts</summary>" + table(head,line("temoin")) + "</details>" +
+          block("Les totaux s’arrêtent à la défaite. À portée indique le maximum de cibles simultanément accessibles. L’exposition est le temps moyen à portée par corps observé, tous socles confondus. Échantillonnage toutes les 0,25 s. Les passages plus courts peuvent échapper au relevé.")
         );
       }
       function economy() {
@@ -1128,6 +1324,7 @@
             `<b>${i + 1}</b> · ${esc(w.titre)}`,
             w.voies,
             w.nombre,
+            w.invites ?? "—",
             Object.keys(w.especes).length,
             nb(w.pv),
             nb(w.duree),
@@ -1193,6 +1390,7 @@
                 "Vague",
                 "Voies",
                 "Départs",
+                "Invités",
                 "Espèces",
                 "PV",
                 "Durée",
@@ -1209,10 +1407,10 @@
                 "Trajet max.",
               ],
               byWave,
-              [8],
+              [9],
             ),
           ) +
-          `<details><summary>Ordre des groupes et couverture de chaque socle</summary>${block(c.vagues.map((w, i) => `<p><b>V${i + 1}</b> · ${w.groupes.map(([k, a]) => esc(k) + " × " + a).join(" → ")}</p>`).join(""))}${block("Longueurs de voie · " + c.longueurs.map(nb).join(" / ") + ". Couverture estimée au rayon de base de Luciole, par pas de huit unités au sol.")}${table(
+          `<details><summary>Ordre des groupes et couverture de chaque socle</summary>${block(c.vagues.map((w, i) => `<p><b>V${i + 1}</b> · ${w.groupes.map(([k, a]) => esc(k) + " × " + a).join(" → ")}${w.origines ? '<br><small>' + Object.entries(w.origines).map(([k,a]) => esc(k) + " · " + nb(a)).join(" / ") + '</small>' : ""}</p>`).join(""))}${block("Longueurs de voie · " + c.longueurs.map(nb).join(" / ") + ". Couverture estimée au rayon de base de Luciole, par pas de huit unités au sol.")}${table(
             ["Socle", ...c.longueurs.map((_, i) => "Voie " + (i + 1))],
             c.couverture.map((z, i) => [i + 1, ...z.map(nb)]),
           )}</details>` +
@@ -1380,6 +1578,7 @@
               [
                 "Vague",
                 "Or au départ",
+                "Achats entre vagues",
                 "Défense",
                 "Tours",
                 "Actives",
@@ -1397,6 +1596,7 @@
               inGame.map((w, i) => [
                 play(p, i + 1 + " · " + esc(w.titre), n, e, i + 1),
                 nb(w.or),
+                nb(w.investi || 0),
                 nb(w.depense),
                 Object.keys(w.tours).length,
                 build(w).length,
@@ -1706,6 +1906,7 @@
                 changes = m.vagues.flatMap((w, j) => {
                   const z = old.vagues[j];
                   let f = [];
+                  if (z.nombre !== w.nombre) f.push(z.nombre + " → " + w.nombre + " départs");
                   if (z.duree !== w.duree) f.push(nb(z.duree) + " → " + nb(w.duree) + " s");
                   if (z.vitesse !== w.vitesse) f.push("hâte " + z.vitesse + " → " + w.vitesse + " %");
                   return f.length ? ["V" + (j + 1) + " · " + f.join(", ")] : [];
@@ -1736,8 +1937,9 @@
               const old = prev.cartes[i],
                 z = m.vagues.at(-1),
                 q = old.vagues.at(-1);
-              if (q.duree === z.duree && q.vitesse === z.vitesse) return [];
+              if (q.duree === z.duree && q.vitesse === z.vitesse && q.nombre === z.nombre) return [];
               const ps = P.filter((p) => [D.apres, prev].every((a) => ok(p, a).length >= m.n));
+              if (!ps.length) return [];
               const stats = (a) => ps.map((p) => ok(p, a)[i].vagues.at(-1)),
                 a = stats(prev),
                 b = stats(D.apres);
@@ -1887,12 +2089,18 @@
               [1],
             ) +
               block(
-                "<p><b>Référence et Intégral.</b> Deux budgets optimisés. Intégral mobilise les neuf modèles. Ces témoins peuvent dépenser après la victoire finale pour compléter la collection. Les autres profils investissent avant les combats.</p>" +
+                "<p><b>Référence et Intégral.</b> Deux budgets optimisés. Intégral prévoit de mobiliser les neuf modèles. Ces témoins peuvent dépenser après la victoire finale pour compléter la collection. Les autres profils investissent avant les combats.</p>" +
                   (A.parties.sobre
                     ? "<p><b>Référence ajustée.</b> La quatrième Luciole de C21 passe du socle 10 au 26. Les budgets des cartes 25, 28 et 30 reprennent ceux du témoin Intégral.</p>"
                     : "") +
                   (A.parties.prevoyant
                     ? "<p><b>Mixte et Tacticien ajustés.</b> Mêmes erreurs que les profils d’origine. Réparations ciblées dès C20, achats recentrés sur le Canon et les modules utiles, puis budgets de défense révisés. En C28, les Lucioles ouvrent devant les Canons. Les variantes modifient plusieurs décisions ensemble.</p>"
+                    : "") +
+                  (A.parties.mixte_cible
+                    ? "<p><b>Achats ciblés.</b> Ces deux essais supplémentaires gardent les erreurs des variantes ajustées. Le Mixte répare deux commerces de plus en C20. Le Tacticien équipe le Canon en C20, finance cinq lieux en C21 et C22 et prépare Givre en C26. Tous deux donnent la priorité à l’étude de Carillon dès C23 et relèvent le budget de C30 après une défaite. Ces variantes ont été testées sur la nouvelle campagne.</p>"
+                    : "") +
+                  (A.parties.avant_finale
+                    ? "<p><b>Achats avant la finale.</b> Même plan que Référence ajustée. La dernière préparation en C30 sert à financer les apparences des Constellations et les modules encore manquants.</p>"
                     : "") +
                   (A.parties.sans
                     ? "<p><b>Sans achats.</b> Le profil Mixte conserve la défense locale, sans investir dans la ville, les technologies, les modules ni l’Usine.</p>"
@@ -1949,6 +2157,7 @@
           .join("");
         $("vue").innerHTML = {
           synthese: summary,
+          comparaison: comparisonPage,
           economie: economy,
           cartes: mapPage,
           journal,
@@ -1976,6 +2185,8 @@
         const raw = Uint8Array.from(atob($("mesures").textContent.trim()), (c) => c.charCodeAt(0));
         const data = new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"));
         D = await new Response(data).json();
+        if (!D.avant || D.avant.cartes[0].vagues[0].invites == null || D.apres.cartes[0].vagues[0].invites == null)
+          delete pages.comparaison;
         $("date").textContent =
           "Équilibrage · " +
           new Date(D.date + "T12:00:00").toLocaleDateString("fr-FR", {

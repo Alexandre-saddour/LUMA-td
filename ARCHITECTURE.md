@@ -2,7 +2,9 @@
 
 [Le niveau du jardin](scenes/niveau_01.tscn) réunit deux éléments indépendants. La **carte** fournit le chemin, les socles, leur occupation initiale, le décor et le thème. La **définition du niveau** fournit les règles, les vagues et le catalogue des tours. Plusieurs niveaux peuvent partager une carte ou réutiliser les mêmes espèces.
 
-[**Équilibrage du 28 décembre**](EQUILIBRAGE_2026-12-28.md) · [Rapport interactif des dix profils](EQUILIBRAGE_2026-12-28.html) · [Tier list des tours et modules](EQUILIBRAGE_2026-12-28.html#tiers)
+[**Équilibrage du 29 décembre**](EQUILIBRAGE_2026-12-29.md) · [Comparaison des vagues et des défenses](EQUILIBRAGE_2026-12-29.html#comparaison) · [Journal des parties](EQUILIBRAGE_2026-12-29.html#journal) · [Tours et modules](EQUILIBRAGE_2026-12-29.html#tiers)
+
+[Équilibrage du 28 décembre](EQUILIBRAGE_2026-12-28.md) · [Rapport interactif des dix profils](EQUILIBRAGE_2026-12-28.html) · [Tier list des tours et modules](EQUILIBRAGE_2026-12-28.html#tiers)
 
 [Bilan du 24 décembre](EQUILIBRAGE_2026-12-24.md) · [Rapport du 24 décembre](EQUILIBRAGE_2026-12-24.html)
 
@@ -15,7 +17,7 @@ Après `godot --headless --import`, passer les noms de la dernière colonne à [
 | Changement | Lire en premier | Scénarios |
 | --- | --- | --- |
 | Sauvegarde en cours de vague | [RunSnapshot](scripts/infrastructure/run_snapshot.gd), puis `capture_state` et `restore_state` de l’objet concerné | `reprise checkpoint specialisations_combat` |
-| Effectifs, formations, PV et plafond des recettes | [BiomeRoster](scripts/domain/definitions/biome_roster.gd), [mesures par carte](tests/support/calendrier.gd), [pilote](tests/support/joueur.gd) | `pression boutique` puis [campagnes complètes](tests/simuler.sh) |
+| Effectifs, formations, PV et plafond des recettes | [BiomeRoster](scripts/domain/definitions/biome_roster.gd), [escortes](scripts/domain/definitions/visitor_waves.gd), [mesures par carte](tests/support/calendrier.gd), [pilote](tests/support/joueur.gd) | `pression boutique` puis [campagnes complètes](tests/simuler.sh) |
 | Campagne, prologue, nouvelle partie | [CampaignProgress](scripts/application/campaign_progress.gd), [PlayerProfile](scripts/application/player_profile.gd) | `skip_story campagne admin succes` |
 | Commandes de ville et achats | [CityActions](scripts/application/city_actions.gd), [Research](scripts/domain/research.gd) | `ville technologies modules usine` |
 | Vie de la ville | [Ambiance](ville/archipel/vie/ambiance.gd), [habitants](ville/archipel/vie/habitants.gd), [mécanismes](ville/archipel/vie/mecanismes.gd) | `vie_ville dessins_ville ressources_ville ville navettes calques zoom_ville reconstruction skins_ville transitions` |
@@ -105,6 +107,8 @@ Les [30 niveaux](content/levels) sont répartis en [six biomes](content/biomes).
 `_accompany` remplace les premières créatures d’un groupe de l’espèce initiale sans décaler les apparitions suivantes. Carapace arrive seule au Jardin puis par deux sur le Sillon. Ensuite, les groupes de Carapace, Bouchon et Duvet comptent trois créatures. Le [test de pression](tests/pression.gd) vérifie les rencontres, les effectifs et les budgets de la campagne.
 
 Le numéro de carte définit les espèces locales accessibles. `visitors` choisit les renforts programmés des biomes antérieurs et `final_power` calibre les PV hors boss. Les cartes 1 à 4 commencent par l’espèce à découvrir. Sur la cinquième, le boss arrive une seule fois, vers la fin de la quinzième vague. Le calendrier produit des ressources propres à la carte, communes à la simulation et au bestiaire. Les identifiants de sauvegarde restent indépendants de cet ordre.
+
+À partir de la carte 8, les premières entrées de `visitors` gardent leur ordre historique, à raison de deux entrées au minimum ou d’une par biome antérieur. Ajouter les nouveaux invités à la fin de la liste. [VisitorWaves](scripts/domain/definitions/visitor_waves.gd) indique pour chaque vague modifiée son numéro à l’écran, la formation, les deux espèces, le nombre de départs supplémentaires et la durée du défilé. Les deux premières vagues restent disponibles pour présenter les découvertes. Les nouveaux butins sont déduits des primes, d’abord sur la vague concernée puis sur les suivantes et enfin sur les précédentes si nécessaire. [Pression](tests/pression.gd) contrôle le plafond de chaque carte et le portail de chaque boss.
 
 [MobState](scripts/domain/mob_state.gd) conserve les états et les temps de recharge d’une créature. [Encounters](scripts/domain/encounters.gd) gère les champs, les soins et les renforts. Les wagons et les bourgeons gardent une référence à leur chef. Les deux fleurs de Duolys partagent les mêmes PV et ne comptent que pour une seule entrée.
 
@@ -273,6 +277,8 @@ La Luciole offerte du jardin (`LevelDefinition.fallback_tower`) reste prioritair
 [Preferences](scripts/infrastructure/preferences.gd) enregistre dans `user://citadelle.cfg` le profil et l’instantané de la partie active avec [RunSnapshot](scripts/infrastructure/run_snapshot.gd). En l’absence de ce profil, la campagne démarre avec les valeurs par défaut, sans reprise de progression ni de réglages. Les anciens fichiers `user://archipel.cfg` et `user://jardin.cfg` restent intacts. Le niveau, les vagues, les tours, les ennemis, les projectiles et les effets de combat sont reconstruits au chargement sans rejouer leurs transactions.
 
 Chaque objet définit ses valeurs persistantes dans `capture_state` et les vérifie dans `restore_state`. Une clé historique comme `_next` reste stable si la variable change de nom. `RunSnapshot` relie les acteurs par identifiant et adapte les anciens fichiers. `TowerShop` attribue un `build_id` par construction. Une revente suivie d’une reconstruction sur le même socle conserve ainsi la source d’un tir en vol. Quand `shop.last_build_id` manque, le chargement convertit les anciens identifiants Godot. Le [fichier de référence d’Opale](tests/fixtures/opale_v4.cfg) provient de la version précédente du code. [Le scénario de reprise](tests/reprise.gd) rejoue sa vague et vérifie le résultat.
+
+La version 8 introduit les nouvelles formations et la redistribution des primes. À partir de la carte 7, une reprise de version antérieure conserve les départs et les primes de la carte en cours sur une copie locale de sa définition. Une nouvelle sauvegarde de cette partie garde le calendrier de version 7. La carte suivante utilise la version courante.
 
 En version 7, le champ `previous_round` identifie la finale de la clairière qui commence par les Pom. Cette formation est de nouveau celle de la campagne. Si le champ est absent dans une sauvegarde de version 7 prise pendant cette finale, `WaveRun.keep_order` conserve les Filous en tête pour cette vague et recale le prochain départ. Les tests de [pression](tests/pression.gd) couvrent les deux ordres et les reprises successives.
 

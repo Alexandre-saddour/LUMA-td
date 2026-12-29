@@ -3,6 +3,8 @@ extends SceneTree
 ## Une ligne JSON par tentative, y compris les défaites annulées par le jeu.
 const Joueur := preload("res://tests/support/joueur.gd")
 const Variante := preload("res://tests/support/variantes.gd")
+var joueur: Joueur
+var permanents := 0
 var vague: Dictionary
 var passages: Array
 var jeu: Simulation
@@ -28,7 +30,7 @@ func _initialize() -> void:
 
 func _jouer(id: String, dossier: String) -> void:
 	var sortie := FileAccess.open(dossier.path_join(id + ".jsonl"), FileAccess.WRITE)
-	var joueur: Joueur = Variante.new(id) if id in Variante.BASE else Joueur.new(id)
+	joueur = Variante.new(id) if id in Variante.BASE else Joueur.new(id)
 	var s := Luma.new_session()
 	s.profile.wallet = GoldWallet.new(0)
 	s.profile.prologue = "intro"
@@ -101,6 +103,9 @@ func _debut(numero: int) -> void:
 	vague = {"titre":spec.title,"or":jeu.gold,"vie":jeu.life,"depense":jeu.tower_spending,
 		"portails":jeu.open_portals,"degats":0,"soins":0,"exces":0,"butin":0,"vol":0,
 		"restitue":0,"trajet":0.0,"pic":0,"tours":{},"fuites":{},"pv":0,"pvRenforts":0}
+	if numero > 1 and joueur.purchases != permanents:
+		vague.investi = joueur.purchases - permanents
+	permanents = joueur.purchases
 	for t in jeu.towers:
 		if t:
 			vague.tours[str(t.slot+1)] = [t.definition.id,t.level+1,t.paid,t.specialization,t.fitted.duplicate(),0,0]

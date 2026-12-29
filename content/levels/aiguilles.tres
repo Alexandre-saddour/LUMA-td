@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
 [ext_resource type="Resource" path="res://content/species/carapace.tres" id="carapace"]
 [ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
+[ext_resource type="Resource" path="res://content/species/pogo.tres" id="pogo"]
+[ext_resource type="Resource" path="res://content/species/bouchon.tres" id="bouchon"]
 
 [resource]
 script = ExtResource("level")
@@ -28,5 +30,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 17.0
-visitors = Array[ExtResource("species")]([ExtResource("carapace"), ExtResource("meduse")])
+visitors = Array[ExtResource("species")]([ExtResource("carapace"), ExtResource("meduse"), ExtResource("pogo"), ExtResource("bouchon")])
 defeat_hint = "Les deux grandes pointes ont chacune leur voie.\nPrépare aussi le losange du milieu."

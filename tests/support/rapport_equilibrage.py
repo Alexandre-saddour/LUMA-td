@@ -34,7 +34,8 @@ def campagne(dossier, profil, cartes, essais):
             assert v["gains"] == v["butin"] + v["prime"] + v["ville"] - v["vol"] + v["restitue"]
             if i:
                 prec = vagues[i-1]
-                assert prec["or"] + prec["gains"] - v["or"] == v["depense"] - prec["depense"]
+                assert 0 <= v.get("investi", 0) <= m["achats"]
+                assert prec["or"] + prec["gains"] - v["or"] == v["depense"] - prec["depense"] + v.get("investi", 0)
                 assert prec["reste"] == v["vie"]
             for j, t in v["tours"].items():
                 assert len(t[4]) <= 2 and len(t[4]) == len(set(t[4]))
@@ -51,7 +52,9 @@ def campagne(dossier, profil, cartes, essais):
             assert any(sum(p[2] for p in m["panier"][i:]) == apres_victoire
                        for i in range(len(m["panier"]) + 1))
             m["apresVictoire"] = apres_victoire
-        assert m["depart"] - m["achats"] + apres_victoire - vagues[0]["depense"] == vagues[0]["or"]
+        entre_vagues = sum(v.get("investi", 0) for v in vagues[1:])
+        assert entre_vagues + apres_victoire <= m["achats"]
+        assert m["depart"] - m["achats"] + apres_victoire + entre_vagues - vagues[0]["depense"] == vagues[0]["or"]
         if m["vie"]:
             assert len(vagues) == len(cartes[numero-1]["vagues"])
             assert m["gains"] == sum(v["gains"] for v in vagues)
@@ -70,12 +73,34 @@ def serie(dossier, profils):
     data = charger(dossier / "calendrier.json")
     cartes = data["cartes"]
     assert cartes and all(c["n"] == i and c["vagues"] for i, c in enumerate(cartes, 1))
+    for c in cartes:
+        for v in c["vagues"]:
+            if "origines" in v:
+                assert sum(v["origines"].values()) == v["nombre"]
+                assert v["invites"] == v["nombre"] - v["origines"].get(c["biome"], 0)
     assert set(profils) == data["profils"].keys()
     data["parties"] = {p: campagne(dossier, p, cartes, data["profils"][p][-1]) for p in profils}
     for variante, base in data.get("variantes", {}).items():
         if (dossier / (variante + ".jsonl")).exists():
             data["parties"][variante] = campagne(dossier, variante, cartes, data["profils"][base][-1])
     return data
+
+
+def marges(dossier):
+    """Les trois contre-essais indépendants utilisent le même journal de pose."""
+    resultat = {}
+    for mode in ("temoin", "retrait", "reduction"):
+        journal = [json.loads(s) for p in dossier.glob(f"{mode}-*.jsonl") for s in p.read_text().splitlines()]
+        if not journal:
+            continue
+        journal.sort(key=lambda x: x["n"])
+        assert [x["n"] for x in journal] == list(range(6, 30)), (dossier, mode)
+        for m in journal:
+            assert m["vague"] == len(m["vagues"]) and m["vie"] == m["vagues"][-1]["reste"]
+            assert bool(m["retrait"]) == (mode == "retrait")
+            assert all(v["pic"] >= v["especes"] and v["exposition"] >= 0 for v in m["vagues"])
+        resultat[mode] = journal
+    return resultat
 
 
 def classement(banc, cas):
@@ -140,6 +165,22 @@ def archive(chemin):
 
 def lecture(dossier):
     data = serie(dossier, PROFILS + TEMOINS)
+    if essais := marges(dossier):
+        data["marges"] = essais
+    for fichier in sorted(dossier.glob("decisions-*.json")):
+        profil = fichier.stem.removeprefix("decisions-")
+        dernier = data["parties"][profil][-1]
+        cas = charger(fichier)
+        temoin = cas["temoin"]
+        assert not dernier["vie"] and not temoin["vie"]
+        assert temoin["vague"] == len(dernier["vagues"]) and temoin["defense"] == dernier["defense"]
+        assert temoin["degats"] == sum(v["degats"] for v in dernier["vagues"])
+        assert temoin["tirs"] == sum(t[5] for v in dernier["vagues"] for t in v["tours"].values())
+        assert temoin["fuites"] == sum(sum(v["fuites"].values()) for v in dernier["vagues"])
+        for m in cas.values():
+            assert 1 <= m["vague"] <= len(data["cartes"][dernier["n"]-1]["vagues"])
+            assert 0 <= m.get("achats", dernier["achats"]) <= dernier["depart"]
+        data.setdefault("decisions", {})[profil] = cas
     reparations = charger(dossier / "reparations.json")
     for p, journal in data["parties"].items():
         victoires = [m for m in journal if m["vie"]]

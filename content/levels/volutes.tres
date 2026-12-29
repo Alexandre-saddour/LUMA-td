@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://content/species/filou.tres" id="filou"]
 [ext_resource type="Resource" path="res://content/species/moussu.tres" id="moussu"]
 [ext_resource type="Resource" path="res://content/species/chapardeur.tres" id="chapardeur"]
+[ext_resource type="Resource" path="res://content/species/bouchon.tres" id="bouchon"]
+[ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
 
 [resource]
 script = ExtResource("level")
@@ -29,5 +31,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 20.0
-visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("moussu"), ExtResource("chapardeur")])
+visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("moussu"), ExtResource("chapardeur"), ExtResource("bouchon"), ExtResource("galeo")])
 defeat_hint = "Prépare la grande boucle du milieu avant\nl’ouverture du portail du haut."

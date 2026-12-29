@@ -18,6 +18,8 @@ extends Resource
 @export var roster: BiomeRoster
 ## Les invités sont des espèces ordinaires rencontrées sur les îles précédentes.
 @export var visitors: Array[Species]
+## Propre à la copie d'une carte reprise sur le calendrier de la version 7.
+var previous_formations := false
 ## Multiplicateur de PV de la dernière vague, hors boss.
 @export var final_power := 4.1
 ## Départ et arrivée de référence du saut de Sautille en fractions de piste.

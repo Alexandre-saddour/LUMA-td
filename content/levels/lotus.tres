@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
 [ext_resource type="Resource" path="res://content/species/figue.tres" id="figue"]
 [ext_resource type="Resource" path="res://content/species/boreole.tres" id="boreole"]
+[ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
 
 [resource]
 script = ExtResource("level")
@@ -30,5 +32,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 33.0
-visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("lampion"), ExtResource("figue"), ExtResource("boreole")])
+visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("lampion"), ExtResource("figue"), ExtResource("boreole"), ExtResource("galeo"), ExtResource("duvet")])
 defeat_hint = "Les pétales du bas ont leurs propres portails.\nCouvre-les avant les vagues 6 et 10."

@@ -16,6 +16,7 @@ func discovery(index: int) -> Species:
 		return null
 	return units[index + 1 if index > 0 and companion else index]
 
+const VisitorWaves := preload("visitor_waves.gd")
 # Temps entre la première et la dernière apparition, en secondes de jeu.
 const SPANS := [34, 54, 59, 56, 61, 58, 62, 67, 70, 67, 72, 81, 77, 85, 90]
 const CROWD := 3
@@ -113,8 +114,8 @@ func is_valid() -> bool:
 		seen[units[i].id] = true
 	return true
 
-func make_waves(number: int, visitors: Array[Species], final_power: float,
-		legacy_garden := false) -> Array[WaveDefinition]:
+func make_waves(number: int, guests: Array[Species], final_power: float,
+		legacy_garden := false, previous_formations := false) -> Array[WaveDefinition]:
 	var result: Array[WaveDefinition] = []
 	if number < 1 or not is_valid():
 		return result
@@ -122,6 +123,9 @@ func make_waves(number: int, visitors: Array[Species], final_power: float,
 	var garden := number == 1 and not legacy_garden
 	var schedule: Array = GARDEN if garden else SCHEDULES[latest]
 	var biome := floori((number - 1) / 5.0)
+	# Les premières fiches forment la rotation historique. Les suivantes sont
+	# réservées aux formations nommées pour préserver les rencontres spéciales.
+	var visitors := guests.slice(0, maxi(2, biome)) if number in VisitorWaves.PLANS else guests
 	var regulars := mini(latest + 1, 4)
 	var loot := 0
 	var weights: Array[int] = []
@@ -200,15 +204,45 @@ func make_waves(number: int, visitors: Array[Species], final_power: float,
 	var pool := maxi(0, GOLD[mini(number, GOLD.size()) - 1] - loot - MIN_REWARD * result.size())
 	# Financer les ralentissements et les lignes de tirs lourds avant les
 	# assauts. Le plafond de la carte et les butins restent indépendants.
-	if number in [26, 28, 30]:
+	if number in [26, 28, 30] or (number == 7 and not previous_formations):
 		weights.reverse()
+	if number == 28 and not previous_formations:
+		# Sur la Herse, laisser le temps de financer la troisième entrée.
+		for j in 3:
+			weights[j] += 180
+			weight += 180
 	for j in result.size():
 		var part := weights[j]
 		var extra := roundi(float(pool) * part / weight)
 		result[j].reward = MIN_REWARD + extra
 		pool -= extra
 		weight -= part
+	if not previous_formations and number in VisitorWaves.PLANS:
+		_escorts(result, number, guests)
 	return result
+
+func _escorts(waves: Array[WaveDefinition], number: int, guests: Array[Species]) -> void:
+	var units_by_id := {}
+	for guest in guests:
+		units_by_id[guest.id] = guest
+	var cost := 0
+	for i in waves.size():
+		var wave := waves[i]
+		cost += VisitorWaves.arrange(wave, number, i + 1, units_by_id)
+		# La garde du Grand Chêne se renforce sur les six dernières vagues.
+		if number == 10 and i >= 9:
+			wave.power *= 1.0 + .11 * (i - 8)
+		# Chaque escorte remplace une partie des primes par du butin.
+		# Prendre d'abord sur sa vague et les suivantes pour protéger l'ouverture.
+		var paid := mini(cost, wave.reward - MIN_REWARD)
+		wave.reward -= paid
+		cost -= paid
+	for i in range(waves.size() - 1, -1, -1):
+		if not cost:
+			break
+		var paid := mini(cost, waves[i].reward - MIN_REWARD)
+		waves[i].reward -= paid
+		cost -= paid
 
 ## Remplacer la tête du premier groupe local sans modifier les heures de
 ## départ, les invités, ni le nombre de créatures d'une sauvegarde en cours.

@@ -24,7 +24,7 @@ attendre() {
     return "$statut"
 }
 # Quatre instances au maximum pour limiter le chargement des textures.
-for lot in 'decouverte prudent collection depensier' 'impatient mixte minimaliste tacticien' 'batisseur specialiste reference integral' 'sobre sans prevoyant econome'; do
+for lot in 'decouverte prudent collection depensier' 'impatient mixte minimaliste tacticien' 'batisseur specialiste reference integral' 'sobre sans prevoyant econome' 'mixte_cible tacticien_cible avant_finale'; do
     jobs=""
     for profil in $lot; do
         mesurer campagnes "$profil" "$profil" &

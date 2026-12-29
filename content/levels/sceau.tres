@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://content/species/sablot.tres" id="sablot"]
 [ext_resource type="Resource" path="res://content/species/boreole.tres" id="boreole"]
 [ext_resource type="Resource" path="res://content/species/ruchou.tres" id="ruchou"]
+[ext_resource type="Resource" path="res://content/species/meduse.tres" id="meduse"]
 
 [resource]
 script = ExtResource("level")
@@ -31,5 +32,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 48.0
-visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("moussu"), ExtResource("sablot"), ExtResource("boreole"), ExtResource("ruchou")])
+visitors = Array[ExtResource("species")]([ExtResource("pom"), ExtResource("moussu"), ExtResource("sablot"), ExtResource("boreole"), ExtResource("ruchou"), ExtResource("meduse")])
 defeat_hint = "Les quatre portails sont ouverts dès le départ.\nDéfends chaque losange dès la première vague."

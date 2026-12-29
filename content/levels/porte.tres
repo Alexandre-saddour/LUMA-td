@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://content/species/galeo.tres" id="galeo"]
 [ext_resource type="Resource" path="res://content/species/boreole.tres" id="boreole"]
 [ext_resource type="Resource" path="res://content/species/carillon.tres" id="carillon"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
 
 [resource]
 script = ExtResource("level")
@@ -31,6 +32,6 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 38.0
-visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("boreole"), ExtResource("carillon")])
+visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("lampion"), ExtResource("galeo"), ExtResource("boreole"), ExtResource("carillon"), ExtResource("duvet")])
 defeat_hint = "Protège les deux ailes du haut, puis les entrées\ndu bas aux vagues 6 et 11."
 shortcut = Vector2(0.5, 0.82)

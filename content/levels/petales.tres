@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://content/species/vifollet.tres" id="vifollet"]
 [ext_resource type="Resource" path="res://content/species/figue.tres" id="figue"]
 [ext_resource type="Resource" path="res://content/species/perline.tres" id="perline"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
+[ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
 
 [resource]
 script = ExtResource("level")
@@ -30,5 +32,5 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 23.5
-visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("vifollet"), ExtResource("figue"), ExtResource("perline")])
+visitors = Array[ExtResource("species")]([ExtResource("filou"), ExtResource("vifollet"), ExtResource("figue"), ExtResource("perline"), ExtResource("duvet"), ExtResource("lampion")])
 defeat_hint = "Les deux pétales se rejoignent à la serre.\nDéfends les boucles de part et d’autre."

@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var connus := {}
 	var total := 0
 	var foule := 0
+	var signatures := []
 	var cartes := {}
 	for fichier in ResourceLoader.list_directory(Luma.LEVELS):
 		if fichier.ends_with(".tres"):
@@ -24,9 +25,14 @@ func _initialize() -> void:
 		_verifier(niveau.validation_error().is_empty(), "Ressources valides • %d" % n)
 		_verifier(livre.gold == BiomeRoster.GOLD[n-1], "Budget respecté malgré les escortes • %d" % n)
 		_rencontres(niveau, connus, biome)
+		if n in BiomeRoster.VisitorWaves.PLANS:
+			_formations(niveau, signatures)
 		total += niveau.waves.size()
 		foule += livre.total
-	_verifier(total == 328 and foule == 19956, "Effectif des six biomes")
+	_verifier(total == 328 and foule == 23868, "Effectif des six biomes")
+	_verifier(signatures.size() == 23, "Un rythme propre à chaque carte à partir de la huitième")
+	for n in [7, 10, 16, 28, 30]:
+		_reprise_formations(n)
 	_reprise()
 	_relais()
 	_ronde()
@@ -41,6 +47,78 @@ func _initialize() -> void:
 	})
 	print("Pression • %d vagues • %d ennemis • %d erreur(s)" % [total, foule, erreurs])
 	quit(int(erreurs > 0))
+
+func _formations(niveau: LevelDefinition, signatures: Array) -> void:
+	var n := niveau.number
+	var plans: Dictionary = BiomeRoster.VisitorWaves.PLANS[n]
+	var precedente := niveau.roster.make_waves(n, niveau.visitors, niveau.final_power, false, true)
+	var signature := []
+	var formes := {}
+	var invites := {}
+	for i in niveau.waves.size():
+		var definition := niveau.waves[i]
+		var avant := WaveRun.new(precedente[i])
+		var apres := WaveRun.new(definition)
+		var plan: Array = plans.get(i + 1, [])
+		signature.append(plan[0] if plan else -1)
+		if plan:
+			formes[plan[0]] = true
+			_verifier(i >= 2 and apres.scheduled == avant.scheduled + plan[3],
+					"Effectif ajouté après les découvertes • %d V%d" % [n, i + 1])
+			for j in [1, 2]:
+				var espece: Species = Luma.campaign().species[plan[j]]
+				_verifier(espece in niveau.visitors and apres._species.count(espece) > avant._species.count(espece),
+						"Invité de la formation • %d V%d • %s" % [n, i + 1, espece.id])
+		else:
+			_verifier(apres._species == avant._species and apres._times == avant._times, "Défilé conservé • %d V%d" % [n, i+1])
+		if avant.boss:
+			var voies := 3 if n <= 15 else 4
+			_verifier(avant.boss_index % voies == apres.boss_index % voies, "Portail du boss • %d" % n)
+		for g in definition.groups:
+			if g.species in niveau.visitors:
+				invites[g.species] = true
+	_verifier(invites.size() == niveau.visitors.size(), "Chaque visiteur annoncé participe • %d" % n)
+	_verifier(formes.size() >= 3 and signature not in signatures, "Alternance des groupes • %d" % n)
+	signatures.append(signature)
+
+# Reprise au milieu du flux, puis seconde sauvegarde de la même carte.
+# Les anciens et nouveaux défilés doivent rester indépendants.
+func _reprise_formations(n: int) -> void:
+	var scene = load("res://scenes/niveau_%02d.tscn" % n).instantiate()
+	var niveau: LevelDefinition = scene.level
+	var carte: BoardLayout = scene.carte.layout()
+	scene.free()
+	var actuelle := niveau.waves
+	for ancienne in [true, false]:
+		var original := niveau
+		if ancienne:
+			original = niveau.duplicate()
+			original.waves = niveau.roster.make_waves(n, niveau.visitors, niveau.final_power, false, true)
+		var session := Luma.new_session()
+		session.start(original, carte)
+		var jeu := session.game
+		jeu.wave = jeu.waves.size() - 1
+		jeu.launch()
+		var active := jeu.current_wave
+		jeu.step(active._times[6])
+		var data := Snapshot.capture(session)
+		if ancienne:
+			data.version = 7
+		for fois in 2:
+			var suite := Luma.new_session()
+			suite.profile.wallet = GoldWallet.new(jeu.gold)
+			if not Snapshot.resume(suite, niveau, carte, data):
+				_verifier(false, "Reprise du calendrier • %d" % n)
+				return
+			var vague := suite.game.current_wave
+			_verifier(vague._species == active._species and vague._times == active._times
+					and vague.spawned == active.spawned and vague._elapsed == active._elapsed
+					and suite.game.mobs.size() == jeu.mobs.size(), "Calendrier et créatures • %d" % n)
+			for i in jeu.waves.size():
+				_verifier(suite.game.waves[i].definition.reward == jeu.waves[i].definition.reward,
+						"Prime conservée à la reprise • %d V%d" % [n, i+1])
+			data = Snapshot.capture(suite)
+		_verifier(niveau.waves == actuelle, "Ressource de campagne intacte • %d" % n)
 
 func _rencontres(niveau: LevelDefinition, connus: Dictionary, biome: int) -> void:
 	var n := niveau.number

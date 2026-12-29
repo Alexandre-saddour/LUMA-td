@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://content/species/moussu.tres" id="moussu"]
 [ext_resource type="Resource" path="res://content/species/chapardeur.tres" id="chapardeur"]
 [ext_resource type="Resource" path="res://content/species/boreole.tres" id="boreole"]
+[ext_resource type="Resource" path="res://content/species/bouchon.tres" id="bouchon"]
+[ext_resource type="Resource" path="res://content/species/duvet.tres" id="duvet"]
 
 [resource]
 script = ExtResource("level")
@@ -30,6 +32,6 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 30.0
-visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("moussu"), ExtResource("chapardeur"), ExtResource("boreole")])
+visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("moussu"), ExtResource("chapardeur"), ExtResource("boreole"), ExtResource("bouchon"), ExtResource("duvet")])
 defeat_hint = "Les trois rubans restent séparés. Essaie\nles socles entre deux bandes pour les couvrir."
 shortcut = Vector2(0.46, 0.68)

@@ -7,6 +7,7 @@ func _initialize() -> void:
 	var cartes := []
 	var total := 0
 	var ennemis := 0
+	var origines := {}
 	for n in range(1,31):
 		var scene = load("res://scenes/niveau_%02d.tscn" % n).instantiate()
 		var plateau: BoardLayout = scene.carte.layout()
@@ -14,15 +15,23 @@ func _initialize() -> void:
 		scene.free()
 		var vagues := []
 		var livre := Bestiary.new(niveau)
+		for espece in niveau.discoveries:
+			origines[espece.id] = niveau.biome
 		total += livre.gold
 		ennemis += livre.total
 		for definition in niveau.waves:
 			var vague := WaveRun.new(definition)
 			var groupes := []
 			var especes := {}
+			var invites := 0
+			var biomes := {}
 			var pv := 0
 			for g in definition.groups:
 				var nom := g.species.display_name
+				var origine: String = origines[g.species.id]
+				biomes[origine] = biomes.get(origine, 0) + g.count
+				if origine != niveau.biome:
+					invites += g.count
 				especes[nom] = especes.get(nom,0) + g.count
 				groupes.append([nom,g.count])
 				pv += g.species.health_at(definition.power)*g.count
@@ -33,6 +42,7 @@ func _initialize() -> void:
 					debut += 1
 				pic = maxi(pic,i-debut+1)
 			vagues.append({"titre":definition.title,"groupes":groupes,"especes":especes,"pv":pv,
+				"invites":invites, "origines":biomes,
 				"nombre":vague.scheduled,"pic":pic,"duree":definition.spawn_span,
 				"prime":definition.reward,"armure":definition.armor,"elan":definition.momentum_armor,
 				"soins":definition.regen_percent,"vitesse":definition.haste_percent,

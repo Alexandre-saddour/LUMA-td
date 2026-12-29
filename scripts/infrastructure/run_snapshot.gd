@@ -6,7 +6,8 @@ const LayoutSnapshot := preload("layout_snapshot.gd")
 const STABLE_LAYOUT := 4
 const ESCORTS := 5
 const FIRST_FINALS := 6
-const VERSION := 7
+const WRECKS := 7
+const VERSION := 8
 const CONTINUOUS_WAVES := 3
 # Les parties en version 3 sur les anciens tracés avaient déjà les vagues
 # continues. Les identifiants restent stables même si la campagne change d’ordre.
@@ -89,7 +90,8 @@ static func _in_clearing_finale(game: Simulation) -> bool:
 static func capture(session: GameSession) -> Dictionary:
 	var game := session.game
 	var data := game.capture_state()
-	data.version = VERSION
+	# Une seconde sauvegarde de cette même partie conserve son calendrier.
+	data.version = WRECKS if game.level.previous_formations else VERSION
 	# En version 7, previous_round désigne toujours la ronde ouverte par les Pom.
 	if _in_clearing_finale(game) and not game.current_wave.restored_order:
 		data.previous_round = true
@@ -124,7 +126,7 @@ static func capture(session: GameSession) -> Dictionary:
 	return data
 
 static func resume(session: GameSession, level: LevelDefinition, board: BoardLayout, data: Variant) -> bool:
-	if not data is Dictionary or data.get("version") not in [1, 2, 3, STABLE_LAYOUT, ESCORTS, FIRST_FINALS, VERSION]:
+	if not data is Dictionary or data.get("version") not in [1, 2, 3, STABLE_LAYOUT, ESCORTS, FIRST_FINALS, WRECKS, VERSION]:
 		return false
 	if not board.validation_error(level).is_empty():
 		return false
@@ -134,6 +136,12 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 	if level.number == 1 and level.roster and data.waves.size() == BiomeRoster.SHORT.size():
 		level = level.duplicate()
 		level.waves = level.roster.make_waves(1, level.visitors, level.final_power, true)
+	elif data.version < VERSION and level.roster and level.number >= 7:
+		# Le curseur sauvegardé désigne une espèce et un portail précis.
+		# Finir avec les mêmes départs et primes, sans modifier la ressource partagée.
+		level = level.duplicate()
+		level.previous_formations = true
+		level.waves = level.roster.make_waves(level.number, level.visitors, level.final_power, false, true)
 	# Reconstruire sans transactions ni événements, puis relier la scène à la partie complète.
 	var game := Simulation.new(level, board, session.campaign, session.wallet, session.city)
 	if not game.restore_state(data):
@@ -162,7 +170,7 @@ static func resume(session: GameSession, level: LevelDefinition, board: BoardLay
 				# L'ordre et l'intervalle des groupes ont changé. Ne pas déclencher
 				# tous les départs en retard sur le même pas à la reprise.
 				game.current_wave.align_schedule()
-	elif data.version == VERSION and _in_clearing_finale(game):
+	elif data.version >= WRECKS and _in_clearing_finale(game):
 		if data.get("previous_round") == true:
 			game.current_wave.align_schedule()
 		else:
@@ -348,7 +356,7 @@ static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSn
 				return false
 			layout.refund += tower.paid
 	var restored_wrecks: Dictionary[int, TowerDefinition] = {}
-	if data.version >= VERSION and data.has("wrecks"):
+	if data.version >= WRECKS and data.has("wrecks"):
 		if not data.wrecks is Dictionary:
 			return false
 		for slot in data.wrecks:

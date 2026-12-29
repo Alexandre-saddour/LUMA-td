@@ -110,7 +110,7 @@ func _check_all() -> bool:
 	_check(loss.gold == 150 and loss.defeated == 0, "Défaite de référence modifiée.")
 	var city := ville_equipee()
 	_check(city.research.learn("ARM_07", GoldWallet.new(Research.TECH.ARM_07.gold)), "Assemblage modulaire pour l’Atelier")
-	var funds := GoldWallet.new(23085 - 185 - 285)
+	var funds := GoldWallet.new(27285 - 185 - 285)
 	for id in city.sites:
 		if id not in city.built:
 			_check(city.build(id, funds), "Réparation de " + id)

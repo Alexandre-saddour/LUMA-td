@@ -140,7 +140,12 @@ func _anciennes_voies() -> void:
 func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	var niveau = load("res://scenes/niveau_%02d.tscn" % numero).instantiate()
 	var session := Luma.new_session()
-	session.start(niveau.level, niveau.carte.layout())
+	# La sauvegarde v3 précède les nouvelles escortes. Le premier départ
+	# et l'espèce en piste doivent provenir du calendrier historique.
+	var actuel: LevelDefinition = niveau.level
+	var ancien := actuel.duplicate() as LevelDefinition
+	ancien.waves = ancien.roster.make_waves(numero, ancien.visitors, ancien.final_power, false, true)
+	session.start(ancien, niveau.carte.layout())
 	niveau.free()
 	var jeu := session.game
 	jeu.build(nombre - 1, "luciole")
@@ -157,7 +162,7 @@ func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 	ennemi.distance = longueur * 0.4
 	var copie := Luma.new_session()
 	copie.profile.wallet = GoldWallet.new(jeu.gold)
-	if not Snapshot.resume(copie, jeu.level, jeu.board, donnees):
+	if not Snapshot.resume(copie, actuel, jeu.board, donnees):
 		_verifier(false, "Reprise de la carte %d à %d socles" % [numero, nombre])
 		return
 	var reprise := copie.game
@@ -169,7 +174,7 @@ func _ancien_trace(numero: int, nombre: int, longueur: float) -> void:
 			"Même progression sur le dernier parcours de la carte %d" % numero)
 	_verifier(reprise.current_wave._elapsed == jeu.current_wave._elapsed, "Horloge de la vague conservée")
 	donnees.slots.resize(nombre + 1)
-	_verifier(not Snapshot.resume(copie, jeu.level, jeu.board, donnees), "Nombre de socles inconnu refusé")
+	_verifier(not Snapshot.resume(copie, actuel, jeu.board, donnees), "Nombre de socles inconnu refusé")
 
 func _succes_sniper() -> void:
 	var profil := Preferences.new(fichier + ".sniper")

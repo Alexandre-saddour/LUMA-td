@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://scripts/domain/definitions/species.gd" id="species"]
 [ext_resource type="Resource" path="res://content/species/sautille.tres" id="sautille"]
 [ext_resource type="Resource" path="res://content/species/moussu.tres" id="moussu"]
+[ext_resource type="Resource" path="res://content/species/lampion.tres" id="lampion"]
+[ext_resource type="Resource" path="res://content/species/pom.tres" id="pom"]
 
 [resource]
 script = ExtResource("level")
@@ -28,6 +30,6 @@ resale_factor = 0.75
 towers = Array[ExtResource("tower")]([ExtResource("luciole"), ExtResource("givre"), ExtResource("comete"), ExtResource("canon"), ExtResource("sniper"), ExtResource("railgun"), ExtResource("artillerie"), ExtResource("iem"), ExtResource("inhibitrice")])
 roster = ExtResource("roster")
 final_power = 19.0
-visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("moussu")])
+visitors = Array[ExtResource("species")]([ExtResource("sautille"), ExtResource("moussu"), ExtResource("lampion"), ExtResource("pom")])
 defeat_hint = "La piste du milieu se croise sous la serre.\nCouvre aussi les deux ailes du sablier."
 shortcut = Vector2(0.27, 0.47)
