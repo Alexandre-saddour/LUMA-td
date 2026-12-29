@@ -11,6 +11,7 @@ signal healed(amount: int, reduced: bool, now: float)
 const FIELD_RADIUS := 163.0
 const JUMP_DURATION := 0.94
 const HOP_DURATION := 0.6
+const HOP_SPEED_FACTOR := 6.75
 const WOUND_HEAL_FACTOR := .25
 const DEBUFF_MARKS := ["burn", "wound", "beacon", "charge", "burst", "window", "pulled", "block", "relay"]
 
@@ -355,7 +356,7 @@ func advance(path: GroundPath, dt: float, now: float) -> void:
 		var u := clampf(1.0 - (phase_end - now) / HOP_DURATION, 0.0, 1.0)
 		jump_height = 4.0 * u * (1.0 - u) * 64.0
 		var airborne := clampf((phase_end - now + dt) / dt, 0.0, 1.0) if dt > 0 else 0.0
-		speed_now *= 1.0 + 3.5 * airborne
+		speed_now *= lerpf(1.0, HOP_SPEED_FACTOR, airborne)
 		if now >= phase_end:
 			phase = ""
 	var next := distance + speed_now * dt * (-1.0 if returning else 1.0)

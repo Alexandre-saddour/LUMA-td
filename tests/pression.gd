@@ -31,6 +31,7 @@ func _initialize() -> void:
 		foule += livre.total
 	_verifier(total == 328 and foule == 23868, "Effectif des six biomes")
 	_verifier(signatures.size() == 23, "Un rythme propre à chaque carte à partir de la huitième")
+	_pv_finaux(cartes)
 	for n in [7, 10, 16, 28, 30]:
 		_reprise_formations(n)
 	_reprise()
@@ -47,6 +48,25 @@ func _initialize() -> void:
 	})
 	print("Pression • %d vagues • %d ennemis • %d erreur(s)" % [total, foule, erreurs])
 	quit(int(erreurs > 0))
+
+func _pv_finaux(cartes: Dictionary) -> void:
+	# La formation finale est aussi jouée en vague 8 ou 12, sans bonus.
+	for n in [6, 13]:
+		var courte: LevelDefinition = cartes[n]
+		_verifier(is_equal_approx(courte.waves.back().power, courte.final_power), "PV de la finale courte • %d" % n)
+	for n in range(5, 31, 5):
+		var niveau: LevelDefinition = cartes[n]
+		for i in range(11, 15):
+			var v := niveau.waves[i]
+			var puissance: float = niveau.final_power * BiomeRoster.PRESSURE[i]
+			if n == 10:
+				puissance *= 1.0 + .11 * (i - 8)
+			var attendu := puissance * (1.0 if i == 11 else 1.10)
+			_verifier(is_equal_approx(v.power, attendu), "Bonus unique dès la vague 13 • %d V%d" % [n, i + 1])
+			for g in v.groups:
+				var espece := g.species
+				var pv := espece.hp if espece.boss else roundi(espece.hp * attendu)
+				_verifier(espece.health_at(v.power) == pv, "PV des créatures et du boss • " + espece.id)
 
 func _formations(niveau: LevelDefinition, signatures: Array) -> void:
 	var n := niveau.number

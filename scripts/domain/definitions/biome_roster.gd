@@ -217,8 +217,12 @@ func make_waves(number: int, guests: Array[Species], final_power: float,
 		result[j].reward = MIN_REWARD + extra
 		pool -= extra
 		weight -= part
-	if not previous_formations and number in VisitorWaves.PLANS:
-		_escorts(result, number, guests)
+	if not previous_formations:
+		if number in VisitorWaves.PLANS:
+			_escorts(result, number, guests)
+		# Compter les vagues jouées. Les cartes courtes utilisent aussi la formation 15.
+		for i in range(12, result.size()):
+			result[i].power *= 1.10
 	return result
 
 func _escorts(waves: Array[WaveDefinition], number: int, guests: Array[Species]) -> void:
