@@ -114,7 +114,7 @@ func _reperer(test: Essai) -> void:
 			sommet = test.image
 	if test.id == "M102":
 		# Une comparaison avant chaque amélioration de la seconde tour.
-		for i in 4:
+		for i in 3:
 			instants.append(sommet + 21 + i * 42)
 		return
 	if test.id in [Research.FAMILY, Research.MASTERY]:

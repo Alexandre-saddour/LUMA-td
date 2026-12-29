@@ -32,22 +32,7 @@ radius = 359
 period = 1.398
 damage = 96
 blast = 133.1
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 270
-radius = 382
-period = 1.307
-damage = 134
-blast = 143
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 360
-radius = 405
-period = 1.229
-damage = 178
-blast = 154
+specialization_cost = 360
 specializations = PackedStringArray("blaze", "fire_ring")
 
 [resource]
@@ -57,4 +42,4 @@ display_name = "Comète"
 tag = "Explosion"
 summary = "Une explosion touche les créatures regroupées."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

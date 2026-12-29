@@ -13,7 +13,7 @@ signal feedback(cue: String)
 ## Résultats des commandes. Chaque interface décide comment les présenter.
 enum Refusal {
 	MARKET_CLOSED, RESEARCH_REQUIRED, MODEL_REQUIRED, NO_FREE_SLOT,
-	SLOT_OCCUPIED, FACTORY_LIMIT, MAX_RANK, MISSING_GOLD, SELL_LOCKED,
+	SLOT_OCCUPIED, SPECIALIZATION_LOCKED, MAX_RANK, MISSING_GOLD, SELL_LOCKED,
 }
 signal refused(reason: Refusal, model: TowerDefinition, missing: int)
 signal notice_cleared
@@ -765,8 +765,8 @@ func improve() -> void:
 	if tower.specialization_choices:
 		notice_cleared.emit()
 		menu("specialization")
-	elif not tower.next_rank and tower.max_level < tower.definition.ranks.size():
-		_refuse(Refusal.FACTORY_LIMIT, tower.definition)
+	elif tower.specialization_locked:
+		_refuse(Refusal.SPECIALIZATION_LOCKED, tower.definition)
 	elif not tower.next_rank:
 		_refuse(Refusal.MAX_RANK)
 	elif game.improve(chosen):

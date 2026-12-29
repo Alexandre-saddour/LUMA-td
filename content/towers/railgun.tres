@@ -27,20 +27,7 @@ cost = 210
 radius = 360
 period = 1.38
 damage = 148
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 270
-radius = 382
-period = 1.3
-damage = 210
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 355
-radius = 404
-period = 1.23
-damage = 294
+specialization_cost = 355
 specializations = PackedStringArray("wall_bounce", "guided_shot")
 
 [resource]
@@ -50,4 +37,4 @@ display_name = "Railgun"
 tag = "Tir en ligne"
 summary = "Transperce les ennemis alignés sur le rayon du tir."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

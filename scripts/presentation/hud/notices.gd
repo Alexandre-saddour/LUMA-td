@@ -59,8 +59,8 @@ func _refused(reason: GameSession.Refusal, model: TowerDefinition, missing: int)
 			_notify("Tous les socles sont occupés. Sélectionne une tour.", true)
 		Refusal.SLOT_OCCUPIED:
 			_notify("Choisis un socle libre.", true)
-		Refusal.FACTORY_LIMIT:
-			_notify("Augmente le niveau maximal de %s à l’usine." % model.display_name, true)
+		Refusal.SPECIALIZATION_LOCKED:
+			_notify("Débloque les spécialisations de %s à l’usine." % model.display_name, true)
 		Refusal.MAX_RANK:
 			_notify("Cette tour est déjà au niveau maximal.", true)
 		Refusal.MISSING_GOLD:

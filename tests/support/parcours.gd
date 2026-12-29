@@ -149,13 +149,13 @@ func _invest(s: GameSession, reserve: int) -> void:
 	if study:
 		route.append(study)
 	if mode in ["parfait", "fortune", "mixte", "tactique", "quatuor"]:
-		route += ["luciole cap 1", "comete cap 1", "ARM_05", "M003", "luciole modules 1"]
+		route += ["luciole specialization 1", "comete specialization 1", "ARM_05", "M003", "luciole modules 1"]
 	if mode not in ["sans", "prodigue"]:
 		route += ["ARM_05", "M003", "luciole modules 1"]
 		if city.research.owns("GEN_01"):
 			route += ["comete modules 1", "M029"]
 	if mode != "sans":
-		route += ["luciole cap 1", "comete cap 1", "givre range 1"]
+		route += ["luciole specialization 1", "comete specialization 1", "givre range 1"]
 	if target > 14:
 		route += sites.slice(14, mini(22, target))
 	if mode != "sans":
@@ -165,17 +165,17 @@ func _invest(s: GameSession, reserve: int) -> void:
 	if target > 22:
 		route += sites.slice(22, target)
 	if mode != "sans":
-		for stat in ["cap 2", "range 3", "speed 3"]:
+		for stat in ["range 3", "speed 3"]:
 			for model in ["luciole", "comete"]:
 				route.append(model + " " + stat)
 		if mode != "tactique":
-			route += ["givre cap 1", "givre range 2", "givre speed 1", "givre cap 2", "givre speed 2", "givre range 3", "givre speed 3"]
+			route += ["givre specialization 1", "givre range 2", "givre speed 1", "givre speed 2", "givre range 3", "givre speed 3"]
 	if mode not in ["sans", "prodigue"]:
-		route += ["ARM_02", "canon", "canon range 1", "canon speed 1", "canon cap 1", "canon cap 2", "canon range 2", "canon speed 2", "canon range 3", "canon speed 3", "canon modules 1", "canon modules 2"]
-		route += ["CHI_05", "inhibitrice", "inhibitrice range 1", "inhibitrice speed 1", "inhibitrice cap 1", "iem", "iem range 1", "iem speed 1"]
+		route += ["ARM_02", "canon", "canon range 1", "canon speed 1", "canon specialization 1", "canon range 2", "canon speed 2", "canon range 3", "canon speed 3", "canon modules 1", "canon modules 2"]
+		route += ["CHI_05", "inhibitrice", "inhibitrice range 1", "inhibitrice speed 1", "inhibitrice specialization 1", "iem", "iem range 1", "iem speed 1"]
 		if mode in ["mixte", "quatuor"] and city.research.owns("GEN_09"):
 			route.append("M022")
-		route += ["M013", "M025", "ENE_03", "M094", "inhibitrice range 2", "inhibitrice speed 2", "inhibitrice cap 2", "inhibitrice range 3", "inhibitrice speed 3", "inhibitrice modules 1", "inhibitrice modules 2", "iem modules 1", "iem modules 2"]
+		route += ["M013", "M025", "ENE_03", "M094", "inhibitrice range 2", "inhibitrice speed 2", "inhibitrice range 3", "inhibitrice speed 3", "inhibitrice modules 1", "inhibitrice modules 2", "iem modules 1", "iem modules 2"]
 		if mode in ["parfait", "fortune","mixte"]:
 			route += ["CHI_08", "railgun", "ARM_04", "sniper", "artillerie"]
 		if mode == "mixte":
@@ -187,7 +187,7 @@ func _invest(s: GameSession, reserve: int) -> void:
 					for tier in range(1, CityState.UPGRADE_LIMITS[stat] + 1):
 						route.append("%s %s %d" % [model, stat, tier])
 		if mode == "tactique":
-			route += ["givre cap 1", "givre range 2", "givre speed 1", "givre cap 2", "givre speed 2", "givre range 3", "givre speed 3", "givre modules 2"]
+			route += ["givre specialization 1", "givre range 2", "givre speed 1", "givre speed 2", "givre range 3", "givre speed 3", "givre modules 2"]
 	for item in route:
 		if not _buy(s, item, reserve):
 			break
@@ -428,15 +428,17 @@ func play(s: GameSession) -> bool:
 				tower = g.towers[slot]
 				defense += price
 			var rang := tower.max_level
-			if mode == "parfait" and n == 26 and model == "givre":
-				rang = 4
+			var specialiser := not (mode == "parfait" and n == 26 and model == "givre")
 			if mode == "parfait" and n == 28 and model == "iem":
 				rang = 1
-			while tower.next_rank and tower.level + 1 < rang and tower.upgrade_cost + defense <= budget and tower.upgrade_cost <= g.gold:
+				specialiser = false
+			while tower.level + 1 < rang or (specialiser and tower.can_specialize):
+				if tower.upgrade_cost + defense > budget or tower.upgrade_cost > g.gold:
+					break
 				defense += tower.upgrade_cost
 				if not ameliorer(g, slot):
 					return false
-			if tower.next_rank and tower.level + 1 < rang:
+			if tower.level + 1 < rang or (specialiser and tower.can_specialize):
 				break
 		s.launch()
 		for tick in 28800:
@@ -456,5 +458,5 @@ func play(s: GameSession) -> bool:
 		push_error("Écart de caisse à la carte %d" % n)
 		return false
 	var r := s.city.research
-	print("%s %02d v%02d vie %d, entrée %d, gain %d dont ville %d, tours %d, achats %d, reste %d, lieux %d, usine %d, modules %d" % [mode, n, g.wave, g.life, initial, earned, bonus, defense, purchases, g.gold, s.city.built.size(), s.city.upgrade_level("luciole", "cap"), r.modules.size()])
+	print("%s %02d v%02d vie %d, entrée %d, gain %d dont ville %d, tours %d, achats %d, reste %d, lieux %d, usine %d, modules %d" % [mode, n, g.wave, g.life, initial, earned, bonus, defense, purchases, g.gold, s.city.built.size(), s.city.upgrade_level("luciole", "specialization"), r.modules.size()])
 	return g.state == "won"

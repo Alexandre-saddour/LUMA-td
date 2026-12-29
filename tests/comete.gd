@@ -53,7 +53,7 @@ func _jouer() -> void:
 	s.profile.wallet = GoldWallet.new(30000)
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["explosif", "givre"]),
-			{"comete": {"cap": 2, "range": 3, "speed": 3}, "givre": {}})
+			{"comete": {"specialization": 1, "range": 3, "speed": 3}, "givre": {}})
 	root.add_child(niveau)
 	current_scene = niveau
 	niveau.set_process(false)
@@ -106,8 +106,8 @@ func _jouer() -> void:
 		_verifier(effets.vols.is_empty() and effets.impacts.is_empty(), "Réinitialisation")
 		for index in [7, 10, 14]:
 			s.game.build(index, "comete")
-			for i in 4:
-				_verifier(s.game.improve(index, TowerRank.BLAZE if i == 3 else ""), "Amélioration de Comète")
+			for i in 3:
+				_verifier(s.game.improve(index, TowerRank.BLAZE if i == 2 else ""), "Amélioration de Comète")
 		s.speed = GameSession.MAX_SPEED
 		s.launch()
 		for i in 170:
@@ -118,7 +118,7 @@ func _jouer() -> void:
 			for actif in effets.vols.values():
 				_verifier(actif.points.size() >= floori(actif.age * Comete.PAS_PAR_SECONDE), "Pas de trou dans la trace à ×5")
 			if effets.impacts.size() > 1:
-				_verifier(effets.impacts[0].rayon == 140.0, "Rayon du niveau 5")
+				_verifier(is_equal_approx(effets.impacts[0].rayon, 133.1), "Rayon du niveau 3")
 				break
 	_verifier(maximum >= 2 and simultanes >= 2, "Tirs et déflagrations simultanés à ×5")
 	niveau.recommencer()

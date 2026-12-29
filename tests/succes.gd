@@ -367,15 +367,15 @@ func _test_specialisations_et_arsenal() -> void:
 	var g := s.game
 	var a := s.achievements
 
-	# Toutes les 18 spécialisations de rang 5
+	# Toutes les 18 spécialisations de rang 3
 	var slot := 0
 	for model in CityState.PLAYABLE_TOWERS:
 		var def := lvl.tower(model)
-		var choices := def.ranks[4].specializations
+		var choices := def.ranks[2].specializations
 		_verifier(choices.size() == 2, "Deux spécialisations pour " + model)
 		for choice in choices:
 			_verifier(g.build(slot, model), "Pose " + model)
-			for r in 3:
+			for r in 2:
 				_verifier(g.improve(slot), "Rang %d %s" % [r + 2, model])
 			_verifier(g.improve(slot, choice), "Spécialisation " + choice)
 			slot += 1
@@ -425,7 +425,7 @@ func _test_specialisations_et_arsenal() -> void:
 	sp_s.city.unlock_all()
 	sp_s.start(_mini_level("sniper_pre", 1, 1), _mini_board(2, 1))
 	sp_s.game.build(0, "sniper")
-	for r in 3:
+	for r in 2:
 		sp_s.game.improve(0)
 	sp_s.game.towers[0].kills = 50
 	sp_s.game.improve(0, TowerRank.HEADHUNTER)
@@ -503,7 +503,7 @@ func _test_ville_science_usine_collection() -> void:
 	_verifier(s.city.research.owns(Research.HARMONY) and not a.is_unlocked("premier_module"), "Harmonie gratuite ne débloque pas Premier atelier")
 	_verifier(not a.is_unlocked("premier_skin"), "Les tenues Émerveillement gratuites ne débloquent pas Premier style")
 
-	# Usine : premier modèle, 9 modèles, tour élite, 90 améliorations
+	# Usine : premier modèle, 9 modèles, tour élite, 81 améliorations
 	s.menu("factory")
 	_verifier(s.buy_model("givre"), "Achat Givre")
 	_verifier(a.is_unlocked("premier_modele") and not a.is_unlocked("arsenal_complet"), "Première commande")
@@ -514,14 +514,14 @@ func _test_ville_science_usine_collection() -> void:
 	for stat in CityState.UPGRADE_LIMITS:
 		for i in CityState.UPGRADE_LIMITS[stat]:
 			_verifier(s.upgrade_model("luciole", stat), "Amélioration luciole " + stat)
-	_verifier(a.is_unlocked("tour_elite") and not a.is_unlocked("usine_maximale"), "Tour d’élite (10/10)")
+	_verifier(a.is_unlocked("tour_elite") and not a.is_unlocked("usine_maximale"), "Tour d’élite (9/9)")
 	for model in CityState.PLAYABLE_TOWERS:
 		if model == "luciole":
 			continue
 		for stat in CityState.UPGRADE_LIMITS:
 			for i in CityState.UPGRADE_LIMITS[stat]:
 				_verifier(s.upgrade_model(model, stat), "Amélioration %s %s" % [model, stat])
-	_verifier(a.is_unlocked("usine_maximale"), "Usine à plein régime (90/90)")
+	_verifier(a.is_unlocked("usine_maximale"), "Usine à plein régime (81/81)")
 	s.back()
 	s.back()
 

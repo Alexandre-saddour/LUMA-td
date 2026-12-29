@@ -21,8 +21,8 @@ class Reprise extends Variante:
 
 		if choix == "usine":
 			s.menu("city")
-			for stat in ["cap", "speed", "range", "modules"]:
-				for rang in [1, 2]:
+			for stat in ["specialization", "speed", "range", "modules"]:
+				for rang in range(1, mini(2, CityState.UPGRADE_LIMITS[stat]) + 1):
 					var achete := _payer(s, "sniper %s %d" % [stat, rang], 0)
 					assert(achete)
 			s.menu("workshop")

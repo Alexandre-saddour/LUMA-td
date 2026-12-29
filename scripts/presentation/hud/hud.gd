@@ -501,7 +501,6 @@ func _guide(wave: WaveRun = null) -> void:
 			hint = [choice + ",", "puis un socle +."] if _session.chosen < 0 else [choice, "pour la placer."]
 	elif _session and _session.selected:
 		var selected := _session.selected
-		var damage := _session.city.bonus_percent(selected.definition.id, "cap")
 		var reach := _session.city.bonus_percent(selected.definition.id, "range")
 		var speed := _session.city.bonus_percent(selected.definition.id, "speed")
 		title = "Tour sélectionnée"
@@ -517,12 +516,21 @@ func _guide(wave: WaveRun = null) -> void:
 			hint = ["Étudie le ciblage", "au Centre."]
 		else:
 			hint = ["Choisis sa cible", "ou améliore-la."]
-		if reach > 0 or speed > 0 or damage > 0:
-			title = "Dégâts   +%d %%" % damage if damage else "Bonus de l’usine"
+		if selected.specialization_locked:
+			title = "Spécialisations"
+			hint = ["Niveau 3 atteint", "À débloquer à l’usine"]
+		elif selected.can_specialize:
+			title = "Spécialiser"
+			hint = ["Niveau 3 atteint", "Deux effets au choix"]
+		elif reach > 0 or speed > 0:
+			title = "Bonus de l’usine"
 			var zone := "Explosion" if selected.definition.id == "artillerie" else "Portée"
 			hint = ["%s   +%d %%" % [zone, reach], "Vitesse de tir   +%d %%" % speed]
+		elif selected.specialization:
+			title = TowerRank.SPECIALIZATION_NAMES[selected.specialization]
+			hint = ["Niveau 3 atteint", "Spécialisation active"]
 		elif not selected.next_rank:
-			hint = ["Niveau maximal", "atteint !"] if selected.max_level == selected.definition.ranks.size() else ["Monte la limite", "à l’usine."]
+			hint = [selected.definition.display_name, "Niveau maximal atteint"]
 	elif _session and _session.selected_broken:
 		var broken := _session.selected_broken
 		title = broken.display_name

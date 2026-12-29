@@ -189,7 +189,7 @@ func _succes_sniper() -> void:
 	scene.set_process(false)
 	var jeu := s.game
 	_verifier(jeu.build(1, "sniper"), "Construction du Sniper")
-	for i in 3:
+	for i in 2:
 		_verifier(jeu.improve(1), "Amélioration du Sniper")
 	_verifier(jeu.improve(1, TowerRank.HEADHUNTER), "Spécialisation Tableau de chasse")
 	# Reconstituer l'ancien fichier écrit entre les signaux scored et killed.

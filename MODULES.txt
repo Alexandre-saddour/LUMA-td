@@ -572,7 +572,7 @@ M102 — Achats groupés
   Effet : Construis deux tours payantes du même modèle équipées d’Achats groupés. La seconde
           bénéficie d’une remise sur chaque amélioration.
   Détail : Construis deux tours payantes du même modèle avec Achats groupés. La seconde
-           économise 30 % à chaque passage de niveau, du niveau 2 au niveau 5.
+           économise 30 % sur les niveaux 2 et 3 et sur sa spécialisation.
   Limite : La remise expire en fin de vague ou à la revente d’une tour. Le prix réduit est arrondi
            au supérieur et la revente tient compte du montant payé.
   Tours compatibles : Luciole, Givre, Comète, Canon lourd, Sniper, Railgun, Artillerie, Tour IEM,

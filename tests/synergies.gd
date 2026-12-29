@@ -21,7 +21,7 @@ func _duo(id: String, other: String, model: String, variant: String) -> void:
 	var description := "%s + %s • %s / %s" % [id, other, model, variant]
 	var g := session(model, id, other)
 	var t := g.towers[0]
-	t.level = 4 if variant else 2
+	t.level = 2
 	t.specialization = variant
 	t.priority = TowerState.NEAREST
 	var shots := []

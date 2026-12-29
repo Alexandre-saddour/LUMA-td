@@ -1,6 +1,6 @@
 extends "res://tests/support/arsenal.gd"
 ## Sur la dernière vague de la clairière, tester toutes les paires de socles.
-## R5, Usine complète, deux modules par modèle et aucun dégât antérieur.
+## Rang 3 spécialisé, Usine complète, deux modules par modèle et aucun dégât antérieur.
 ## godot --headless --script res://tests/support/duos.gd -- passe2 [indice pas]
 const MODELES := ["luciole", "comete"]
 # Virages utilisés sur la carte 6 par les dix profils et les témoins.
@@ -109,7 +109,7 @@ func _givre(dir: String, i: int) -> void:
 
 func _defenseur(jeu: Simulation, socle: int, choix: String) -> void:
 	var modele := "artillerie" if choix == TowerRank.CARPET else choix
-	_poser(jeu, socle, modele, 5, TowerRank.CARPET if choix == TowerRank.CARPET else "")
+	_poser(jeu, socle, modele, 3, true, TowerRank.CARPET if choix == TowerRank.CARPET else "")
 	assert(jeu.towers[socle].fitted == ville.research.equipment[modele])
 	if modele == "artillerie":
 		assert(jeu.towers[socle].specialization == (TowerRank.CARPET if choix == TowerRank.CARPET else TowerRank.CRUSHER))

@@ -27,20 +27,7 @@ cost = 185
 radius = 548
 period = 1.63
 damage = 141
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 235
-radius = 587
-period = 1.55
-damage = 203
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 320
-radius = 635
-period = 1.45
-damage = 280
+specialization_cost = 320
 specializations = PackedStringArray("sky_eye", "headhunter")
 
 [resource]
@@ -50,4 +37,4 @@ display_name = "Sniper"
 tag = "Longue portée"
 summary = "Un tir précis à très longue portée."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

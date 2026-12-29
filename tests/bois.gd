@@ -3,13 +3,11 @@ extends SceneTree
 
 const CLAIRIERE := preload("res://scenes/niveau_06.tscn")
 const IMAGES := "res://assets/bois/"
-# Un exemplaire par boucle, puis une seconde ligne avant le sprint.
+const OR_INITIAL := 2500
+# Deux Lucioles spécialisées par voie, puis deux renforts pour le sprint.
 # Les deux entrées sont ouvertes à partir de la quatrième vague.
 const PLAN := [
-	[[22, "luciole"], [22], [22], [22], [22, TowerRank.DOUBLE_SHOT]], [], [],
-	[[23, "luciole"], [23], [23], [23], [23, TowerRank.DOUBLE_SHOT]],
-	[[4, "luciole"], [4], [4]], [[4], [4, TowerRank.DOUBLE_SHOT]],
-	[[5, "luciole"], [5], [5]], [[5], [5, TowerRank.DOUBLE_SHOT]],
+	[22, 4], [], [], [23, 5], [14, 15], [], [8], [9],
 ]
 var erreurs := 0
 
@@ -39,20 +37,21 @@ func _carte(carte: MapView, plateau: BoardLayout, clairiere: GroundPath) -> void
 	_verifier(plateau.starters.is_empty() and plateau.slots.size() == 30, "Trente socles libres")
 	var largeur: float = carte.get_node("Chemin").largeur
 	var marge := INF
-	var ecart := INF
 	for voie in plateau.routes:
 		var points := PackedVector2Array()
+		var croisements := 0
 		for s in range(0, ceili(voie.length), 8):
 			var point := voie.sample(s).origin
 			for socle in plateau.slots:
 				marge = minf(marge, voie.distance(point, socle))
-			# Écarte les voisins situés à moins de 160 px sur la même branche.
+			# Chaque boucle se recoupe une fois sur la carte actuelle.
 			for i in range(points.size() - 19):
-				ecart = minf(ecart, voie.distance(point, points[i]))
+				if Geometry2D.segment_intersects_segment(points[-1], point, points[i], points[i+1]) != null:
+					croisements += 1
 			points.append(point)
+		_verifier(croisements == 1, "Un seul croisement par boucle")
 	_verifier(marge > largeur * 0.5 + 50, "Un socle empiète sur le chemin.")
-	_verifier(ecart > largeur + 6, "Deux branches se chevauchent.")
-	print("Bois %.2f px • Clairière %.2f px • Écart entre branches %.2f px" % [route.length, clairiere.length, ecart])
+	print("Bois %.2f px • Clairière %.2f px • Marge des socles %.2f px" % [route.length, clairiere.length, marge])
 
 func _images(carte: MapView) -> void:
 	for sprite in carte.find_children("*", "Sprite2D", true, false):
@@ -101,9 +100,10 @@ func _vagues(session: GameSession) -> void:
 	session.cycle_speed()
 	_verifier(session.speed == 3 and jeu.waves.size() == PLAN.size(), "Huit vagues à vitesse ×3")
 	for actions in PLAN:
-		for a in actions:
-			var ok := jeu.improve(a[0], a[1] if a.size() > 1 else "") if jeu.towers[a[0]] else jeu.build(a[0], a[1])
-			_verifier(ok, "Construction ou amélioration sur le socle %d" % (a[0] + 1))
+		for slot in actions:
+			_verifier(jeu.build(slot, "luciole") and jeu.improve(slot) and jeu.improve(slot)
+					and jeu.improve(slot, TowerRank.DOUBLE_SHOT) and jeu.towers[slot].level == 2,
+					"Luciole spécialisée au niveau 3 sur le socle %d" % (slot + 1))
 		session.launch()
 		for tick in 4000:
 			session.advance(0.05)
@@ -111,21 +111,22 @@ func _vagues(session: GameSession) -> void:
 				break
 		_verifier(jeu.state != "wave", "La vague %d ne se termine pas." % jeu.wave)
 	_verifier(charges.is_empty() and not jeu.waves.back().boss, "Mycélios attend le grand chêne")
-	_verifier(jeu.gold == 1800 + 2559 + 8 * session.city.income_per_wave - jeu.tower_spending and jeu.defeated == Bestiary.new(jeu.level).total, "Récompenses du bois")
+	_verifier(jeu.gold == OR_INITIAL + 2559 + 8 * session.city.income_per_wave - jeu.tower_spending and jeu.defeated == Bestiary.new(jeu.level).total, "Récompenses du bois")
 	_verifier(session.modal == "won" and jeu.life == 12 and session.best == 3, "Victoire parfaite")
 	print("%d créatures arrêtées • %d cœurs • %d or" % [jeu.defeated, jeu.life, jeu.gold])
 
 func _jouer() -> void:
 	var clairiere := CLAIRIERE.instantiate()
 	clairiere.preferences = false
-	clairiere.session.profile.wallet = GoldWallet.new(1800)
+	clairiere.session.profile.wallet = GoldWallet.new(OR_INITIAL)
 	clairiere.session.sound = false
+	clairiere.session.skip_story = true
 	clairiere.session.profile.record_visit("niveau_5")
-	# Même équipement Luciole que le témoin arrivé depuis la clairière.
+	# Luciole équipée de deux modules, avec les spécialisations débloquées.
 	var ville := CityState.new(Luma.campaign())
 	ville.research.modules = PackedStringArray(["M013","M025"])
 	ville.restore(PackedStringArray(["port-13","port-10","port-8"]), null,
-		{"luciole":{"cap":2,"range":2,"speed":3,"modules":2}},
+		{"luciole":{"specialization":1,"range":2,"speed":3,"modules":2}},
 		PackedStringArray(["ARM_01","ARM_02","ARM_06","ARM_03"]))
 	ville.research.equipment.luciole = PackedStringArray(["M013","M025"])
 	clairiere.session.profile.city = ville
@@ -136,8 +137,8 @@ func _jouer() -> void:
 	var trajet: GroundPath = clairiere.session.game.board.route
 	_clic(Vector2(1840, 57))
 	_clic(HudLayout.MENUS.pause.atlas.get_center())
-	_clic(Vector2(1546, 257))
-	_clic(Vector2(490, 936))
+	clairiere.hud.atlas.select_number(7)
+	_clic(clairiere.hud.layout.menu_buttons("atlas").visit.get_center())
 	_verifier(clairiere.session.modal == "switch", "Confirmation du passage au niveau 7")
 	_clic(Vector2(1140, 626))
 	await process_frame
@@ -148,7 +149,7 @@ func _jouer() -> void:
 		quit(1)
 		return
 	var jeu: Simulation = niveau.session.game
-	_verifier(jeu.gold == 1800 and jeu.towers.count(null) == 30 and niveau.carte.acteurs.get_child_count() == 0, "Départ sans tour")
+	_verifier(jeu.gold == OR_INITIAL and jeu.towers.count(null) == 30 and niveau.carte.acteurs.get_child_count() == 0, "Départ sans tour")
 	_verifier(jeu.level.id != precedent.id and jeu.level.towers == precedent.towers, "Même catalogue, record distinct")
 	_carte(niveau.carte, jeu.board, trajet)
 	_images(niveau.carte)

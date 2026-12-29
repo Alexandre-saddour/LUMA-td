@@ -221,7 +221,8 @@ func _suivi() -> void:
 			draw_label("−%d %%" % roundi(essai.cible.slow * 100), 1541, 808, 23, HUD_SKY)
 	else:
 		var achat := essai.id == "M102"
-		draw_label("COÛT DU NIVEAU %d" % essai.niveau_prix if achat else "DÉGÂTS CUMULÉS", 1398, 774, 17, BRUME, true)
+		var libelle := "COÛT DU NIVEAU %d" % essai.niveau_prix if essai.niveau_prix else "SPÉCIALISATION"
+		draw_label(libelle if achat else "DÉGÂTS CUMULÉS", 1398, 774, 17, BRUME, true)
 		var montant := ("%d or" % essai.prix if essai.prix else "—") if achat else str(essai.degats)
 		draw_label(montant, 1397, 808, 28, HUD_GOLD, true, 94)
 		var ecart: int = labo.ecarts[essai.image]

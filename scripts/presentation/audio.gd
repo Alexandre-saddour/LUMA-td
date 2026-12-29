@@ -410,7 +410,7 @@ func listen(game: Simulation, view: MapView) -> void:
 		else:
 			play("build_splash" if attack.uses_target() else "build_pulse"))
 	events.upgraded.connect(func(tower: TowerState):
-		play("max_rank" if tower.level + 1 == tower.definition.ranks.size() else "upgrade"))
+		play("max_rank" if not tower.next_rank else "upgrade"))
 	events.sold.connect(play.bind("sell").unbind(2))
 	events.launched.connect(play.bind("launch").unbind(1))
 	events.charged.connect(play.bind("charge").unbind(1))

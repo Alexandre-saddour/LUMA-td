@@ -339,7 +339,8 @@ func activate(action: String) -> void:
 		_ when action.begins_with("improve_"):
 			var stat := action.get_slice("_", 2)
 			if ui.session.upgrade_model(factory.model, stat):
-				_announce(Research.TOWERS[factory.model].name + "   •   Palier acquis : " + FactoryList.FACTORY_STAT_LABELS[stat])
+				var message: String = "Spécialisations débloquées" if stat == "specialization" else "Palier acquis · " + FactoryList.FACTORY_STAT_LABELS[stat]
+				_announce(Research.TOWERS[factory.model].name + "   •   " + message)
 		_ when action in workshop.diagram:
 			_select(workshop.diagram[action].id)
 		_ when action.begins_with("tech_family_"):

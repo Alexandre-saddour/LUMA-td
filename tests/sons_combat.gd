@@ -41,9 +41,9 @@ func _plateau(jeu) -> void:
 	for montage in ["build", "build_splash", "build_pulse"]:
 		_verifier(audio._last.has(montage), "Montage par famille • " + montage)
 	s.select_slot(0)
-	for i in 4:
+	for i in 3:
 		s.improve()
-	_verifier(s.modal == "specialization", "Choix avant le dernier rang")
+	_verifier(s.modal == "specialization", "Choix au dernier rang")
 	s.specialize(0)
 	_verifier(audio._effects.max_rank.playing and s.modal.is_empty(), "Le dernier rang reste audible au retour")
 	var avis: AchievementToast = jeu.hud.achievement_toast
@@ -134,6 +134,8 @@ func _victoire(jeu) -> void:
 	var s: GameSession = jeu.session
 	var audio = jeu.audio
 	var menus = jeu.hud.get_node("Menus")
+	# Sans carte suivante, quitter la ville revient au bilan de cette partie.
+	s.configure_destinations(s.game.level.number, [s.game.level.number])
 	s.auto_victory = true
 	s.game.life -= 1
 	s.launch()
@@ -148,7 +150,7 @@ func _victoire(jeu) -> void:
 	s.menu("city")
 	_verifier(not audio._effects.win.playing and not audio._stars[1].playing, "La fanfare s’arrête en ville")
 	s.back()
-	_verifier(not audio._effects.win.playing, "Retour au bilan sans seconde fanfare")
+	_verifier(s.modal == "won" and not audio._effects.win.playing, "Retour au bilan sans seconde fanfare")
 
 func _musiques_par_biome() -> void:
 	var biomes := {}

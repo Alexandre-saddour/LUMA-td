@@ -79,11 +79,11 @@ func _remises() -> Dictionary:
 		_poser(jeu,0,id,1)
 		_poser(jeu,1,id,1)
 		prix[id] = []
-		for rang in range(2, 6):
+		for etape in ["niveau 2", "niveau 3", "spécialisation"]:
 			prix[id].append([jeu.towers[0].upgrade_cost, jeu.towers[1].upgrade_cost])
 			for socle in [0, 1]:
 				if not Joueur.ameliorer(jeu, socle):
-					push_error("Amélioration refusée %s R%d" % [id, rang])
+					push_error("Amélioration refusée %s · %s" % [id, etape])
 					erreurs += 1
 		ville.research.equipment.erase(id)
 	return prix
@@ -94,7 +94,7 @@ func _essai(id: String, paire: String, piece: String) -> Array:
 		return cache[cle]
 	var jeu := Simulation.new(niveau, plateau, Luma.campaign(), GoldWallet.new(50000), ville)
 	jeu.life = 10000
-	_poser(jeu,0,id,5)
+	_poser(jeu,0,id,3,true)
 	jeu.towers[0].custom_modules = PackedStringArray([paire,piece])
 	for j in appuis.size():
 		_poser(jeu,j+1,appuis[j],3)

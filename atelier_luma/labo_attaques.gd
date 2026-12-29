@@ -14,7 +14,7 @@ const CADRE := Rect2(428, 146, 1460, 607)
 const PAS := GameSession.STEP
 const PROJECTION := Vector2(1, 0.8)
 const VISEE_INITIALE := Vector2(0.90, 0.055)
-const RANG_CINQ := preload("res://scripts/presentation/vfx/fx_canvas.gd").RANG_CINQ
+const RANG_MAX := TowerDefinition.MAX_LEVEL - 1
 
 class Mannequin extends MobState:
 	var but: Vector2
@@ -33,7 +33,8 @@ var jeu: Simulation
 var tour: TowerState
 var modeles := JARDIN.towers
 var index := 2
-var rang := RANG_CINQ
+var rang := RANG_MAX
+var specialise := true
 var famille := 0
 var vitesse := 1
 var mode := 0
@@ -154,7 +155,7 @@ func _configurer(debut := 0.0, cible_imposee := 0) -> void:
 		_famille_affichee = famille
 		for definition in modeles:
 			carte.skin.towers[definition.id] = carte.skin.tower_variant(definition.id + "_" + famille_id())
-	var options := modele.ranks[rang].specializations
+	var options := _options()
 	_piste = _tracer(options[specialisation] if options else "")
 	var board := BoardLayout.new(_piste)
 	if options and options[specialisation] == TowerRank.WALL_BOUNCE:
@@ -167,10 +168,10 @@ func _configurer(debut := 0.0, cible_imposee := 0) -> void:
 	jeu = Simulation.new(_niveau, board, Luma.campaign())
 	tour = jeu.towers[0]
 	tour.level = rang
-	if tour.rank.specializations:
+	if options:
 		tour.specialization = options[specialisation]
 	if _allie.visible:
-		jeu.towers[1].level = 3
+		jeu.towers[1].level = RANG_MAX
 		jeu.towers[1].cooldown = INF
 	if tour.specialization == TowerRank.HEADHUNTER and cible_imposee:
 		tour.kills = _eliminations_avant
@@ -495,13 +496,17 @@ func choisir(i: int) -> void:
 	_configurer()
 
 func _grouper_si_utile() -> void:
-	var options := modeles[index].ranks[rang].specializations
+	var options := _options()
 	if mode == 0 and options and (options[specialisation] in SUR_PISTE or options[specialisation] in [
 			TowerRank.DOUBLE_SHOT, TowerRank.BLIZZARD, TowerRank.ICE_PRISON, TowerRank.FIRE_RING, TowerRank.WALL_BOUNCE]):
 		mode = 1
 
+func _options() -> PackedStringArray:
+	return modeles[index].ranks[rang].specializations if specialise else PackedStringArray()
+
 func comparer() -> void:
-	rang = RANG_CINQ - 1 if rang == RANG_CINQ else RANG_CINQ
+	rang = RANG_MAX
+	specialise = not specialise
 	_comparer_tir()
 
 func _comparer_tir() -> void:
@@ -527,11 +532,12 @@ func _commande(id: String) -> void:
 		"tour": choisir(i)
 		"comparer": comparer()
 		"rang":
-			rang = i
+			specialise = i > RANG_MAX
+			rang = mini(i, RANG_MAX)
 			_grouper_si_utile()
 			_configurer()
 		"specialisation":
-			if i >= 0 and i < tour.rank.specializations.size():
+			if i >= 0 and i < _options().size():
 				specialisation = i
 				_choix_par_tour[index] = i
 				_grouper_si_utile()

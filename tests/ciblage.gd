@@ -101,7 +101,7 @@ func _limites() -> void:
 
 	# Les deux corps partagent leurs PV. Une égalité parfaite garde le dernier candidat.
 	tour.fitted.clear()
-	tour.level = 4
+	tour.level = 2
 	tour.specialization = TowerRank.DOUBLE_SHOT
 	cible.position = Vector2(5, 0)
 	var jumelle := _ennemi(Vector2(-5, 0), 211, 80, 80)
@@ -138,7 +138,7 @@ func _strategiques() -> void:
 	for modele in ["luciole", "comete", "givre"]:
 		var tour := TowerState.new(0, Vector2.ZERO, NIVEAU.tower(modele), CityState.new(Luma.campaign()))
 		if modele == "givre":
-			tour.level = 4
+			tour.level = 2
 			tour.specialization = TowerRank.ICE_PRISON
 			tour.ability_ready_at = 2.0
 		tour.cooldown = 1.0
@@ -323,8 +323,8 @@ func _commandes() -> void:
 	var relu := _relire()
 	_verifier(relu.profile.target_defaults == {"luciole": TowerState.MOST_HP, "comete": TowerState.NEAREST}, "Préférences du profil relues depuis le disque")
 	_verifier(relu.profile.strategic_models == PackedStringArray(["luciole"]), "Seule Luciole privilégie les stratégiques")
-	session.city.factory.givre = {"cap": 2}
-	for rang in 3:
+	session.city.factory.givre = {"specialization": 1}
+	for rang in 2:
 		_verifier(g.improve(3), "Amélioration de Givre")
 	_verifier(g.improve(3, TowerRank.ICE_PRISON), "Spécialisation de Givre")
 	_touche(KEY_T)

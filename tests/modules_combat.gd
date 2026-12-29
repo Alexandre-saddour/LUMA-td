@@ -92,15 +92,15 @@ func trial(id: String, model: String, equipped: bool) -> Array:
 		check(game.build(1, model), "Deuxième exemplaire • " + model)
 		var second := game.towers[1]
 		var costs := []
-		for rank in range(2, 6):
-			var full := second.definition.ranks[rank - 1].cost
+		for step in ["Niveau 2", "Niveau 3", "Spécialisation"]:
+			var full := second.next_rank.cost if second.next_rank else second.rank.specialization_cost
 			check(bool(Status.fill(second, id, game)) == equipped, "Remise visible • " + model)
-			check(second.upgrade_cost == (ceili(full * .7) if equipped else full), "Devis R%d • %s" % [rank, model])
+			check(second.upgrade_cost == (ceili(full * .7) if equipped else full), "Devis %s • %s" % [step, model])
 			var before := game.gold
 			costs.append(second.upgrade_cost)
 			var choices := second.specialization_choices
 			check(game.improve(1, choices[0] if choices else "") and before - game.gold == costs.back(),
-					"Prix payé R%d • %s" % [rank, model])
+					"Prix payé %s • %s" % [step, model])
 		check(Status.fill(second, id, game) == 0, "Fin de la remise • " + model)
 		return costs
 	t.priority = TowerState.NEAREST
@@ -414,7 +414,7 @@ func reserve() -> void:
 		check(not tour.counters.has("backup"), "La seconde attaque a réinitialisé la réserve • " + model)
 	var luciole := session("luciole", "M005")
 	var double_tir := luciole.towers[0]
-	double_tir.level = 4
+	double_tir.level = 2
 	double_tir.specialization = TowerRank.DOUBLE_SHOT
 	var duo: Array[MobState] = [enemy(1, 300), enemy(2, 360)]
 	resolve(luciole, duo, 3.0)
@@ -525,7 +525,7 @@ func isolated() -> void:
 func copies() -> void:
 	var g := session("comete", "M001", "M100")
 	var t := g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.BLAZE
 	t.priority = TowerState.NEAREST
 	var a := enemy(1, 300)
@@ -541,7 +541,7 @@ func copies() -> void:
 			"Deux zones de Brasier et des braises sur les voisins du second impact")
 	g = session("comete", "M100", "M001")
 	t = g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.FIRE_RING
 	a = enemy(1, 300)
 	b = enemy(2, 360)
@@ -551,7 +551,7 @@ func copies() -> void:
 			and b.marks.heat == roundi(t.damage * .074), "Deux expositions continues et une seule brûlure à pleine puissance")
 	g = session("railgun", "M100", "M001")
 	t = g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.GUIDED_SHOT
 	t.priority = TowerState.NEAREST
 	a = enemy(1, 300)
@@ -637,7 +637,7 @@ func rounds_and_relays() -> void:
 	check(a.max_hp - a.hp == t.damage + roundi(roundi(t.damage * 1.35) * 1.10), "Le second obus profite d’Acharnement")
 	g = session("luciole", "M003", "M006")
 	t = g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.DOUBLE_SHOT
 	a = enemy(1, 300)
 	b = enemy(2, 365)
@@ -680,7 +680,7 @@ func rounds_and_relays() -> void:
 func chain_reactions() -> void:
 	var g := session("luciole", "M001", "M033")
 	var t := g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.priority = TowerState.NEAREST
 	var a := enemy(1, 300)
 	a.hp = t.damage + 1
@@ -738,7 +738,7 @@ func ground_synergies() -> void:
 	check(a.targetable and g.towers[0].counters.charges == 1, "La révélation charge la prochaine onde une fois")
 	g = session("comete")
 	t = g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.BLAZE
 	a = enemy(1, 300)
 	b = enemy(2, 350)
@@ -767,7 +767,7 @@ func delayed_sources() -> void:
 	check(g.equip_module("comete", 0, "M081") and g.equip_module("comete", 1, "M001")
 			and g.equip_module("canon", 0, "M076") and g.build(0, "comete") and g.launch(), "Montage des effets différés")
 	var t := g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.BLAZE
 	t.counters.missed = true
 	var a := g.reinforce(g.species_by_id.pom, 300)
@@ -818,7 +818,7 @@ func shot_combinations() -> void:
 				for spec in variants:
 					var g := session(model, id, other)
 					var t := g.towers[0]
-					t.level = 4 if spec else 2
+					t.level = 2
 					t.specialization = spec
 					t.priority = TowerState.NEAREST
 					var targets: Array[MobState] = [enemy(1, 300), enemy(2, 394), enemy(3, 425)]
@@ -1014,7 +1014,7 @@ func marks_and_resume() -> void:
 func specializations() -> void:
 	var g := session("comete", "M032", "M030")
 	var t := g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.FIRE_RING
 	var base := t.normal_radius
 	var a := enemy(1, 300)
@@ -1028,7 +1028,7 @@ func specializations() -> void:
 	check(is_equal_approx(t.radius, base * 1.20) and fringe.hp < fringe.max_hp, "Rang serré élargit le cycle suivant")
 	g = session("givre", "M085")
 	t = g.towers[0]
-	t.level = 4
+	t.level = 2
 	t.specialization = TowerRank.BLIZZARD
 	t.cooldown = 1
 	a.boosted = true

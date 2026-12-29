@@ -1718,11 +1718,11 @@
             k = f.id,
             info = cat[k];
           const method = f.economies
-            ? `L’économie moyenne du rang 2 au rang 5 atteint ${nb(f.economies.at(-1))} pièces sur la tour bénéficiaire. L’achat est amorti après ${f.amorti} bénéficiaires améliorées au rang 5.`
+            ? `L’économie moyenne des niveaux 2 et 3 et de la spécialisation atteint ${nb(f.economies.at(-1))} pièces sur la tour bénéficiaire. L’achat est amorti après ${f.amorti} tours spécialisées avec remise.`
             : `Meilleur gain de ${precision(f.pic)} points avec ${nom(f.modele)} dans « ${esc(A.modules[f.meilleur].cas[0])} ». ${nb(f.signaux)} signaux enregistrés. ${k === "M035" ? nb(f.cibles) + " couples distincts par essai, soit " + nb(f.signaux - f.cibles) + " répétitions mesurées." : ""} Un effet passif peut agir sans signal.`;
           const rows = f.economies
             ? table(
-                ["Modèle", "Rang 2", "Rang 3", "Rang 4", "Rang 5"],
+                ["Modèle", "Rang 2", "Rang 3", "Spécialisation"],
                 Object.entries(prices).map(([id, z]) => [nom(id), ...z.map(([a, b]) => a + " → " + b)]),
               )
             : table(
@@ -1763,8 +1763,8 @@
             "Vide",
             "R3 de base",
             "R3 usine",
-            "R5 usine",
-            "R5 équipé",
+            "R3 spécialisé",
+            "R3 spécialisé équipé",
             "Dégâts utiles",
             "Excès",
             "Cœurs sauvés",
@@ -1812,7 +1812,7 @@
           ) +
           panel(
             A.tiers.tours.length + " tours · du rang S au rang D",
-            "Chaque tour de rang 5 équipée remplace un socle vide, avec les mêmes Canons d’appui. Le rendement utilise le coût de la tour sur la carte. Cliquez sur un modèle pour voir ses modules compatibles.",
+            "Chaque tour spécialisée équipée remplace un socle vide, avec les mêmes Canons d’appui. Le rendement utilise le coût de la tour sur la carte. Cliquez sur un modèle pour voir ses modules compatibles.",
             table(
               [
                 "Tour",
@@ -1832,7 +1832,7 @@
               [11],
             ),
           ) +
-          `<details><summary>${nom(model)} · détail des quatre configurations sur dix vagues</summary>${tower}${block("Les quatre colonnes de rang indiquent le score. Les dégâts et les cœurs concernent le rang 5 équipé.")}${table(
+          `<details><summary>${nom(model)} · détail des quatre configurations sur dix vagues</summary>${tower}${block("Les quatre configurations indiquent le score. Les dégâts et les cœurs concernent le rang 3 spécialisé et équipé.")}${table(
             [
               "Rang",
               "Prix cumulé",
@@ -2119,7 +2119,7 @@
           ) +
           panel(
             "Une Luciole sur un autre socle",
-            "Les Canons d’appui, la Luciole de rang 5 et ses modules restent identiques. La couverture additionne les longueurs de voie au rayon de rang 1, pour comparer la géométrie seule.",
+            "Les Canons d’appui, la Luciole spécialisée et ses modules restent identiques. La couverture additionne les longueurs de voie au rayon de rang 1, pour comparer la géométrie seule.",
             table(
               ["Vague", "Socle", "Couverture", "Tirs", "Dégâts utiles", "Cœurs perdus", "Écart de score"],
               placements,
@@ -2134,8 +2134,8 @@
               scenarios,
               [6, 7],
             ) +
-              block(`<p><b>Tours.</b> Pour chaque vague, une position vide puis chaque modèle, avec un Canon par voie. Le score sur 100 pondère les PV de départ des ennemis éliminés par la fraction de route qui leur restait. Les renforts sont exclus de ce score. Le classement retient le rang 5 équipé. Les autres configurations sont consultables dans la tier list.</p>
- <p><b>Modules.</b> Tour de rang 5 contre la même tour sans le module, pour tous les modèles compatibles. Les appuis sont de rang 3. ${nom("M080")} et ${nom("M083")} sont associés à ${nom("M001")} quand la tour le permet, dans les deux essais. Le score additionne 70 points pour la part de PV retirée après déduction des soins et 30 pour les éliminations précoces. Un gain positif moyen peut masquer des scénarios défavorables.</p>
+              block(`<p><b>Tours.</b> Pour chaque vague, une position vide puis chaque modèle, avec un Canon par voie. Le score sur 100 pondère les PV de départ des ennemis éliminés par la fraction de route qui leur restait. Les renforts sont exclus de ce score. Le classement retient le rang 3 spécialisé et équipé. Les autres configurations sont consultables dans la tier list.</p>
+ <p><b>Modules.</b> Tour spécialisée contre la même tour sans le module, pour tous les modèles compatibles. Les appuis sont de rang 3. ${nom("M080")} et ${nom("M083")} sont associés à ${nom("M001")} quand la tour le permet, dans les deux essais. Le score additionne 70 points pour la part de PV retirée après déduction des soins et 30 pour les éliminations précoces. Un gain positif moyen peut masquer des scénarios défavorables.</p>
  <p><b>Rangs.</b> Gain moyen pour 1 000 pièces, comparé à la médiane de la catégorie. Seuils S, A, B, C de 1,25 / 1,05 / 0,85 / 0,60 pour les tours et 2 / 1,25 / 0,85 / 0,50 pour les modules. En dessous, rang D. Les modules sans prix utilisent le gain brut rapporté au gain médian. Achats groupés est classé selon le nombre de tours bénéficiaires pour amortir l’achat, avec des seuils de 4, 8, 12 et 16.</p>
  <p><b>Limites.</b> Les effets sans signal ne peuvent pas être comptés comme des déclenchements. La collection est complète, avec une apparence portée par modèle. Les effets conditionnels dépendent de la géométrie et de la composition. Un rang peut évoluer quand la médiane change, même à gain constant.</p>`),
           )

@@ -206,22 +206,22 @@ const CATALOG: Dictionary[String, Dictionary] = {
 	},
 	"tour_elite": {
 		"name": "Tour d’élite",
-		"desc": "Améliorer au maximum portée, cadence, niveau max. et modules d’un même modèle à l’Usine.",
-		"category": "arsenal", "tier": "argent", "goal": 10, "hidden": false,
+		"desc": "Acheter les 9 améliorations d’un même modèle à l’Usine.",
+		"category": "arsenal", "tier": "argent", "goal": 9, "hidden": false,
 	},
 	"usine_maximale": {
 		"name": "Usine à plein régime",
 		"desc": "Acheter toutes les améliorations d’Usine pour les 9 modèles jouables.",
-		"category": "arsenal", "tier": "or", "goal": 90, "hidden": false,
+		"category": "arsenal", "tier": "or", "goal": 81, "hidden": false,
 	},
 	"premiere_spec": {
 		"name": "Spécialiste",
-		"desc": "Faire passer une tour au rang 5 et choisir sa spécialisation.",
+		"desc": "Spécialiser une tour de niveau 3.",
 		"category": "arsenal", "tier": "bronze", "goal": 1, "hidden": false,
 	},
 	"toutes_specs": {
 		"name": "Maître tacticien",
-		"desc": "Choisir au moins une fois chacune des 18 spécialisations de rang 5.",
+		"desc": "Choisir au moins une fois chacune des 18 spécialisations.",
 		"category": "arsenal", "tier": "or", "goal": 18, "hidden": false,
 	},
 	"ligne_de_mire": {

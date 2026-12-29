@@ -57,15 +57,18 @@ const SPECIALIZATION_NAMES := {
 @export var damage: int = 10
 @export_range(0.0, 1.0, 0.01) var slow: float = 0.0
 @export var blast: float = 0.0
-## Vide pour un rang ordinaire. Le prix du rang couvre l'une des deux options.
+## Achat distinct du dernier rang, au même prix pour les deux branches.
+@export var specialization_cost := 0
 @export var specializations := PackedStringArray()
 
 func is_valid() -> bool:
 	if specializations:
-		if specializations.size() != 2 or specializations[0] == specializations[1]:
+		if specialization_cost <= 0 or specializations.size() != 2 or specializations[0] == specializations[1]:
 			return false
 		for choice in specializations:
 			if choice not in SPECIALIZATION_NAMES:
 				return false
+	elif specialization_cost != 0:
+		return false
 	return cost > 0 and radius > 0 and period > 0 and damage >= 0 \
 		and slow >= 0 and slow <= 1 and blast >= 0

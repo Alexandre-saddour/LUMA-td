@@ -29,7 +29,7 @@ Suis les flèches depuis chaque portail et répartis tes tours. Chaque voie mèn
 
 - Le bandeau du bas présente les neuf modèles avec leur apparence équipée et leur coût de construction. Un cadenas indique une tour à étudier ou à acheter à l’usine. Un prix rose signale un manque d’or.
 - Choisis une tour puis un **+**, ou touche un emplacement avant de choisir la tour. Tu peux aussi faire glisser la tour vers le haut et la déposer sur un **+**.
-- Luciole est disponible dès le départ pour 75 pièces d’or. Pour Givre et Comète, termine les recherches au [Centre technologique](#centre-technologique) puis achète le modèle à l’[usine](#usine). Chaque tour commence au niveau 1 et peut atteindre le niveau 5.
+- Luciole est disponible dès le départ pour 75 pièces d’or. Pour Givre et Comète, termine les recherches au [Centre technologique](#centre-technologique) puis achète le modèle à l’[usine](#usine). Chaque tour commence au niveau 1 et peut atteindre le niveau 3 puis se spécialiser.
 - Dans le jardin, essaie **Luciole sur le socle 02**, puis une seconde sur le **08** après la première vague. Clique sur un **+** pour voir la portée de Luciole. Avec une tour sélectionnée, [le tracé jaune](atelier_luma/Guide/References/portee_citadelle.jpg) indique les portions du chemin à sa portée.
 - Sélectionne une tour pour l’améliorer ou la revendre (uniquement avant la première vague ou entre deux vagues). La vente demande deux clics. Tu récupères la somme investie avant la première vague puis 75 % de cette somme, arrondis à l’entier inférieur. Pour une Luciole offerte, seules les pièces dépensées en améliorations sont remboursables.
 - Chaque biome propose [quatre ou cinq espèces et un boss](README.md#les-30-cartes-et-leurs-boss). Les quatre premières cartes du biome présentent chacune une nouvelle espèce dès la première vague. Au Jardin d’éveil, à la Clairière étoilée et au Pont de givre, une seconde espèce arrive à la vague 2. Dès la carte 6, des espèces de chaque biome précédent rejoignent les groupes locaux. Le boss intervient à la vague 15 de la cinquième carte et retire 12 cœurs s’il atteint la serre.
@@ -91,7 +91,7 @@ Sélectionne une Luciole ou une Comète puis ouvre [**Ciblage**](atelier_luma/Gu
 
 L’interrupteur **Priorité aux ennemis stratégiques** se combine avec les quatre modes. Il est désactivé par défaut. Quand tu l’actives, un bouclier s’affiche à côté de l’icône du mode. La tour applique ce mode aux ennemis stratégiques à portée en premier. S’il n’y en a aucun, elle compare tous les ennemis à portée comme d’habitude. Les cibles stratégiques sont Lampion, Figuine, Chapardeur, Boréole, Ruchou, Carillon, le Fourgon, les wagons et les bourgeons. L’aimant actif d’Aimantin a priorité sur tous les modes de Luciole.
 
-En cas d’égalité, la tour vise le plus avancé. Le [réticule jaune](atelier_luma/Guide/References/cible_en_jeu.jpg) suit la cible de la tour sélectionnée. Les projectiles de Comète déjà partis gardent leur cible. Givre affiche **Toute la zone** jusqu’au niveau 4 et conserve ce comportement avec **Ralentissement constant**. Avec **Neutralisation individuelle**, Givre vise toujours en priorité les ennemis stratégiques à portée qui ne sont pas déjà gelés. Cette priorité est active même sans la recherche **Ciblage**. Le mode choisi départage les ennemis stratégiques et sert aussi en leur absence.
+En cas d’égalité, la tour vise le plus avancé. Le [réticule jaune](atelier_luma/Guide/References/cible_en_jeu.jpg) suit la cible de la tour sélectionnée. Les projectiles de Comète déjà partis gardent leur cible. Givre affiche **Toute la zone** jusqu’au niveau 3 et conserve ce comportement avec **Ralentissement constant**. Avec **Neutralisation individuelle**, Givre vise toujours en priorité les ennemis stratégiques à portée qui ne sont pas déjà gelés. Cette priorité est active même sans la recherche **Ciblage**. Le mode choisi départage les ennemis stratégiques et sert aussi en leur absence.
 
 - La croix, le clic droit ou **Échap** ferme le menu et conserve le dernier choix. La tour garde sa priorité même après une amélioration.
 - Le bouton **Appliquer sur les tours** suivi du nom du modèle remplace les réglages individuels de ce modèle et enregistre le mode et l’état de l’interrupteur. Les tours construites par la suite reprennent les deux réglages, même après un changement de carte, une défaite ou une réouverture du jeu. **Nouvelle partie** rétablit **Plus avancé** et désactive la priorité stratégique.
@@ -186,7 +186,7 @@ Chaque tour accepte **deux modules différents**. Répare l’Atelier et débloq
 
 **Chambre de réserve** fonctionne sur les neuf modèles. Après 3 s sans tirer, la tour effectue son attaque de base puis la répète à 200 % des dégâts, sur une autre cible si possible. Luciole avec Tir double peut ainsi toucher deux fois chacune de ses deux cibles.
 
-**Achats groupés** réduit de 30 % chaque amélioration du deuxième exemplaire payant équipé, jusqu’au niveau 5. La remise expire à la fin de la vague ou dès la revente d’une tour. Pour deux Lucioles équipées, améliorer la seconde coûte 67, 98, 140 et 189 pièces, soit 211 pièces économisées. Le prix de pose reste inchangé.
+**Achats groupés** réduit de 30 % chaque amélioration du deuxième exemplaire payant équipé, spécialisation comprise. La remise expire à la fin de la vague ou dès la revente d’une tour. Pour deux Lucioles équipées, améliorer la seconde coûte 67, 98 et 189 pièces, soit 151 pièces économisées. Le prix de pose reste inchangé.
 
 **Poste isolé**, **Chambre de réserve** et **Tir par salves** conservent les effets de l’arme et du second module. Deux de ces modules peuvent donner quatre attaques par cycle si toutes les conditions sont réunies. Par exemple, un Canon lourd isolé avec Tir par salves peut envoyer deux obus sur chacune de ses deux cibles.
 
@@ -204,42 +204,42 @@ Clique sur **Acheter** sous le modèle de ton choix. Luciole est disponible au d
 
 Les six autres modèles coûtent 180 pièces pour le Canon lourd, 210 pour le Sniper, 270 pour le Railgun, 250 pour l’Artillerie, 205 pour la Tour IEM et 225 pour la Tour inhibitrice. Tous peuvent être posés après achat.
 
-Les neuf modèles possèdent leurs propres [améliorations](atelier_luma/Guide/References/ameliorations.jpg). Le prix affiché est celui du prochain palier. Les bonus prennent effet immédiatement sur les tours du même modèle, y compris celles déjà placées.
+Les neuf modèles possèdent leurs propres améliorations. Le prix affiché est celui du prochain palier. Les bonus prennent effet immédiatement sur les tours du même modèle, y compris celles déjà placées.
 
 | Amélioration | Premier palier | Deuxième palier | Troisième palier |
 | --- | ---: | ---: | ---: |
 | Portée ou rayon d’explosion pour Artillerie | +6 % pour 135 | +12 % pour 320 | +18 % pour 535 |
 | Vitesse de tir | +10 % pour 120 | +20 % pour 310 | +30 % pour 520 |
-| Niveau maximal et dégâts à tous les rangs | 4 et +12 % pour 385 | 5 et +24 % pour 750 | — |
+| Spécialisations | Débloquer les deux branches pour 385 | — | — |
 | Modules | Premier emplacement pour 180 | Second emplacement pour 360 | — |
 
-Sur la carte, construis une tour sur un socle puis utilise **Améliorer** pour la faire progresser jusqu’au niveau autorisé. Les prix ci-dessous sont en pièces d’or pour chaque étape. Les étoiles indiquent le [niveau atteint](atelier_luma/Guide/References/niveau5.jpg).
+Sur la carte, utilise **Améliorer** pour atteindre le niveau 3. Une fois les deux branches débloquées à l’usine, clique sur **Spécialiser** pour en acheter une sur cette tour. Elle reste au niveau 3. Seul l’effet choisi s’ajoute, sans hausse des statistiques de base. Voici le prix en pièces d’or à chaque étape.
 
-| Modèle | Construction | Niveau 2 | Niveau 3 | Niveau 4 | Niveau 5 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Luciole | 75 | 95 | 140 | 200 | 270 |
-| Givre | 100 | 95 | 145 | 185 | 235 |
-| Comète | 150 | 140 | 210 | 270 | 360 |
-| Canon lourd | 135 | 125 | 175 | 245 | 325 |
-| Sniper | 140 | 125 | 185 | 235 | 320 |
-| Railgun | 155 | 150 | 210 | 270 | 355 |
-| Artillerie | 180 | 160 | 230 | 295 | 390 |
-| Tour IEM | 105 | 100 | 145 | 185 | 240 |
-| Tour inhibitrice | 100 | 95 | 135 | 180 | 230 |
+| Modèle | Construction | Niveau 2 | Niveau 3 | Spécialisation |
+| --- | ---: | ---: | ---: | ---: |
+| Luciole | 75 | 95 | 140 | 270 |
+| Givre | 100 | 95 | 145 | 235 |
+| Comète | 150 | 140 | 210 | 360 |
+| Canon lourd | 135 | 125 | 175 | 325 |
+| Sniper | 140 | 125 | 185 | 320 |
+| Railgun | 155 | 150 | 210 | 355 |
+| Artillerie | 180 | 160 | 230 | 390 |
+| Tour IEM | 105 | 100 | 145 | 240 |
+| Tour inhibitrice | 100 | 95 | 135 | 230 |
 
-Les huit paliers à l’usine coûtent au total 3 075 pièces par modèle. La [fiche des tours](EQUILIBRAGE_2026-12-24.html#armes) donne les dégâts à chaque rang avec et sans augmentation du plafond. Les paliers de cadence et de portée ne changent pas les dégâts par tir.
+Les neuf paliers de l’usine coûtent au total 2 865 pièces par modèle. Dans une ancienne sauvegarde, tout achat de niveau maximal débloque les spécialisations. Les tours de niveaux 4 et 5 reviennent au niveau 3 et gardent les sommes investies. Une tour qui avait déjà atteint le niveau 5 conserve sa branche ou peut la choisir gratuitement.
 
-Pour Luciole, les **270 pièces** du niveau 5 incluent la [spécialisation](README.md#spécialiser-luciole). Clique sur **Spécialiser** et choisis le tir simultané sur deux cibles ou le bonus de 50 % sur les ennemis qui subissent un malus. Le choix reste attaché à cette tour jusqu’à sa vente ou à la fin de la partie. Une Luciole déjà au niveau 5 dans une ancienne sauvegarde peut se spécialiser gratuitement.
+La [spécialisation de Luciole](README.md#spécialiser-luciole) coûte **270 pièces**. Choisis le tir simultané sur deux cibles ou le bonus de 50 % sur les ennemis qui subissent un malus. Le choix reste attaché à cette tour jusqu’à sa vente ou à la fin de la partie.
 
-Pour Givre, les **235 pièces** du niveau 5 incluent la [spécialisation](README.md#spécialiser-givre). Le vent glacial ralentit en continu de 52 % les ennemis dans la zone. Avec la prison de glace, chaque onde de Givre conserve ses dégâts et son ralentissement de zone. La prison se recharge séparément en **3 s**. Elle immobilise une cible pendant 0,8 s et la laisse vulnérable aux autres tirs. Les boss se libèrent plus vite. Une Givre déjà au niveau 5 dans une ancienne sauvegarde peut aussi choisir gratuitement.
+La [spécialisation de Givre](README.md#spécialiser-givre) coûte **235 pièces**. Le vent glacial ralentit en continu de 43 % les ennemis dans la zone. Avec la prison de glace, chaque onde de Givre conserve ses dégâts et son ralentissement de zone. La prison se recharge séparément en **3 s**. Elle immobilise une cible pendant 0,8 s et la laisse vulnérable aux autres tirs. Les boss se libèrent plus vite.
 
-Pour [Comète, Sniper et la Tour inhibitrice](README.md#spécialiser-comète-sniper-et-la-tour-inhibitrice), le prix du niveau 5 couvre aussi la branche choisie. **Comète** (360 pièces) embrase le sol ou frappe toute sa zone. **Sniper** (320 pièces) gagne une portée infinie ou 3 % de dégâts par élimination. La **Tour inhibitrice** (230 pièces) renforce les tours proches ou retourne les soins contre les ennemis. Dans le labo des attaques, appuie sur **S** pour comparer les deux options.
+Pour [Comète, Sniper et la Tour inhibitrice](README.md#spécialiser-comète-sniper-et-la-tour-inhibitrice), le choix dépend du modèle. **Comète** (360 pièces) embrase le sol ou frappe toute sa zone. **Sniper** (320 pièces) gagne une portée infinie ou 3 % de dégâts par élimination. La **Tour inhibitrice** (230 pièces) renforce les tours proches ou retourne les soins contre les ennemis. Dans le labo des attaques, appuie sur **S** pour comparer les deux options.
 
-**Artillerie** vise au hasard sur toute la carte dès le niveau 1. Ses améliorations de portée élargissent les explosions. Elle tire toutes les 1,8 s et inflige 36, 58, 90, 125 ou 216 dégâts selon son niveau. Au niveau 5, le rayon de base vaut 132. Avec tous les paliers de l’Usine, elle atteint 268 dégâts toutes les 1,38 s et un rayon de 155,76, avant modules.
+**Artillerie** vise au hasard sur toute la carte dès le niveau 1. Ses améliorations de portée élargissent les explosions. Elle tire toutes les 2 s et inflige 36, 58 ou 90 dégâts selon son niveau. Au niveau 3, le rayon de base vaut 100. Avec tous les paliers de l’usine, elle inflige 90 dégâts toutes les 1,54 s dans un rayon de 118, avant modules.
 
-La [Tour IEM, l’Artillerie et le Canon lourd](README.md#spécialiser-la-tour-iem-lartillerie-et-le-canon-lourd) ont aussi deux spécialisations au niveau 5. La bombe magnétique et le tapis de bombes se déclenchent automatiquement dès qu’une cible est disponible et que le délai de recharge est écoulé. Les autres choix ajoutent des effets aux attaques ordinaires.
+La [Tour IEM, l’Artillerie et le Canon lourd](README.md#spécialiser-la-tour-iem-lartillerie-et-le-canon-lourd) ont aussi deux spécialisations au niveau 3. La bombe magnétique et le tapis de bombes se déclenchent automatiquement dès qu’une cible est disponible et que le délai de recharge est écoulé. Les autres choix ajoutent des effets aux attaques ordinaires.
 
-Au niveau 5, le [Railgun](README.md#spécialiser-le-railgun) propose deux passifs pour **355 pièces**. **Rebond mural** prolonge le tir jusqu’au bord du terrain et le renvoie une fois. **Tir guidé** remonte la voie de la cible vers le portail et traverse les ennemis jusqu’à la première sortie de portée. Dans le labo, appuie sur **6** puis sur **S** pour comparer les tirs.
+Au niveau 3, le [Railgun](README.md#spécialiser-le-railgun) propose deux passifs pour **355 pièces**. **Rebond mural** prolonge le tir jusqu’au bord du terrain et le renvoie une fois. **Tir guidé** remonte la voie de la cible vers le portail et traverse les ennemis jusqu’à la première sortie de portée. Dans le labo, appuie sur **6** puis sur **S** pour comparer les tirs.
 
 ### Revenus de la ville
 
@@ -436,9 +436,9 @@ godot --headless --script res://tests/atelier.gd
 - **zoom_ville** vérifie l’ancrage de la molette, la continuité du mouvement, les tuiles des cinq îles et la fermeture pendant le chargement.
 - **boutique** vérifie les récompenses des 330 vagues, la compatibilité des sauvegardes, le refus d’un achat trop cher, l’annulation, le débit unique et les apparences sur les tours existantes et nouvelles.
 - **galerie** parcourt les 101 fiches au tactile et au clavier, vérifie les 15 emplacements de **Mes skins** et teste l’achat avec le solde exact.
-- **visee** contrôle les huit directions de tir et le recul aux cinq rangs des 49 tours orientables. Il vérifie aussi le corps et les éclats des 21 tours fixes.
+- **visee** contrôle les huit directions de tir et le recul aux trois rangs des 49 tours orientables. Il vérifie aussi le corps et les éclats des 21 tours fixes.
 - **minuit** teste la migration du Bois, l’achat des Tisseurs de ciel, le retour aux petits pilotes, le rechargement sur une autre carte et le recul à vitesse ×5.
-- **recif** vérifie la migration des trois anciennes familles, les neuf achats de la Fanfare, le mélange des familles, leur sauvegarde et les cinq rangs.
+- **recif** vérifie la migration des trois anciennes familles, les neuf achats de la Fanfare, le mélange des familles, leur sauvegarde et les trois rangs.
 - **pilotes** teste le choix gratuit depuis le portrait, la pause pendant une vague, la tenue mémorisée de chaque pilote, les achats, les anciennes sauvegardes, le changement de carte, la défaite et la réinitialisation.
 - **checkpoint** teste le retour à l’état initial après une défaite, la sauvegarde, le décompte, la relance volontaire et le passage à une autre carte.
 - **reprise** vérifie la réouverture du jeu sur la carte active entre deux vagues et pendant un combat, la restauration des tours et projectiles et le point de départ après une défaite.
@@ -451,7 +451,7 @@ godot --headless --script res://tests/atelier.gd
 - **banque** vérifie le retrait de l’ancienne Banque sans remboursement, le revenu des lieux pendant les huit vagues du jardin, le changement de carte, la défaite et la remise à zéro.
 - **recherche** parcourt les trois domaines et les neuf fiches, vérifie les raccourcis, le suivi des prérequis, la sauvegarde, le point de départ et la conservation des modèles après réinitialisation de l’arbre.
 - **technologies** vérifie la reprise des anciens profils, les prix des études, les prérequis de l’usine et la pose des tours.
-- **usine** contrôle les neuf fiches, l’achat des huit modèles payants, les prérequis, les 72 paliers des neuf tours, la portée et la cadence, les cinq rangs, la revente, la sauvegarde et la remise à zéro.
+- **usine** contrôle les neuf fiches, l’achat des huit modèles payants, les prérequis, les 81 paliers des neuf tours, la portée et la cadence, les trois rangs, la revente, la sauvegarde et la remise à zéro.
 - **extensions** essaie une autre carte avec deux socles, une quatrième tour à quatre rangs, une attaque et une espèce de test, une seule vague et un thème modifié.
 - **atelier** vérifie les exemples graphiques, les quatre familles et la comparaison avec la référence.
 

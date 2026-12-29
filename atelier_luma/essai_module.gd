@@ -143,7 +143,7 @@ func _ennemi(x: float, y := 0.0, espece := "pom") -> MobState:
 
 func _preparer() -> void:
 	if id == "M102":
-		duree = 252
+		duree = 210
 		return
 	if id == "M055":
 		duree = 444
@@ -361,12 +361,12 @@ func _evenements() -> void:
 			if image == 59:
 				_construire(1, modele)
 				prix = jeu.towers[1].upgrade_cost
-			if image in [101, 143, 185, 227]:
+			if image in [101, 143, 185]:
 				var seconde := jeu.towers[1]
 				var choix := seconde.specialization_choices
 				jeu.improve(1, choix[0] if choix else "")
-				if seconde.next_rank:
-					niveau_prix = seconde.level + 2
+				if seconde.next_rank or seconde.can_specialize:
+					niveau_prix = seconde.level + 2 if seconde.next_rank else 0
 					prix = seconde.upgrade_cost
 		"M103", Research.LIVING:
 			if image in [45, 93, 141, 189]:
@@ -386,8 +386,8 @@ func jauge() -> float:
 func statut() -> String:
 	if not equipe:
 		return "Désactivé" if partenaire in tour.fitted else "Sans module"
-	if id == "M102" and jeu.towers[1] and not jeu.towers[1].next_rank:
-		return "Niveau maximal"
+	if id == "M102" and jeu.towers[1] and jeu.towers[1].specialization:
+		return "Spécialisée"
 	var texte := Etat.label(porteuse(), id, jeu, jauge())
 	if texte:
 		return texte

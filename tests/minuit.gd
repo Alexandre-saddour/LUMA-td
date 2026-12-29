@@ -76,7 +76,7 @@ func _rangs() -> void:
 	var s: GameSession = current_scene.session
 	var carte: MapView = current_scene.carte
 	s.city.restore(PackedStringArray(["technologie", "usine", CityState.SKIN_SHOP]), PackedStringArray(["givre", "explosif"]),
-			{"luciole": {"cap": 2}, "givre": {"cap": 2}, "comete": {"cap": 2}})
+			{"luciole": {"specialization": 1}, "givre": {"specialization": 1}, "comete": {"specialization": 1}})
 	s.wallet.credit(5000)
 	for i in TOURS.size():
 		var id: String = TOURS[i]
@@ -85,7 +85,8 @@ func _rangs() -> void:
 		_verifier(style.is_valid() and is_equal_approx(style.preview_rect().size.x, style.width) and style.icon.get_width() <= 192, "Vignette recadrée • " + id)
 		if i > 0:
 			_verifier(s.game.build(i + 1, id), "Nouvelle tour • " + id)
-		for rang in 5:
+		for etape in 4:
+			var rang := mini(etape, 2)
 			if rang > 0:
 				var options := s.game.towers[i + 1].specialization_choices
 				var choix := options[0] if options else ""

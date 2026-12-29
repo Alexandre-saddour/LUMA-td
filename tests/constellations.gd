@@ -132,7 +132,7 @@ func bonuses() -> void:
 	g.equip_module("givre", 0, "M106")
 	check(g.build(2, "givre"), "Construction de Givre")
 	var ice := g.towers[2]
-	for i in 3:
+	for i in 2:
 		check(g.improve(2), "Amélioration de Givre")
 	check(g.improve(2, TowerRank.ICE_PRISON) and g.launch(), "Spécialisation et lancement")
 	var pom := g.reinforce(g.species_by_id.pom, 180)

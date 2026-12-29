@@ -210,7 +210,7 @@ func _specialistes() -> void:
 	jeu.effects.advance(jeu, route, [centre, bord, voisin], [comete])
 	var tir := Projectile.new(comete, centre, .2)
 	BlastEffects.blast(jeu, tir)
-	_verifier(is_equal_approx(tir.radius, 105) and centre.hp == centre.max_hp - 56 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
+	_verifier(is_equal_approx(tir.radius, comete.rank.blast) and centre.hp == centre.max_hp - 56 and bord.hp == bord.max_hp - 40, "Cœur dense conserve les bords et renforce le centre")
 
 	comete = _tour("comete", "M081", "")
 	jeu.effects.advance(jeu, route, [centre, voisin], [comete])

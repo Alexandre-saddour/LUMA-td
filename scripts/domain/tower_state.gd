@@ -20,6 +20,8 @@ var level := 0:
 		level = value
 		refresh_radius()
 var specialization := ""
+## Un ancien niveau 5 payé avant le choix des branches donne droit à un choix gratuit.
+var specialization_prepaid := false
 ## Le tableau de chasse appartient au Sniper depuis sa construction.
 var kills := 0
 var boosted_until := 0.0
@@ -84,15 +86,16 @@ var charge_damage: int:
 		return _city.detonator_damage(level) if "M077" in fitted else 0
 var discounted_upgrade: bool:
 	get:
-		return discount and next_rank != null and "M102" in modules
+		return discount and "M102" in modules and (next_rank != null or can_specialize)
 
 var upgrade_cost: int:
 	get:
-		if not next_rank:
-			return 0
-		if discounted_upgrade:
-			return ceili(next_rank.cost * 0.7)
-		return next_rank.cost
+		var price := 0
+		if next_rank:
+			price = next_rank.cost
+		elif can_specialize and not specialization_prepaid:
+			price = rank.specialization_cost
+		return ceili(price * 0.7) if discounted_upgrade else price
 
 var affects_all_in_range: bool:
 	get:
@@ -183,13 +186,19 @@ var next_rank: TowerRank:
 			return null
 		return definition.ranks[level + 1]
 
-## Le rang courant reste consultable après achat. Une ancienne sauvegarde
-## peut aussi avoir payé le rang 5 avant l'introduction des spécialisations.
+var specialization_locked: bool:
+	get:
+		return not rank.specializations.is_empty() and not specialization and not specialization_prepaid \
+			and not _city.specializations_unlocked(definition.id)
+
+## Le menu reste consultable après achat.
 var specialization_choices: PackedStringArray:
 	get:
-		if rank.specializations:
-			return rank.specializations
-		return next_rank.specializations if next_rank else PackedStringArray()
+		return PackedStringArray() if specialization_locked else rank.specializations
+
+var can_specialize: bool:
+	get:
+		return not specialization and not specialization_choices.is_empty()
 
 func teamwork_active(mob: MobState, now: float) -> bool:
 	return specialization == TowerRank.TEAMWORK and mob.is_weakened(now)
@@ -233,7 +242,8 @@ func capture_state() -> Dictionary:
 		"prioritize_strategic": prioritize_strategic, "aim": aim, "shot_aim": shot_aim,
 		"last_shot": last_shot, "changed_at": changed_at, "custom_modules": custom_modules.duplicate(),
 		"counters": counters.duplicate(true), "fitted": fitted.duplicate(), "discount": discount,
-		"specialization": specialization, "kills": kills, "boosted_until": boosted_until,
+		"specialization": specialization, "specialization_prepaid": specialization_prepaid,
+		"kills": kills, "boosted_until": boosted_until,
 		"ability_ready_at": ability_ready_at,
 	}
 
@@ -241,14 +251,25 @@ func restore_state(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
 	data = data.duplicate()
-	data.merge({"specialization": "", "kills": 0, "boosted_until": 0.0, "ability_ready_at": 0.0})
+	data.merge({"specialization": "", "specialization_prepaid": false,
+		"kills": 0, "boosted_until": 0.0, "ability_ready_at": 0.0})
 	if not StateFields.accepts(data, capture_state()):
 		return false
-	if data.level < 0 or data.level >= definition.ranks.size() or data.kills < 0:
+	# Les anciens rangs 4 et 5 conservent les montants payés et le choix du socle.
+	if data.level in [3, 4] and definition.id in CityState.PLAYABLE_TOWERS:
+		if data.level == 3 and data.specialization:
+			return false
+		data.specialization_prepaid = data.level == 4 and not data.specialization
+		data.level = TowerDefinition.MAX_LEVEL - 1
+	if data.level < 0 or data.level >= max_level or data.kills < 0:
 		return false
-	if data.specialization != "" and data.specialization not in definition.ranks[data.level].specializations:
+	var choices := definition.ranks[data.level].specializations
+	if data.specialization and data.specialization not in choices:
+		return false
+	if data.specialization_prepaid and (data.specialization or choices.is_empty()):
 		return false
 	level = data.level
+	specialization_prepaid = data.specialization_prepaid
 	paid = data.paid
 	cooldown = data.cooldown
 	priority = data.priority

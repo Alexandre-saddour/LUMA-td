@@ -24,7 +24,7 @@ func _jouer() -> void:
 	s.profile.wallet = GoldWallet.new(20000)
 	s.sound = false
 	s.city.restore(PackedStringArray(["technologie", "usine"]), PackedStringArray(["givre"]),
-			{"givre": {"cap": 2, "range": 3, "speed": 3}})
+			{"givre": {"specialization": 1, "range": 3, "speed": 3}})
 	root.add_child(niveau)
 	current_scene = niveau
 	niveau.set_process(false)
@@ -74,7 +74,7 @@ func _jouer() -> void:
 	niveau.recommencer()
 	for index in [7, 10, 14]:
 		s.game.build(index, "givre")
-		for i in 3:
+		for i in 2:
 			_verifier(s.game.improve(index), "Impulsion classique avant la spécialisation")
 	s.speed = GameSession.MAX_SPEED
 	s.launch()
@@ -89,19 +89,19 @@ func _jouer() -> void:
 		_avancer()
 		simultanes = maxi(simultanes, fx.souffles.size())
 		for souffle in fx.souffles:
-			_verifier(is_equal_approx(souffle.rayon, s.game.level.tower("givre").ranks[3].radius * 1.18), "Portée réelle du rang 4")
+			_verifier(is_equal_approx(souffle.rayon, s.game.level.tower("givre").ranks[2].radius * 1.18), "Portée réelle du rang 3")
 			attenuation = attenuation or souffle.opacite < 1.0
 		if attenuation:
 			break
 	_verifier(simultanes >= 2 and attenuation, "Lumière atténuée lors de tirs simultanés à ×5")
 	for index in [7, 10, 14]:
-		_verifier(s.game.improve(index, TowerRank.BLIZZARD), "Tempête au rang 5")
+		_verifier(s.game.improve(index, TowerRank.BLIZZARD), "Tempête au rang 3")
 	_avancer(.3)
 	var vent = fx.vent
 	_verifier(fx.souffles.is_empty() and vent.sol._points.size() == 12, "Trois tempêtes persistantes sans impulsion")
 	var etendue: Vector2 = vent.sol._points[2] - vent.sol._points[0]
 	_verifier(etendue.is_equal_approx(Vector2(1, s.game.board.route.y_scale) * 2.04 * s.game.towers[7].radius),
-			"Vent sur le rayon du rang 5, y compris les trois paliers de portée")
+			"Vent sur le rayon du rang 3, y compris les trois paliers de portée")
 	var particules: PackedVector2Array = vent.avant._points.duplicate()
 	s.menu("pause")
 	_avancer(.6)

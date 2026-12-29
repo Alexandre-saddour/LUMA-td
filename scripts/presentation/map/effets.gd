@@ -160,16 +160,13 @@ func _tir(t: TowerState, cible: MobState, origine: MobState = null, rail: TowerS
 	var visee := partie.board.route.ground_delta(origine.position, cible.position) if origine else t.shot_aim
 	var depart := _centre(origine) if origine else t.position + style.shot_origin(t.level, visee)
 	# Seul le motif du tir change. La bouche du canon et la portée restent celles de la tour.
-	var rang_effet := t.level
-	if rang_effet == Attaques.Plans.RANG_CINQ and (id in ["luciole", "sniper"]
-			or t.specialization in [TowerRank.IMPALE, TowerRank.MAGNET]):
-		rang_effet -= 1
 	var tir := _ajouter("impulsion" if zone else "rayon", depart, duree, _centre(cible))
 	tir.id = id
-	tir.ultime = rang_effet == Attaques.Plans.RANG_CINQ
+	tir.ultime = not t.specialization.is_empty() and id not in ["luciole", "sniper"] \
+		and t.specialization not in [TowerRank.IMPALE, TowerRank.MAGNET]
 	tir.centre = origine.position if origine else t.position
 	tir.recul = Vector2.ZERO if origine else style.recoil_vector(style.direction(visee), t.level)
-	tir.force = 1.0 + 0.065 * rang_effet
+	tir.force = 1.0 + 0.065 * t.level
 	tir.phase = fposmod(t.slot * 0.618 + partie.time * 0.723 + cible.id * 0.41, 1.0)
 	tir.rayon = t.normal_radius
 	tir.specialisation = t.specialization

@@ -62,8 +62,7 @@ func _batiments(niveau) -> void:
 	niveau.actualiser(0.0)
 	commandes._action("tech_page_factory")
 	_verifier(audio._navigation.stream == audio.BUILDINGS.factory.open and not audio._action.playing, "Changement d’onglet sans superposition")
-	_verifier(s.upgrade_model("luciole", "cap") and audio._action.stream == audio.BUILDINGS.factory.upgrade, "Amélioration à l’usine")
-	_verifier(s.upgrade_model("luciole", "cap"), "Rang maximal disponible")
+	_verifier(s.upgrade_model("luciole", "specialization") and audio._action.stream == audio.BUILDINGS.factory.upgrade, "Amélioration à l’usine")
 	commandes._action("tech_model_givre")
 	_verifier(audio._navigation.stream == audio.BUILDINGS.factory.ui and not arbre.factory.assembly_active(), "Sélection sans assemblage avant achat")
 	commandes._action("model_givre")
@@ -284,8 +283,8 @@ func _jouer() -> void:
 	var game := s.game
 	_verifier("build" not in retours and not audio._last.has("build"), "Pas de confirmation de tour sur les chantiers de la ville")
 	_verifier(game.build(0, "luciole") and audio._last.has("build"), "Confirmation sonore de la pose d'une tour")
-	for i in 4:
-		_verifier(game.improve(0, TowerRank.DOUBLE_SHOT if i == 3 else ""), "Amélioration de tour %d" % (i + 1))
+	for i in 3:
+		_verifier(game.improve(0, TowerRank.DOUBLE_SHOT if i == 2 else ""), "Amélioration de tour %d" % (i + 1))
 	_verifier(audio._last.has("upgrade") and audio._last.has("max_rank"), "Paliers et dernier rang distincts au combat")
 	s.launch()
 	for i in 22:

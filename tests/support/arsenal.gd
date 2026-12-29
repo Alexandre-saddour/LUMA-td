@@ -22,12 +22,12 @@ func _initialize() -> void:
 		var mesures := {"n":n,"v":numero,"socle":cible+1,"autre":autre+1,"appuis":appuis.size(),
 			"vide":_mesure(""),"tours":{}}
 		for id in CityState.PLAYABLE_TOWERS:
-			mesures.tours[id] = [_mesure(id,3,false), _mesure(id,3), _mesure(id),
-				_mesure(id,5,true,Joueur.MONTAGES[id])]
-		mesures.alternateur = _mesure("luciole",5,true,["M013",""])
-		mesures.ricochet = _mesure("luciole",5,true,["M025",""])
+			mesures.tours[id] = [_mesure(id,false,false), _mesure(id,false), _mesure(id),
+				_mesure(id,true,true,Joueur.MONTAGES[id])]
+		mesures.alternateur = _mesure("luciole",true,true,["M013",""])
+		mesures.ricochet = _mesure("luciole",true,true,["M025",""])
 		cible = autre
-		mesures.deplace = _mesure("luciole",5,true,Joueur.MONTAGES.luciole)
+		mesures.deplace = _mesure("luciole",true,true,Joueur.MONTAGES.luciole)
 		var fichier := FileAccess.open(dossier.path_join("arsenal-%02d.json"%n), FileAccess.WRITE)
 		fichier.store_string(JSON.stringify(mesures))
 		fichier.close()
@@ -52,23 +52,25 @@ func _preparer(i: int) -> int:
 	var libres: Array = secteurs[0].filter(func(k): return k != cible and k not in appuis)
 	return libres[libres.size()/2]
 
-func _poser(jeu: Simulation, j: int, modele: String, rang: int, branche := "") -> void:
+func _poser(jeu: Simulation, j: int, modele: String, rang: int, specialise := false, branche := "") -> void:
 	if not jeu.build(j,modele):
 		push_error("Pose refusée " + modele)
 		erreurs += 1
 		return
-	for i in range(1,rang):
-		var options := jeu.towers[j].specialization_choices
-		var choix := options[0] if options else ""
-		if branche and options:
-			choix = branche
-		elif TowerRank.INVERSION in options:
-			choix = TowerRank.INVERSION
-		if not jeu.improve(j,choix):
+	for i in range(1, rang):
+		if not jeu.improve(j):
 			push_error("Amélioration refusée " + modele)
 			erreurs += 1
+			return
+	if specialise:
+		var options := jeu.towers[j].specialization_choices
+		if not branche and options:
+			branche = TowerRank.INVERSION if TowerRank.INVERSION in options else options[0]
+		if not branche or not jeu.improve(j,branche):
+			push_error("Spécialisation refusée " + modele)
+			erreurs += 1
 
-func _mesure(modele: String, rang := 5, usine := true, modules := [], branche := "") -> Dictionary:
+func _mesure(modele: String, specialise := true, usine := true, modules := [], branche := "") -> Dictionary:
 	var ville := CityState.new(Luma.campaign())
 	ville.unlock_all()
 	if not usine:
@@ -82,13 +84,13 @@ func _mesure(modele: String, rang := 5, usine := true, modules := [], branche :=
 	soutien.unlock_all()
 	for j in appuis:
 		jeu.towers[j] = TowerState.new(j, plateau.slots[j], niveau.tower("canon"), soutien)
-		for i in range(1,3 if niveau.number < 20 else 5):
+		for i in (2 if niveau.number < 20 else 3):
 			if not Joueur.ameliorer(jeu,j):
 				push_error("Rang d’appui refusé")
 				erreurs += 1
 	var bilan := {"cout":0,"pv":0,"score":0.0,"tirs":0,"degats":0,"exces":0,"modules":modules}
 	if modele:
-		_poser(jeu,cible,modele,rang,branche)
+		_poser(jeu, cible, modele, 3, specialise, branche)
 		var tour := jeu.towers[cible]
 		bilan.cout = tour.paid
 		if modules:

@@ -147,21 +147,21 @@ func _run() -> void:
 	for i in 4:
 		_key(KEY_A)
 	var tower := game.towers[0]
-	_check(tower.level == 3 and not tower.next_rank and game.gold == 10, "Quatre rangs et niveau maximal.")
-	_check(game.refund(0) == 100, "Remboursement de tous les rangs.")
+	_check(tower.level == 2 and not tower.next_rank and game.gold == 50, "Niveau 3 maximal même avec un quatrième rang fourni.")
+	_check(game.refund(0) == 60, "Remboursement de tous les rangs.")
 	await process_frame
 	_key(KEY_SPACE)
 	session.advance(0.35)
 	_scene.actualiser(0.0)
-	_check(game.mobs.size() == 1 and game.mobs[0].hp == 80, "Points de vie fixes et double impact.")
+	_check(game.mobs.size() == 1 and game.mobs[0].hp == 100, "Points de vie fixes et double impact.")
 	await process_frame
-	session.advance(1.05)
+	session.advance(2.05)
 	_scene.actualiser(0.0)
-	_check(session.modal == "won" and game.gold == 17 and game.defeated == 1, "Double tir et récompense.")
+	_check(session.modal == "won" and game.gold == 57 and game.defeated == 1, "Double tir et récompense.")
 	_check(session.best == 3 and game.level.stars(3) == 2 and game.level.stars(2) == 1, "Étoiles sur cinq cœurs.")
 	await process_frame
 	_key(KEY_ENTER)
-	_check(session.game.towers[0] == null and session.game.gold == 17, "Nouvelle carte, solde conservé.")
+	_check(session.game.towers[0] == null and session.game.gold == 57, "Nouvelle carte, solde conservé.")
 	_check(LEVEL.towers.size() == 9 and SKIN.towers.size() == 9 and not SKIN.creatures.has("nuage") and SKIN.creatures.size() == 37,
 			"Aucun effet sur les ressources partagées du jardin.")
 	_scene.queue_free()

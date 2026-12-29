@@ -51,7 +51,7 @@ func _comparer(lignes: Array, equipes: Array) -> Dictionary:
 			assert(not piece or ville.research.can_fit(id,piece))
 		ville.research.equipment[id] = montage
 		for j in lignes[i]:
-			_poser(jeu,j-1,id,4 if niveau.number == 29 and j == 23 else 5)
+			_poser(jeu, j-1, id, 3, not (niveau.number == 29 and j == 23))
 	jeu.events.damaged.connect(func(_t,_m,_p,d): bilan.degats += d)
 	jeu.events.spawned.connect(func(m):
 		m.healed.connect(func(soin,_reduit,_temps): bilan.soins += soin))

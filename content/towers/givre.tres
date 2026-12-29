@@ -31,22 +31,7 @@ radius = 264
 period = 1.133
 damage = 15
 slow = 0.43
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 185
-radius = 283
-period = 1.071
-damage = 21
-slow = 0.48
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 235
-radius = 303
-period = 1.03
-damage = 28
-slow = 0.52
+specialization_cost = 235
 specializations = PackedStringArray("blizzard", "ice_prison")
 
 [resource]
@@ -56,4 +41,4 @@ display_name = "Givre"
 tag = "Ralentit"
 summary = "Ralentit toutes les créatures dans son cercle."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

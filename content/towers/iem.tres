@@ -28,20 +28,7 @@ cost = 145
 radius = 275
 period = 1.325
 damage = 28
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 185
-radius = 296
-period = 1.248
-damage = 40
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 240
-radius = 319
-period = 1.171
-damage = 55
+specialization_cost = 240
 specializations = PackedStringArray("magnet", "short_circuit")
 
 [resource]
@@ -51,4 +38,4 @@ display_name = "Tour IEM"
 tag = "Anti-bouclier"
 summary = "Suspend les champs et fait sauter les boucliers à portée."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

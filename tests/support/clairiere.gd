@@ -36,7 +36,7 @@ func _initialize() -> void:
 	joueur.achats = []
 	if bombardement:
 		s.menu("city")
-		var plan := ["port-14","CHI_01","artillerie","artillerie cap 1","artillerie cap 2",
+		var plan := ["port-14","CHI_01","artillerie","artillerie specialization 1",
 				"artillerie speed 1","artillerie speed 2"]
 		plan += ["artillerie speed 3"] if batterie else ["luciole modules 2","M025","artillerie range 1"]
 		for achat in plan:
@@ -85,7 +85,7 @@ func _initialize() -> void:
 		for vague in g.waves.size():
 			for j in colonnes[i]:
 				var tour := g.towers[j - 1]
-				while tour.level + 1 < tour.max_level and tour.upgrade_cost <= g.gold:
+				while (tour.next_rank or tour.can_specialize) and tour.upgrade_cost <= g.gold:
 					if not Joueur.ameliorer(g, j - 1):
 						push_error("Amélioration refusée")
 						quit(1)

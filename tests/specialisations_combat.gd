@@ -27,7 +27,11 @@ func _initialize() -> void:
 		plateau.add_slot(Vector2(0, i * 40))
 	_achats(CHOIX)
 	_achats(SUITE)
-	_achats({"railgun": [TowerRank.WALL_BOUNCE, TowerRank.GUIDED_SHOT]})
+	_achats({
+		"railgun": [TowerRank.WALL_BOUNCE, TowerRank.GUIDED_SHOT],
+		"luciole": [TowerRank.DOUBLE_SHOT, TowerRank.TEAMWORK],
+		"givre": [TowerRank.BLIZZARD, TowerRank.ICE_PRISON],
+	})
 	_comete()
 	_cercle_de_feu()
 	_sniper()
@@ -41,7 +45,7 @@ func _initialize() -> void:
 	_automatiques()
 	_rebond()
 	_guidage()
-	print("Sept tours • 14 spécialisations • %d erreur(s)" % erreurs)
+	print("Neuf tours • 18 spécialisations • %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))
 
 func _session() -> GameSession:
@@ -53,9 +57,12 @@ func _session() -> GameSession:
 
 func _pose(jeu: Simulation, slot: int, modele: String) -> TowerState:
 	_verifier(jeu.build(slot, modele), "Pose de " + modele)
-	for i in 3:
+	for i in 2:
 		_verifier(jeu.improve(slot), "Rang ordinaire de " + modele)
 	return jeu.towers[slot]
+
+func _stats(tour: TowerState) -> Array:
+	return [tour.level, tour.base_damage(tour.level), tour.period, tour.normal_radius, tour.blast_radius, tour.rank.slow]
 
 func _achats(choix: Dictionary) -> void:
 	var s := _session()
@@ -65,13 +72,15 @@ func _achats(choix: Dictionary) -> void:
 			var slot := choix.keys().find(modele) * 2 + i
 			var tour := _pose(jeu, slot, modele)
 			var prix := tour.upgrade_cost
+			var stats := _stats(tour)
 			var solde := jeu.gold
-			_verifier(not jeu.improve(slot) and not jeu.improve(slot, TowerRank.TEAMWORK)
+			_verifier(not jeu.improve(slot) and not jeu.improve(slot, "inconnu")
 					and jeu.gold == solde, "Choix obligatoire et propre à " + modele)
 			s.select_slot(slot)
 			s.improve()
 			s.specialize(i)
-			_verifier(tour.level == 4 and tour.specialization == choix[modele][i]
+			_verifier(_stats(tour) == stats, "Stats du niveau 3 inchangées • " + choix[modele][i])
+			_verifier(tour.level == 2 and tour.specialization == choix[modele][i]
 					and not jeu.improve(slot, choix[modele][1 - i]) and jeu.gold == solde - prix,
 					"Un seul paiement et verrouillage de l’autre choix pour " + modele)
 	var donnees := Snapshot.capture(s)
@@ -80,6 +89,7 @@ func _achats(choix: Dictionary) -> void:
 	for i in choix.size() * 2:
 		_verifier(relu.game.towers[i].specialization == jeu.towers[i].specialization, "Choix propre au socle")
 		var t: Dictionary = donnees.towers[donnees.slots[i]]
+		t.level = 4
 		t.erase("specialization")
 		t.erase("kills")
 		t.erase("boosted_until")
@@ -151,7 +161,7 @@ func _guidage() -> void:
 	var virage := _cible(2, 0)
 	virage.place(voie, voie.length - 350)
 	var queue := _cible(3, 0)
-	queue.place(voie, 650)
+	queue.place(voie, 740)
 	var dehors := _cible(4, 0)
 	dehors.place(voie, 500)
 	var rentre := _cible(5, 0)
@@ -175,7 +185,7 @@ func _guidage() -> void:
 
 func _tour(modele: String, choix := "", position := Vector2.ZERO) -> TowerState:
 	var tour := TowerState.new(0, position, JARDIN.tower(modele), CityState.new(Luma.campaign()))
-	tour.level = 4
+	tour.level = 2
 	tour.specialization = choix
 	return tour
 
@@ -197,7 +207,7 @@ func _comete() -> void:
 	b.place(plateau.route, 140)
 	for i in 4:
 		combat.resolve(.5, .9 + .5 * i, [a, b], [])
-		_verifier(b.hp == b.max_hp - (i + 1) * 50 and a.hp == a.max_hp - t.damage, "Le feu reste au sol")
+		_verifier(b.hp == b.max_hp - (i + 1) * 27 and a.hp == a.max_hp - t.damage, "Le feu reste au sol")
 	_verifier(combat.effects.ground_zones.is_empty(), "Extinction du brasier")
 	var avant := _tour("comete")
 	combat.resolve(0, 4, [b], [avant])
@@ -244,7 +254,7 @@ func _cercle_de_feu() -> void:
 	var cible := _cible(6, 105)
 	combat.resolve(.25, 2.25, [cible], [autre])
 	combat.resolve(.25, 2.5, [cible], [autre])
-	_verifier(cible.hp == cible.max_hp - 72 and cible.marks.get("heat") == 13
+	_verifier(cible.hp == cible.max_hp - 34 and cible.marks.get("heat") == 7
 			and autre.counters.shots == 1, "Dégâts indépendants du pas et module à sa puissance normale")
 	var s := _session()
 	var jeu := s.game
@@ -277,21 +287,21 @@ func _sniper() -> void:
 	t.specialization = TowerRank.SKY_EYE
 	t.fitted = PackedStringArray(["M040"])
 	combat.resolve(0, .2, [pres, hors], [t])
-	_verifier(t.target == hors and hors.hp == hors.max_hp - 370, "Portée infinie et Longue course plafonnée")
+	_verifier(t.target == hors and hors.hp == hors.max_hp - 186, "Portée infinie et Longue course plafonnée")
 	t.priority = TowerState.NEAREST
 	combat.resolve(0, .3, [pres, hors], [t])
 	_verifier(t.target == pres, "Œil du ciel conserve les priorités")
 	var chasseur := _tour("sniper")
 	pres.hp = 5
 	combat.resolve(0, .4, [pres], [chasseur])
-	_verifier(chasseur.kills == 1 and chasseur.damage == 280, "Historique propre au Sniper avant le choix")
+	_verifier(chasseur.kills == 1 and chasseur.damage == 141, "Historique propre au Sniper avant le choix")
 	chasseur.specialization = TowerRank.HEADHUNTER
 	chasseur.prepare_wave()
-	_verifier(chasseur.kills == 1 and chasseur.damage == 288, "Progression conservée à la vague suivante")
+	_verifier(chasseur.kills == 1 and chasseur.damage == 145, "Progression conservée à la vague suivante")
 	hors.hp = 1
 	combat.hit(hors, 5, true, t)
 	combat.hit(hors, 5, true, chasseur)
-	_verifier(chasseur.kills == 1 and t.kills == 1 and t.damage == 280, "Aucun cumul sur le tir d’une autre tour ou un cadavre")
+	_verifier(chasseur.kills == 1 and t.kills == 1 and t.damage == 141, "Aucun cumul sur le tir d’une autre tour ou un cadavre")
 	chasseur.fitted = PackedStringArray(["M025"])
 	chasseur.cooldown = 0
 	var a := _cible(3, 80)
@@ -299,7 +309,7 @@ func _sniper() -> void:
 	a.hp = 1
 	b.hp = 1
 	combat.resolve(0, 1, [a, b], [chasseur])
-	_verifier(chasseur.kills == 3 and chasseur.damage == 305, "Le ricochet appartient à son tireur")
+	_verifier(chasseur.kills == 3 and chasseur.damage == 154, "Le ricochet appartient à son tireur")
 	var s := _session()
 	var sniper := _pose(s.game, 0, "sniper")
 	s.game.improve(0, TowerRank.HEADHUNTER)
@@ -470,8 +480,8 @@ func _ecrasante() -> void:
 		mob.next_regen = 1.2
 		mob.advance(plateau.route, .1, 1.2)
 		_verifier(mob.hp == mob.max_hp - art.damage + 30, "Même réduction de la régénération")
-		mob.heal(100, 5.01)
-		_verifier(mob.hp == mob.max_hp - art.damage + 130, "Rétablissement après quatre secondes")
+		mob.heal(50, 5.01)
+		_verifier(mob.hp == mob.max_hp - art.damage + 80, "Rétablissement après quatre secondes")
 	_verifier(a.charges == 5 and bouclier.field_active(1.2), "Traverser ne consomme pas les protections")
 	var simple := _tour("artillerie")
 	combat.resolve(0, 6, [a], [simple])
@@ -588,7 +598,7 @@ func _reprise_capacites() -> void:
 	var mob := game.reinforce(Luma.campaign().species.pom, 188)
 	mob.hp = 50000
 	mob.max_hp = mob.hp
-	for i in 64:
+	for i in 70:
 		game.step(GameSession.STEP)
 	_verifier(game.active_abilities.size() == 2 and mob.marks.get("shells", 0) == 2, "Tapis, bombe et deux obus en cours")
 	var fichier := "user://capacites_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]

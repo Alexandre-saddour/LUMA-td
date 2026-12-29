@@ -58,7 +58,7 @@ func _essai(niveau: LevelDefinition, plateau: BoardLayout, modeles: Array, bless
 		while Pilote.ameliorer(jeu, j):
 			pass
 		var tour := jeu.towers[j]
-		assert(tour.level == 4)
+		assert(tour.level == 2 and tour.specialization)
 		if blessure and ville.research.can_fit(modele, "M022"):
 			var paire := tour.modules.duplicate()
 			var index := paire.find("M003")

@@ -27,20 +27,7 @@ cost = 140
 radius = 314
 period = 0.384
 damage = 36
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 200
-radius = 324
-period = 0.336
-damage = 49
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 270
-radius = 335
-period = 0.307
-damage = 65
+specialization_cost = 270
 specializations = PackedStringArray("double_shot", "teamwork")
 
 [resource]
@@ -50,4 +37,4 @@ display_name = "Luciole"
 tag = "Tir rapide"
 summary = "Vise en priorité la créature la plus avancée."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

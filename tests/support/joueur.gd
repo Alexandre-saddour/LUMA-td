@@ -93,10 +93,10 @@ func _investir(s: GameSession, reserve: int) -> void:
 	var route := []
 	if eco or politique == "catalogue":
 		route += lieux.slice(0, 2)
-	route += ["port-13","ARM_01","port-10","luciole range 1","luciole speed 1","luciole cap 1"]
+	route += ["port-13","ARM_01","port-10","luciole range 1","luciole speed 1","luciole specialization 1"]
 	if eco and not optimise:
 		route += lieux.slice(2, 5)
-	route += ["luciole cap 2","luciole speed 2","luciole range 2","ARM_02","ARM_07","ARM_06","port-8",
+	route += ["luciole speed 2","luciole range 2","ARM_02","ARM_07","ARM_06","port-8",
 		"M013","luciole modules 1","ARM_03","luciole modules 2","M025"]
 	if not retard:
 		route += lieux.slice(0, 8)
@@ -107,12 +107,12 @@ func _investir(s: GameSession, reserve: int) -> void:
 	if profil == "collection":
 		route += ["ARM_04","sniper","ENE_01","ENE_02","railgun","iem","artillerie"]
 	if profil == "tacticien":
-		route += ["sniper cap 1","sniper cap 2","sniper speed 1","sniper modules 1"]
+		route += ["sniper specialization 1","sniper speed 1","sniper modules 1"]
 	if retard:
 		lot = 4
 	route += lieux.slice(0, lot)
 	for modele in ["canon","givre","comete"]:
-		for stat in ["speed 1","range 1","cap 1","cap 2","range 2","speed 2"]:
+		for stat in ["speed 1","range 1","specialization 1","range 2","speed 2"]:
 			route.append(modele + " " + stat)
 	route += ["ARM_05","M003","canon modules 1","canon modules 2","M085","givre modules 1"]
 	if eco:
@@ -287,7 +287,7 @@ func _defendre(s: GameSession, w: int) -> void:
 					return
 			var t := g.towers[j]
 			var rang: int = mini(phase+2, rangs[i]) if phase < 2 else rangs[i]
-			while t.level+1 < rang:
+			while t.level + 1 < rang or (phase == 2 and rang == t.max_level and t.can_specialize):
 				if g.tower_spending + t.upgrade_cost > budget:
 					return
 				var options := t.specialization_choices

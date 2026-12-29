@@ -2,6 +2,8 @@ class_name TowerDefinition
 extends Resource
 ## Identifiant stable pour les socles et les apparences. Les rangs sont ordonnés.
 
+const MAX_LEVEL := 3
+
 @export var id: String
 @export var display_name: String
 @export var tag: String
@@ -18,7 +20,7 @@ func validation_error() -> String:
 		if not ranks[i] or not ranks[i].is_valid() or not attack.supports(ranks[i]):
 			return "%s, rang %d incompatible avec l’attaque ou incomplet." % [id, i + 1]
 		for choice in ranks[i].specializations:
-			if i != 4 or i != ranks.size() - 1 or not _supports_choice(choice, ranks[i]):
+			if i + 1 != MAX_LEVEL or i != ranks.size() - 1 or not _supports_choice(choice, ranks[i]):
 				return "%s, spécialisation incompatible avec le rang ou l’attaque." % id
 	return ""
 

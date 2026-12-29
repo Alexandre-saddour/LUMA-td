@@ -138,8 +138,8 @@ func _brasier() -> void:
 	labo.choisir(labo.modules.find("M076"))
 	await process_frame
 	var e: Essai = labo.essai
-	_verifier(e.modele == "comete" and e.tour.level == 4 and e.tour.specialization == TowerRank.BLAZE,
-			"Ouverture de Réaction acide sur Comète niveau 5 avec Brasier")
+	_verifier(e.modele == "comete" and e.tour.level == 2 and e.tour.specialization == TowerRank.BLAZE,
+			"Ouverture de Réaction acide sur Comète niveau 3 avec Brasier")
 	var tir := e.tour.damage
 	var feu := roundi(tir * TowerRank.BLAZE_PERCENT * .01)
 	var acide := roundi(tir * .46)
@@ -295,12 +295,12 @@ func _cycle(id: String, modele: String) -> void:
 	if id == "M004":
 		_verifier(degats == roundi(labo.essai.degats * 1.20) and degats > 0, "Bonus passif mesuré • " + nom)
 	if id == "M102":
-		_verifier(labo.instants.size() == 4, "Les quatre améliorations • " + nom)
+		_verifier(labo.instants.size() == 3, "Deux rangs et une spécialisation • " + nom)
 		for i in labo.instants.size():
 			labo.examiner(labo.instants[i])
 			var normal: int = labo.essai.prix
-			_verifier(labo.essai.niveau_prix == i + 2 and normal > 0
-					and labo.ecarts[labo.essai.image] == ceili(.7 * normal) - normal, "Coût du niveau %d • %s" % [i + 2, nom])
+			_verifier(labo.essai.niveau_prix == [2, 3, 0][i] and normal > 0
+					and labo.ecarts[labo.essai.image] == ceili(.7 * normal) - normal, "Coût de l’achat %d • %s" % [i + 1, nom])
 	labo.comparer()
 	labo.examiner(e.duree)
 	var bilan: int = labo.essai.degats

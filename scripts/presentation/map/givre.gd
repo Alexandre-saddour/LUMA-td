@@ -30,7 +30,7 @@ class Souffle:
 		variation = fposmod(tour.slot * 0.618 + temps * 0.47, 1.0)
 		teinte = style.color
 		force = 1.0 + 0.085 * tour.level
-		ultime = tour.level == Plans.RANG_CINQ
+		ultime = not tour.specialization.is_empty()
 
 var souffles: Array[Souffle] = []
 var vent: Blizzard

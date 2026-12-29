@@ -47,11 +47,11 @@ func _jouer() -> void:
 					== style.shot_origin(0, Vector2.RIGHT), "Aucun recul ni suivi • " + id)
 				continue
 			_verifier(style.tracks_target(), style.resource_path)
-			for rang in 5:
+			for rang in tour.max_level:
 				tour.level = rang
 				_poses(acteur, tour, style)
 	acteur.queue_free()
-	print("Visée • 70 apparences, 455 poses, 5 rangs • %d erreur(s)" % erreurs)
+	print("Visée • 70 apparences, 455 poses, 3 rangs • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)
 
 func _poses(acteur: Node2D, tour: TowerState, style: TowerSkin) -> void:

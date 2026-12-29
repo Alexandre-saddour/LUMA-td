@@ -73,7 +73,7 @@ func _tester() -> void:
 
 	_verifier(g.equip_module("givre", 0, "M005"), "Réserve équipée")
 	_verifier(g.build(0, "givre") and g.build(1, "artillerie"), "Tours posées")
-	for i in 3:
+	for i in 2:
 		_verifier(g.improve(0), "Amélioration de Givre")
 	_verifier(g.improve(0, TowerRank.ICE_PRISON), "Spécialisation avec compte à rebours")
 	s.select_slot(1)

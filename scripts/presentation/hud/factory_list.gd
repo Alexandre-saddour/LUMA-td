@@ -31,12 +31,12 @@ const ASSEMBLY_ENTRIES := {
 }
 const REQUIREMENTS_Y := 550.0
 const FACTORY_STAT_LABELS := {
-	"range": "Portée", "speed": "Vitesse de tir", "cap": "Niveau max.", "modules": "Modules",
+	"range": "Portée", "speed": "Vitesse de tir", "specialization": "Spécialisations", "modules": "Modules",
 }
-const FACTORY_STAT_ICONS := {"range": "ARM_05", "speed": "cat1", "cap": "rank_up", "modules": "ARM_07"}
+const FACTORY_STAT_ICONS := {"range": "ARM_05", "speed": "cat1", "specialization": "rank_up", "modules": "ARM_07"}
 const FACTORY_STAT_ACTIONS := {
 	"range": "Améliorer la portée", "speed": "Améliorer la vitesse de tir",
-	"cap": "Augmenter le niveau max.", "modules": "Débloquer un emplacement",
+	"specialization": "Débloquer les spécialisations", "modules": "Débloquer un emplacement",
 }
 var model := "luciole"
 # Consulter une fiche verrouillée laisse la tour précédente sur le socle.
@@ -53,7 +53,7 @@ var _assembly_elapsed := 0.0
 var _assembly_duration := 0.0
 
 func available_stats() -> Array:
-	return CityState.UPGRADE_LIMITS.keys() if ui.session.city.modules_revealed else ["range", "speed", "cap"]
+	return CityState.UPGRADE_LIMITS.keys() if ui.session.city.modules_revealed else ["range", "speed", "specialization"]
 
 func stat_key() -> String:
 	return stats.get(model, "range")
@@ -378,7 +378,11 @@ func _factory_upgrade_card(stat: String) -> void:
 	for i in limit:
 		var step := 126.0 / limit
 		canvas.draw_rounded(Rect2(x + i * step, y + 57, step - 6, 10), 5, ResearchCanvas.MINT if i < n else Color("071d40"))
-	var value := "%d / %d" % [CityState.BASE_CAP + n, CityState.BASE_CAP + limit] if stat == "cap" else ("%d / %d" % [n, limit] if stat == "modules" else "+%d %%" % city.bonus_percent(model, stat))
+	var value := "+%d %%" % city.bonus_percent(model, stat)
+	if stat == "specialization":
+		value = "Acquises" if n else "À débloquer"
+	elif stat == "modules":
+		value = "%d / %d" % [n, limit]
 	canvas.draw_label(value, x + 141, y + 62, 22, ResearchCanvas.LIGHT, true)
 	if n >= limit:
 		ui.art("ok", Vector2(rect.end.x - 107, mid), 26)
@@ -398,17 +402,13 @@ func _factory_upgrade_text(stat: String, n: int, limit: int) -> String:
 		if n == 0:
 			return "Débloque un premier emplacement de module pour cette tour à l’atelier."
 		return "Débloque un second emplacement de module pour cette tour à l’atelier."
+	if stat == "specialization":
+		var definition := ui.session.game.level.tower(model)
+		if definition:
+			return "En combat, spécialise chaque tour de niveau 3 pour %d pièces. Seul l’effet choisi s’ajoute." % definition.ranks[-1].specialization_cost
+		return "Au niveau 3, achète une spécialisation par tour en jeu."
 	var bonus: int = CityState.BONUS_PERCENT[stat]
 	var next := mini(n + 1, limit) * bonus
-	if stat == "cap":
-		var definition := ui.session.game.level.tower(model)
-		if definition and n >= limit - 1 and definition.ranks[-1].specializations:
-			if n == limit:
-				return "Dégâts +%d %% à tous les rangs. Choisis une spécialisation par tour au niveau 5." % next
-			return "Débloque le choix de spécialisation au niveau 5 et ajoute %d %% de dégâts à tous les rangs." % bonus
-		if n == limit:
-			return "Le niveau %d est accessible en combat. Le bonus de dégâts atteint %d %% à tous les rangs." % [CityState.BASE_CAP + n, next]
-		return "Débloque le niveau %d en combat et ajoute %d %% de dégâts à tous les rangs." % [CityState.BASE_CAP + n + 1, bonus]
 	if model == "artillerie" and stat == "range":
 		if n == limit:
 			return "Portée infinie. Le rayon d’explosion est augmenté de %d %% à tous les rangs." % next
@@ -441,21 +441,24 @@ func render_sheet() -> void:
 			_factory_cta("Emplacement verrouillé")
 			return
 		var delta: String
-		if stat == "modules":
+		if stat == "specialization":
+			delta = "Niveau 3"
+		elif stat == "modules":
 			delta = "%d / %d" % [n, limit] if full else "%d / %d  ›  %d / %d" % [n, limit, n + 1, limit]
 		else:
 			var current := city.bonus_percent(model, stat)
 			var after := current + int(CityState.BONUS_PERCENT[stat])
-			delta = ("Dégâts  " if stat == "cap" else "") + "+%d %%" % current
+			delta = "+%d %%" % current
 			if not full:
 				delta += "  ›  +%d %%" % after
 		var delta_width := ui.width(delta, 22) + 10
-		sheet.section("Maximum atteint" if full else "Prochain palier", _factory_preview_y, delta_width + 5)
+		var title := "Maximum atteint" if full else "Prochain palier"
+		sheet.section("Spécialisations" if stat == "specialization" else title, _factory_preview_y, delta_width + 5)
 		canvas.draw_label(delta, sheet.button_rect.end.x - delta_width * .5, _factory_preview_y + 15, 22, ResearchCanvas.MINT)
 		_factory_body(_factory_upgrade_text(stat, n, limit), _factory_preview_y + 48)
 		var price := ui.session.wallet.price(city.upgrade_price(model, stat))
 		if full:
-			_factory_cta("Palier maximum", "", -1, true)
+			_factory_cta("Débloquées" if stat == "specialization" else "Palier maximum", "", -1, true)
 		elif not ui.session.game.level.tower(model):
 			_factory_cta("Indisponible sur cette carte")
 		elif not ui.session.wallet.can_afford(price):

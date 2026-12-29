@@ -38,7 +38,7 @@ class Vol:
 	func _init(boule: Projectile, skin: GameSkin, projection: float) -> void:
 		var tour := boule.source
 		id = tour.definition.id
-		ultime = tour.level == Plans.RANG_CINQ
+		ultime = not tour.specialization.is_empty()
 		var style := skin.towers[id]
 		sol = boule.position
 		# Les trois tirs de réglage quittent la même bouche de canon.

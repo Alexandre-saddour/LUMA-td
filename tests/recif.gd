@@ -30,7 +30,7 @@ func _jouer() -> void:
 	s.sound = false
 	var usine := {}
 	for id in TOURS:
-		usine[id] = {"cap": 2}
+		usine[id] = {"specialization": 1}
 	s.city.restore(PackedStringArray(["technologie", "usine", CityState.SKIN_SHOP]), null, usine)
 	var anciens := PackedStringArray(["luciole", "givre_minuit", "comete_recif", "comete_I", "inconnu"])
 	s.collection.restore(anciens, anciens)
@@ -84,7 +84,8 @@ func _jouer() -> void:
 	for i in TOURS.size():
 		var style := theme.towers[TOURS[i]]
 		var acteur: Node2D = niveau.carte._tours[i]
-		for rang in 5:
+		for etape in 4:
+			var rang := mini(etape, 2)
 			if rang > 0:
 				var options := s.game.towers[i].specialization_choices
 				var choix := options[1] if options else ""

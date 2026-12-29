@@ -4,7 +4,6 @@ extends RefCounted
 const Lot := preload("res://scripts/presentation/vfx/batch.gd")
 const Couronne := preload("rank_five/couronne.gd")
 const PARTICULE := preload("res://scripts/presentation/vfx/particle.gdshader")
-const RANG_CINQ := 4 # Indice du cinquième rang, indépendant du plafond débloqué.
 const TIR_ROUGE := -1 # UV négatifs pour teinter un seul faisceau et ses lumières dans les lots partagés.
 const SOL_V := preload("res://scripts/presentation/vfx/rank_five/field.gdshader")
 enum { POLLEN, CANON, LENTILLE, RAIL, LAVE, FEU, FOUDRE = 7, ROSE, FOURNAISE }

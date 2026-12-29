@@ -73,7 +73,7 @@ func _jouer() -> void:
 	_verifier(s.research("ARM_03") and s.research("CHI_01") and s.research("ARM_02"), "Recherche")
 	s.back()
 	s.menu("factory")
-	_verifier(s.buy_model("comete") and s.upgrade_model("luciole", "range") and s.upgrade_model("givre", "cap"), "Investissements à l’usine")
+	_verifier(s.buy_model("comete") and s.upgrade_model("luciole", "range") and s.upgrade_model("givre", "specialization"), "Investissements à l’usine")
 	_verifier(s.buy_model("canon") and s.city.can_build_tower("canon"), "Modèle acquis pendant la tentative")
 	s.back()
 	s.menu("skins")

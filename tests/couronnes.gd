@@ -145,7 +145,7 @@ func _cercles() -> void:
 	for slot in [0, 4]:
 		var tour := TowerState.new(slot, Vector2.ZERO, JARDIN.tower("comete"), session.city)
 		tour.specialization = TowerRank.FIRE_RING
-		tour.level = 4
+		tour.level = 2
 		jeu.towers[slot] = tour
 		for instant: float in [0., 1.37, 716.68, 0.]:
 			jeu.time = instant

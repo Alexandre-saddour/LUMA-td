@@ -27,20 +27,7 @@ cost = 175
 radius = 300
 period = 1.4
 damage = 167
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 245
-radius = 322
-period = 1.31
-damage = 250
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 325
-radius = 340
-period = 1.24
-damage = 350
+specialization_cost = 325
 specializations = PackedStringArray("impale", "roadblock")
 
 [resource]
@@ -50,4 +37,4 @@ display_name = "Canon lourd"
 tag = "Anti-blindage"
 summary = "Un tir lourd, renforcé contre les blindés et les boss."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

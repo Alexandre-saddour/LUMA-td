@@ -32,22 +32,7 @@ radius = inf
 period = 2.0
 damage = 90
 blast = 100
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 295
-radius = inf
-period = 2.0
-damage = 125
-blast = 107
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 390
-radius = inf
-period = 2.0
-damage = 216
-blast = 132
+specialization_cost = 390
 specializations = PackedStringArray("crusher", "carpet")
 
 [resource]
@@ -57,4 +42,4 @@ display_name = "Artillerie"
 tag = "Carte entière"
 summary = "Bombarde une cible aléatoire sur toute la piste."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

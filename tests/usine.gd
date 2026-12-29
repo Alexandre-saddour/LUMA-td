@@ -24,7 +24,7 @@ func _achats() -> void:
 	_verifier(ville.research.learn("ARM_01", solde), "Étude pour reconstruire l’Usine")
 	_verifier(ville.build("usine", solde) and solde.balance == 814, "Construction de l’usine")
 	_verifier(not ville.buy_model("inconnu", solde) and not ville.buy_model("luciole", solde), "Modèle invalide ou déjà disponible")
-	_verifier(not ville.buy_model("comete", solde) and not ville.upgrade_model("givre", "cap", solde), "Technologie et modèle requis")
+	_verifier(not ville.buy_model("comete", solde) and not ville.upgrade_model("givre", "specialization", solde), "Technologie et modèle requis")
 	_verifier(ville.buy_model("givre", solde) and not ville.buy_model("givre", solde) and solde.balance == 454, "Un seul achat de Givre")
 	_verifier(not ville.upgrade_model("givre", "inconnu", solde) and ville.upgrade_model("givre", "range", solde), "Palier valide")
 	_verifier(not ville.upgrade_model("givre", "range", solde) and solde.balance == 319, "Pas de découvert")
@@ -35,6 +35,9 @@ func _achats() -> void:
 	_verifier(ville.factory == {"givre": {"range": 3, "modules": 2}} and ville.module_slots("givre") == 2 and ville.module_slots("luciole") == 0, "Filtrage des valeurs incorrectes et des modèles sans technologie")
 	ville.restore(PackedStringArray(["usine", "technologie"]), PackedStringArray(["givre"]))
 	_verifier(ville.factory.is_empty() and not ville.can_build_tower("givre"), "Sauvegarde antérieure à l’usine")
+	ville.restore(PackedStringArray(["usine", "technologie"]), null, {"luciole": {"cap": 1}, "givre": {"cap": 2}})
+	_verifier(ville.factory == {"luciole": {"specialization": 1}, "givre": {"specialization": 1}},
+			"Les anciens paliers débloquent les branches sans conserver le plafond")
 	ville.restore(PackedStringArray(["usine", "technologie"]), null, {"luciole": {"modules": 1}})
 	ville.research.restore_collection({}, null, PackedStringArray(["M100"]))
 	solde.credit(360)
@@ -84,36 +87,49 @@ func _combat(carte: BoardLayout) -> void:
 		_verifier(tour.last_shot == 2 and is_equal_approx(tour.cooldown, base.period / 1.3), "Portée et cadence réelles • " + id)
 		_verifier(jeu.build(2, id) and jeu.towers[2].period == tour.period and jeu.towers[2].radius == tour.radius, "Tours futures")
 		_verifier(jeu.improve(1) and jeu.improve(1) and not jeu.improve(1), "Plafond initial de 3")
-		for plafond in [4, 5]:
-			var prix := tour.definition.ranks[plafond - 1].cost
-			avant = jeu.gold
-			_verifier(ville.upgrade_model(id, "cap", jeu.wallet) and tour.level == plafond - 2, "Le plafond ne change pas le rang")
-			var options := tour.specialization_choices
-			var choix := options[0] if options else ""
-			_verifier(jeu.improve(1, choix) and not jeu.improve(1) and tour.level == plafond - 1, "Niveau %d de %s" % [plafond, id])
-			_verifier(jeu.gold == avant - CityState.UPGRADE_COST.cap[plafond - 4] - prix and jeu.towers[2].max_level == plafond, "Prix et plafond partagés par modèle")
+		var rang_initial := tour.rank
+		var degats := tour.damage
+		var rayon := tour.normal_radius
+		var explosion := tour.blast_radius
+		var periode := tour.period
+		var branches := rang_initial.specializations
+		avant = jeu.gold
+		_verifier(tour.definition.ranks.size() == 3 and branches.size() == 2 and tour.specialization_locked
+				and not tour.specialization_choices and not jeu.improve(1, branches[0]), "Spécialisation bloquée • " + id)
+		_verifier(not ville.upgrade_model(id, "cap", jeu.wallet) and jeu.gold == avant, "Ancien plafond retiré")
+		_verifier(ville.upgrade_model(id, "specialization", jeu.wallet) and not ville.upgrade_model(id, "specialization", jeu.wallet)
+				and jeu.gold == avant - 385 and tour.can_specialize and not jeu.towers[2].specialization_choices,
+				"Déblocage unique pour le modèle, à partir du niveau 3 • " + id)
+		_verifier(tour.damage == degats and jeu.towers[2].damage == base.damage and not tour.next_rank
+				and tour.max_level == 3 and jeu.towers[2].max_level == 3, "Aucun bonus de dégâts ni de niveau • " + id)
+		var prix := rang_initial.specialization_cost
+		_verifier(prix > 0 and tour.upgrade_cost == prix and not jeu.improve(1) and jeu.improve(1, branches[0])
+				and jeu.gold == avant - 385 - prix and not tour.can_specialize, "Paiement distinct par tour • " + id)
+		_verifier(tour.rank == rang_initial and tour.level == 2 and tour.damage == degats
+				and tour.period == periode and tour.normal_radius == rayon and tour.blast_radius == explosion,
+				"La spécialisation conserve les caractéristiques du niveau 3 • " + id)
 		if artillerie:
-			for i in 5:
+			for i in 3:
 				var rang := tour.definition.ranks[i]
-				_verifier(rang.damage == [36, 58, 90, 125, 216][i] and rang.period == 2.0
+				_verifier(rang.damage == [36, 58, 90][i] and rang.period == 2.0
 						and is_inf(rang.radius), "Artillerie • rang %d" % (i + 1))
-			_verifier(tour.paid == 1255 and tour.rank.damage == 216 and tour.rank.period == 2.0 and tour.rank.blast == 132
-					and is_inf(tour.radius) and tour.damage == 268 and is_equal_approx(tour.period, 2.0 / 1.30)
-					and is_equal_approx(tour.blast_radius, 155.76), "Artillerie de rang 5 avant et après amélioration")
+			_verifier(tour.paid == 960 and tour.rank.damage == 90 and tour.rank.period == 2.0 and tour.rank.blast == 100
+					and is_inf(tour.radius) and tour.damage == 90 and is_equal_approx(tour.period, 2.0 / 1.30)
+					and is_equal_approx(tour.blast_radius, 118.0), "Artillerie de rang 3 avant et après amélioration")
 			tour.specialization = TowerRank.CARPET
 			cible.place(carte.route, 200)
 			combat.resolve(0, 3, [cible], [tour])
-			_verifier(combat.abilities.casts.size() == 1 and is_equal_approx(combat.abilities.casts[0].radius, 155.76),
+			_verifier(combat.abilities.casts.size() == 1 and is_equal_approx(combat.abilities.casts[0].radius, 118.0),
 					"Le Tapis de bombes profite du rayon d’explosion de l’Usine")
-		_verifier(not ville.upgrade_model(id, "cap", jeu.wallet) and not tour.next_rank, "Aucun niveau 6")
-		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075, "Les paliers d’usine sont exclus du prix de revente")
+		_verifier(not jeu.improve(1) and not tour.next_rank, "Aucun niveau 4")
+		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 2325, "Les paliers d’usine sont exclus du prix de revente")
 		_verifier(ville.module_slots(id) == 0, "Aucun emplacement de module au départ • " + id)
 		var avant_modules := jeu.gold
 		for emplacement in [1, 2]:
 			_verifier(ville.upgrade_model(id, "modules", jeu.wallet) and ville.module_slots(id) == emplacement, "Emplacement %d de %s" % [emplacement, id])
 		_verifier(not ville.upgrade_model(id, "modules", jeu.wallet) and ville.module_slots(id) == 2, "Deux emplacements au maximum • " + id)
 		_verifier(jeu.gold == avant_modules - CityState.UPGRADE_COST.modules[0] - CityState.UPGRADE_COST.modules[1], "Coût des emplacements de modules • " + id)
-		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 3075 - CityState.UPGRADE_COST.modules[0] - CityState.UPGRADE_COST.modules[1], "Les emplacements de modules sont exclus de la revente")
+		_verifier(jeu.refund(1) == 10000 - jeu.gold - base.cost - 2325 - CityState.UPGRADE_COST.modules[0] - CityState.UPGRADE_COST.modules[1], "Les emplacements de modules sont exclus de la revente")
 		var autre_ville := EQUILIBRE.ville_equipee()
 		autre_ville.factory[id] = {}
 		var autre := Simulation.new(EQUILIBRE.LEVEL, carte, Luma.campaign(), GoldWallet.new(200), autre_ville)
@@ -205,7 +221,7 @@ func _catalogue(stockage: Preferences) -> void:
 	var arbre: ResearchTree = niveau.hud.research_tree
 	_verifier(not arbre.factory.assembly_active() and arbre.factory._assembly_style.code == "D01"
 			and arbre.factory._assembly_parts.is_empty() and not arbre.is_processing(), "Luciole affichée immédiatement à l’ouverture")
-	_verifier("tech_stat_modules" not in arbre._areas and arbre.factory.available_stats() == ["range", "speed", "cap"], "Trois améliorations avant la découverte")
+	_verifier("tech_stat_modules" not in arbre._areas and arbre.factory.available_stats() == ["range", "speed", "specialization"], "Trois améliorations avant la découverte")
 	_verifier(niveau.hud.layout.factory_cards.size() == 8 and "tech_model_inhibitrice" not in arbre._areas, "Huit modèles avant le Laboratoire")
 	_clic("tech_prev")
 	_verifier(arbre.factory.model == "iem", "La navigation ignore la Tour inhibitrice")
@@ -325,7 +341,7 @@ func _jouer() -> void:
 	s.select_slot(1)
 	s.improve()
 	s.improve()
-	_verifier(not s.upgrade_model("luciole", "cap"), "Achat impossible depuis la carte")
+	_verifier(not s.upgrade_model("luciole", "specialization"), "Achat impossible depuis la carte")
 	_touche(KEY_C)
 	for i in 10:
 		_touche(KEY_TAB)
@@ -339,10 +355,9 @@ func _jouer() -> void:
 	_verifier(s.modal == "factory" and s.city.upgrade_level("luciole", "range") == 1, "Portée de Luciole au clavier")
 	_clic("tech_stat_speed")
 	_clic("improve_luciole_speed")
-	_clic("tech_stat_cap")
-	_clic("improve_luciole_cap")
-	_clic("improve_luciole_cap")
-	_verifier(not jardin.hud.layout.menu_buttons("factory").has("improve_luciole_cap"), "Bouton retiré au maximum")
+	_clic("tech_stat_specialization")
+	_clic("improve_luciole_specialization")
+	_verifier(not jardin.hud.layout.menu_buttons("factory").has("improve_luciole_specialization"), "Bouton retiré au maximum")
 	_clic("tech_stat_modules")
 	_verifier(s.city.module_slots("luciole") == 0 and s.city.module_slots("givre") == 0, "Emplacements verrouillés avant achat")
 	_clic("improve_luciole_modules")
@@ -352,27 +367,26 @@ func _jouer() -> void:
 	_verifier(s.game.towers[2].max_level == 3 and s.game.towers[2].period == s.game.towers[2].rank.period and s.city.module_slots("givre") == 0, "Givre reste indépendant")
 	var lu := Luma.new_session()
 	stockage.read(lu, "niveau_1")
-	_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == 4200, "Sauvegarde après chaque achat")
+	_verifier(lu.city.factory == s.city.factory and lu.wallet.balance == 4950, "Sauvegarde après chaque achat")
 	_assemblage()
 	_clic("back")
 	_touche(KEY_ESCAPE)
 	_touche(KEY_A)
-	_touche(KEY_A)
-	_verifier(s.modal == "specialization" and s.selected.level == 3 and s.game.gold == 4000, "Ouverture sans débit au niveau 4")
+	_verifier(s.modal == "specialization" and s.selected.level == 2 and s.game.gold == 4950, "Ouverture sans débit au niveau 3")
 	_touche(KEY_ESCAPE)
-	_verifier(s.modal.is_empty() and not s.selected.specialization and s.game.gold == 4000, "Annulation sans achat")
+	_verifier(s.modal.is_empty() and not s.selected.specialization and s.game.gold == 4950, "Annulation sans achat")
 	_touche(KEY_A)
 	_touche(KEY_RIGHT)
 	_touche(KEY_ENTER)
-	_verifier(s.modal.is_empty() and s.selected.specialization == TowerRank.TEAMWORK and s.game.gold == 3730, "Travail d’équipe au clavier")
-	_verifier(s.selected.level == 4 and jardin.carte.acteurs.get_child(0).rang.get_child_count() == 5, "Cinq étoiles en jeu")
+	_verifier(s.modal.is_empty() and s.selected.specialization == TowerRank.TEAMWORK and s.game.gold == 4680, "Travail d’équipe au clavier")
+	_verifier(s.selected.level == 2 and jardin.carte.acteurs.get_child(0).rang.get_child_count() == 3, "Trois étoiles en jeu")
 	_touche(KEY_A)
 	_clic("specialize_a")
-	_verifier(s.selected.specialization == TowerRank.TEAMWORK and s.game.gold == 3730, "Tir double verrouillé")
+	_verifier(s.selected.specialization == TowerRank.TEAMWORK and s.game.gold == 4680, "Tir double verrouillé")
 	_clic("close")
 	_verifier(s.game.build(3, "luciole"), "Seconde Luciole")
 	s.select_slot(3)
-	for i in 4:
+	for i in 3:
 		_touche(KEY_A)
 	_clic("specialize_a", true)
 	_verifier(s.modal.is_empty() and s.selected.specialization == TowerRank.DOUBLE_SHOT, "Tir double au toucher")
@@ -381,14 +395,14 @@ func _jouer() -> void:
 	_verifier(stockage.resume(reprise, s.game.level, s.game.board, stockage.active_run())
 			and reprise.game.towers[1].specialization == TowerRank.TEAMWORK
 			and reprise.game.towers[3].specialization == TowerRank.DOUBLE_SHOT
-			and reprise.game.gold == 2950, "Achat et deux choix enregistrés immédiatement")
+			and reprise.game.gold == 4100, "Achat et deux choix enregistrés immédiatement")
 	_touche(KEY_SPACE)
 	_touche(KEY_P)
 	_touche(KEY_C)
 	s.menu("factory")
 	_verifier(s.modal == "pause" and not s.upgrade_model("luciole", "range"), "Usine fermée en cours de vague, même en pause")
 	lu.start(preload("res://content/levels/bois.tres"), s.game.board)
-	_verifier(lu.game.build(1, "luciole") and lu.game.towers[1].max_level == 5, "Plafond rechargé sur une autre carte")
+	_verifier(lu.game.build(1, "luciole") and lu.game.towers[1].max_level == 3 and lu.city.specializations_unlocked("luciole"), "Spécialisations rechargées sur une autre carte")
 	_verifier(is_equal_approx(lu.game.towers[1].radius, lu.game.towers[1].rank.radius * 1.06), "Portée conservée")
 	_verifier(stockage.reset_progress() == OK, "Réinitialisation")
 	stockage.read(lu, "niveau_1")
@@ -397,5 +411,5 @@ func _jouer() -> void:
 	await process_frame
 	await _catalogue(stockage)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(fichier))
-	print("Usine • 9 modèles, 90 paliers, cinq rangs • %d erreur(s)" % erreurs)
+	print("Usine • 9 modèles, 81 paliers, trois rangs • %d erreur(s)" % erreurs)
 	quit(0 if erreurs == 0 else 1)

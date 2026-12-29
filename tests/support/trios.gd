@@ -2,7 +2,7 @@ extends SceneTree
 ## godot --headless --script res://tests/support/trios.gd [-- indice nombre]
 ## On favorise les trios : atelier complet, changement de formation et 12 cœurs
 ## neufs à chaque épreuve. Ajouter « libre » après les deux indices pour
-## remplir tous les socles au rang 5 avec les trios comprenant Luciole.
+## remplir tous les socles au rang 3 spécialisé avec les trios comprenant Luciole.
 const Pilote := preload("res://tests/support/parcours.gd")
 const TESTS := [[28,10,4100], [29,10,4400], [26,9,3700], [30,12,5350]]
 const ORDRES := [[0,1,2], [1,2,0], [2,0,1], [0,2,1], [2,1,0], [1,0,2]]
@@ -99,7 +99,7 @@ func _jouer(cas: Array, choix: Array) -> int:
 			pass
 	if libre:
 		for tour in jeu.towers:
-			assert(tour and tour.level == 4)
+			assert(tour and tour.level == 2 and tour.specialization)
 	jeu.launch()
 	for tick in 14400:
 		jeu.step(GameSession.STEP)

@@ -24,7 +24,7 @@ func _rangs() -> void:
 	carte.add_child(acteur)
 	for variante in ["luciole_A", "luciole_D"]:
 		acteur.configure(carte.skin.tower_variant(variante), 0, carte.skin.images.etoile)
-		for niveau in [4, 0, 1, 2, 3, 4]:
+		for niveau in [2, 0, 1, 2]:
 			t.level = niveau
 			acteur.actualiser(t, .5, false, 3)
 			_verifier(acteur.rang.visible == (niveau > 0), "Visibilité du rang %d" % niveau)

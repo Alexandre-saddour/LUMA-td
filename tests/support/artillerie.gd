@@ -1,5 +1,5 @@
 extends "res://tests/support/arsenal.gd"
-## Essais isolés de la version en jeu et de quatre témoins au rang 5.
+## Essais isolés de la version en jeu et de quatre témoins au rang 3 spécialisé.
 ## godot --headless --script res://tests/support/artillerie.gd -- passe2 [indice pas]
 # Dégâts, rayon de l'explosion, délai de tir, portée (null pour toute la carte).
 # Même version de Rang serré pour isoler l'effet des changements de la tour.
@@ -26,9 +26,9 @@ func _initialize() -> void:
 		var j := niveau.towers.find(modele)
 		niveau.towers[j] = modele.duplicate()
 		niveau.towers[j].ranks = modele.ranks.duplicate()
-		var original := modele.ranks[4]
+		var original := modele.ranks[-1]
 		var rang := original.duplicate() as TowerRank
-		niveau.towers[j].ranks[4] = rang
+		niveau.towers[j].ranks[-1] = rang
 		var actuel := [rang.damage, rang.blast, rang.period, null if is_inf(rang.radius) else rang.radius]
 		for option in [actuel] + VARIANTES:
 			rang.damage = option[0]
@@ -36,10 +36,10 @@ func _initialize() -> void:
 			rang.period = option[2]
 			rang.radius = INF if option[3] == null else option[3]
 			var ligne := {"option": option}
-			ligne.crusher = _mesure("artillerie", 5, true, Joueur.MONTAGES.artillerie, TowerRank.CRUSHER)
-			ligne.carpet = _mesure("artillerie", 5, true, Joueur.MONTAGES.artillerie, TowerRank.CARPET)
+			ligne.crusher = _mesure("artillerie", true, true, Joueur.MONTAGES.artillerie, TowerRank.CRUSHER)
+			ligne.carpet = _mesure("artillerie", true, true, Joueur.MONTAGES.artillerie, TowerRank.CARPET)
 			mesures.essais.append(ligne)
-		assert(modele.ranks[4] == original and original.period == actuel[2])
+		assert(modele.ranks[-1] == original and original.period == actuel[2])
 		var fichier := FileAccess.open(dossier.path_join("artillerie-%02d.json" % niveau.number), FileAccess.WRITE)
 		fichier.store_string(JSON.stringify(mesures))
 		fichier.close()

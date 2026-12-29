@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// Motifs de premier plan du rang 5. R = progression locale, G = phase.
+// Motifs de premier plan des spécialisations. R = progression locale, G = phase.
 #include "res://scripts/presentation/vfx/rank_five/lines.gdshaderinc"
 
 varying vec4 params;

@@ -117,38 +117,38 @@ Dans [**Tours**](atelier_luma/Guide/References/catalogue_tours.jpg), sélectionn
 
 Répare l’**Usine** à Port-Croissant et clique dessus. Sélectionne l’un des neuf modèles en bas de l’écran ou parcours les fiches avec les flèches ou la molette.
 
-Les modèles sont achetés une seule fois pour les 30 cartes. **Givre coûte 360 pièces** et **Comète 485**. Tu peux poser chaque modèle dès son acquisition. Le [rapport](EQUILIBRAGE_2026-12-24.html#armes) détaille les prix et les dégâts des cinq rangs.
+Les modèles sont achetés une seule fois pour les 30 cartes. **Givre coûte 360 pièces** et **Comète 485**. Tu peux poser chaque modèle dès son acquisition. Le [guide de l’usine](LISEZ-MOI.md#usine) détaille les prix par modèle.
 
 [![Liste des tours de l’usine avec les améliorations de Luciole et Givre en vente](atelier_luma/Guide/References/usine.jpg)](atelier_luma/Guide/References/usine.jpg)
 
-Les neuf modèles ont leurs propres [améliorations](atelier_luma/Guide/References/ameliorations.jpg). Chaque palier coûte de **120 à 750 pièces** et s’applique aux tours déjà posées et aux prochaines.
+Les neuf modèles ont leurs propres améliorations. Chaque palier coûte de **120 à 535 pièces** et s’applique aux tours déjà posées et aux prochaines.
 
-- **Portée** gagne 6 % par palier, jusqu’à 18 %. **Artillerie** a une portée infinie dès la pose. Elle tire toutes les 1,8 s avant les bonus de cadence, pour 36, 58, 90, 125 et 216 dégâts du niveau 1 au niveau 5. Ses paliers augmentent le rayon d’explosion, y compris pour le Tapis de bombes. La **vitesse de tir** gagne 10 % par palier, jusqu’à 30 %.
-- **Niveau max.** passe de 3 à 4 puis à 5 et augmente les dégâts de tous les rangs de 12 % puis de 24 % au total. Sélectionne ensuite chaque tour sur la carte pour la [monter au niveau 5](atelier_luma/Guide/References/niveau5.jpg).
+- **Portée** gagne 6 % par palier, jusqu’à 18 %. **Artillerie** a une portée infinie dès la pose. Elle tire toutes les 2 s avant les bonus de cadence, pour 36, 58 ou 90 dégâts selon le niveau. Ses paliers augmentent le rayon d’explosion, y compris pour le Tapis de bombes. La **vitesse de tir** gagne 10 % par palier, jusqu’à 30 %.
+- **Spécialisations** coûte **385 pièces** par modèle. Cet achat à l’usine donne accès aux deux branches sur toutes les cartes. Chaque tour atteint le **niveau 3** sans cet achat. À ce niveau, tu peux payer pour lui attribuer une seule branche. Elle garde ses dégâts de base, sa cadence et sa portée de base. Seul l’effet choisi s’ajoute.
 - La ligne **Modules** se déverrouille une fois l’Atelier réparé et au moins un module débloqué. Le premier emplacement coûte **180 pièces** par modèle et le second **360**.
 
 ### Spécialiser Luciole
 
-Une fois le niveau 5 débloqué à l’usine, sélectionne une Luciole de niveau 4 et clique sur **Spécialiser**. La partie se met en pause. Le choix coûte **270 pièces** et fait passer cette Luciole au niveau 5. L’autre branche se verrouille pour cette tour. Deux Lucioles sur la même carte peuvent faire des choix différents.
+Sélectionne une Luciole de niveau 3 et clique sur **Spécialiser**. La partie se met en pause. Le choix coûte **270 pièces**. Deux Lucioles sur la même carte peuvent faire des choix différents. Chacune garde ses 36 dégâts de base par tir.
 
 - **Tir double** frappe deux ennemis distincts à pleine puissance selon la priorité de ciblage. Face à un seul ennemi, Luciole tire une fois.
 - **Travail d’équipe** inflige **50 % de dégâts de base supplémentaires** aux ennemis ralentis, contrôlés ou affaiblis. Le bonus s’applique une fois, même si plusieurs malus sont actifs. Le tir devient rouge quand il bénéficie du bonus.
 
 ### Spécialiser Givre
 
-Au niveau 4, clique sur **Spécialiser** pour passer au niveau 5. Les **235 pièces** couvrent le niveau et la spécialisation. Chaque Givre garde son choix jusqu’à sa vente ou à la fin de la partie.
+Au niveau 3, clique sur **Spécialiser** et choisis une branche pour **235 pièces**. Chaque Givre garde son choix jusqu’à sa vente ou à la fin de la partie.
 
-- **Ralentissement constant** déchaîne un vent glacial dans le rayon de la tour. Chaque ennemi ralentit de **52 %** dès son entrée et retrouve sa vitesse en sortant, sauf si un autre malus le freine encore. Les dégâts de zone gardent leur cadence habituelle. Deux tempêtes ne cumulent pas leur ralentissement.
-- **Neutralisation individuelle** conserve le souffle de Givre. Chaque onde inflige ses dégâts à tous les ennemis à portée et les ralentit de **52 %** pendant **1,32 s**. La prison de glace se recharge en **3 s**, indépendamment du souffle. Dès qu’elle est prête, elle gèle un ennemi pendant **0,8 s** en privilégiant les cibles stratégiques qui ne sont pas déjà gelées. La cible ne bouge plus et ses pouvoirs sont suspendus. Les autres tours peuvent la frapper et **Travail d’équipe** profite du gel. Les boss résistent au froid et se libèrent plus vite.
+- **Ralentissement constant** déchaîne un vent glacial dans le rayon de la tour. Chaque ennemi ralentit de **43 %** dès son entrée et retrouve sa vitesse en sortant, sauf si un autre malus le freine encore. Les dégâts de zone gardent leur cadence habituelle. Deux tempêtes ne cumulent pas leur ralentissement.
+- **Neutralisation individuelle** conserve le souffle de Givre. Chaque onde inflige ses dégâts à tous les ennemis à portée et les ralentit de **43 %** pendant **1,32 s**. La prison de glace se recharge en **3 s**, indépendamment du souffle. Dès qu’elle est prête, elle gèle un ennemi pendant **0,8 s** en privilégiant les cibles stratégiques qui ne sont pas déjà gelées. La cible ne bouge plus et ses pouvoirs sont suspendus. Les autres tours peuvent la frapper et **Travail d’équipe** profite du gel. Les boss résistent au froid et se libèrent plus vite.
 
 ### Spécialiser Comète, Sniper et la Tour inhibitrice
 
-Clique sur **Spécialiser** au niveau 4. Le prix inclut le passage au niveau 5. Chaque socle garde son choix et verrouille l’autre option. Si le niveau 5 était déjà payé dans une ancienne sauvegarde, le choix est gratuit.
+Chaque prix correspond à un seul achat sur une tour de niveau 3. La branche choisie verrouille l’autre option sur ce socle.
 
 | Tour | Prix | Spécialisation | Effet |
 |---|---|---|---|
 | Comète | 360 | **Brasier** | Le projectile embrase le sol à l’impact. Pendant 2 s, les ennemis dans le feu subissent 28 % des dégâts du tir toutes les 0,5 s. |
-| Comète | 360 | **Cercle de feu** | Tous les ennemis à portée brûlent en continu, chacun pour environ 145 dégâts par seconde de base. Les dégâts du cercle cessent dès la sortie de la zone. |
+| Comète | 360 | **Cercle de feu** | Tous les ennemis à portée brûlent en continu, chacun pour environ 69 dégâts par seconde de base. Les dégâts du cercle cessent dès la sortie de la zone. |
 | Sniper | 320 | **Œil du ciel** | Portée infinie sur toutes les voies. Les priorités de ciblage restent disponibles. |
 | Sniper | 320 | **Tableau de chasse** | Le tir devient rouge quand il élimine un ennemi. Chaque élimination de ce Sniper depuis sa construction ajoute 3 % des dégâts de base. Le compteur passe d’une vague à l’autre et repart à zéro à la revente. |
 | Tour inhibitrice | 230 | **Transfert** | Bloquer un soin, une régénération, une aura de Lampion ou la phase de Frisson donne +25 % de dégâts aux autres tours à portée pendant 3 s. Les activations suivantes renouvellent la durée. |
@@ -156,7 +156,7 @@ Clique sur **Spécialiser** au niveau 4. Le prix inclut le passage au niveau 5. 
 
 ### Spécialiser la Tour IEM, l’Artillerie et le Canon lourd
 
-Le niveau 5 inclut un seul choix par tour. Une capacité **Auto** se lance dès qu’elle est prête et qu’un ennemi est à portée. Les tirs ordinaires continuent pendant sa recharge. Sélectionne la tour pour voir le temps restant. Un effet **Passif** s’applique quand sa condition est remplie.
+Chaque tour de niveau 3 peut recevoir une seule spécialisation. Une capacité **Auto** se lance dès qu’elle est prête et qu’un ennemi est à portée. Les tirs ordinaires continuent pendant sa recharge. Sélectionne la tour pour voir le temps restant. Un effet **Passif** s’applique quand sa condition est remplie.
 
 | Tour | Prix | Spécialisation | Effet |
 |---|---|---|---|
@@ -169,7 +169,7 @@ Le niveau 5 inclut un seul choix par tour. Une capacité **Auto** se lance dès 
 
 ### Spécialiser le Railgun
 
-Les **355 pièces** du niveau 5 couvrent l’un des deux passifs. Les deux conservent la portée de visée et la cadence du Railgun. La cible principale reçoit les dégâts du tir et chaque autre impact inflige 75 % des dégâts de base, avant les modules et les protections.
+Au niveau 3, choisis l’un des deux passifs pour **355 pièces**. Les deux conservent la portée de visée et la cadence du Railgun. La cible principale reçoit les dégâts du tir et chaque autre impact inflige 75 % des dégâts de base, avant les modules et les protections.
 
 - **Rebond mural** prolonge le tir jusqu’au bord du terrain, même au-delà du cercle de visée. Le rayon rebondit une fois et s’arrête au bord suivant. Un ennemi traversé à l’aller puis au retour subit deux impacts.
 - **Tir guidé** suit les virages de la voie depuis la cible vers son portail. Il traverse les ennemis rencontrés jusqu’à la première sortie de portée, même si le chemin repasse ensuite près de la tour.
@@ -257,9 +257,9 @@ Le [labo](atelier_luma/Guide/References/labo_modules.jpg) s’ouvre sur **Batter
 - **C** ou **Associer un module** ouvre la liste des partenaires compatibles. Clique sur le nom pour en changer. L’interrupteur retire ou remet le second module au même instant. **M** bascule uniquement le premier. **Poste isolé** propose déjà un partenaire pour chaque modèle.
 - Essaie **Poste isolé + Tir par salves** sur Canon lourd, **Ricochet + Braises persistantes** sur Railgun ou **Dernier souffle + Braises persistantes** sur Luciole. Appuie sur **E** pour examiner les départs et les impacts.
 - **Espace** ou un clic dans l’arène met en pause et relance. Fais glisser le curseur, avance ou recule d’une image avec **← →**, ou choisis une vitesse de **×0,25 à ×2**. **Échap** ferme la liste ou quitte le labo.
-- **M** alterne entre **Avec** et **Sans** au même instant. Le nombre entre parenthèses donne l’écart de dégâts cumulés avec le témoin, toutes cibles et tours de soutien comprises. Pour **Achats groupés**, le labo compare chaque amélioration du deuxième exemplaire. Appuie sur **E** pour passer du prix du niveau 2 à celui des niveaux 3, 4 et 5.
+- **M** alterne entre **Avec** et **Sans** au même instant. Le nombre entre parenthèses donne l’écart de dégâts cumulés avec le témoin, toutes cibles et tours de soutien comprises. Pour **Achats groupés**, le labo compare chaque amélioration du deuxième exemplaire. Appuie sur **E** pour comparer les prix des niveaux 2 et 3 puis de la spécialisation.
 
-Les essais utilisent des cibles préparées et un nombre de tirs adapté à chaque condition. La tour testée est au niveau 3 par défaut. **Achats groupés** commence au niveau 1. **Réaction acide** et **Tir de réglage** permettent de comparer Comète au niveau 3 et Comète au niveau 5 spécialisée en Brasier. La mise en scène dépend du premier module. Certains partenaires ont besoin de conditions supplémentaires pour s’activer.
+Les essais utilisent des cibles préparées et un nombre de tirs adapté à chaque condition. La tour testée est au niveau 3 par défaut. **Achats groupés** commence au niveau 1. **Réaction acide** et **Tir de réglage** permettent de comparer Comète au niveau 3 avec et sans Brasier. La mise en scène dépend du premier module. Certains partenaires ont besoin de conditions supplémentaires pour s’activer.
 
 ## Labo des attaques
 
@@ -269,19 +269,19 @@ Sur Mac, double-clique sur **Labo des attaques.command** à la racine du projet.
 godot --path . res://atelier_luma/labo_attaques.tscn
 ```
 
-Le [labo](atelier_luma/Guide/References/labo_attaques.jpg) démarre sur **Comète au rang 5**, à mi-vitesse. Le cartouche doré indique le nom de l’attaque du cinquième rang. Les neuf tours, leurs cinq rangs et leurs sept apparences sont disponibles sans achat. Le labo utilise une partie indépendante et laisse ta sauvegarde intacte.
+Le labo démarre sur **Comète au rang 3 avec une spécialisation**, à mi-vitesse. Les neuf tours, leurs trois rangs, leurs deux branches et leurs sept apparences sont disponibles sans achat. Le labo utilise une partie indépendante et laisse ta sauvegarde intacte.
 
 - Choisis une tour avec **1 à 9** ou **↑ ↓**. Clique dans l’arène pour déplacer la cible et tirer. **Espace** répète le tir.
-- Pour Luciole au rang 5, clique sur **Tir double** ou **Travail d’équipe**, ou appuie sur **S** pour alterner. Teste le tir double en **Groupe**. Avec Travail d’équipe, bascule **Cible ralentie** avec **R** et compare les dégâts affichés en haut. Le labo utilise les valeurs de base, sans les bonus de l’usine.
-- Pour Givre au rang 5, **S** alterne entre la tempête et la prison de glace. En **Groupe**, le souffle ralentit tout le monde et la prison vise Lampion en priorité même quand les Pom sont plus avancés. Choisis **Mobile** pour observer le ralentissement, l’arrêt et la reprise du mouvement.
+- Pour Luciole spécialisée, clique sur **Tir double** ou **Travail d’équipe**, ou appuie sur **S** pour alterner. Teste le tir double en **Groupe**. Avec Travail d’équipe, bascule **Cible ralentie** avec **R** et compare les dégâts affichés en haut. Le labo utilise les valeurs de base, sans les bonus de l’usine.
+- Pour Givre spécialisée, **S** alterne entre la tempête et la prison de glace. En **Groupe**, le souffle ralentit tout le monde et la prison vise Lampion en priorité même quand les Pom sont plus avancés. Choisis **Mobile** pour observer le ralentissement, l’arrêt et la reprise du mouvement.
 - Pour **Comète** (**3**), coupe le tir automatique et déplace la barre de lecture pour suivre le brasier après l’impact. Appuie sur **S** pour essayer le cercle de feu en groupe. Le compteur cumule les dégâts par ennemi sur quatre secondes, puis repart de zéro sans interrompre le feu.
 - Pour le **Canon lourd** (**4**), suis les obus jusqu’au troisième impact. Passe à **Regroupement** avec **S** pour observer la file puis la réouverture de la voie.
-- Pour **Sniper** (**5**), compare la distance du tir d’Œil du ciel à celle du rang 4. Avec Tableau de chasse, chaque tir abat une cible. **R** rejoue le premier tir.
+- Pour **Sniper** (**5**), compare la distance du tir d’Œil du ciel à celle du rang 3 sans spécialisation. Avec Tableau de chasse, chaque tir abat une cible. **R** rejoue le premier tir.
 - Pour le **Railgun** (**6**), le mode **Groupe** place une cible sur le retour du rebond. Clique pour modifier l’angle du tir. Appuie sur **S** pour essayer **Tir guidé**. Le cercle en pointillés montre où le tir s’arrête.
 - Pour l’**Artillerie** (**7**), teste **Bombe écrasante** sur Perline avec son bouclier et regarde combien de PV elle récupère sur 100. Avec **Tapis de bombes**, suis les frappes jusqu’au portail violet.
 - Pour la **Tour IEM** (**8**), regarde les ennemis converger vers la bombe. Avec **Court-circuit**, utilise **R** pour comparer les tirs avec et sans bouclier.
 - Pour la **Tour inhibitrice** (**9**), **R** active ou coupe les soins ennemis. Surveille les dégâts du Sniper allié avec Transfert, puis les PV inversés avec Inversion.
-- Appuie sur **M** pour comparer les rangs 4 et 5. En lecture, le nouveau tir part aussitôt. En pause, tu retrouves le même instant après le départ du tir et la même cible.
+- Appuie sur **M** pour comparer le rang 3 avec et sans spécialisation. En lecture, le nouveau tir part aussitôt. En pause, tu retrouves le même instant après le départ du tir et la même cible.
 - Coupe **Tir auto** avec **A** pour déclencher chaque attaque à la main. **C** alterne entre une cible, un groupe et une cible mobile. **J** change le fond.
 - Appuie sur **P** pour mettre en pause ou reprendre. **→** avance d’une image. **←** et la barre de lecture isolent le dernier tir et coupent le tir automatique. **Échap** quitte le labo.
 

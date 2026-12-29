@@ -32,11 +32,10 @@ const MODEL_COST: Dictionary[String, int] = {
 	"artillerie": 250, "iem": 205, "inhibitrice": 225,
 }
 const UPGRADE_COST := {
-	"range": [135, 320, 535], "speed": [120, 310, 520], "cap": [385, 750], "modules": [180, 360],
+	"range": [135, 320, 535], "speed": [120, 310, 520], "specialization": [385], "modules": [180, 360],
 }
-const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "cap": 2, "modules": 2}
-const BONUS_PERCENT := {"range": 6, "speed": 10, "cap": 12}
-const BASE_CAP := 3
+const UPGRADE_LIMITS: Dictionary[String, int] = {"range": 3, "speed": 3, "specialization": 1, "modules": 2}
+const BONUS_PERCENT := {"range": 6, "speed": 10}
 const HAPPINESS_THRESHOLDS := [25, 50, 75, 100]
 const GOLD_PER_THRESHOLD := 25
 
@@ -172,6 +171,9 @@ func restore(saved: Variant, legacy_tech: Variant = null,
 			factory[tower] = {}
 			for stat in UPGRADE_LIMITS:
 				var value: Variant = saved_factory[tower].get(stat)
+				# Un ancien palier de niveau maximal ouvre les deux branches du modèle.
+				if stat == "specialization" and value == null:
+					value = saved_factory[tower].get("cap")
 				if value is int and value > 0:
 					factory[tower][stat] = mini(value, UPGRADE_LIMITS[stat])
 	range_changed.emit()
@@ -286,7 +288,7 @@ func bonus_percent(tower: String, stat: String) -> int:
 	return upgrade_level(tower, stat) * BONUS_PERCENT.get(stat, 0)
 
 func damage(definition: TowerDefinition, level: int) -> int:
-	return roundi(definition.ranks[level].damage * (1.0 + bonus_percent(definition.id, "cap") / 100.0))
+	return definition.ranks[level].damage
 
 ## Le Détonateur prend Luciole au même rang comme référence, même sur un canon.
 func detonator_damage(level: int) -> int:
@@ -300,9 +302,10 @@ func firing_period(definition: TowerDefinition, level: int) -> float:
 	return definition.ranks[level].period / (1.0 + bonus_percent(definition.id, "speed") / 100.0)
 
 func level_cap(definition: TowerDefinition) -> int:
-	if definition.id not in ALL_TOWERS:
-		return definition.ranks.size()
-	return mini(definition.ranks.size(), BASE_CAP + upgrade_level(definition.id, "cap"))
+	return mini(definition.ranks.size(), TowerDefinition.MAX_LEVEL)
+
+func specializations_unlocked(tower: String) -> bool:
+	return upgrade_level(tower, "specialization") > 0
 
 func module_slots(tower: String) -> int:
 	if tower not in FACTORY_TOWERS:

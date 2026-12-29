@@ -28,20 +28,7 @@ cost = 135
 radius = 280
 period = 1.325
 damage = 29
-
-[sub_resource type="Resource" id="Rank_4"]
-script = ExtResource("rank")
-cost = 180
-radius = 300
-period = 1.248
-damage = 43
-
-[sub_resource type="Resource" id="Rank_5"]
-script = ExtResource("rank")
-cost = 230
-radius = 320
-period = 1.171
-damage = 57
+specialization_cost = 230
 specializations = PackedStringArray("transfer", "inversion")
 
 [resource]
@@ -51,4 +38,4 @@ display_name = "Tour inhibitrice"
 tag = "Inhibition"
 summary = "Bloque les soins, l’aura de Lampion et la phase de Frisson."
 attack = SubResource("Attack")
-ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3"), SubResource("Rank_4"), SubResource("Rank_5")])
+ranks = Array[ExtResource("rank")]([SubResource("Rank_1"), SubResource("Rank_2"), SubResource("Rank_3")])

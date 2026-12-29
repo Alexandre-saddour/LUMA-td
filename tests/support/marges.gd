@@ -85,7 +85,7 @@ func _essai(niveau: LevelDefinition, plateau: BoardLayout, ville: CityState, car
 			if not jeu.towers[j] and not jeu.build(j, t[0]):
 				bilan.manque += 1
 				continue
-			while jeu.towers[j].level + 1 < t[1]:
+			while jeu.towers[j].level + 1 < t[1] or (t[3] and not jeu.towers[j].specialization):
 				if not jeu.improve(j, t[3] if jeu.towers[j].specialization_choices else ""):
 					bilan.manque += 1
 					break

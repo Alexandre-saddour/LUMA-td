@@ -145,7 +145,7 @@ func _charge(tour: TowerState, skin: GameSkin) -> void:
 			var pos := but + Vector2.from_angle(a) * (53 + 28 * (1 - f))
 			plan.grains.quad(pos, Vector2(13, 4) * alpha, Color(CYAN, 0.84 * alpha), a, Lot.PRISME)
 	else:
-		if tour.level == Plans.RANG_CINQ:
+		if not tour.specialization.is_empty():
 			TirV.charger(plan, p, but, f)
 		plan.flash(Plans.RAIL, p, 64 * f, f, 0, alpha, angle)
 		for i in 12:

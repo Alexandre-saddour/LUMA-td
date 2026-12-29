@@ -97,7 +97,8 @@ func _essai(ville: CityState, secteurs: Array, socle: int) -> Dictionary:
 		for cle in prevues:
 			var indice := socle-1 if cle == "7" else int(cle)-1
 			var tour := g.towers[indice]
-			assert(tour and tour.definition.id == prevues[cle][0] and tour.level+1 == prevues[cle][1])
+			assert(tour and tour.definition.id == prevues[cle][0] and tour.level+1 == prevues[cle][1]
+					and tour.specialization == prevues[cle][3])
 		s.launch()
 		for tick in 28800:
 			g.step(GameSession.STEP)

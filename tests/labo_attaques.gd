@@ -37,16 +37,16 @@ func _avancer(pas: int) -> void:
 
 func _controles() -> void:
 	_verifier(labo.automatique and labo.tour.last_shot == labo.jeu.time, "Premier tir sans déblocage")
-	_verifier(labo.rang == 4, "Ouverture sur le rang 5")
+	_verifier(labo.rang == 2 and labo.specialise, "Ouverture sur le rang 3 spécialisé")
 	_clic(Vector2(1740, 40))
-	_verifier(labo.rang == 3 and labo.automatique and not labo.pause, "Bouton du rang précédent en lecture")
+	_verifier(labo.rang == 2 and not labo.specialise and labo.automatique and not labo.pause, "Retrait de la spécialisation en lecture")
 	_clic(Vector2(848, 980))
 	_verifier(not labo.automatique, "Passage en tir manuel")
 	_clic(labo.commandes.zones.tour_5.get_center(), true)
 	_verifier(labo.tour.definition.id == "railgun", "Sélection tactile du Railgun")
 	_clic(Vector2(1830, 94))
 	_clic(Vector2(1520, 92))
-	_verifier(labo.rang == 4 and labo.famille_id() == "A", "Cinquième rang et deuxième apparence")
+	_verifier(labo.rang == 2 and labo.specialise and labo.famille_id() == "A", "Spécialisation et deuxième apparence")
 	_clic(Vector2(1447, 796))
 	_verifier(labo.jeu.mobs.size() == 3, "Cibles à l’aller et au retour")
 	_clic(Vector2(1240, 262))
@@ -54,9 +54,9 @@ func _controles() -> void:
 	_touche(KEY_P)
 	var temps: float = labo.jeu.time
 	_touche(KEY_M)
-	_verifier(labo.pause and labo.rang == 3 and is_equal_approx(labo.jeu.time, temps), "Comparaison en pause")
+	_verifier(labo.pause and labo.rang == 2 and not labo.specialise and is_equal_approx(labo.jeu.time, temps), "Comparaison en pause")
 	_touche(KEY_M)
-	_verifier(labo.rang == 4 and not labo.automatique, "Retour au rang 5 en manuel")
+	_verifier(labo.rang == 2 and labo.specialise and not labo.automatique, "Retour au rang 3 spécialisé en manuel")
 	labo._process(0.1)
 	_verifier(labo.jeu.time == temps and labo.pause, "Pause")
 	_touche(KEY_RIGHT)
@@ -90,7 +90,7 @@ func _relecture() -> void:
 		var temps: float = labo.jeu.time
 		_touche(KEY_M)
 		_verifier(labo.pause and labo.carte.effets.cometes.impacts[0].sol == point and
-				is_equal_approx(temps, labo.jeu.time), "Même cible et même instant pour les deux rangs")
+				is_equal_approx(temps, labo.jeu.time), "Même cible et même instant avec et sans spécialisation")
 		_touche(KEY_M)
 		labo.examiner(0.04)
 		labo.examiner(apres_impact / labo.duree)
@@ -107,22 +107,24 @@ func _relecture() -> void:
 	_touche(KEY_M)
 	_verifier(labo.pause and labo.automatique and is_finite(labo.tour.cooldown), "Comparaison en tir automatique")
 
-func _rang_cinq() -> void:
+func _motifs_specialises() -> void:
 	labo.automatique = false
 	labo.mode = 1
 	labo.famille = 0
 	var fx = labo.carte.effets
 	var plan = fx.attaques.plan
 	for i in CityState.PLAYABLE_TOWERS.size():
-		for rang in range(5):
+		for etape in 4:
+			var rang := mini(etape, 2)
 			labo.rang = rang
+			labo.specialise = etape == 3
 			labo.choisir(i)
 			var id: String = labo.tour.definition.id
 			var contexte := "%s, rang %d" % [id, rang + 1]
 			var instant := 0.15
 			if labo.tour.definition.attack is SplashAttack:
 				var vol = fx.cometes.vols.values()[0]
-				_verifier(vol.ultime == (rang == 4), "Rang au départ du projectile • " + contexte)
+				_verifier(vol.ultime == labo.specialise, "Rang au départ du projectile • " + contexte)
 				instant += vol.duree
 			elif id == "givre":
 				instant = 0.35
@@ -132,13 +134,13 @@ func _rang_cinq() -> void:
 				empreinte.append_array(lot._points)
 			var tir_ordinaire: bool = labo.tour.specialization in [TowerRank.DOUBLE_SHOT,
 					TowerRank.IMPALE, TowerRank.SKY_EYE, TowerRank.MAGNET]
-			_verifier(empreinte.is_empty() == (rang < 4 or tir_ordinaire), "Motifs du premier tir • " + contexte)
-			if rang == 4:
+			_verifier(empreinte.is_empty() == (not labo.specialise or tir_ordinaire), "Motifs du premier tir • " + contexte)
+			if labo.specialise:
 				var grains: PackedVector2Array = plan.grains._points.duplicate()
 				var force: float = fx.actifs[0].force if tir_ordinaire else 0.0
 				labo.comparer()
 				if tir_ordinaire:
-					_verifier(force == fx.actifs[0].force, "Même taille des effets qu’au rang 4 • " + contexte)
+					_verifier(force == fx.actifs[0].force, "Même taille des effets qu’au rang 3 • " + contexte)
 				labo.comparer()
 				var retour := PackedVector2Array()
 				for lot in [plan.accents, plan.sol_v, fx.givre._aurores, fx.givre.vent.avant]:
@@ -146,11 +148,12 @@ func _rang_cinq() -> void:
 				_verifier(empreinte == retour and grains == plan.grains._points, "Retour à l'image exacte • " + contexte)
 				_avancer(125)
 				_verifier(plan.accents._points.is_empty() and plan.sol_v._points.is_empty()
-						and fx.givre._aurores._points.is_empty(), "Extinction du rang 5 • " + contexte)
+						and fx.givre._aurores._points.is_empty(), "Extinction du rang 3 spécialisé • " + contexte)
 				_verifier(fx.givre.vent.sol._points.is_empty() == (id != "givre"), "Seule la tempête persiste • " + contexte)
 
 func _specialisations() -> void:
-	labo.rang = labo.RANG_CINQ
+	labo.rang = labo.RANG_MAX
+	labo.specialise = true
 	labo.mode = 0
 	labo.automatique = false
 	_touche(KEY_1)
@@ -159,35 +162,35 @@ func _specialisations() -> void:
 	labo.examiner(0.12 / labo.duree)
 	await process_frame
 	_verifier(labo.tour.specialization == TowerRank.DOUBLE_SHOT and labo.mode == 1, "Tir double présenté sur un groupe")
-	_verifier(labo.degats == 65 and plan.jets._points.size() == 8 and fx.actifs[0].seconde != fx.actifs[0].valeur
+	_verifier(labo.degats == 36 and plan.jets._points.size() == 8 and fx.actifs[0].seconde != fx.actifs[0].valeur
 			and plan.jets._uv[0].x == 0 and plan.jets._uv[4].x == 0, "Deux tirs ordinaires vers deux cibles")
 	var instant: float = labo.jeu.time
 	_clic(labo.commandes.zones.specialisation_1.get_center(), true)
 	await process_frame
 	_verifier(labo.tour.specialization == TowerRank.TEAMWORK and labo.pause and is_equal_approx(labo.jeu.time, instant),
 			"Comparaison tactile de Travail d’équipe sur la même image")
-	_verifier(labo.degats == 98 and fx.actifs[0].rouge and plan.jets._points.size() == 4
+	_verifier(labo.degats == 54 and fx.actifs[0].rouge and plan.jets._points.size() == 4
 			and plan.jets._uv[0].x < 0 and plan.lumieres._uv[0].x < 0 and plan.accents._points.is_empty(),
 			"Travail d’équipe colore le faisceau et la lumière en rouge sur cible ralentie")
 	var eclats: PackedVector2Array = plan.grains._points.duplicate()
 	_clic(labo.commandes.zones.ralentir.get_center())
-	_verifier(labo.degats == 65 and not fx.actifs[0].rouge and plan.jets._uv[0].x == 0
+	_verifier(labo.degats == 36 and not fx.actifs[0].rouge and plan.jets._uv[0].x == 0
 			and plan.grains._points == eclats, "Mêmes éclats, couleur ordinaire sans malus")
 	_touche(KEY_R)
 	_touche(KEY_M)
-	_verifier(not labo.tour.specialization and labo.degats == 0, "Rang 4 sans spécialisation")
+	_verifier(not labo.tour.specialization and labo.degats == 0, "Rang 3 sans spécialisation")
 	_touche(KEY_M)
-	_verifier(labo.degats == 98 and fx.actifs[0].rouge and is_equal_approx(labo.jeu.time, instant), "Retour au même tir renforcé")
+	_verifier(labo.degats == 54 and fx.actifs[0].rouge and is_equal_approx(labo.jeu.time, instant), "Retour au même tir renforcé")
 	_touche(KEY_S)
 	_clic(labo.commandes.zones.cible_0.get_center())
 	_avancer(4)
-	_verifier(labo.degats == 65 and not labo.tour.second_target and plan.jets._points.size() == 4, "Une seule frappe en solo")
+	_verifier(labo.degats == 36 and not labo.tour.second_target and plan.jets._points.size() == 4, "Une seule frappe en solo")
 	_touche(KEY_2)
 	await process_frame
-	_verifier(labo.tour.specialization == TowerRank.BLIZZARD and labo.jeu.mobs.size() == 4 and labo.degats == 28,
+	_verifier(labo.tour.specialization == TowerRank.BLIZZARD and labo.jeu.mobs.size() == 4 and labo.degats == 15,
 			"Tempête présentée sur tout le groupe")
 	for mob: MobState in labo.jeu.mobs:
-		_verifier(is_equal_approx(mob.slow, .52), "Chaque mannequin est dans le vent")
+		_verifier(is_equal_approx(mob.slow, .43), "Chaque mannequin est dans le vent")
 	labo.examiner(.31)
 	instant = labo.jeu.time
 	_clic(labo.commandes.zones.specialisation_1.get_center(), true)
@@ -200,10 +203,10 @@ func _specialisations() -> void:
 			and labo.carte._creatures[cible.id]._bloc.visible and labo.jeu.mobs.size() == 4,
 			"Un souffle de zone et un bloc de glace sur Lampion")
 	for mob: MobState in labo.jeu.mobs:
-		_verifier(mob.is_frozen(instant) == (mob == cible) and is_equal_approx(mob.slow, .52)
+		_verifier(mob.is_frozen(instant) == (mob == cible) and is_equal_approx(mob.slow, .43)
 				and mob.last_hit == labo.tour.last_shot, "Toute la zone est touchée et ralentie, seul Lampion est gelé")
 	labo.examiner(1.0 / labo.duree)
-	_verifier(not cible.is_frozen(labo.jeu.time) and is_equal_approx(cible.slow, .52), "Le ralentissement persiste au dégel")
+	_verifier(not cible.is_frozen(labo.jeu.time) and is_equal_approx(cible.slow, .43), "Le ralentissement persiste au dégel")
 	labo.examiner(.30 / labo.duree)
 	_verifier(labo.jeu.mobs[0].is_frozen(labo.jeu.time), "Bloc reconstitué au rembobinage")
 	_clic(labo.commandes.zones.cible_2.get_center())
@@ -229,10 +232,10 @@ func _specialisations() -> void:
 	_clic(labo.commandes.zones.cible_1.get_center())
 	cible = labo.jeu.mobs[0]
 	var premier_tir: float = labo.tour.last_shot
-	_avancer(65)
+	_avancer(70)
 	_verifier(labo.tour.last_shot > premier_tir and not cible.is_frozen(labo.jeu.time)
 			and fx.givre.souffles.size() == 1 and fx.actifs.is_empty(), "Deuxième onde sans nouveau bloc")
-	_avancer(114)
+	_avancer(109)
 	var dernier_tir: float = labo.tour.last_shot
 	_verifier(dernier_tir > premier_tir + 2.0 and not cible.is_frozen(labo.jeu.time),
 			"Troisième onde pendant la recharge du gel")
@@ -247,16 +250,16 @@ func _specialisations() -> void:
 	_verifier(labo.tour.specialization == TowerRank.BLAZE and labo.commandes.zones.has("specialisation_0"), "Brasier de Comète")
 	_clic(labo.commandes.zones.cible_0.get_center())
 	labo.examiner(.6)
-	_verifier(labo.degats == 278 and not plan.feu._points.is_empty(), "Impact et deux brûlures au sol")
+	_verifier(labo.degats == 150 and not plan.feu._points.is_empty(), "Impact et deux brûlures au sol")
 	_touche(KEY_S)
 	_verifier(labo.tour.specialization == TowerRank.FIRE_RING and labo.jeu.mobs.size() == 4
-			and labo.jeu.projectiles.is_empty() and labo.degats == 217, "Le groupe a brûlé pendant 1,5 s")
+			and labo.jeu.projectiles.is_empty() and labo.degats == 103, "Le groupe a brûlé pendant 1,5 s")
 	labo.examiner(1.0 / labo.duree)
-	_verifier(labo.degats == 145 and not plan.feu._points.is_empty(), "Une seconde dans le cercle après rembobinage")
+	_verifier(labo.degats == 69 and not plan.feu._points.is_empty(), "Une seconde dans le cercle après rembobinage")
 	_touche(KEY_SPACE)
 	_verifier(not labo.pause and labo.degats == 0 and not plan.feu._points.is_empty(), "Rejouer dès l’instant zéro")
 	_avancer(240)
-	_verifier(labo.degats == 579 and fx.actifs.is_empty(), "Quatre secondes de feu sans impulsion")
+	_verifier(labo.degats == 275 and fx.actifs.is_empty(), "Quatre secondes de feu sans impulsion")
 	_avancer(1)
 	_verifier(labo.degats > 0 and labo.degats < 4 and not plan.feu._points.is_empty(), "Nouvelle mesure sans couper le feu")
 	_touche(KEY_S)
@@ -265,12 +268,12 @@ func _specialisations() -> void:
 			and labo.carte.scale.is_finite(), "Cible au-delà de la portée de base")
 	_touche(KEY_S)
 	_touche(KEY_SPACE)
-	_verifier(labo.tour.kills == 2 and labo.degats == 288 and labo.tour.damage == 297, "Progression réelle du Sniper")
+	_verifier(labo.tour.kills == 2 and labo.degats == 145 and labo.tour.damage == 149, "Progression réelle du Sniper")
 	labo.examiner(.2)
 	labo.examiner(.1)
 	_verifier(labo.tour.kills == 2, "Le rembobinage conserve les éliminations précédentes")
 	_touche(KEY_R)
-	_verifier(labo.tour.kills == 1 and labo.degats == 280, "Reprise du premier tir")
+	_verifier(labo.tour.kills == 1 and labo.degats == 141, "Reprise du premier tir")
 	_verifier(plan.jets._uv[0].x < 0 and plan.lumieres._uv[0].x < 0 and plan.accents._points.is_empty(),
 			"Tableau de chasse colore le tir fatal dès la première élimination")
 	# Le labo ajuste les PV pour que chaque tir tue. Laisser un PV au remplaçant.
@@ -285,10 +288,10 @@ func _specialisations() -> void:
 	_touche(KEY_S)
 	_touche(KEY_9)
 	labo.examiner(.28)
-	_verifier(labo.jeu.towers[1].damage == 254 and labo.inverses == 0
+	_verifier(labo.jeu.towers[1].damage == 176 and labo.inverses == 0
 			and is_finite(labo.jeu.towers[1].last_shot), "Renfort du Sniper voisin")
 	_touche(KEY_R)
-	_verifier(labo.jeu.towers[1].damage == 203 and is_finite(labo.jeu.towers[1].last_shot),
+	_verifier(labo.jeu.towers[1].damage == 141 and is_finite(labo.jeu.towers[1].last_shot),
 			"Tir sans transfert en l’absence de pouvoir à bloquer")
 	_touche(KEY_S)
 	_verifier(labo.inverses == 0 and not labo.jeu.towers[1], "Aucune inversion sans soin")
@@ -306,10 +309,10 @@ func _specialisations() -> void:
 			"Deuxième obus, tir ordinaire après relecture")
 	_touche(KEY_SPACE)
 	labo.examiner(.15 / labo.duree)
-	_verifier(not labo.jeu.mobs[0].marks.has("shells") and labo.degats == 1400 and plan.jets._uv[0].x > 0
-			and not plan.accents._points.is_empty(), "Troisième obus, tir du rang 5 et détonation")
+	_verifier(not labo.jeu.mobs[0].marks.has("shells") and labo.degats == 668 and plan.jets._uv[0].x > 0
+			and not plan.accents._points.is_empty(), "Troisième obus, tir du rang 3 spécialisé et détonation")
 	_touche(KEY_S)
-	_verifier(plan.jets._uv[0].x > 0 and not plan.accents._points.is_empty(), "Regroupement garde le tir du rang 5")
+	_verifier(plan.jets._uv[0].x > 0 and not plan.accents._points.is_empty(), "Regroupement garde le tir du rang 3 spécialisé")
 	labo.examiner(.70 / labo.duree)
 	_verifier(labo.jeu.mobs.size() == 4 and labo.jeu.mobs[0].is_blocking(labo.jeu.time)
 			and labo.jeu.mobs[1].distance < labo.jeu.mobs[0].distance, "Regroupement sur la piste")
@@ -327,7 +330,7 @@ func _specialisations() -> void:
 	_touche(KEY_S)
 	_touche(KEY_7)
 	labo.examiner(.95 / labo.duree)
-	_verifier(labo.degats == 216 and labo.soin_recu == 25, "Tir à travers le bouclier et soin réduit")
+	_verifier(labo.degats == 90 and labo.soin_recu == 25, "Tir à travers le bouclier et soin réduit")
 	_touche(KEY_S)
 	labo.examiner(.51)
 	var tapis: Dictionary = labo.jeu.active_abilities[0]
@@ -344,7 +347,7 @@ func _specialisations() -> void:
 	_verifier(not labo.jeu.active_abilities and not fx.actifs.is_empty(), "Explosion après une seconde d’attraction")
 	labo.examiner(.19)
 	_verifier(not plan.sol._points.is_empty() and plan.sol_v._points.is_empty() and plan.accents._points.is_empty(),
-			"Bombe magnétique conserve l’onde de base sans l’orage du rang 5")
+			"Bombe magnétique conserve l’onde de base sans l’orage du rang 3 spécialisé")
 	_touche(KEY_S)
 	_verifier(not plan.sol_v._points.is_empty() and not plan.accents._points.is_empty(), "Court-circuit garde son orage")
 	_verifier(labo.jeu.mobs[0].is_stunned(labo.jeu.time) and not labo.jeu.mobs[1].is_stunned(labo.jeu.time),
@@ -374,7 +377,7 @@ func _specialisations() -> void:
 			"Déplacement de la tête du groupe le long de la courbe au clic")
 	_touche(KEY_C)
 	_touche(KEY_A)
-	_avancer(82)
+	_avancer(ceili(labo.tour.period / GameSession.STEP) + 4)
 	var mobile: PackedVector2Array = labo.tour.rail.points
 	var heure: float = labo.tour.last_shot
 	labo.examiner(.11)
@@ -382,12 +385,13 @@ func _specialisations() -> void:
 			"Relecture du deuxième tir mobile depuis la bonne position sur la voie")
 	_touche(KEY_M)
 	await process_frame
-	_verifier(not labo.tour.rail and not labo.commandes.zones.has("specialisation_0"), "Tir droit au rang 4")
+	_verifier(not labo.tour.rail and not labo.commandes.zones.has("specialisation_0"), "Tir droit au rang 3")
 	_touche(KEY_M)
 	_touche(KEY_S)
 
-func _tir(i: int, famille: int, rang: int) -> void:
+func _tir(i: int, famille: int, rang: int, specialise := false) -> void:
 	labo.rang = rang
+	labo.specialise = specialise
 	labo.famille = famille
 	labo.mode = famille % 3
 	labo.choisir(i)
@@ -405,7 +409,7 @@ func _tir(i: int, famille: int, rang: int) -> void:
 		_verifier(fx.cometes.vols.is_empty() and fx.actifs.is_empty() and labo.degats > 0
 				and not plan.feu._points.is_empty(), "Cercle permanent sans projectile • " + contexte)
 		_avancer(90)
-		_verifier(labo.degats == 227 and not plan.feu._points.is_empty(), "Le feu reste actif • " + contexte)
+		_verifier(labo.degats == 108 and not plan.feu._points.is_empty(), "Le feu reste actif • " + contexte)
 		labo.jeu._shop.sell(0, true)
 		labo._afficher()
 		_verifier(plan.feu._points.is_empty(), "Disparition immédiate à la revente • " + contexte)
@@ -462,19 +466,20 @@ func _jouer() -> void:
 	await process_frame
 	_controles()
 	_relecture()
-	_rang_cinq()
+	_motifs_specialises()
 	await _specialisations()
 	labo.automatique = false
 	for famille in SkinCollection.FAMILIES.size():
 		for i in CityState.PLAYABLE_TOWERS.size():
-			for rang in 5:
+			for rang in 3:
 				_tir(i, famille, rang)
+			_tir(i, famille, 2, true)
 			if labo.tour.specialization:
 				_touche(KEY_S)
-				_tir(i, famille, 4)
+				_tir(i, famille, 2, true)
 				_touche(KEY_S)
 			await process_frame
 	labo.queue_free()
 	await process_frame
-	print("Labo des attaques • 9 modèles, 7 familles, 5 rangs, 18 spécialisations et commandes • %d erreur(s)" % erreurs)
+	print("Labo des attaques • 9 modèles, 7 familles, 3 rangs, 18 spécialisations et commandes • %d erreur(s)" % erreurs)
 	quit(1 if erreurs else 0)

@@ -54,7 +54,8 @@ func _geometrie() -> void:
 func _trajectoire() -> void:
 	var ville := CityState.new(Luma.campaign())
 	var tour := TowerState.new(0, Vector2.ZERO, JARDIN.tower("comete"), ville)
-	tour.level = 4
+	tour.level = 2
+	tour.specialization = tour.rank.specializations[0]
 	tour.last_shot = 0
 	tour.aim = Vector2(360, -80)
 	var cible := MobState.new(1, preload("res://content/species/pom.tres"), 10, 0, Vector2(360, -50))
@@ -143,7 +144,8 @@ func _fumee() -> void:
 	var lot := Plans.new(parent, parent)
 	var temoin := Plans.new(parent, parent)
 	var tour := TowerState.new(1, Vector2.ZERO, JARDIN.tower("artillerie"), CityState.new(Luma.campaign()))
-	tour.level = 4
+	tour.level = 2
+	tour.specialization = tour.rank.specializations[0]
 	tour.last_shot = 0
 	tour.aim = Vector2(420, -90)
 	var cible := MobState.new(1, preload("res://content/species/pom.tres"), 10, 0, Vector2(420, -50))

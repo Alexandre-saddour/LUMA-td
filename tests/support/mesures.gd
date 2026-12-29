@@ -3,13 +3,13 @@ extends SceneTree
 ## Essais isolés sur des vagues réelles. Les caisses et les déblocages ne sont
 ## testés que par les parcours de campagne, jamais à partir de ces instantanés.
 const Pilote := preload("res://tests/support/parcours.gd")
-# Carte, vague, rang, emplacement à échanger dans l'ordre de placement.
+# Carte, vague, palier d’usine, emplacement à échanger dans l'ordre de placement.
 const CAS := [
-	[8, 11, 3, 0], [10, 15, 3, 1], [15, 11, 4, 2], [16, 7, 4, 1],
-	[18, 12, 4, 0], [19, 11, 4, 2], [20, 15, 5, 0], [21, 8, 5, 1],
-	[22, 7, 5, 0], [23, 12, 5, 1], [24, 11, 5, 2], [25, 15, 5, 3],
-	[26, 7, 5, 0], [27, 7, 5, 1], [28, 12, 5, 2], [29, 11, 5, 0],
-	[30, 15, 5, 2], [26, 6, 5, 0], [28, 10, 5, 0], [29, 10, 5, 1],
+	[8, 11, 1, 0], [10, 15, 1, 1], [15, 11, 2, 2], [16, 7, 2, 1],
+	[18, 12, 2, 0], [19, 11, 2, 2], [20, 15, 3, 0], [21, 8, 3, 1],
+	[22, 7, 3, 0], [23, 12, 3, 1], [24, 11, 3, 2], [25, 15, 3, 3],
+	[26, 7, 3, 0], [27, 7, 3, 1], [28, 12, 3, 2], [29, 11, 3, 0],
+	[30, 15, 3, 2], [26, 6, 3, 0], [28, 10, 3, 0], [29, 10, 3, 1],
 ]
 var niveau: LevelDefinition
 var plateau: BoardLayout
@@ -43,7 +43,7 @@ func _initialize() -> void:
 		scene.free()
 		cache.clear()
 		for id in CityState.PLAYABLE_TOWERS:
-			ville.factory[id] = {"range":cas[2]-2, "speed":cas[2]-2, "cap":cas[2]-3}
+			ville.factory[id] = {"range":cas[2], "speed":cas[2], "specialization":int(cas[2] == 3)}
 		var result := {"cas":cas, "modules":{}}
 		if not filtre:
 			result.vide = _mesure("")
@@ -101,9 +101,10 @@ func _mesure(modele: String, a := "", b := "") -> Array:
 			echecs += 1
 			return []
 		var t := jeu.towers[slot]
-		for rang in range(1, cas[2]):
+		while t.next_rank or t.can_specialize:
 			if not Pilote.ameliorer(jeu, slot):
 				echecs += 1
+				return []
 		if j == cas[3]:
 			t.custom_modules = PackedStringArray([a,b])
 			cout = t.paid

@@ -136,25 +136,24 @@ func improve(i: int, now: float, choice := "") -> bool:
 	if not _valid(i) or not towers[i]:
 		return false
 	var tower := towers[i]
-	var rank := tower.next_rank
-	var options := tower.specialization_choices
-	if tower.specialization:
-		return false
-	if options:
-		if choice not in options:
+	if choice:
+		if not tower.can_specialize or choice not in tower.specialization_choices:
 			return false
-	elif choice or not rank:
+	elif not tower.next_rank:
 		return false
 	var cost := _wallet.price(tower.upgrade_cost)
 	if not _wallet.withdraw(cost):
 		return false
 	spent += cost
 	tower.paid += cost
-	if rank:
+	if choice:
+		tower.specialization = choice
+		tower.specialization_prepaid = false
+		tower.discount = false
+	else:
 		tower.level += 1
-		if tower.level + 1 == tower.definition.ranks.size():
+		if not tower.next_rank and not tower.rank.specializations:
 			tower.discount = false
-	tower.specialization = choice
 	if choice == TowerRank.FIRE_RING:
 		tower.target = null
 		tower.priority = TowerState.FIRST

@@ -66,7 +66,7 @@ func _entete() -> void:
 	var modele: TowerDefinition = labo.tour.definition
 	var titre := 36 if modele.id in ["canon", "artillerie", "iem"] and labo.tour.specialization else 49
 	draw_text_at(modele.display_name, 462, 59 + titre * .34, titre, PAPER, 440)
-	var ultime: bool = labo.rang == labo.RANG_CINQ
+	var ultime: bool = labo.specialise
 	var resume := modele.summary
 	var choix: String = labo.tour.specialization
 	var nom: String = TowerRank.SPECIALIZATION_NAMES.get(choix, SIGNATURES.get(modele.id, ""))
@@ -161,7 +161,7 @@ func _entete() -> void:
 	draw_text_at("Rang", 1581, 50, 20, BRUME)
 	zones.comparer = Rect2(1678, 21, 186, 36)
 	draw_frame(zones.comparer, 13, HUD_CARD if hover == "comparer" else CAPSULE, LISERE, 1)
-	draw_text_at("Voir le rang 4" if ultime else "Voir le rang 5", 1693, 46, 18, PAPER)
+	draw_text_at("Sans spécialité" if ultime else "Spécialiser", 1693, 46, 18, PAPER)
 	draw_rounded(Rect2(1823, 26, 31, 26), 8, Color("24527c"))
 	draw_label("M", 1838, 39, 17, HUD_SKY)
 	draw_frame(Rect2(1170, 65, 380, 61), 18, CAPSULE, Color("345881"), 1)
@@ -175,7 +175,7 @@ func _entete() -> void:
 		draw_hud_line(pointe, pointe + Vector2(-cote * 9, -10), HUD_SKY, 3.5)
 		draw_hud_line(pointe, pointe + Vector2(-cote * 9, 10), HUD_SKY, 3.5)
 	draw_label(SkinCollection.FAMILIES[labo.famille_id()], 1360, 95, 23, PAPER, false, 262)
-	_segments("rang", Rect2(1578, 65, 286, 61), ["1", "2", "3", "4", "5"], labo.rang)
+	_segments("rang", Rect2(1578, 65, 286, 61), ["1", "2", "3", "Spé"], 3 if ultime else labo.rang)
 
 func _segments(prefixe: String, boite: Rect2, choix: Array, index: int) -> void:
 	draw_frame(boite, 18, CAPSULE, Color("345881"), 1)
@@ -185,7 +185,7 @@ func _segments(prefixe: String, boite: Rect2, choix: Array, index: int) -> void:
 		var cle := "%s_%d" % [prefixe, i]
 		zones[cle] = zone.grow(2)
 		var c := zone.get_center()
-		if prefixe == "rang" and i == labo.RANG_CINQ and i == index:
+		if prefixe == "rang" and i == choix.size() - 1 and i == index:
 			draw_rounded(zone, 14, HUD_GOLD)
 			draw_label(choix[i], c.x, c.y, 23, NAVY)
 			continue

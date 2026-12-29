@@ -242,8 +242,8 @@ func _specialization() -> void:
 		"artillerie": prefix = "de l’"
 		"canon", "railgun": prefix = "du "
 	draw_label("Spécialisation " + prefix + model_name, 586, 304, 45, PAPER, true, 780)
-	var base := tower.base_damage(4)
-	var stats := "Niveau 5    ·    %d dégâts de base" % base
+	var base := tower.base_damage(tower.level)
+	var stats := "Niveau %d    ·    %d dégâts de base" % [tower.level + 1, base]
 	if tower.definition.id == "sniper" and tower.kills:
 		stats += "    ·    " + ("1 élimination" if tower.kills == 1 else "%d éliminations" % tower.kills)
 	draw_label(stats, 587, 355, 26, HUD_GOLD, true, 780)
@@ -274,14 +274,13 @@ func _specialization() -> void:
 			TowerRank.TEAMWORK:
 				description = "+%d %% de dégâts contre les ennemis ralentis, contrôlés ou affaiblis." % TowerRank.TEAMWORK_PERCENT
 			TowerRank.BLIZZARD:
-				var rank := tower.next_rank if tower.next_rank else tower.rank
-				description = "Un vent glacial ralentit de %d %% tous les ennemis dans la zone." % roundi(rank.slow * 100)
+				description = "Un vent glacial ralentit de %d %% tous les ennemis dans la zone." % roundi(tower.rank.slow * 100)
 			TowerRank.ICE_PRISON:
 				description = "Gèle une cible %s et ralentit le groupe. Priorité aux cibles stratégiques." % HudCanvas.seconds_label(TowerRank.FREEZE_DURATION)
 			TowerRank.BLAZE:
 				description = "Chaque impact embrase le sol et brûle les ennemis pendant 2 s."
 			TowerRank.FIRE_RING:
-				var dps := roundi(base * tower.mastery / _session.city.firing_period(tower.definition, 4))
+				var dps := roundi(base / tower.period)
 				description = "Brûle en continu tous les ennemis à portée (%d dégâts/s chacun)." % dps
 			TowerRank.SKY_EYE:
 				description = "Portée infinie. Le Sniper peut viser un ennemi sur toute la carte."
@@ -319,7 +318,7 @@ func _specialization() -> void:
 			if cost:
 				draw_coin(Vector2(c.x + 29, y), 31)
 				draw_label(cost, c.x + 53, y, 27, text, true)
-	var hint := "Une seule spécialisation par tour. Ce choix est définitif."
+	var hint := "Choix définitif pour cette tour. Ses stats de base restent identiques."
 	if tower.specialization:
 		hint = "Cette tour a déjà sa spécialisation."
 	elif not affordable:

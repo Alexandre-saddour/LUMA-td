@@ -34,7 +34,7 @@ func refresh(target: String, offset: float, alpha: float) -> void:
 	]
 	if t:
 		signature.append_array([t.level, t.specialization, t.priority, t.prioritize_strategic, t.kills,
-			t.boosted_until > 0, t.discount, t.max_level, t.damage, t.upgrade_cost, t.can_configure_targeting,
+			t.boosted_until > 0, t.discount, t.max_level, t.specialization_locked, t.damage, t.upgrade_cost, t.can_configure_targeting,
 			pair[0], pair[1], _session.city.module_slots(t.definition.id)])
 	else:
 		signature.append(g.can_repair(_session.chosen))
@@ -135,15 +135,17 @@ func _management(tower: TowerState) -> void:
 		else:
 			SpecializationFX.emblem(self, tower.specialization, Vector2(x, 962), 20)
 			draw_label(title, x, 1004, 25, ink, false, 198)
-	elif options and not tower.next_rank:
+	elif tower.specialization_prepaid:
 		draw_label("Spécialiser", x, 958, 29, NAVY)
 		draw_label("Déjà payé", x, 1002, 24, NAVY)
-	elif tower.next_rank:
+	elif tower.next_rank or options:
 		draw_label("Spécialiser" if options else "Améliorer", x, 958, 29, PAPER if disabled else NAVY)
 		draw_coin(Vector2(x - 31, 1001), 32)
 		draw_label(cost, x + 7, 1002, 28, Color("#ffbcb4") if disabled else NAVY, true)
-	elif tower.max_level < info.ranks.size():
-		draw_label("Niv. %d à l’usine" % (tower.max_level + 1), x, 979, 26, PALE, false, 174)
+	elif tower.specialization_locked:
+		draw_glyph("lock", Vector2(x - 75, 958), 0.8)
+		draw_label("Spécialiser", x + 17, 958, 24, PALE)
+		draw_label("Via l’usine", x, 1002, 22, HUD_MUTED)
 	else:
 		draw_label("Niveau max.", x, 979, 26, CYAN)
 	var refund := _session.game.refund(tower.slot)
