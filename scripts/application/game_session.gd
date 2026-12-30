@@ -194,6 +194,7 @@ func inherit_from(previous: GameSession, new_game := false) -> void:
 	skip_story = previous.skip_story
 	auto_victory = previous.auto_victory
 	if new_game:
+		achievements.account_stats = previous.achievements.account_stats
 		profile.wallet = GoldWallet.new(0)
 		wallet.admin = previous.wallet.admin
 		profile.prologue = "intro"

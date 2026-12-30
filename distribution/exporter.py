@@ -51,7 +51,7 @@ def install_steam(project, output, archive):
     # Charger l'extension dès le démarrage du premier import, sans rechargement à chaud.
     (project / ".godot/extension_list.cfg").write_text(
         "res://addons/godotsteam/godotsteam.gdextension\n", encoding="utf-8")
-    for script in ("achievements.gd", "cloud.gd", "overlay.gd"):
+    for script in ("achievements.gd", "cloud.gd", "overlay.gd", "stats.gd"):
         shutil.copyfile(ROOT / "distribution/steam" / script, addon / script)
     with (project / "project.godot").open("a", encoding="utf-8") as config:
         config.write(f'\n[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="{STEAM_DATA_DIR}"\n')
@@ -143,6 +143,7 @@ def verify(output, store):
             b"addons/godotsteam/achievements.gd": steam,
             b"addons/godotsteam/cloud.gd": steam,
             b"addons/godotsteam/overlay.gd": steam,
+            b"addons/godotsteam/stats.gd": steam,
             b"application/config/use_custom_user_dir": steam,
             b"application/config/custom_user_dir_name": steam,
             STEAM_DATA_DIR.encode(): steam,

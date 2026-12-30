@@ -10,6 +10,7 @@ const RunSnapshot := preload("res://scripts/infrastructure/run_snapshot.gd")
 static var account_directory := ""
 var _path: String
 var _settings_path: String
+var _account_stats: AccountStats
 
 func _init(path := "") -> void:
 	if path.is_empty() and not account_directory.is_empty():
@@ -104,7 +105,13 @@ func reset_progress() -> Error:
 			config.erase_section_key(section, "etoiles")
 	config.set_value("collection", "or", 0)
 	config.set_value("collection", "prologue", "intro")
+	_write_stats(config)
 	return _write(config, _path)
+
+func _write_stats(config: ConfigFile) -> void:
+	if _account_stats:
+		config.set_value("statistiques", "totaux", _account_stats.totals)
+		config.set_value("statistiques", "cartes_parfaites", _account_stats.perfect_ids)
 
 func _write(config: ConfigFile, path: String) -> Error:
 	var temporary := path + ".tmp"
@@ -141,6 +148,7 @@ func read(session: GameSession, level_id: String) -> void:
 	var config := ConfigFile.new()
 	session.prepare_profile(level_id)
 	var profile := session.profile
+	profile.achievements.account_stats = null
 	var loaded := config.load(_path) == OK
 	_read_settings(session, config, loaded)
 	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
@@ -178,6 +186,14 @@ func read(session: GameSession, level_id: String) -> void:
 	elif loaded and profile.prologue == "complete":
 		profile.seed_legacy_stories()
 	profile.sync_achievements(not profile.all_maps_unlocked and not session.auto_victory)
+	# Le menu et les niveaux partagent le même historique, même si le
+	# joueur relance une campagne avant la prochaine sauvegarde.
+	if _settings_path != _path and not _account_stats:
+		_account_stats = AccountStats.new()
+		_account_stats.restore(config.get_value("statistiques", "totaux", {}),
+			config.get_value("statistiques", "cartes_parfaites", PackedStringArray()),
+			profile.achievements.counters, profile.full_records, session.campaign)
+	profile.achievements.account_stats = _account_stats
 
 func save_settings(session: GameSession) -> Error:
 	var config := ConfigFile.new()
@@ -251,6 +267,7 @@ func save(session: GameSession, level_id: String) -> Error:
 	config.set_value("succes", "debloques", profile.achievements.unlocked_at)
 	config.set_value("succes", "compteurs", profile.achievements.counters)
 	config.set_value("succes", "etoiles_completes", profile.full_records)
+	_write_stats(config)
 	var stars: int = profile.records.get(level_id, 0)
 	if stars > 0:
 		config.set_value(level_id, "etoiles", stars)

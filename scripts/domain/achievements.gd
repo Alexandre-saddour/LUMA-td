@@ -36,6 +36,7 @@ const _INT_COUNTERS := [
 ]
 
 var unlocked_at: Dictionary[String, int] = {}
+var account_stats: AccountStats
 var counters: Dictionary = {}
 var run_stats: Dictionary = {}
 var _progress_cache: Dictionary[String, int] = {}
@@ -260,6 +261,8 @@ func sync_profile(city: CityState, collection: SkinCollection, records: Dictiona
 # --- Événements de simulation et de session ---
 
 func on_tower_built(game: Simulation, tower: TowerState) -> void:
+	if account_stats:
+		account_stats.increase("towers")
 	run_stats.built += 1
 	_record_model(tower.definition.id)
 	if game.gold < 0:
@@ -292,6 +295,12 @@ func on_mob_spawned(city: CityState) -> void:
 	_evaluate_bestiary(city, false, true)
 
 func on_mob_killed(game: Simulation, mob: MobState) -> void:
+	if account_stats:
+		account_stats.increase("kills")
+		# L'or dérobé puis récupéré n'est pas un nouveau gain.
+		account_stats.increase("gold_earned", mob.loot)
+		if mob.species.boss:
+			account_stats.increase("boss_kills")
 	counters.kills += 1
 	for id: String in _KILL_ACHIEVEMENTS:
 		if counters.kills >= goal(id):
@@ -361,6 +370,8 @@ func on_wave_cleared(game: Simulation) -> void:
 
 func on_match_finished(game: Simulation, won: bool, records: Dictionary[String, int]) -> void:
 	if not won:
+		if account_stats:
+			account_stats.increase("losses")
 		counters.in_debt = game.wallet.balance < 0
 		return
 	if game.auto_won:
@@ -368,6 +379,10 @@ func on_match_finished(game: Simulation, won: bool, records: Dictionary[String, 
 	_complete_wave(game)
 	if not game.full_victory:
 		return
+	if account_stats:
+		account_stats.increase("wins")
+		if records.get(game.level.id, 0) == 3:
+			account_stats.perfect(game.level.id)
 	_unlock("premiere_victoire")
 	_evaluate_records(records, false, true, false)
 	if game.life == game.level.start_life:
@@ -388,6 +403,9 @@ func _complete_wave(game: Simulation) -> void:
 	if not current:
 		return
 	if game.wave_defended:
+		if account_stats:
+			account_stats.increase("waves")
+			account_stats.increase("gold_earned", current.definition.reward + current.city_income)
 		counters.waves += 1
 		if counters.waves >= 50:
 			_unlock("vagues_50")
@@ -625,6 +643,8 @@ func _evaluate_skins(collection: SkinCollection, silent: bool, grant: bool) -> v
 func _evaluate_gold(wallet: GoldWallet, silent: bool, grant: bool) -> void:
 	if not wallet:
 		return
+	if account_stats:
+		account_stats.keep_best("max_gold", wallet.balance)
 	if wallet.balance > counters.max_gold:
 		counters.max_gold = wallet.balance
 	if not grant:
