@@ -60,7 +60,8 @@ func deplacer(origine: Vector2) -> void:
 
 func agrandir(facteur: float, point_ecran: Vector2, point_carte: Vector2) -> void:
 	# En agrandissant la vue de départ, conserver le point sous la molette ou entre les deux doigts.
-	zoom = clampf(facteur, MINIMUM, MAXIMUM)
+	# Un panorama plein cadre n'a pas d'île détourée à révéler au recul.
+	zoom = clampf(facteur, INITIAL if _jardin.cadrage_integral else MINIMUM, MAXIMUM)
 	_jardin.scale = cadrage.get_scale() * _echelle_initiale * (zoom / INITIAL)
 	deplacer(point_ecran - point_carte * _jardin.scale)
 
@@ -110,7 +111,7 @@ func resize_display(margin: Vector2) -> void:
 	var rapport := zone.size / CADRE_ILE.size
 	var facteur := minf(rapport.x, rapport.y) * INITIAL
 	var origine := zone.get_center() - CADRE_ILE.get_center() * facteur
-	cadrage = Transform2D(0.0, Vector2.ONE * facteur, 0.0, origine)
+	cadrage = Transform2D.IDENTITY if _jardin.cadrage_integral else Transform2D(0.0, Vector2.ONE * facteur, 0.0, origine)
 	agrandir(zoom, centre, ancre)
 	panel_mode(panneau)
 

@@ -314,7 +314,7 @@ centered = false
 [node name="Menu" type="Control" parent="."]
 layout_mode = 0
 offset_right = 580.0
-offset_bottom = 724.0
+offset_bottom = 826.0
 mouse_filter = 2
 
 [node name="Continuer" type="Button" parent="Menu"]
@@ -333,20 +333,29 @@ offset_right = 502.0
 offset_bottom = 502.0
 text = "Nouvelle Partie"
 
-[node name="Parametres" type="Button" parent="Menu"]
+[node name="CarteBis" type="Button" parent="Menu"]
 layout_mode = 0
 offset_left = 78.0
 offset_top = 524.0
 offset_right = 502.0
 offset_bottom = 604.0
-text = "Paramètres"
+tooltip_text = "La pluie des Perséides · Sauvegarde séparée · I pour masquer ou afficher l’interface"
+text = "Carte 1 bis · Perséides"
 
-[node name="Quitter" type="Button" parent="Menu"]
+[node name="Parametres" type="Button" parent="Menu"]
 layout_mode = 0
 offset_left = 78.0
 offset_top = 626.0
 offset_right = 502.0
 offset_bottom = 706.0
+text = "Paramètres"
+
+[node name="Quitter" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 728.0
+offset_right = 502.0
+offset_bottom = 808.0
 text = "Quitter"
 
 [node name="Voile" type="ColorRect" parent="."]

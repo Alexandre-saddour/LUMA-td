@@ -15,6 +15,10 @@ const ECHELLE_ACTEURS := 0.50
 const ECHELLE_SOCLES := 0.335
 
 @export var zoom_enabled := false
+## Un paysage à bords francs occupe tout le cadre 16:9 au zoom de départ.
+@export var cadrage_integral := false
+## Certaines serres sont dessinées pour la perspective de leur seule carte.
+@export var serre_fixe := false
 ## Échelle de référence des tours et des créatures avant le minimum de lisibilité.
 @export var echelle_tours := 1.0
 @export var slot_texture: Texture2D:
@@ -149,7 +153,7 @@ func equip(collection: SkinCollection, game: Simulation) -> void:
 		var variant := skin.tower_variant(current) if not SkinCollection.is_classic(current) else null
 		skin.towers[id] = variant if variant else _classic[id]
 	_preparer_combat()
-	if _serre and skin.outfits.has("serre"):
+	if _serre and not serre_fixe and skin.outfits.has("serre"):
 		_serre.texture = skin.outfits.get(collection.current("serre"), skin.outfits.serre)
 	for i in _socles.size():
 		_socles[i].queue_redraw()
@@ -195,6 +199,7 @@ func bind(game: Simulation, collection: SkinCollection = null) -> void:
 		equip(collection, game)
 	else:
 		_preparer_combat()
+	effets.eclairer_serre = not serre_fixe
 	effets.reinitialiser(game, _combat)
 	if _portails.is_empty():
 		_installer_portails(game.board)

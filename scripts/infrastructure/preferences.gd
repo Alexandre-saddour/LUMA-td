@@ -20,6 +20,18 @@ func _init(path := "") -> void:
 		_path = PROFILE if path.is_empty() else path
 		_settings_path = _path
 
+## Conserver le dossier du compte et isoler la partie, réglages compris.
+func profil_essai() -> Preferences:
+	return Preferences.new(_path.get_basename() + "-1-bis.cfg")
+
+## Au premier lancement, copier seulement les réglages. Le profil de campagne
+## et les compteurs du compte restent détachés de cette partie.
+func initialiser_essai(session: GameSession, level_id: String) -> void:
+	session.prepare_profile(level_id)
+	_read_settings(session)
+	session.wallet.admin = false
+	session.auto_victory = false
+
 ## Les magasins choisissent le compte au lancement, avant le premier menu.
 ## Les dossiers racines des versions distribuées sont indépendants.
 static func select_account(id: String, base := "user://") -> void:
@@ -145,8 +157,8 @@ func _write(config: ConfigFile, path: String) -> Error:
 		return result
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(path))
 
-func _read_settings(session: GameSession, config: ConfigFile, loaded: bool) -> void:
-	if _settings_path != _path:
+func _read_settings(session: GameSession, config: ConfigFile = null, loaded := false) -> void:
+	if not config or _settings_path != _path:
 		config = ConfigFile.new()
 		loaded = config.load(_settings_path) == OK
 	var mode: Variant = config.get_value("parametres", "mode_affichage", "auto")

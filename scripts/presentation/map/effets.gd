@@ -20,6 +20,7 @@ var partie: Simulation
 var skin: GameSkin
 var actifs: Array = []
 var sortie := Vector2.ZERO
+var eclairer_serre := true
 var lueur := GradientTexture2D.new()
 var _cible: MobState
 var _seconde: MobState
@@ -301,8 +302,10 @@ func _draw() -> void:
 				var sommet := p + Vector2(67 * cote, -11 - 64 * phase)
 				_chevron.placer(_bonus_fx, Transform2D(0, sommet), sin(PI * phase))
 		_bonus_fx.dessiner(self)
-	_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
-	_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
+	# Les reflets de la serre fixe sont déjà peints sur sa coupole.
+	if eclairer_serre:
+		_halo(sortie, 81, Color("ffe898", 0.44 + 0.19 * sin(t * 2)))
+		_halo(sortie + Vector2(80, -113), 58, Color("fffa8a", 0.26 + 0.20 * sin(t * 1.65)))
 	for fx in actifs:
 		var f := clampf((t - fx.debut) / fx.vie, 0.0, 1.0)
 		var u := 1.0 - f

@@ -49,6 +49,8 @@ var _clouds: BattleClouds
 var _combat_masque := false
 var preferences := true
 var _storage: Preferences
+## Lors d'un essai autonome, le menu garde le profil de campagne.
+var _stockage_accueil: Preferences
 var _board: BoardLayout
 var _destination := Destination.new()
 var _pistes_arrivee: Array[AudioStream] = []
@@ -91,7 +93,7 @@ func _ready() -> void:
 			if _reprendre_carte(run):
 				return
 			_storage.read(session, level.id)
-		if get_viewport() == get_tree().root:
+		if not _stockage_accueil and get_viewport() == get_tree().root:
 			var store := get_node_or_null("/root/PlatformAchievements") as AchievementStore
 			if store:
 				store.follow(session.achievements)
@@ -517,7 +519,7 @@ func _retour_accueil() -> void:
 		hud.show_pause_error("Impossible d’ouvrir le menu principal.")
 		return
 	var accueil := scene.instantiate()
-	accueil.stockage = _storage
+	accueil.stockage = _stockage_accueil if _stockage_accueil else _storage
 	controls.leave()
 	_leaving = true
 	if get_tree().change_scene_to_node(accueil) != OK:
@@ -568,7 +570,7 @@ func _ouvrir_niveau(suivant: Node) -> void:
 				session.modal, "level%d" % suivant.level.number)
 			suivant._bouton_depart = hud.layout.menu_shape(session.modal, action)
 	suivant.preferences = preferences
-	suivant._storage = _storage
+	suivant._storage = _stockage_accueil if _stockage_accueil else _storage
 	suivant._cadence = _cadence
 	_leaving = true
 	var result := get_tree().change_scene_to_node(suivant)

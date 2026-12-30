@@ -29,6 +29,10 @@ const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
 	set(value):
 		illustration = value
 		_invalider()
+@export var cadre_illustration := CADRE_ILLUSTRATION:
+	set(value):
+		cadre_illustration = value
+		_invalider()
 @export_storage var signature_illustration := 0
 var illustration_active := false
 var piste_encaissee := false
@@ -160,7 +164,7 @@ func _configurer_relief() -> void:
 		# se dessinent sous les accessoires, dans le même repère que le fond.
 		piste_encaissee = illustration_active and relief_precalcule != null and relief_precalcule.piste_encaissee
 		collines.configurer(profil, graine, relief_precalcule,
-				illustration if piste_encaissee else null, CADRE_ILLUSTRATION)
+				illustration if piste_encaissee else null, cadre_illustration)
 	# Les cailloux du fond plat se retrouveraient sur les parois des terrasses.
 	if afficher and relief_precalcule and relief_precalcule.remplace_details:
 		var details := get_node_or_null("../Decor/Details") as CanvasItem
@@ -235,7 +239,7 @@ func _draw() -> void:
 		return
 	if illustration_active:
 		if not piste_encaissee:
-			draw_texture_rect(illustration, CADRE_ILLUSTRATION, false)
+			draw_texture_rect(illustration, cadre_illustration, false)
 		return
 	for trace in courbes():
 		if trace.point_count < 2:

@@ -60,6 +60,8 @@ var _occupe := false
 var _surbrillance := 0
 var _fantome := ""
 var _planche: TowerSkin.Rig
+## Un support illustré garde son ombre et son assise sous la tour.
+@onready var _croix := get_node_or_null("Support/Croix") as Sprite2D
 
 func actualiser(occupe: bool, surbrillance: int, fantome: String) -> void:
 	if _occupe == occupe and _surbrillance == surbrillance and _fantome == fantome:
@@ -77,9 +79,11 @@ func _draw() -> void:
 	if fondation:
 		draw_texture(fondation, -fondation.get_size() * 0.5)
 	var avec_tour := _occupe or _fantome != "" or (Engine.is_editor_hint() and tour != "")
+	if _croix:
+		_croix.visible = not avec_tour
 	var taille := taille_tour if avec_tour else taille_socle
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * taille)
-	if not texture or avec_tour:
+	if not _croix and (not texture or avec_tour):
 		draw_texture_rect(skin.images.ombre, Rect2(-76, -23, 158, 55), false)
 	if Engine.is_editor_hint() and tour != "":
 		if cassee:
@@ -95,7 +99,7 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, 68, Color(teinte, 0.26))
 		draw_arc(Vector2.ZERO, 67, 0, TAU, 80, teinte, 6 if _surbrillance == 2 else 3, true)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * taille)
-	if _occupe:
+	if _occupe or (_croix and _fantome.is_empty()):
 		return
 	if _fantome != "":
 		_icone(_fantome, 0.73)

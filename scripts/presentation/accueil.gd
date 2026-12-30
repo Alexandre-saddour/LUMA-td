@@ -1,6 +1,7 @@
 extends Control
 
 const JARDIN := "res://scenes/niveau_01.tscn"
+const PERSEIDES := "res://scenes/niveau_01_bis.tscn"
 const CHARGEMENT := preload("res://scenes/chargement.tscn")
 const POLICE := preload("res://assets/hud/nacre/Nunito-Black.woff2")
 const FORMAT := Vector2(3840, 2160)
@@ -40,6 +41,7 @@ func _ready() -> void:
 	principal.grab_focus()
 	continuer.pressed.connect(_jouer.bind(false))
 	nouvelle.pressed.connect(_nouvelle_partie)
+	$Menu/CarteBis.pressed.connect(_jouer.bind(false, PERSEIDES))
 	parametres.pressed.connect(_parametres)
 	$Menu/Quitter.pressed.connect(get_tree().quit)
 	_preparer_dialogue()
@@ -187,15 +189,16 @@ func _nouvelle_partie() -> void:
 		_jouer(false)
 
 
-func _jouer(reinitialiser: bool) -> void:
+func _jouer(reinitialiser: bool, destination := JARDIN) -> void:
 	$Voile.hide()
 	menu.hide()
 	illustration.hide()
 	set_process(false)
 	var ecran := CHARGEMENT.instantiate()
 	add_child(ecran)
-	var niveau: Node = await ecran.charger(JARDIN, {} if reinitialiser else stockage.active_run())
-	var message := "Impossible d’ouvrir la campagne."
+	var reprise := stockage.active_run() if destination == JARDIN and not reinitialiser else {}
+	var niveau: Node = await ecran.charger(destination, reprise)
+	var message := "Impossible d’ouvrir cette carte."
 	if niveau:
 		niveau._storage = stockage
 		if reinitialiser and stockage.reset_progress() != OK:
@@ -206,7 +209,8 @@ func _jouer(reinitialiser: bool) -> void:
 	ecran.queue_free()
 	illustration.show()
 	set_process(true)
-	_ouvrir(nouvelle if reinitialiser else continuer, "Erreur", message)
+	var bouton := nouvelle if reinitialiser else continuer
+	_ouvrir($Menu/CarteBis if destination == PERSEIDES else bouton, "Erreur", message)
 
 
 func _parametres() -> void:
