@@ -7,9 +7,12 @@ import hashlib
 import mmap
 import os
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess
+import sys
 import tempfile
+import unicodedata
 import urllib.request
 import zipfile
 
@@ -48,7 +51,7 @@ def install_steam(project, output, archive):
     # Charger l'extension dès le démarrage du premier import, sans rechargement à chaud.
     (project / ".godot/extension_list.cfg").write_text(
         "res://addons/godotsteam/godotsteam.gdextension\n", encoding="utf-8")
-    for script in ("achievements.gd", "cloud.gd"):
+    for script in ("achievements.gd", "cloud.gd", "overlay.gd"):
         shutil.copyfile(ROOT / "distribution/steam" / script, addon / script)
     with (project / "project.godot").open("a", encoding="utf-8") as config:
         config.write(f'\n[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="{STEAM_DATA_DIR}"\n')
@@ -80,8 +83,19 @@ def prepare(project, store, target):
     if target == "macos":
         config["preset.0.options"]["binary_format/architecture"] = '"universal"'
         config["preset.0.options"]["application/bundle_identifier"] = '"game.luma.desktop"'
-        with (project / "project.godot").open("a", encoding="utf-8") as settings:
-            settings.write("\n[rendering]\ntextures/vram_compression/import_etc2_astc=true\n")
+        if store == "steam":
+            # Autorisations demandées par Valve pour le chargement de l'overlay.
+            config["preset.0.options"]["codesign/entitlements/disable_library_validation"] = "true"
+            config["preset.0.options"]["codesign/entitlements/allow_dyld_environment_variables"] = "true"
+            config["preset.0.options"]["codesign/entitlements/app_sandbox/enabled"] = "false"
+        # Godot donne le nom du projet au binaire. codesign compare son chemin
+        # en Unicode décomposé et peut sinon sceller le binaire comme ressource.
+        settings = project / "project.godot"
+        lines = settings.read_text(encoding="utf-8").splitlines(keepends=True)
+        with settings.open("w", encoding="utf-8") as file:
+            for line in lines:
+                file.write(unicodedata.normalize("NFD", line) if line.startswith("config/name=") else line)
+            file.write("\n[rendering]\ntextures/vram_compression/import_etc2_astc=true\n")
     with (project / "export_presets.cfg").open("w", encoding="utf-8") as file:
         config.write(file, space_around_delimiters=False)
 
@@ -94,9 +108,24 @@ def godot(project, *args):
         raise SystemExit("\n".join(line for line in messages if "savepack" not in line))
 
 
+def verify_macos(app, steam):
+    """Lire les autorisations réellement signées, y compris en signature ad hoc."""
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+    data = subprocess.check_output(["codesign", "--display", "--xml", "--entitlements", "-", str(app)],
+                                   stderr=subprocess.DEVNULL)
+    rights = plistlib.loads(data) if data else {}
+    for key in ("allow-dyld-environment-variables", "disable-library-validation"):
+        if bool(rights.get(f"com.apple.security.cs.{key}")) != steam:
+            raise SystemExit(f"Autorisation macOS de l'overlay Steam absente ou inattendue ({key}).")
+    if steam and rights.get("com.apple.security.app-sandbox"):
+        raise SystemExit("La sandbox du Mac App Store est incompatible avec l'overlay Steam.")
+
+
 def verify(output, store):
     """Vérifier le paquet réellement produit et les bibliothèques à côté de l'exécutable."""
     steam = store == "steam"
+    if sys.platform == "darwin" and (output / "LUMA.app").is_dir():
+        verify_macos(output / "LUMA.app", steam)
     names = {path.name.lower() for path in output.rglob("*") if path.is_file()}
     if "steam_appid.txt" in names:
         raise SystemExit("Fichier de développement steam_appid.txt dans la livraison.")
@@ -113,6 +142,7 @@ def verify(output, store):
         markers = {
             b"addons/godotsteam/achievements.gd": steam,
             b"addons/godotsteam/cloud.gd": steam,
+            b"addons/godotsteam/overlay.gd": steam,
             b"application/config/use_custom_user_dir": steam,
             b"application/config/custom_user_dir_name": steam,
             STEAM_DATA_DIR.encode(): steam,

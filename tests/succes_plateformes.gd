@@ -6,6 +6,10 @@ const JARDIN := preload("res://scenes/niveau_01.tscn")
 
 class Client:
 	signal user_stats_stored(game_id: int, result: int)
+	signal overlay_toggled(active: bool, user_initiated: bool, app_id: int)
+	const POSITION_BOTTOM_LEFT := 2
+	var coin := -1
+	var marge := Vector2i.ZERO
 	var disponible := true
 	var connu := true
 	var accepter := true
@@ -24,6 +28,12 @@ class Client:
 
 	func getSteamID() -> int:
 		return 0
+
+	func setOverlayNotificationPosition(position: int) -> void:
+		coin = position
+
+	func setOverlayNotificationInset(horizontal: int, vertical: int) -> void:
+		marge = Vector2i(horizontal, vertical)
 
 	func getAchievement(id: String) -> Dictionary:
 		return {"ret": connu, "achieved": cache.has(id)}

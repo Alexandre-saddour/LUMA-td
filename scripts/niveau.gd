@@ -53,6 +53,8 @@ var _board: BoardLayout
 var _destination := Destination.new()
 var _pistes_arrivee: Array[AudioStream] = []
 var _window_focused := true
+var _overlay_active := false
+var _overlay_pause: Simulation
 var _leaving := false
 var _save_elapsed := 0.0
 var _save_pending := false
@@ -250,7 +252,28 @@ func _configuration_error() -> String:
 func _apply_audio() -> void:
 	audio.set_sound_volume(session.sound_volume)
 	audio.set_music_volume(session.music_volume)
-	audio.set_background_muted(session.mute_in_background and not _window_focused)
+	audio.set_background_muted(session.mute_in_background and (not _window_focused or _overlay_active))
+
+## Une superposition de la plateforme peut rester ouverte pendant un changement
+## de scène. Chaque niveau ne reprend que la vague qu'il a lui-même suspendue.
+func set_platform_overlay(active: bool) -> void:
+	if active == _overlay_active or _leaving or not controls or not session.game:
+		return
+	_overlay_active = active
+	controls.reset()
+	_apply_audio()
+	if active:
+		if not session.run_in_background and session.game.state == "wave" \
+				and session.modal.is_empty() and not _prologue.dialogue_visible:
+			session.menu("pause")
+			if session.modal == "pause":
+				_overlay_pause = session.game
+		return
+	var paused := _overlay_pause
+	_overlay_pause = null
+	if paused and paused == session.game and paused.state == "wave" \
+			and session.modal == "pause" and _window_focused:
+		session.back()
 
 func _on_focus_exited() -> void:
 	_window_focused = false
@@ -354,6 +377,8 @@ func _toggle_fullscreen() -> void:
 		_cadence.refresh_display(session.mode_affichage)
 
 func _afficher_menu(menu: String) -> void:
+	# Une autre navigation, même suivie d'un retour en pause, annule la reprise.
+	_overlay_pause = null
 	_occulter(false)
 	carte.invalider()
 	if _cadence:
@@ -578,6 +603,8 @@ func _lier_partie() -> void:
 	_write_profile()
 
 func _input(event: InputEvent) -> void:
+	if _overlay_active:
+		return
 	if _cadence:
 		_cadence.wake()
 	# Les événements arrivent dans le repère du viewport. Le jeu utilise le canevas centré.
@@ -622,6 +649,10 @@ func actualiser(dt: float) -> void:
 func _process(delta: float) -> void:
 	if _cadence and session.modal.is_empty():
 		delta = _cadence.game_delta(delta)
+	# Conserver notamment la réplique en cours. L'animation du volet de pause
+	# peut se terminer pendant que la vague est déjà arrêtée par la session.
+	if _overlay_active and not session.run_in_background and session.modal != "pause":
+		delta = 0.0
 	var dt := minf(delta, 0.1)
 	if session.modal.is_empty():
 		hud.notices.advance(dt)

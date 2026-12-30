@@ -80,6 +80,16 @@ Le dernier argument peut être suivi de l'AppID pour préfixer les deux noms de 
 
 Le [client Steam fournit l'AppID au lancement](https://partner.steamgames.com/doc/sdk/api). Pour un essai hors bibliothèque avec un compte habilité et Steam ouvert, placer temporairement `steam_appid.txt` contenant uniquement l'AppID du jeu dans le répertoire de travail de l'exécutable. Exclure ce fichier du dépôt Steam.
 
+## Overlay Steam
+
+Seul le build Steam installe l’[adaptateur de l’overlay](steam/overlay.gd). Après l’initialisation de GodotSteam, il écoute `overlay_toggled` et transmet l’état à la scène active, y compris si celle-ci change. [Niveau](../scripts/niveau.gd) bloque les commandes de combat et respecte les options de jeu et de son en arrière-plan.
+
+- Par défaut, ouvrir l’overlay pendant une vague met le jeu en pause. Le fermer reprend la même vague à la même vitesse si la fenêtre a le focus et si la pause vient toujours de l’overlay. Une pause manuelle, un menu ouvert ou une nouvelle tentative restent en place.
+- Les notifications Steam sont ancrées en bas à gauche, au-dessus du portrait et des tours. La marge en pixels suit la taille de la fenêtre. Les commandes de vague restent libres à droite.
+- Sur Mac, la copie temporaire du projet utilise la forme Unicode décomposée du titre pour que la signature reconnaisse le nom accentué de l’exécutable. Seule la version Steam reçoit les [deux autorisations macOS demandées par Valve](https://partner.steamgames.com/doc/store/application/platforms), `com.apple.security.cs.disable-library-validation` et `com.apple.security.cs.allow-dyld-environment-variables`, sans App Sandbox. Sur un Mac, l’export vérifie la signature et les autorisations du paquet produit. Pour la publication, conserver ces autorisations lors de la signature Developer ID et de la notarisation.
+
+Pour tester avec le [client Steam](https://partner.steamgames.com/doc/features/overlay), activer l’overlay dans Steam et lancer depuis la bibliothèque. Tester **Maj + Tab** (raccourci par défaut) en pleine vague, en pause manuelle et après une perte de focus. Répéter avec le jeu en arrière-plan activé. Déclencher une notification en fenêtre puis en plein écran pour vérifier sa position. Le scénario automatisé simule le signal de Steam, sans afficher l’interface du client.
+
 ## Suivi et vérifications
 
 [Niveau](../scripts/niveau.gd) relie le profil de jeu au service facultatif `PlatformAchievements` lorsqu'une carte jouable s'ouvre. Chaque [fournisseur](../scripts/infrastructure/achievement_store.gd) reçoit les identifiants acquis puis les nouveaux déblocages du signal `Achievements.unlocked`. Pour ajouter un fournisseur, implémenter `unlock(id)` et installer son autoload uniquement dans la copie du magasin concerné.
@@ -87,7 +97,7 @@ Le [client Steam fournit l'AppID au lancement](https://partner.steamgames.com/do
 [Steam](steam/achievements.gd) vérifie les succès du compte actif avant d'envoyer ceux qui manquent. Les déblocages simultanés partent ensemble. Le service traite les confirmations de [StoreStats](https://partner.steamgames.com/doc/api/ISteamUserStats#StoreStats) et réessaie en cas d'échec ou d'expiration. Recommencer à zéro efface la progression du profil sans retirer les succès du compte Steam.
 
 ```sh
-tests/verifier.sh sauvegardes_plateformes succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
+tests/verifier.sh overlay sauvegardes_plateformes succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
 tests/isolation.sh
 ```
 

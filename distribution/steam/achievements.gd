@@ -3,11 +3,13 @@ extends AchievementStore
 ## Le client fournit l'AppID et charge les succès avant le démarrage du jeu.
 
 const SteamCloud := preload("cloud.gd")
+const SteamOverlay := preload("overlay.gd")
 const RESULT_OK := 1
 const RETRY_SECONDS := 60.0
 const CALLBACK_TIMEOUT := 30.0
 
 var _steam: Object
+var _overlay: SteamOverlay
 var _app_id: int
 # Une écriture refusée peut déjà être visible dans le cache de getAchievement.
 # Dans ce cas, réécrire puis rappeler storeStats jusqu'à confirmation du lot.
@@ -33,6 +35,8 @@ func _start(api: Object) -> bool:
 	_steam = api
 	SteamCloud.select_account(api.getSteamID())
 	_steam.connect("user_stats_stored", _stored)
+	if is_inside_tree():
+		_overlay = SteamOverlay.new(api, get_tree())
 	return true
 
 func unlock(id: String) -> void:
@@ -85,6 +89,8 @@ func _retry() -> void:
 
 func _exit_tree() -> void:
 	if _steam:
+		if _overlay:
+			_overlay.detach()
 		_steam.disconnect("user_stats_stored", _stored)
 		if _batch.is_empty() and not _pending.is_empty():
 			_flush()
