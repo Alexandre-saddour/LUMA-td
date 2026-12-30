@@ -197,6 +197,8 @@ func recomposer() -> void:
 	var diametre := largeur / absf(scale.x)
 	if curve and curve.point_count >= 2 and not relief_dynamique() and illustration:
 		illustration_active = signature_illustration == Empreinte.signature(traces, diametre, projection_y)
+	if has_node("Ponts"):
+		$Ponts.visible = illustration_active
 	_configurer_relief()
 	if not curve or curve.point_count < 2:
 		return

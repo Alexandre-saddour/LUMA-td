@@ -1,6 +1,6 @@
 extends Sprite2D
 ## Au repos, le tableau conserve les reflets d'origine. Le combat fait
-## onduler les six surfaces d'eau sans décaler les arêtes des cratères.
+## onduler les surfaces d'eau sans décaler les arêtes des cratères.
 
 var _partie: Simulation
 var _temps := 0.0

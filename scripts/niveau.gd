@@ -530,16 +530,16 @@ func _retour_accueil() -> void:
 func _nouvelle_partie() -> void:
 	if session.modal != "new_game":
 		return
-	var jardin := _instancier_niveau(1)
-	if not jardin:
+	var depart := _instancier_niveau(1 if destinations.has(1) else level.number)
+	if not depart:
 		session.menu("reset_error")
 		return
 	if preferences and _storage.reset_progress() != OK:
-		jardin.free()
+		depart.free()
 		session.menu("reset_error")
 		return
-	jardin.session.inherit_from(session, true)
-	_ouvrir_niveau(jardin)
+	depart.session.inherit_from(session, true)
+	_ouvrir_niveau(depart)
 
 func _ouvrir_niveau(suivant: Node) -> void:
 	_occulter(false)

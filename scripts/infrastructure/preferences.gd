@@ -21,8 +21,8 @@ func _init(path := "") -> void:
 		_settings_path = _path
 
 ## Conserver le dossier du compte et isoler la partie, réglages compris.
-func profil_essai() -> Preferences:
-	return Preferences.new(_path.get_basename() + "-1-bis.cfg")
+func profil_essai(numero := 1) -> Preferences:
+	return Preferences.new(_path.get_basename() + "-%d-bis.cfg" % numero)
 
 ## Au premier lancement, copier seulement les réglages. Le profil de campagne
 ## et les compteurs du compte restent détachés de cette partie.

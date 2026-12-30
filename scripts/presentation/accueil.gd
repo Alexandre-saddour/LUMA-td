@@ -1,7 +1,8 @@
 extends Control
 
 const JARDIN := "res://scenes/niveau_01.tscn"
-const PERSEIDES := "res://scenes/niveau_01_bis.tscn"
+const VIGNETTES := preload("res://assets/atlas/nacre/cartes_bis.webp")
+const CARTES_BIS := ["La pluie des Perséides", "La Spirale de Nacre", "Les Orbites jumelles", "Le Détroit de l’infini"]
 const CHARGEMENT := preload("res://scenes/chargement.tscn")
 const POLICE := preload("res://assets/hud/nacre/Nunito-Black.woff2")
 const FORMAT := Vector2(3840, 2160)
@@ -15,6 +16,7 @@ const MODES := {"auto": "Automatique", "fluidite": "Fluidité", "eco": "Économi
 @onready var dialogue: PanelContainer = $Voile/Dialogue
 @onready var contenu: VBoxContainer = $Voile/Dialogue/Contenu
 @onready var options: VBoxContainer = contenu.get_node("Options")
+@onready var cartes_bis: GridContainer = contenu.get_node("CartesBis")
 @onready var retour: Button = contenu.get_node("Actions/Retour")
 @onready var effacer: Button = contenu.get_node("Actions/Effacer")
 @onready var echarpe: Sprite2D = $Illustration/Astronaute/astro_echarpe
@@ -41,7 +43,7 @@ func _ready() -> void:
 	principal.grab_focus()
 	continuer.pressed.connect(_jouer.bind(false))
 	nouvelle.pressed.connect(_nouvelle_partie)
-	$Menu/CarteBis.pressed.connect(_jouer.bind(false, PERSEIDES))
+	$Menu/CarteBis.pressed.connect(_choisir_carte)
 	parametres.pressed.connect(_parametres)
 	$Menu/Quitter.pressed.connect(get_tree().quit)
 	_preparer_dialogue()
@@ -156,6 +158,29 @@ func _centrer_dialogue() -> void:
 	dialogue.position = (size - dialogue.size * dialogue.scale) / 2
 
 
+func _choisir_carte() -> void:
+	if not cartes_bis.get_child_count():
+		var taille := VIGNETTES.get_size() / 2
+		for i in CARTES_BIS.size():
+			var vignette := AtlasTexture.new()
+			vignette.atlas = VIGNETTES
+			vignette.region = Rect2(Vector2(i % 2, floori(i / 2.0)) * taille, taille)
+			var choix := Button.new()
+			_styliser(choix)
+			choix.add_theme_font_size_override("font_size", 28)
+			choix.add_theme_constant_override("h_separation", 9)
+			choix.custom_minimum_size = taille + Vector2(32, 82)
+			choix.text = "%d bis · %s" % [i + 1, CARTES_BIS[i]]
+			choix.icon = vignette
+			choix.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			choix.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			choix.pressed.connect(_jouer.bind(false, "res://scenes/niveau_%02d_bis.tscn" % (i + 1)))
+			cartes_bis.add_child(choix)
+	_ouvrir($Menu/CarteBis, "Cartes bis", "Sauvegardes séparées  ·  I pour masquer l’interface")
+	cartes_bis.show()
+	cartes_bis.get_child(0).grab_focus()
+
+
 func _ouvrir(bouton: Button, titre: String, message := "", confirmation := false) -> void:
 	origine = bouton
 	menu.hide()
@@ -164,6 +189,7 @@ func _ouvrir(bouton: Button, titre: String, message := "", confirmation := false
 	contenu.get_node("Message").text = message
 	contenu.get_node("Message").visible = not message.is_empty()
 	options.visible = bouton == parametres and message.is_empty()
+	cartes_bis.hide()
 	effacer.visible = confirmation
 	retour.text = "Annuler" if confirmation else "Retour"
 	dialogue.set_deferred("size", Vector2(780, 0))
@@ -210,7 +236,7 @@ func _jouer(reinitialiser: bool, destination := JARDIN) -> void:
 	illustration.show()
 	set_process(true)
 	var bouton := nouvelle if reinitialiser else continuer
-	_ouvrir($Menu/CarteBis if destination == PERSEIDES else bouton, "Erreur", message)
+	_ouvrir($Menu/CarteBis if destination != JARDIN else bouton, "Erreur", message)
 
 
 func _parametres() -> void:

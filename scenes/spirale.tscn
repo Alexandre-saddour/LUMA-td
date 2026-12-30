@@ -1,0 +1,327 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
+[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="nacre"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/terrain.png" id="terrain"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/eau.png" id="eau"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/piste.png" id="piste"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/socles.png" id="socles"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/croix.png" id="croix"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/portail_A.png" id="portail_A"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/spirale/serre.png" id="serre"]
+[ext_resource type="Shader" path="res://scripts/presentation/map/perseides.gdshader" id="reflets"]
+[ext_resource type="Script" path="res://scripts/presentation/map/perseides.gd" id="animation"]
+
+[sub_resource type="ShaderMaterial" id="Lacs"]
+resource_local_to_scene = true
+shader = ExtResource("reflets")
+shader_parameter/eau = ExtResource("eau")
+
+[sub_resource type="Curve2D" id="Route_A"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 5.35604, 3.17267, 159.71275, 464.82465, -5.71263, -2.59443, 16.5936, 7.5361, 175.66104, 473.92604, -16.59731, 7.90989, 18.63116, -8.87917, 229.15907, 474.1441, -5.91276, 16.1075, 2.79604, -7.61694, 251.09372, 436.05143, -5.43372, 5.95121, 5.09038, -5.57517, 263.43411, 416.87311, -5.57826, 5.09113, 55.3825, -50.54616, 279.87648, 400.85101, -71.38175, 19.97542, 13.2197, -3.69939, 479.40251, 300.87354, -13.32715, 3.34088, 24.02795, -6.02337, 519.51454, 290.73921, -24.33712, 4.44801, 44.01708, -8.04486, 591.51167, 275.7271, -44.49577, 4.69023, 10.65829, -1.12347, 723.49874, 257.15707, -10.67291, 0.98984, 21.30827, -1.9762, 755.49874, 253.78278, -21.35951, 1.22832, 15.29443, -0.87954, 819.69408, 249.19192, -15.31146, 0.5353, 9.20011, -0.32164, 865.6316, 247.26376, -9.20579, 0.17241, 19.85235, -0.37181, 893.19641, 246.2882, -19.87924, -0.04958, 15.2901, 0.03813, 952.96804, 246.21934, -15.28703, -0.26722, 10.71429, 0.18729, 998.94004, 246.2882, -10.72037, -0.3614, 84.37013, 2.84428, 1031.1009, 247.42444, -83.40039, -13.28681, 25.85476, 4.11901, 1282.72316, 270.63124, -25.59753, -5.59109, 13.41652, 2.93048, 1359.56912, 284.817, -13.3029, -3.43356, 13.3736, 3.45181, 1399.76158, 294.60701, -13.18655, -4.16038, 36.34698, 11.46754, 1439.62083, 305.69394, -33.33395, -18.57734, 19.822, 11.047, 1545.29551, 350.36302, -17.13325, -14.8755, 33.56371, 29.14081, 1601.73501, 389.71817, -5.4678, -45.1722, 3.30181, 27.27787, 1665.41329, 497.91328, 11.04282, -24.88638, -19.92782, 44.90983, 1651.17702, 578.34516, 41.33321, -25.62194, -20.84506, 12.92159, 1552.74111, 684.62359, 22.51835, -9.62673, -21.22252, 9.07275, 1487.29336, 717.99915, 21.99969, -6.96974, -20.37685, 6.45561, 1422.6614, 741.96344, 20.72465, -5.20199, -25.37156, 6.36839, 1360.64919, 759.12179, 25.68642, -4.96174, -57.09355, 11.02853, 1284.37774, 776.1424, 57.93924, -4.64733, -24.42471, 1.95912, 1111.24452, 798.76387, 24.46485, -1.07047, -7.66303, 0.3353, 1037.8456, 803.56132, 7.66211, -0.2583, -7.66488, 0.2584, 1014.86535, 804.26142, 7.6665, -0.12444, -12.23876, 0.19866, 991.8851, 805.03039, 12.26539, 0, -10.71616, 0, 955.10521, 805.04187, 10.71285, 0.14714, -9.20661, -0.12645, 922.93285, 805.00744, 9.20202, 0.25277, -9.20587, -0.25288, 895.35655, 804.15813, 9.19581, 0.47134, -18.32083, -0.93906, 867.79174, 803.35473, 18.25511, 1.67016, -18.32783, -1.67681, 812.77702, 799.22295, 18.23869, 2.45818, -24.33442, -3.27975, 757.93465, 793.24336, 24.03758, 5.02259, -10.4948, -2.19286, 685.47792, 780.6644, 10.3957, 2.63614, -19.25859, -4.88358, 654.0754, 773.62891, 18.78283, 6.45241, -43.80616, -15.0486, 596.90054, 756.32136, 36.67062, 28.61839, -27.77891, -21.67914, 474.92136, 693.43804, 14.64124, 32.40552, -22.46628, -49.72469, 407.80754, 613.15537, -38.40745, 38.09391, 24.55952, -24.35903, 433.93609, 478.63167, -32.02431, 12.12902, 12.99138, -4.92041, 520.02011, 427.09926, -13.43941, 3.52083, 34.72607, -9.09746, 559.3623, 414.37109, -35.72099, 3.5815, 15.28854, -1.53288, 668.00144, 395.66334, -15.32007, 0.97677, 25.99832, -1.65759, 713.83555, 392.12837, -26.04169, 0.45522, 10.71687, -0.18733, 791.91095, 388.66227, -10.71668, -0.01338, 12.24254, 0.01529, 824.09479, 388.60489, -12.24176, -0.09171, 10.74735, 0.08051, 860.87469, 388.55898, -10.74088, -0.29504, 13.82055, 0.37964, 893.04704, 389.4542, -13.83216, -0.50085, 9.19369, 0.3329, 934.4, 390.57896, -9.19429, -0.4023, 9.17385, 0.4014, 961.9763, 391.43974, -9.18426, -0.51668, 29.07734, 1.6358, 989.51813, 393.01211, -29.00274, -2.80237, 12.18199, 1.17708, 1076.62478, 399.40489, -12.15265, -1.45056, 21.435, 2.55852, 1113.16338, 403.55962, -21.24982, -3.79802, 33.98015, 6.07334, 1176.83016, 412.94793, -31.96631, -13.41242, 9.86937, 4.14099, 1274.16302, 439.55197, -9.23056, -5.42518, 28.27011, 16.61551, 1303.04919, 453.68034, -3.46479, -34.39244, 2.39209, 23.74458, 1362.614, 530.76089, 16.64924, -16.57167, -45.2183, 45.00764, 1338.47325, 592.84081, 61.41214, -3.76666, -13.87725, 0.85115, 1140.23411, 653.99107, 13.88137, -0.34664, -9.19908, 0.22972, 1098.89264, 655.52901, 9.20232, -0.02298, -10.68394, 0.02668, 1071.31634, 656.34389, 10.67065, 0.38686, -32.58611, -1.18139, 1039.15548, 655.47163, 32.27056, 4.72116, -32.6857, -4.78189, 943.02908, 647.07035, 30.99124, 11.47445, -11.00046, -4.0729, 844.94937, 623.07163, 9.36736, 7.10939, -7.27762, -5.52338, 812.11059, 606.81998, 3.19625, 8.46842, 0, 0, 798.56373, 588.7779)
+}
+point_count = 72
+
+[node name="Spirale" instance=ExtResource("base")]
+texture_filter = 4
+scale = Vector2(0.6, 0.6)
+zoom_enabled = true
+cadrage_integral = true
+serre_fixe = true
+echelle_tours = 1.15
+skin = ExtResource("skin")
+
+[node name="Decor" type="Node2D" parent="." index="0"]
+scale = Vector2(1.6666667, 1.6666667)
+
+[node name="Ile" type="Sprite2D" parent="Decor"]
+material = SubResource("Lacs")
+scale = Vector2(1.1490126, 1.1477152)
+texture = ExtResource("terrain")
+centered = false
+offset = Vector2(-320, -160)
+script = ExtResource("animation")
+
+[node name="Chemin" parent="." index="1"]
+scale = Vector2(1.6666667, 1.6666667)
+curve = SubResource("Route_A")
+identifiant = "Portail_A"
+relief_actif = false
+illustration = ExtResource("piste")
+cadre_illustration = Rect2(139.0305206, 221.5090329, 1561.508079, 610.5844846)
+signature_illustration = 862567182
+profil = ExtResource("nacre")
+projection_y = 0.68
+largeur = 92
+
+[node name="Socles" parent="." index="2"]
+
+[node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(582.1663674, 740.2763018)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_01"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 0
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_01/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 0
+
+[node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(991.9808498, 566.2061637)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_02"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 1
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_02/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 1
+
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1554.9970078, 508.8204038)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_03"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 2
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_03/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 2
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2070.1376421, 570.031881)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_04"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 3
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_04/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 3
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2491.4422501, 855.0478215)
+orientation = 4
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_05"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 4
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_05/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 4
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2368.8809096, 1076.9394261)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_06"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 5
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_06/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 5
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1924.5960503, 1201.2752391)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_07"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 6
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_07/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 6
+
+[node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1436.2657092, 1187.8852285)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_08"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 7
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_08/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 7
+
+[node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(934.5302214, 1057.8108395)
+orientation = 3
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_09"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 8
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_09/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 8
+
+[node name="Socle_10" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(978.5757032, 862.6992561)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_10"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 9
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_10/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 9
+
+[node name="Socle_11" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1847.9952124, 853.1349628)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_11"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 10
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_11/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 10
+
+[node name="Socle_12" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(555.3560742, 1111.370882)
+orientation = 7
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_12"]
+show_behind_parent = true
+scale = Vector2(1.9150209, 1.9128587)
+texture = ExtResource("socles")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 3
+frame = 11
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_12/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 3
+frame = 11
+
+[node name="Acces" type="Node2D" parent="." index="3"]
+
+[node name="Entree" type="Node2D" parent="Acces"]
+position = Vector2(266.1879114, 774.7077577)
+scale = Vector2(1.9150209, 1.9128587)
+
+[node name="Portail_01" type="Sprite2D" parent="Acces/Entree"]
+texture = ExtResource("portail_A")
+centered = false
+offset = Vector2(-72, -101)
+
+[node name="Sortie" type="Node2D" parent="Acces"]
+position = Vector2(1330.9395572, 981.2964931)
+scale = Vector2(1.9150209, 1.9128587)
+
+[node name="Serre_01" type="Sprite2D" parent="Acces/Sortie"]
+texture = ExtResource("serre")
+centered = false
+offset = Vector2(-110, -143)
+
+[node name="Portee" parent="." index="4"]
+surligner_passages = true
+
+[connection signal="animate" from="." to="Decor/Ile" method="actualiser"]
+[connection signal="partie_liee" from="." to="Decor/Ile" method="lier"]

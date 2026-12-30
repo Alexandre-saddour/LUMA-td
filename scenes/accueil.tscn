@@ -339,8 +339,7 @@ offset_left = 78.0
 offset_top = 524.0
 offset_right = 502.0
 offset_bottom = 604.0
-tooltip_text = "La pluie des Perséides · Sauvegarde séparée · I pour masquer ou afficher l’interface"
-text = "Carte 1 bis · Perséides"
+text = "Cartes bis"
 
 [node name="Parametres" type="Button" parent="Menu"]
 layout_mode = 0
@@ -389,6 +388,13 @@ theme_override_constants/separation = 18
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="CartesBis" type="GridContainer" parent="Voile/Dialogue/Contenu"]
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 26
+columns = 2
 
 [node name="Actions" type="HBoxContainer" parent="Voile/Dialogue/Contenu"]
 layout_mode = 2

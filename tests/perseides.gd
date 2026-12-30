@@ -61,19 +61,19 @@ func _defendre(s: GameSession) -> void:
 	print("Défense • %d vagues • %d éliminations • %d vies" % [g.wave, g.defeated, g.life])
 
 ## Contrôle facultatif en mode graphique. La référence reste en dehors du jeu.
-func _comparer(fichier: String) -> void:
+func _comparer(fichier: String, niveau: PackedScene = ESSAI, taille := Vector2i(FORMAT)) -> void:
 	var modele := Image.load_from_file(fichier)
-	if not modele or modele.get_size() != Vector2i(FORMAT) or DisplayServer.get_name() == "headless":
-		_erreur("Fournir le PNG 1672 × 941 avec un affichage actif")
+	if not modele or modele.get_size() != taille or DisplayServer.get_name() == "headless":
+		_erreur("Fournir le PNG %d × %d avec un affichage actif" % [taille.x, taille.y])
 		return
 	var vue := SubViewport.new()
-	vue.size = Vector2i(FORMAT)
+	vue.size = taille
 	vue.size_2d_override = Vector2i(TerrainCamera.ECRAN)
 	vue.size_2d_override_stretch = true
 	vue.disable_3d = true
 	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vue)
-	var jeu := ESSAI.instantiate()
+	var jeu := niveau.instantiate()
 	jeu.preferences = false
 	jeu.session.sound = false
 	vue.add_child(jeu)
@@ -91,7 +91,7 @@ func _comparer(fichier: String) -> void:
 	image.convert(Image.FORMAT_RGB8)
 	_verifier(image.get_data() == modele.get_data(), "Écart RVB entre le plateau en préparation et la référence")
 	if erreurs == 0:
-		print("Perséides • %d pixels RVB identiques" % (image.get_width() * image.get_height()))
+		print("%s • %d pixels RVB identiques" % [niveau.resource_path.get_file(), image.get_width() * image.get_height()])
 
 func _executer() -> void:
 	var arguments := OS.get_cmdline_user_args()
@@ -116,6 +116,7 @@ func _executer() -> void:
 	root.add_child(menu)
 	current_scene = menu
 	menu.get_node("Menu/CarteBis").pressed.emit()
+	menu.cartes_bis.get_child(0).pressed.emit()
 	await scene_changed
 	var jeu := current_scene
 	jeu.set_process(false)
@@ -152,6 +153,7 @@ func _executer() -> void:
 	await scene_changed
 	_verifier(current_scene.stockage == stockage, "Retour au profil de campagne")
 	current_scene.get_node("Menu/CarteBis").pressed.emit()
+	current_scene.cartes_bis.get_child(0).pressed.emit()
 	await scene_changed
 	current_scene.set_process(false)
 	s = current_scene.session

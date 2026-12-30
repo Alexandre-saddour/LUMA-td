@@ -131,9 +131,13 @@ func _combat(vue: SubViewport, jeu: Node, numero: int) -> void:
 		return
 	jeu.session.launch()
 	# Faire avancer aussi la construction, les effets et l'eau pendant la vague.
-	for i in 540:
+	# Une tour près du portail peut avoir éliminé tout le premier groupe à 9 s.
+	# Dans ce cas, attendre la prochaine créature, au plus trois secondes.
+	for i in 720:
 		jeu.session.advance(1.0 / 60.0)
 		jeu.actualiser(1.0 / 60.0)
+		if i >= 539 and (partie.state != "wave" or not partie.mobs.is_empty()):
+			break
 	if partie.state != "wave" or partie.mobs.is_empty():
 		_erreur("Vague sans créatures • %d" % numero)
 	await _photo(vue, options.captures, numero, "")
@@ -146,6 +150,8 @@ func _isoler(carte: MapView) -> void:
 		if piece is CanvasItem and piece.name != &"Ile" and not piece is Terrasse:
 			piece.hide()
 	var chemin := carte.get_node("Chemin")
+	if chemin.has_node("Ponts"):
+		chemin.get_node("Ponts").hide()
 	if chemin.piste_encaissee:
 		# La texture de piste est dessinée par Collines sous le sol ajouré.
 		var collines := carte.get_node("Decor/Ile/Collines")

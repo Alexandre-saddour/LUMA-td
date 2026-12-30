@@ -1,24 +1,35 @@
 @tool
 extends "res://scripts/niveau.gd"
-## Une partie autonome avec les règles et les six vagues du Jardin.
+## Une partie autonome avec les vagues du niveau correspondant.
 ## La campagne et son profil restent disponibles via « Continuer ».
+
+@export var titre_essai: String
+@export_multiline var conseil_essai: String
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		level = level.duplicate()
-		level.id = "niveau_1_bis"
-		level.title = "La pluie des Perséides"
+		level.id = "niveau_%d_bis" % level.number
+		level.title = titre_essai
+		if not conseil_essai.is_empty():
+			level.defeat_hint = conseil_essai
 		if preferences:
 			_stockage_accueil = _storage
-			_storage = _stockage_accueil.profil_essai()
+			_storage = _stockage_accueil.profil_essai(level.number)
 			if not session.wallet and not _storage.has_progress():
 				_stockage_accueil.initialiser_essai(session, level.id)
+		if level.number > 1:
+			# Un accès direct aux essais ne suppose pas le prologue terminé.
+			var victoire: bool = preferences and (_stockage_accueil.records().get("niveau_1", 0) > 0
+				or _stockage_accueil.profil_essai().records().get("niveau_1_bis", 0) > 0)
+			if not victoire:
+				session.started.connect(func(): session.profile.prologue = "defend")
 	super._ready()
 
 
 func recommencer() -> void:
 	if not session.game and session.city.factory.is_empty():
-		# L'essai commence en préparation. La ville reste fermée avant la victoire.
+		# Tous les modèles sont disponibles dès la préparation.
 		session.profile.prologue = "defend"
 		session.prepare_profile(level.id)
 		session.wallet.balance = level.start_gold

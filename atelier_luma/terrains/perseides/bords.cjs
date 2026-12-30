@@ -78,4 +78,4 @@ function panorama(terrain, sol, ciel, scene) {
   return cadre
 }
 
-module.exports = { panorama, etendre }
+module.exports = { panorama, etendre, couleur, meler, transition, dx, dy }

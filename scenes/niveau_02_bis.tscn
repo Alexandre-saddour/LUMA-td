@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/niveau.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/niveau_bis.gd" id="essai"]
+[ext_resource type="PackedScene" path="res://scenes/spirale.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/opale.tres" id="level"]
+
+[node name="Niveau_02_bis" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
+script = ExtResource("essai")
+titre_essai = "La Spirale de Nacre"
+conseil_essai = "Place tes tours entre les deux boucles.\nElles pourront tirer à chaque passage."
+level = ExtResource("level")
+carte = NodePath("Spirale")
+destinations = Dictionary[int, String]({
+2: "res://scenes/niveau_02_bis.tscn"
+})
+
+[node name="Spirale" parent="." index="0" instance=ExtResource("map")]

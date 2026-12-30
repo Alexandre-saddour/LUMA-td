@@ -1,12 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/niveau.tscn" id="base"]
-[ext_resource type="Script" path="res://scripts/niveau_01_bis.gd" id="essai"]
+[ext_resource type="Script" path="res://scripts/niveau_bis.gd" id="essai"]
 [ext_resource type="PackedScene" path="res://scenes/perseides.tscn" id="map"]
 [ext_resource type="Resource" path="res://content/levels/jardin.tres" id="level"]
 
 [node name="Niveau_01_bis" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
 script = ExtResource("essai")
+titre_essai = "La pluie des Perséides"
 level = ExtResource("level")
 carte = NodePath("Perseides")
 destinations = Dictionary[int, String]({

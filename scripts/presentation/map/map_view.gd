@@ -19,6 +19,8 @@ const ECHELLE_SOCLES := 0.335
 @export var cadrage_integral := false
 ## Certaines serres sont dessinées pour la perspective de leur seule carte.
 @export var serre_fixe := false
+## Indice de la voie dont les créatures passent sous les tabliers illustrés.
+@export var voie_inferieure := -1
 ## Échelle de référence des tours et des créatures avant le minimum de lisibilité.
 @export var echelle_tours := 1.0
 @export var slot_texture: Texture2D:
@@ -362,6 +364,8 @@ func _afficher_creatures(game: Simulation) -> void:
 		_actifs[m.id] = true
 		if not _creatures.has(m.id):
 			var instance := skin.creature_scene.instantiate()
+			if m.route.portal == voie_inferieure:
+				instance.z_index = -1
 			acteurs.add_child(instance)
 			instance.configure(_combat.creatures[m.species.id], _combat, effets.lueur, game.board.route.y_scale)
 			_creatures[m.id] = instance
