@@ -1,5 +1,7 @@
 # Nuit des lucioles
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 Profil [bois](../../../../content/terrains/bois.tres) · [planète](../../../../assets/atlas/bois/planete.svg) · [socle](../../../../assets/atlas/bois/socle.svg).
 
 ## Sources à distinguer

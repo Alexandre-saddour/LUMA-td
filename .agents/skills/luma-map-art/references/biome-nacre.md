@@ -1,5 +1,7 @@
 # Nacre
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 Profil [nacre](../../../../content/terrains/nacre.tres) · [planète](../../../../assets/atlas/nacre/planete.svg) · [socle](../../../../assets/atlas/nacre/socle.svg).
 
 ## Distinguer les sources

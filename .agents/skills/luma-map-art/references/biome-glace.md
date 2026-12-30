@@ -1,5 +1,7 @@
 # Banquise céleste · `glace`
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 ## Choisir une étude
 
 | Pour travailler… | Ouvrir |

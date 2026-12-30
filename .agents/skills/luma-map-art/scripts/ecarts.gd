@@ -27,15 +27,24 @@ func _initialize() -> void:
 	var a := source.get_data()
 	var b := rendu.get_data()
 	var somme := 0
-	for i in a.size():
-		var delta := absi(int(a[i]) - int(b[i]))
-		somme += delta
-		a[i] = mini(255, roundi(delta * 2.7))
+	var differents := 0
+	var maximum := 0
+	for p in range(0, a.size(), 3):
+		var pic := 0
+		for i in range(p, p + 3):
+			var delta := absi(int(a[i]) - int(b[i]))
+			somme += delta
+			pic = maxi(pic, delta)
+			a[i] = mini(255, roundi(delta * 2.7))
+		if pic > 0:
+			differents += 1
+			maximum = maxi(maximum, pic)
 	var ecarts := Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGB8, a)
 	if ecarts.save_png(args[2]) != OK:
 		_erreur("Impossible d’enregistrer " + args[2])
 		return
-	print("Écart absolu moyen de %.2f / 255 par canal RVB • %s" % [float(somme) / a.size(), args[2]])
+	print("%d pixels différents sur %d • maximum %d / 255 • moyenne %.6f par canal RVB • %s" % [
+		differents, source.get_width() * source.get_height(), maximum, float(somme) / a.size(), args[2]])
 	quit()
 
 

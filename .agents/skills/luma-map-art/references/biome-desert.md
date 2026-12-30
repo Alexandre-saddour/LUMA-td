@@ -1,5 +1,7 @@
 # Désert solaire
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 Profil [desert](../../../../content/terrains/desert.tres) · [planète](../../../../assets/atlas/desert/planete.svg) · [socle](../../../../assets/atlas/desert/socle.svg).
 
 ## Sources et statut des études

@@ -1,5 +1,7 @@
 # Citadelle de l’éclipse
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 Profil [citadelle](../../../../content/terrains/citadelle.tres) · [fond d’île](../../../../assets/atlas/citadelle/ile.png). Les terrasses, les failles, les îlots, la Fracture et les Forges explorent différentes compositions du même biome.
 
 Pour une carte dense ou une traversée, ouvrir en premier [La Fracture validée](images/citadelle/fracture-29-validee.png), [son terrain nu](images/citadelle/fracture-29-terrain.png) et [ses ponts](images/citadelle/fracture-29-ponts.png). Pour des terrasses, ouvrir la référence, le terrain isolé, sa reconstruction complète puis le comparatif des deux essais écartés. Pour une reproduction précise, la planche demandée prime sur les autres variantes.

@@ -1,5 +1,5 @@
 extends SceneTree
-## Identifie les références de chaque carte sans entrer dans l'arbre de jeu.
+## Inventaire technique. Tous les biomes partagent la méthode des Perséides.
 
 
 func _initialize() -> void:
@@ -42,15 +42,15 @@ func _decrire(numero: int, niveau: LevelDefinition, carte: Node) -> bool:
 	var ile := carte.get_node_or_null("Decor/Ile") as Sprite2D
 	var fond := ile.texture.resource_path if ile and ile.texture else ""
 	var dossier: String = get_script().resource_path.get_base_dir().get_base_dir()
-	var fiche := dossier.path_join("references/biome-%s.md" % cle)
+	var fiche := dossier.path_join("references/perseides.md")
 	# Les noms des bestiaires diffèrent parfois des noms artistiques (banquise / glace).
 	var concorde := not fond.begins_with("res://assets/atlas/") or fond.begins_with("res://assets/atlas/%s/" % cle)
 	print(JSON.stringify({
 		"numero": numero, "carte": carte.scene_file_path, "biome": niveau.biome,
 		"cle": cle, "profil": profil.resource_path,
 		"fond": fond,
-		"fiche": fiche if concorde and FileAccess.file_exists(fiche) else null,
+		"fiche": fiche,
 	}))
 	if not concorde:
 		printerr("Le fond de l’île et le profil du terrain diffèrent • ", numero)
-	return concorde
+	return concorde and FileAccess.file_exists(fiche)

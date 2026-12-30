@@ -1,4 +1,4 @@
 interface:
-  display_name: "LUMA · Direction artistique des cartes"
-  short_description: "Composer et vérifier les reliefs des cartes de LUMA"
-  default_prompt: "Utilise $luma-map-art pour identifier le biome de cette carte de LUMA et retravailler son relief dans son style, en conservant ses tracés et ses socles."
+  display_name: "LUMA · Création de cartes jouables"
+  short_description: "Refaire les cartes de LUMA à partir des Perséides"
+  default_prompt: "Utilise $luma-map-art pour créer une nouvelle composition selon la méthode des Perséides, puis vérifie son cadrage, ses tracés et ses socles en combat dans Godot."

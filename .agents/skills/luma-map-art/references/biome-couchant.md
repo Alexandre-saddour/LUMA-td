@@ -1,5 +1,7 @@
 # Jardins du couchant
 
+> **Archive des études antérieures.** Les choix de cette fiche concernent les anciens essais. Pour toute nouvelle composition ou refonte, appliquer la [méthode des Perséides](../SKILL.md) et sa [direction artistique](perseides.md).
+
 Profil [couchant](../../../../content/terrains/couchant.tres) · [fond en campagne](../../../../assets/atlas/couchant/ile.png) · [planète](../../../../assets/atlas/couchant/planete.svg) · [socle](../../../../assets/atlas/couchant/socle.svg).
 
 ## Choisir une étude
