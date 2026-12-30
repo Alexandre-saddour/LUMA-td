@@ -22,6 +22,9 @@ class Client:
 	func getAppID() -> int:
 		return 123
 
+	func getSteamID() -> int:
+		return 0
+
 	func getAchievement(id: String) -> Dictionary:
 		return {"ret": connu, "achieved": cache.has(id)}
 

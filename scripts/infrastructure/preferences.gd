@@ -5,10 +5,35 @@ extends RefCounted
 
 const PROFILE := "user://citadelle.cfg"
 const RunSnapshot := preload("res://scripts/infrastructure/run_snapshot.gd")
+# Une plateforme peut sélectionner son dossier avant la création du menu.
+# Un chemin fourni explicitement reste autonome (outils, tests, profils locaux).
+static var account_directory := ""
 var _path: String
+var _settings_path: String
 
-func _init(path := PROFILE) -> void:
-	_path = path
+func _init(path := "") -> void:
+	if path.is_empty() and not account_directory.is_empty():
+		_path = account_directory.path_join(PROFILE.get_file())
+		_settings_path = account_directory.path_join("reglages.cfg")
+	else:
+		_path = PROFILE if path.is_empty() else path
+		_settings_path = _path
+
+## Import explicite d'une copie de l'ancien profil, sans écraser une partie
+## déjà présente sur la machine ou téléchargée avant le démarrage.
+func import_progress(source: String) -> Error:
+	if FileAccess.file_exists(_path):
+		return ERR_ALREADY_EXISTS
+	var config := ConfigFile.new()
+	var result := config.load(source)
+	if result != OK:
+		return result
+	if not _has_progress(config):
+		return ERR_INVALID_DATA
+	for section in config.get_sections():
+		if section not in ["collection", "partie", "succes"] and not config.has_section_key(section, "etoiles"):
+			config.erase_section(section)
+	return _write(config, _path)
 
 func records() -> Dictionary[String, int]:
 	var config := ConfigFile.new()
@@ -49,8 +74,9 @@ func active_run() -> Dictionary:
 
 func has_progress() -> bool:
 	var config := ConfigFile.new()
-	if config.load(_path) != OK:
-		return false
+	return config.load(_path) == OK and _has_progress(config)
+
+func _has_progress(config: ConfigFile) -> bool:
 	if config.has_section("partie") or config.has_section("succes") or not _records(config).is_empty():
 		return true
 	if not config.has_section("collection"):
@@ -78,23 +104,22 @@ func reset_progress() -> Error:
 			config.erase_section_key(section, "etoiles")
 	config.set_value("collection", "or", 0)
 	config.set_value("collection", "prologue", "intro")
-	return _write(config)
+	return _write(config, _path)
 
-func _write(config: ConfigFile) -> Error:
-	var temporary := _path + ".tmp"
+func _write(config: ConfigFile, path: String) -> Error:
+	var temporary := path + ".tmp"
 	var result := config.save(temporary)
 	if result != OK:
 		return result
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(_path))
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(path))
 
-func read(session: GameSession, level_id: String) -> void:
-	var config := ConfigFile.new()
-	session.prepare_profile(level_id)
-	var profile := session.profile
-	var loaded := config.load(_path) == OK
+func _read_settings(session: GameSession, config: ConfigFile, loaded: bool) -> void:
+	if _settings_path != _path:
+		config = ConfigFile.new()
+		loaded = config.load(_settings_path) == OK
 	var mode: Variant = config.get_value("parametres", "mode_affichage", "auto")
 	session.mode_affichage = mode if mode is String and mode in GameSession.DISPLAY_MODES else "auto"
-	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
+	session.wallet.admin = config.get_value("parametres", "admin", false)
 	if loaded:
 		var sound_on: bool = config.get_value("audio", "sons", true) == true
 		var music_on: bool = config.get_value("audio", "musique", false) == true
@@ -111,6 +136,14 @@ func read(session: GameSession, level_id: String) -> void:
 		session.fullscreen = config.get_value("parametres", "plein_ecran", false) == true
 		session.skip_story = config.get_value("parametres", "skip_story", false)
 		session.auto_victory = config.get_value("parametres", "auto_victory", config.get_value("parametres", "one_wave_victory", false))
+
+func read(session: GameSession, level_id: String) -> void:
+	var config := ConfigFile.new()
+	session.prepare_profile(level_id)
+	var profile := session.profile
+	var loaded := config.load(_path) == OK
+	_read_settings(session, config, loaded)
+	var default_stage := "intro" if not loaded and level_id == session.campaign.level_ids.get(1) else "complete"
 	profile.achievements.restore_profile(
 		config.get_value("succes", "debloques", {}),
 		config.get_value("succes", "compteurs", {}))
@@ -119,7 +152,6 @@ func read(session: GameSession, level_id: String) -> void:
 		config.get_value("collection", "cartes_visitees", PackedStringArray()), scores,
 		config.get_value("partie", "niveau", ""), config.get_value("collection", "cartes_debloquees", false) == true,
 		_full_records(config, session, scores))
-	profile.wallet.admin = config.get_value("parametres", "admin", false)
 	profile.restore_targeting(config.get_value("collection", "ciblage", {}),
 		config.get_value("collection", "ciblage_strategique", PackedStringArray()))
 	var saved: Variant = config.get_value("collection", "or", 0)
@@ -149,13 +181,20 @@ func read(session: GameSession, level_id: String) -> void:
 
 func save_settings(session: GameSession) -> Error:
 	var config := ConfigFile.new()
-	var result := config.load(_path)
+	var result := config.load(_settings_path)
 	if result != OK and result != ERR_FILE_NOT_FOUND:
 		return result
-	if result == ERR_FILE_NOT_FOUND:
+	if _settings_path == _path and result == ERR_FILE_NOT_FOUND:
 		config.set_value("collection", "prologue", "intro")
+	# Ne pas réécrire les réglages locaux à chaque sauvegarde de combat.
+	var separate := _settings_path != _path
+	var previous := config.encode_to_text() if separate else ""
 	_write_settings(config, session)
-	return _write(config)
+	if separate and session.wallet:
+		config.set_value("parametres", "admin", session.wallet.admin)
+	if separate and previous == config.encode_to_text():
+		return OK
+	return _write(config, _settings_path)
 
 func _write_settings(config: ConfigFile, session: GameSession) -> void:
 	config.set_value("audio", "sons", session.sound)
@@ -177,9 +216,13 @@ func save(session: GameSession, level_id: String) -> Error:
 	var result := config.load(_path)
 	if result != OK and result != ERR_FILE_NOT_FOUND:
 		return result
-	_write_settings(config, session)
+	if _settings_path == _path:
+		_write_settings(config, session)
+		if profile.wallet:
+			config.set_value("parametres", "admin", profile.wallet.admin)
+	elif save_settings(session) != OK:
+		push_warning("Impossible d’enregistrer les réglages locaux. Sauvegarde de la progression seule.")
 	if profile.wallet:
-		config.set_value("parametres", "admin", profile.wallet.admin)
 		config.set_value("collection", "or", profile.wallet.balance)
 	config.set_value("collection", "skins", profile.collection.owned)
 	config.set_value("collection", "equipes", profile.collection.equipped)
@@ -216,4 +259,4 @@ func save(session: GameSession, level_id: String) -> Error:
 		config.set_value("partie", "numero", session.game.level.number)
 		# Après une défaite, le profil est déjà revenu au point de départ.
 		config.set_value("partie", "simulation", {} if session.game.state == "lost" else RunSnapshot.capture(session))
-	return _write(config)
+	return _write(config, _path)

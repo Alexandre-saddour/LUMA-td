@@ -2,6 +2,7 @@ extends AchievementStore
 ## GodotSteam 4.24. Les API Names Steamworks sont les clés de sauvegarde.
 ## Le client fournit l'AppID et charge les succès avant le démarrage du jeu.
 
+const SteamCloud := preload("cloud.gd")
 const RESULT_OK := 1
 const RETRY_SECONDS := 60.0
 const CALLBACK_TIMEOUT := 30.0
@@ -19,7 +20,7 @@ func _ready() -> void:
 	if not OS.has_feature("store_steam") or OS.has_feature("store_epic"):
 		return
 	if not Engine.has_singleton("Steam") or not _start(Engine.get_singleton("Steam")):
-		push_warning("Steam indisponible. Les succès restent enregistrés localement.")
+		push_warning("Steam indisponible. Partie et succès enregistrés dans le profil local sans compte.")
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(true)
@@ -30,6 +31,7 @@ func _start(api: Object) -> bool:
 		return false
 	_app_id = api.getAppID()
 	_steam = api
+	SteamCloud.select_account(api.getSteamID())
 	_steam.connect("user_stats_stored", _stored)
 	return true
 
@@ -87,3 +89,4 @@ func _exit_tree() -> void:
 		if _batch.is_empty() and not _pending.is_empty():
 			_flush()
 		_steam.steamShutdown()
+		Preferences.account_directory = ""

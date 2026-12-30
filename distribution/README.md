@@ -12,18 +12,57 @@ python3 distribution/exporter.py standard linux
 
 Le deuxième argument accepte `windows` et `linux` en x86-64, et `macos` en universel. Chaque commande livre un dossier distinct sous `build/<magasin>/<plateforme>`. Utiliser `--output <nouveau-dossier>` pour conserver plusieurs versions. Livrer tout le dossier, y compris les bibliothèques et la licence éventuelles. Sur Mac, l'identifiant local `game.luma.desktop` et la signature de développement sont à adapter pour la publication.
 
-| Version | Balise Godot | Succès |
-| --- | --- | --- |
-| `steam` | `store_steam` | Locaux et Steamworks |
-| `epic` | `store_epic` | Locaux, sans SDK Epic pour le moment |
-| `standard`, éditeur et préréglage direct `LUMA` | Aucune | Locaux |
+| Version | Balise Godot | Succès | Sauvegarde |
+| --- | --- | --- | --- |
+| `steam` | `store_steam` | Locaux et Steamworks | Steam Auto-Cloud par compte |
+| `epic` | `store_epic` | Locaux, sans SDK Epic pour le moment | Locale |
+| `standard`, éditeur et préréglage direct `LUMA` | Aucune | Locaux | Locale |
 
 Le [script d'export](exporter.py) copie les sources de jeu dans un projet temporaire, dérive un préréglage du [préréglage LUMA](../export_presets.cfg) et vérifie le PCK et les bibliothèques avant de remettre le dossier. Le répertoire `distribution` reste hors de l'import Godot grâce à `.gdignore`. Seule la copie Steam reçoit l'autoload et [GodotSteam 4.24](https://godotengine.org/asset-library/asset/2445). Ne pas installer l'extension dans le projet de travail.
 
 - La variable `GODOT` permet d'indiquer le chemin de l'exécutable Godot. Le script accepte aussi les modèles officiels décompressés dans `build/export_templates/4.7.2.stable/` à la place d'une installation globale.
 - Pour exporter Steam hors ligne, passer `--godotsteam <archive.zip>` avec [l'archive épinglée](https://codeberg.org/godotsteam/godotsteam/archive/363010b702c34a454178c80ead87f45127608460.zip). Son empreinte SHA-256 est contrôlée, comme pour le téléchargement automatique.
 
-## Configurer Steamworks
+## Configurer Steam Cloud
+
+Le build Steam utilise [Steam Auto-Cloud](https://partner.steamgames.com/doc/features/cloud). Le client télécharge la partie avant le lancement et synchronise les changements à la fermeture du jeu. Il gère les conflits. Le jeu écrit localement par remplacement atomique et ne fait aucun envoi réseau pendant la vague.
+
+Dans **Steamworks → Steam Cloud Settings**, définir les quotas par utilisateur. Pour cette sauvegarde unique, on propose **10 485 760 octets** et **1 fichier**. Enregistrer pour accéder à la section **Steam Auto-Cloud**. Créer une seule règle avec les valeurs suivantes.
+
+| Champ | Valeur |
+| --- | --- |
+| Root | `WinAppDataRoaming` |
+| Subdirectory | `LUMA-Steam/{64BitSteamID}` |
+| Pattern | `citadelle.cfg` |
+| OS Restriction | `[Cross-Platform]` |
+| Recursive | Désactivé |
+
+Ajouter ces deux **Root Overrides** à la même règle. Laisser **Add/Replace Path** vide et **Replace Path** désactivé pour conserver le sous-dossier et partager une même partie.
+
+| Original Root | OS | New Root |
+| --- | --- | --- |
+| `WinAppDataRoaming` | Linux | `LinuxXdgDataHome` |
+| `WinAppDataRoaming` | macOS | `MacAppSupport` |
+
+Conserver `{64BitSteamID}` tel quel dans Steamworks. Vérifier l’aperçu des trois chemins, enregistrer et publier la configuration. Laisser **Dynamic Cloud Sync** désactivé, le jeu relit le profil au démarrage. Ne pas ajouter de deuxième règle ou de filtre `*.cfg`.
+
+### Contenu et anciens profils
+
+L’export Steam fixe le [dossier Godot](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html) à `LUMA-Steam`, sous `%APPDATA%` sur Windows, `$XDG_DATA_HOME` (par défaut `~/.local/share`) sur Linux et `~/Library/Application Support` sur macOS. Le [service Steam](steam/cloud.gd) choisit le sous-dossier numérique du compte dès l’initialisation, avant le menu.
+
+- `<SteamID64>/citadelle.cfg` contient la campagne, la ville, les skins, le portefeuille, les records, les succès du profil et la partie en cours. **Nouvelle partie** remplace cette progression et ce changement se propage aux autres machines.
+- `<SteamID64>/reglages.cfg` reste local, y compris le son, l’affichage, le mode arrière-plan, Skip story et les options Admin. Les fichiers temporaires et les copies d’import restent aussi locaux.
+- En mode hors ligne ou Cloud désactivé, le compte identifié garde son dossier. Sans identité Steam, le jeu utilise `LUMA-Steam/citadelle.cfg`, hors synchronisation. Les versions Epic et standard gardent leur ancien profil Godot.
+
+Pour reprendre une ancienne partie locale, lancer une fois avec le compte voulu, quitter puis **copier** son ancien `citadelle.cfg` sous le nom `import.cfg` dans le dossier numérique du compte. Au lancement suivant, l’import ne s’effectue qu’en l’absence de `citadelle.cfg` et de `importe.cfg`. Seule la progression est reprise. La copie traitée est renommée `importe.cfg`. Le jeu laisse l’original intact et donne priorité à toute partie déjà téléchargée.
+
+### Recette avec le client Steam
+
+1. Sur une première machine, lancer depuis la bibliothèque, commencer une vague et quitter. Attendre la fin de la synchronisation.
+2. Sur un autre système avec le même compte, vérifier **Continuer**, la carte, les tours, l’or et la reprise de la vague. Changer les options audio et vidéo, avancer et quitter. Vérifier sur la première machine que la partie a avancé et que ses réglages sont restés locaux.
+3. Vérifier le retour en ligne après une partie hors connexion, puis l’isolation avec un second compte. Tester la réinitialisation sur un profil de test. Pour diagnostiquer les règles, consulter le [guide de test Valve](https://partner.steamgames.com/doc/features/cloud).
+
+## Configurer les succès Steamworks
 
 Après l'import du projet, générer les fichiers à partir du [catalogue](../scripts/domain/definitions/achievement_catalog.gd) et des illustrations utilisées dans la collection du jeu.
 
@@ -45,10 +84,10 @@ Le [client Steam fournit l'AppID au lancement](https://partner.steamgames.com/do
 
 [Niveau](../scripts/niveau.gd) relie le profil de jeu au service facultatif `PlatformAchievements` lorsqu'une carte jouable s'ouvre. Chaque [fournisseur](../scripts/infrastructure/achievement_store.gd) reçoit les identifiants acquis puis les nouveaux déblocages du signal `Achievements.unlocked`. Pour ajouter un fournisseur, implémenter `unlock(id)` et installer son autoload uniquement dans la copie du magasin concerné.
 
-La sauvegarde locale reste commune aux versions. [Steam](steam/achievements.gd) vérifie les succès du compte actif avant d'envoyer ceux qui manquent. Les déblocages simultanés partent ensemble. Le service traite les confirmations de [StoreStats](https://partner.steamgames.com/doc/api/ISteamUserStats#StoreStats) et réessaie en cas d'échec ou d'expiration. Si le client est indisponible au démarrage, le rattrapage se fait à la prochaine ouverture d'une partie avec Steam. Recommencer à zéro efface la progression locale sans retirer les succès du compte.
+[Steam](steam/achievements.gd) vérifie les succès du compte actif avant d'envoyer ceux qui manquent. Les déblocages simultanés partent ensemble. Le service traite les confirmations de [StoreStats](https://partner.steamgames.com/doc/api/ISteamUserStats#StoreStats) et réessaie en cas d'échec ou d'expiration. Recommencer à zéro efface la progression du profil sans retirer les succès du compte Steam.
 
 ```sh
-tests/verifier.sh succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
+tests/verifier.sh sauvegardes_plateformes succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
 tests/isolation.sh
 ```
 

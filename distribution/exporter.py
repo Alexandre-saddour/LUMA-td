@@ -24,6 +24,8 @@ GODOT = os.getenv("GODOT", "godot")
 # GodotSteam 4.24, GDExtension pour Godot 4.4+ (Asset Library, fiche 2445).
 URL = "https://codeberg.org/godotsteam/godotsteam/archive/363010b702c34a454178c80ead87f45127608460.zip"
 SHA256 = "d21d7b7a85afedf3cc3294d27bdaf0748c1e70c50f443de4926dc5af04679d8c"
+# Nom stable, indépendant du titre affiché. Correspond au chemin Steam Auto-Cloud.
+STEAM_DATA_DIR = "LUMA-Steam"
 
 
 def install_steam(project, output, archive):
@@ -46,8 +48,10 @@ def install_steam(project, output, archive):
     # Charger l'extension dès le démarrage du premier import, sans rechargement à chaud.
     (project / ".godot/extension_list.cfg").write_text(
         "res://addons/godotsteam/godotsteam.gdextension\n", encoding="utf-8")
-    shutil.copyfile(ROOT / "distribution/steam/achievements.gd", addon / "achievements.gd")
+    for script in ("achievements.gd", "cloud.gd"):
+        shutil.copyfile(ROOT / "distribution/steam" / script, addon / script)
     with (project / "project.godot").open("a", encoding="utf-8") as config:
+        config.write(f'\n[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="{STEAM_DATA_DIR}"\n')
         config.write('\n[autoload]\n\nPlatformAchievements="res://addons/godotsteam/achievements.gd"\n')
 
 
@@ -108,6 +112,10 @@ def verify(output, store):
         # Les noms de ressources et balises du projet sont en clair dans le PCK LUMA.
         markers = {
             b"addons/godotsteam/achievements.gd": steam,
+            b"addons/godotsteam/cloud.gd": steam,
+            b"application/config/use_custom_user_dir": steam,
+            b"application/config/custom_user_dir_name": steam,
+            STEAM_DATA_DIR.encode(): steam,
             b"addons/godotsteam/godotsteam.gdextension": steam,
             b"autoload/PlatformAchievements": steam,
             **{feature.encode() + b"\0": store == name for name, feature in FEATURES.items() if feature},
