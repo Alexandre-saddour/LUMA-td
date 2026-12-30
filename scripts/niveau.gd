@@ -89,6 +89,10 @@ func _ready() -> void:
 			if _reprendre_carte(run):
 				return
 			_storage.read(session, level.id)
+		if get_viewport() == get_tree().root:
+			var store := get_node_or_null("/root/PlatformAchievements") as AchievementStore
+			if store:
+				store.follow(session.achievements)
 	# Les aperçus, les captures et les bancs dans un SubViewport n'ont pas
 	# à modifier la cadence de l’application qui les héberge.
 	if preferences and get_viewport() == get_tree().root and DisplayServer.get_name() != "headless":

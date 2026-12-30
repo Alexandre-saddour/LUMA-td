@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Planche des lumières du portail et des six ambiances. Les marges protègent
 ## les bords transparents. Les tailles incluent la frange anticrénelée de Godot.
@@ -18,6 +19,7 @@ const LUEUR := 40
 const ETOILE := 41
 const BOIS := 42
 const SOURCES := ["res://assets/etoile.webp", "res://assets/bois/etoile.webp"]
+# Veille (@tool) lit déjà ces régions à l'instanciation pendant l'export.
 static var regions := _regions()
 
 static func _regions() -> Array[Rect2]:

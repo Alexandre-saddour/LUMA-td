@@ -462,4 +462,4 @@ godot --headless --export-pack LUMA ../LUMA_Godot.pck
 godot --main-pack ../LUMA_Godot.pck
 ```
 
-Pour un exécutable autonome, ajoute dans Godot le préréglage de la plateforme visée et les modèles d’export correspondants.
+Pour préparer les exécutables Steam, Epic ou standard, suivre le [guide de distribution](distribution/README.md). Il décrit aussi la préparation du catalogue et des icônes à importer dans Steamworks.

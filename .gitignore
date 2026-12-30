@@ -4,3 +4,4 @@ build/
 *.tmp
 *.log
 .DS_Store
+steam_appid.txt
