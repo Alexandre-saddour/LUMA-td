@@ -1,11 +1,6 @@
-extends SceneTree
+extends "res://distribution/medals.gd"
 ## Prépare les fichiers de l'onglet Bulk Import/Export, hors des builds du jeu.
 ## godot --script res://distribution/steam/catalogue.gd -- build/steamworks [AppID]
-
-const Medal := preload("res://scripts/presentation/vfx/succes/medal.gd")
-const COLUMNS := 9
-const SIZE := 256
-var ids := Achievements.CATALOG.keys()
 
 func _initialize() -> void:
 	_export.call_deferred()
@@ -26,15 +21,7 @@ func _export() -> void:
 		print("Deux CSV • %d succès • relancer avec affichage pour les icônes" % ids.size())
 		quit()
 		return
-	var view := SubViewport.new()
-	view.size = Vector2i(COLUMNS, ceili(float(ids.size()) / COLUMNS)) * SIZE
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	root.add_child(view)
-	var canvas := HudCanvas.new()
-	view.add_child(canvas)
-	canvas.draw.connect(_draw_icons.bind(canvas))
-	await RenderingServer.frame_post_draw
-	var sheet := view.get_texture().get_image()
+	var sheet := await render_icons()
 	for i in ids.size():
 		var icon := sheet.get_region(Rect2i(_corner(i), Vector2i.ONE * SIZE))
 		if icon.save_png(folder.path_join(ids[i] + "_ACHIEVED.png")) != OK:
@@ -58,13 +45,3 @@ func _tables(folder: String, prefix: String) -> bool:
 		texts.store_csv_line([id, "name", entry.name])
 		texts.store_csv_line([id, "description", entry.desc])
 	return definitions.get_error() == OK and texts.get_error() == OK
-
-func _corner(i: int) -> Vector2i:
-	return Vector2i(i % COLUMNS, i / COLUMNS) * SIZE
-
-func _draw_icons(canvas: HudCanvas) -> void:
-	for i in ids.size():
-		var center := Vector2(_corner(i)) + Vector2.ONE * (SIZE / 2)
-		canvas.draw_rect(Rect2(_corner(i), Vector2.ONE * SIZE), Color("10244b"))
-		Medal.FX.glow(canvas, center, Vector2.ONE * 128, Color("386abc"))
-		Medal.draw(canvas, ids[i], center, 89.0, 1.0)

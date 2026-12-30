@@ -6,7 +6,7 @@ Utiliser Python 3.9 ou supérieur, Godot 4.7.2 Standard et les modèles d'export
 
 ```sh
 python3 distribution/exporter.py steam windows
-python3 distribution/exporter.py epic windows
+python3 distribution/exporter.py epic windows --epic-config /chemin/prive/luma-client.json
 python3 distribution/exporter.py standard linux
 ```
 
@@ -15,13 +15,14 @@ Le deuxième argument accepte `windows` et `linux` en x86-64, et `macos` en univ
 | Version | Balise Godot | Succès | Sauvegarde | Statistiques de compte |
 | --- | --- | --- | --- | --- |
 | `steam` | `store_steam` | Locaux et Steamworks | Steam Auto-Cloud par compte | Steam Stats individuelles |
-| `epic` | `store_epic` | Locaux, sans SDK Epic pour le moment | Locale | Aucune |
+| `epic` | `store_epic` | Locaux et Epic Online Services | Cloud du lanceur Epic par compte | EOS Stats individuelles |
 | `standard`, éditeur et préréglage direct `LUMA` | Aucune | Locaux | Locale | Aucune |
 
-Le [script d'export](exporter.py) copie les sources de jeu dans un projet temporaire, dérive un préréglage du [préréglage LUMA](../export_presets.cfg) et vérifie le PCK et les bibliothèques avant de remettre le dossier. Le répertoire `distribution` reste hors de l'import Godot grâce à `.gdignore`. Seule la copie Steam reçoit l'autoload et [GodotSteam 4.24](https://godotengine.org/asset-library/asset/2445). Ne pas installer l'extension dans le projet de travail.
+Le [script d'export](exporter.py) copie les sources de jeu dans un projet temporaire, dérive un préréglage du [préréglage LUMA](../export_presets.cfg) et vérifie le PCK et les bibliothèques avant de remettre le dossier. Le répertoire `distribution` reste hors de l'import Godot grâce à `.gdignore`. Chaque copie reçoit uniquement le fournisseur de son magasin et son extension, [GodotSteam 4.24](https://godotengine.org/asset-library/asset/2445) ou [EOSG 3.1.0](https://github.com/3ddelano/epic-online-services-godot/releases/tag/3.1.0). Garder ces extensions hors du projet de travail.
 
 - La variable `GODOT` permet d'indiquer le chemin de l'exécutable Godot. Le script accepte aussi les modèles officiels décompressés dans `build/export_templates/4.7.2.stable/` à la place d'une installation globale.
 - Pour exporter Steam hors ligne, passer `--godotsteam <archive.zip>` avec [l'archive épinglée](https://codeberg.org/godotsteam/godotsteam/archive/363010b702c34a454178c80ead87f45127608460.zip). Son empreinte SHA-256 est contrôlée, comme pour le téléchargement automatique.
+- Pour Epic, suivre la [configuration du client, du Cloud, des succès et de l’overlay](epic/README.md). L’option `--eosg <archive.zip>` accepte l’archive **all** de la version épinglée. Sans `--epic-config`, l’export permet de tester les sauvegardes mais les services EOS restent inactifs.
 
 ## Configurer Steam Cloud
 
@@ -52,7 +53,7 @@ L’export Steam fixe le [dossier Godot](https://docs.godotengine.org/en/stable/
 
 - `<SteamID64>/citadelle.cfg` contient la campagne, la ville, les skins, le portefeuille, les records, les succès du profil et la partie en cours. **Nouvelle partie** remplace cette progression et conserve la section `statistiques` du compte. Ce changement se propage aux autres machines.
 - `<SteamID64>/reglages.cfg` reste local, y compris le son, l’affichage, le mode arrière-plan, Skip story et les options Admin. Les fichiers temporaires et les copies d’import restent aussi locaux.
-- En mode hors ligne ou Cloud désactivé, le compte identifié garde son dossier. Sans identité Steam, le jeu utilise `LUMA-Steam/citadelle.cfg`, hors synchronisation. Les versions Epic et standard gardent leur ancien profil Godot.
+- En mode hors ligne ou Cloud désactivé, le compte identifié garde son dossier. Sans identité Steam, le jeu utilise `LUMA-Steam/citadelle.cfg`, hors synchronisation. Epic utilise sa propre racine `LUMA-Epic` et la version standard garde son profil Godot.
 
 Pour reprendre une ancienne partie locale, lancer une fois avec le compte voulu, quitter puis **copier** son ancien `citadelle.cfg` sous le nom `import.cfg` dans le dossier numérique du compte. Au lancement suivant, l’import ne s’effectue qu’en l’absence de `citadelle.cfg` et de `importe.cfg`. Seule la progression est reprise. La copie traitée est renommée `importe.cfg`. Le jeu laisse l’original intact et donne priorité à toute partie déjà téléchargée.
 
@@ -110,7 +111,7 @@ Seul le build Steam installe l’[adaptateur de l’overlay](steam/overlay.gd). 
 
 - Par défaut, ouvrir l’overlay pendant une vague met le jeu en pause. Le fermer reprend la même vague à la même vitesse si la fenêtre a le focus et si la pause vient toujours de l’overlay. Une pause manuelle, un menu ouvert ou une nouvelle tentative restent en place.
 - Les notifications Steam sont ancrées en bas à gauche, au-dessus du portrait et des tours. La marge en pixels suit la taille de la fenêtre. Les commandes de vague restent libres à droite.
-- Sur Mac, la copie temporaire du projet utilise la forme Unicode décomposée du titre pour que la signature reconnaisse le nom accentué de l’exécutable. Seule la version Steam reçoit les [deux autorisations macOS demandées par Valve](https://partner.steamgames.com/doc/store/application/platforms), `com.apple.security.cs.disable-library-validation` et `com.apple.security.cs.allow-dyld-environment-variables`, sans App Sandbox. Sur un Mac, l’export vérifie la signature et les autorisations du paquet produit. Pour la publication, conserver ces autorisations lors de la signature Developer ID et de la notarisation.
+- Sur Mac, la copie temporaire du projet utilise la forme Unicode décomposée du titre pour que la signature reconnaisse le nom accentué de l’exécutable. Steam reçoit les [deux autorisations demandées par Valve](https://partner.steamgames.com/doc/store/application/platforms), `com.apple.security.cs.disable-library-validation` et `com.apple.security.cs.allow-dyld-environment-variables`, sans App Sandbox. Seul Steam autorise les variables DYLD. La signature de développement Epic autorise également le chargement de ses bibliothèques natives. Sur un Mac, l’export vérifie la signature et les autorisations du paquet produit. Pour la publication Steam, conserver les deux autorisations lors de la signature Developer ID et de la notarisation.
 
 Pour tester avec le [client Steam](https://partner.steamgames.com/doc/features/overlay), activer l’overlay dans Steam et lancer depuis la bibliothèque. Tester **Maj + Tab** (raccourci par défaut) en pleine vague, en pause manuelle et après une perte de focus. Répéter avec le jeu en arrière-plan activé. Déclencher une notification en fenêtre puis en plein écran pour vérifier sa position. Le scénario automatisé simule le signal de Steam, sans afficher l’interface du client.
 
@@ -121,7 +122,7 @@ Pour tester avec le [client Steam](https://partner.steamgames.com/doc/features/o
 [Steam](steam/achievements.gd) vérifie les succès du compte actif avant d'envoyer ceux qui manquent. Les déblocages simultanés partent ensemble. Le service traite les confirmations de [StoreStats](https://partner.steamgames.com/doc/api/ISteamUserStats#StoreStats) et réessaie en cas d'échec ou d'expiration. Recommencer à zéro efface la progression du profil sans retirer les succès du compte Steam.
 
 ```sh
-tests/verifier.sh statistiques_plateformes overlay sauvegardes_plateformes succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
+tests/verifier.sh epic statistiques_plateformes overlay sauvegardes_plateformes succes_plateformes succes succes_ui reprise checkpoint campagne admin skip_story
 tests/isolation.sh
 ```
 

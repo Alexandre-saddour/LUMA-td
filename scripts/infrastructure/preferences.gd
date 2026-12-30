@@ -20,6 +20,31 @@ func _init(path := "") -> void:
 		_path = PROFILE if path.is_empty() else path
 		_settings_path = _path
 
+## Les magasins choisissent le compte au lancement, avant le premier menu.
+## Les dossiers racines des versions distribuées sont indépendants.
+static func select_account(id: String, base := "user://") -> void:
+	account_directory = ""
+	if id.is_empty() or not id.is_valid_filename() or id in [".", ".."]:
+		return
+	var directory := base.path_join(id)
+	# Ne jamais basculer sur la partie d'un autre joueur en cas d'erreur disque.
+	account_directory = directory
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory)) != OK:
+		push_warning("Impossible de créer le dossier de sauvegarde du compte.")
+		return
+	# Le joueur peut déposer une copie dans ce dossier pour récupérer un ancien
+	# profil. Ne jamais collecter automatiquement la sauvegarde d'un autre magasin.
+	var source := directory.path_join("import.cfg")
+	var archive := directory.path_join("importe.cfg")
+	if not FileAccess.file_exists(source) or FileAccess.file_exists(archive):
+		return
+	var result := Preferences.new().import_progress(source)
+	if result == OK:
+		if DirAccess.rename_absolute(ProjectSettings.globalize_path(source), ProjectSettings.globalize_path(archive)) != OK:
+			push_warning("Profil importé, mais la copie locale n’a pas pu être renommée.")
+	elif result != ERR_ALREADY_EXISTS:
+		push_warning("Impossible d’importer la sauvegarde locale (%s)." % error_string(result))
+
 ## Import explicite d'une copie de l'ancien profil, sans écraser une partie
 ## déjà présente sur la machine ou téléchargée avant le démarrage.
 func import_progress(source: String) -> Error:

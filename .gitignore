@@ -5,3 +5,5 @@ build/
 *.log
 .DS_Store
 steam_appid.txt
+luma-client.json
+epic-client.json
