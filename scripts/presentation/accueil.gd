@@ -3,8 +3,7 @@ extends Control
 const JARDIN := "res://scenes/niveau_01.tscn"
 const VIGNETTES := preload("res://assets/atlas/nacre/cartes_bis.webp")
 const COURONNE := preload("res://assets/atlas/nacre/couronne/vignettes.webp")
-const CARTES_BIS := ["La pluie des Perséides", "La Spirale de Nacre", "Les Orbites jumelles",
-	"Le Détroit de l’infini", "La Couronne de l’infini"]
+const DESERT := preload("res://assets/atlas/desert/solaire.webp")
 const CHARGEMENT := preload("res://scenes/chargement.tscn")
 const POLICE := preload("res://assets/hud/nacre/Nunito-Black.woff2")
 const FORMAT := Vector2(3840, 2160)
@@ -28,6 +27,7 @@ var session: GameSession
 var plein_ecran: CheckButton
 var origine: Button
 var apercu: Node2D
+var bouton_sacre: Button
 var temps := 0.0
 
 
@@ -169,29 +169,40 @@ func _centrer_dialogue() -> void:
 	dialogue.position = (size - dialogue.size * dialogue.scale) / 2
 
 
+func _ajouter_carte(numero: int, titre: String, planche: Texture2D, index: int, lecture := false) -> void:
+	var taille := VIGNETTES.get_size() / 2
+	var vignette := AtlasTexture.new()
+	vignette.atlas = planche
+	vignette.region = Rect2(Vector2(index % 2, floori(index / 2.0)) * taille, taille)
+	var choix := Button.new()
+	choix.name = "ApercuSacre" if lecture else "Carte_%02d_bis" % numero
+	_styliser(choix, lecture)
+	choix.add_theme_font_size_override("font_size", 25)
+	choix.add_theme_constant_override("h_separation", 9)
+	choix.add_theme_constant_override("icon_max_width", 368)
+	choix.custom_minimum_size = Vector2(400, 289)
+	choix.icon = vignette
+	choix.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	choix.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	choix.text = "%d bis · %s" % [numero, titre]
+	if lecture:
+		bouton_sacre = choix
+		choix.pressed.connect(_voir_sacre)
+	else:
+		choix.pressed.connect(_jouer.bind(false, "res://scenes/niveau_%02d_bis.tscn" % numero))
+	cartes_bis.add_child(choix)
+
+
 func _choisir_carte() -> void:
 	if not cartes_bis.get_child_count():
-		var taille := VIGNETTES.get_size() / 2
-		for i in CARTES_BIS.size() + 1:
-			var lecture := i == CARTES_BIS.size()
-			var vignette := AtlasTexture.new()
-			vignette.atlas = VIGNETTES if i < 4 else COURONNE
-			vignette.region = Rect2(Vector2(i % 2, 1 if i in [2, 3] else 0) * taille, taille)
-			var choix := Button.new()
-			_styliser(choix, lecture)
-			choix.add_theme_font_size_override("font_size", 28)
-			choix.add_theme_constant_override("h_separation", 9)
-			choix.custom_minimum_size = taille + Vector2(32, 82)
-			choix.icon = vignette
-			choix.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			choix.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			if lecture:
-				choix.text = "5 bis · Voir la transformation"
-				choix.pressed.connect(_voir_sacre)
-			else:
-				choix.text = "%d bis · %s" % [i + 1, CARTES_BIS[i]]
-				choix.pressed.connect(_jouer.bind(false, "res://scenes/niveau_%02d_bis.tscn" % (i + 1)))
-			cartes_bis.add_child(choix)
+		_ajouter_carte(1, "La pluie des Perséides", VIGNETTES, 0)
+		_ajouter_carte(2, "La Spirale de Nacre", VIGNETTES, 1)
+		_ajouter_carte(3, "Les Orbites jumelles", VIGNETTES, 2)
+		_ajouter_carte(4, "Le Détroit de l’infini", VIGNETTES, 3)
+		_ajouter_carte(5, "La Couronne de l’infini", COURONNE, 0)
+		_ajouter_carte(5, "Voir la transformation", COURONNE, 1, true)
+		_ajouter_carte(11, "Les Salines du Soleil", DESERT, 0)
+		_ajouter_carte(12, "La Passe des vents", DESERT, 1)
 	_ouvrir($Menu/CarteBis, "Cartes bis", "Sauvegardes séparées  ·  I pour masquer l’interface")
 	cartes_bis.show()
 	cartes_bis.get_child(0).grab_focus()
@@ -227,7 +238,7 @@ func _fermer_apercu() -> void:
 	apercu = null
 	illustration.show()
 	$Voile.show()
-	cartes_bis.get_child(-1).grab_focus()
+	bouton_sacre.grab_focus()
 
 
 func _ouvrir(bouton: Button, titre: String, message := "", confirmation := false) -> void:

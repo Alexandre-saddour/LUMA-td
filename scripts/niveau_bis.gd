@@ -5,12 +5,17 @@ extends "res://scripts/niveau.gd"
 
 @export var titre_essai: String
 @export_multiline var conseil_essai: String
+## Les essais commencent sans les économies et les modules de la campagne.
+## Zéro conserve la puissance du niveau d'origine.
+@export var puissance_finale_essai := 0.0
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		level = level.duplicate()
 		level.id = "niveau_%d_bis" % level.number
 		level.title = titre_essai
+		if puissance_finale_essai > 0.0:
+			level.final_power = puissance_finale_essai
 		if not conseil_essai.is_empty():
 			level.defeat_hint = conseil_essai
 		if preferences:
