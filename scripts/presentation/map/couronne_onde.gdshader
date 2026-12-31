@@ -4,6 +4,7 @@ render_mode unshaded;
 uniform sampler2D ecran : hint_screen_texture, filter_linear, repeat_disable;
 uniform float temps;
 uniform float intensite;
+uniform vec2 secousse;
 
 void fragment() {
 	vec2 p = UV * vec2(2312.0, 1261.0) - vec2(320.0, 160.0);
@@ -15,6 +16,10 @@ void fragment() {
 	float front = d - age * (1330.0 - 240.0 * age);
 	float amplitude = smoothstep(0.0, 0.085, age) * (1.0 - smoothstep(0.74, 1.2, age));
 	float onde = amplitude * exp(-front * front / 6900.0);
+	// Déplacements en pixels du dessin, amortis aux bords de l'écran.
+	vec2 pas = SCREEN_PIXEL_SIZE / fwidth(p);
+	vec2 marge = min(SCREEN_UV, 1.0 - SCREEN_UV) / pas;
+	float bord_ecran = min(marge.x, marge.y);
 	vec3 scene;
 	if (amplitude > 0.0) {
 		// Poussée, reflux et dernier remous, en pixels de l'illustration.
@@ -22,17 +27,15 @@ void fragment() {
 		vec3 vagues = exp(-x * x);
 		float deplacement = dot(vagues, vec3(-37.0, 26.0, -11.0));
 
-		// Un même déplacement relatif en aperçu et en jeu, sans étirer les bords.
-		vec2 pas = SCREEN_PIXEL_SIZE / fwidth(p);
-		vec2 marge = min(SCREEN_UV, 1.0 - SCREEN_UV) / pas;
-		float force = smoothstep(20.0, 120.0, d) * smoothstep(0.0, 80.0, min(marge.x, marge.y));
+		float force = smoothstep(20.0, 120.0, d) * smoothstep(0.0, 80.0, bord_ecran);
 		vec2 uv = SCREEN_UV + axe * pas * force * amplitude * deplacement;
 		vec2 prisme = axe * pas * force * onde * 2.5;
 		scene = texture(ecran, uv).rgb;
 		scene.r = texture(ecran, uv + prisme).r;
 		scene.b = texture(ecran, uv - prisme).b;
 	} else {
-		scene = texture(ecran, SCREEN_UV).rgb;
+		vec2 uv = SCREEN_UV - secousse * pas * smoothstep(0.0, 8.0, bord_ecran);
+		scene = texture(ecran, uv).rgb;
 	}
 	// Un ciel d'éclipse laisse passer la couleur de la piste et la poussée
 	// lumineuse de la porte. La source d'éclairage suit la vague concentrique.

@@ -138,7 +138,21 @@ func _animer() -> void:
 	_iris[2].set_shader_parameter("phase", smoothstep(2.51, 3.17, temps))
 	_onde.set_shader_parameter("temps", temps)
 	_onde.set_shader_parameter("intensite", nuit)
+	var secousse := _tremblement(retrait)
+	_onde.set_shader_parameter("secousse", secousse)
+	_eclats.position = secousse
 	_eclats.dessiner(temps, retrait, avance, nuit)
+
+
+func _tremblement(retrait: float) -> Vector2:
+	# Deux fréquences par axe, calées sur le retrait pour figer aussi les éclats en pause.
+	var force := smoothstep(0.0, 0.09, temps) * smoothstep(-0.03, 0.20, retrait)
+	if force == 0.0:
+		return Vector2.ZERO
+	var phase := TAU * temps
+	return force * Vector2(
+		1.3 * sin(11.4 * phase) + 0.55 * sin(16.9 * phase),
+		1.7 * sin(13.7 * phase + 0.8) + 0.65 * sin(19.1 * phase))
 
 
 func _glisse(debut: float, fin: float) -> float:
