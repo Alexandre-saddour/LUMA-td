@@ -65,6 +65,12 @@ node atelier_luma/terrains/perseides/calculer.cjs "$pack" "$travail/textures"
 
 **Croisements à deux hauteurs.** Les [Orbites](../../../../scenes/orbites.tscn) et le [Détroit](../../../../scenes/detroit.tscn) ont deux voies indépendantes. Raccorder chaque portail à la serre sans fusionner les courbes aux intersections. Dans ces deux illustrations, trois sprites de tablier reprennent la découpe alpha de la voie B. Leurs couleurs sont déjà résolues sur la piste. Conserver `process/fix_alpha_border=false` sur ces sprites pour éviter une recoloration des bords. Régler `voie_inferieure` selon l’ordre réel des portails. La voie A passe dessous dans les deux cas, en deuxième position sur la 3 bis et en première sur la 4 bis. Les tabliers de `Chemin/Ponts` se masquent quand la signature change. Vérifier le franchissement avec les deux flux présents.
 
+### Synchroniser le tremblement et l’onde sur la 5 bis
+
+Le [sacre](../../../../scripts/presentation/map/couronne.gd) dure 11,7 s. Le repère `EXPLOSION` des [particules](../../../../scripts/presentation/vfx/couronne.gd) vaut 2,52 sur la chronologie interne, soit 5,04 s à l’écran. Il commande à la fois l’arrêt du tremblement, la gerbe et le départ de l’onde. Appliquer le même décalage en pixels du dessin aux éclats et au [shader du plateau](../../../../scripts/presentation/map/couronne_onde.gdshader). L’interface reste fixe et la pause fige les effets.
+
+Vérifier le raccord dans l’aperçu puis en fin de vague 14 avec des tours. Le [test graphique](../../../../tests/couronne.gd) lancé avec le dossier du pack 1J-F suit deux croix de socles pour contrôler la poussée, le reflux et le retour au repos. Il compare aussi les deux états fixes aux images sources.
+
 ## Mesurer la place des routes
 
 Examiner les voies et les placements avec le vrai bandeau du haut et la barre d’achat. L’[outil d’étude](../scripts/etude.gd) accepte directement la scène du niveau, un **nouveau dossier** et facultativement la largeur et la hauteur natives du modèle. La [commande des Perséides](../SKILL.md#voir-le-résultat-de-référence) fonctionne hors atlas. Remplacer le chemin et les dimensions pour un autre niveau. Le script désactive la sauvegarde, le son et les séquences narratives dans son instance.

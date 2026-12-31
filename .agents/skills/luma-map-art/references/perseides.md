@@ -37,6 +37,12 @@ Suivre la [piste](../../../../assets/atlas/nacre/perseides/piste.png) d’une po
 
 Les [supports](../../../../assets/atlas/nacre/perseides/socles.png) ont une tranche sombre, une lèvre claire, une [croix](../../../../assets/atlas/nacre/perseides/croix.png) contrastée et une ombre portée sur le sol. Le joueur doit pouvoir anticiper où la tour reposera. Placer les socles en fonction des occasions de tir, notamment à l’intérieur des courbes et entre les voies. Tester l’aperçu de portée puis une tour haute. Garder la tête des créatures et les barres de vie visibles à l’approche d’un virage.
 
+## Animer un changement de parcours
+
+Garder les commandes stables et guider le regard des voies qui s’effacent vers la nouvelle entrée. Si un tremblement annonce un impact, le maintenir jusqu’à cet impact. L’onde prend alors le relais depuis sa source. Son passage déforme le décor et les tours, puis l’image retrouve sa place.
+
+Sur la [5 bis](../../../../scenes/couronne.tscn), le léger tremblement commence avec le retrait des deux voies et continue pendant tout le vol des comètes. Il cesse à l’explosion de la grande porte. Pour revoir ce raccord validé, ouvrir « Cartes bis » puis « 5 bis · Voir la transformation ».
+
 ## Transposer à une autre carte
 
 Commencer par une intention de jeu et une forme de paysage. Par exemple, deux voies peuvent contourner une gorge puis se rejoindre devant la serre. Déduire de ce choix les positions de tir communes et exclusives, le fond visible entre les voies et les parois masquées par le premier plan. Choisir ensuite les matériaux et un signe de vie à l’échelle du paysage. Un autre monde peut remplacer les bassins par des vallées enneigées ou des jardins étagés.
