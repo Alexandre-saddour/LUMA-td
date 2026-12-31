@@ -9,6 +9,40 @@ var _portails := {}
 var _rois := 0
 
 
+## Suit la croix dorée sur le rayon issu du portail, sur l'image rendue.
+## Le seul passage du halo lumineux ne doit pas suffire à valider l'onde.
+func _deplacement_croix(image: Image, socle: Dictionary) -> float:
+	var origine := Vector2(socle.x, socle.y)
+	var axe := Vector2(836, 200).direction_to(origine)
+	var somme := 0.0
+	var pixels := 0
+	for distance in range(-42, 43):
+		var couleur := image.get_pixelv(Vector2i((origine + axe * distance).round()))
+		if couleur.r - couleur.b > 0.25 and couleur.g - couleur.b > 0.16:
+			somme += distance
+			pixels += 1
+	return somme / pixels if pixels else NAN
+
+
+func _propagation(jeu: Node, vue: SubViewport, socles: Array) -> void:
+	for i in ETAPES:
+		jeu.actualiser(PAS_SACRE)
+		var dixieme := roundi((i + 1) * PAS_SACRE * 10)
+		if dixieme not in [58, 60, 62, 64, 70]:
+			continue
+		await process_frame
+		RenderingServer.force_draw(false)
+		var rendu := vue.get_texture().get_image()
+		var proche := _deplacement_croix(rendu, socles[2])
+		var loin := _deplacement_croix(rendu, socles[15])
+		match dixieme:
+			58: _verifier(proche > 18 and absf(loin) < 4, "Poussée locale du portail")
+			60: _verifier(proche < -10, "Reflux sur le socle proche")
+			62: _verifier(loin > 18, "Propagation de l'onde au loin")
+			64: _verifier(loin < -10, "Reflux au loin")
+			70: _verifier(absf(proche) < 4 and absf(loin) < 4, "Fin de la déformation")
+
+
 func _references(dossier: String) -> void:
 	var vue := SubViewport.new()
 	vue.size = Vector2i(FORMAT)
@@ -43,8 +77,7 @@ func _references(dossier: String) -> void:
 	for etat in ["vagues", "boss"]:
 		if etat == "boss":
 			sacre.jouer()
-			for i in ETAPES:
-				jeu.actualiser(PAS_SACRE)
+			await _propagation(jeu, vue, donnees.pads)
 		for i in 3:
 			await process_frame
 			RenderingServer.force_draw(false)

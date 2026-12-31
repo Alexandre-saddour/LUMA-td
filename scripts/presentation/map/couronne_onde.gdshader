@@ -10,15 +10,30 @@ void fragment() {
 	vec2 delta = p - vec2(836.0, 200.0);
 	float d = length(delta);
 	vec2 axe = delta / max(1.0, d);
-	float age = max(0.0, temps - 2.52);
-	float front = d - 1220.0 * (1.0 - exp(-age * 2.75));
-	float amplitude = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.56, 1.20, age));
-	float onde = amplitude * exp(-pow(abs(front) * 0.012, 2.0));
-	vec2 decalage = axe * SCREEN_PIXEL_SIZE * onde * 9.0;
-	vec2 uv = SCREEN_UV + decalage * sin(front * 0.023);
-	vec3 scene = texture(ecran, uv).rgb;
-	scene.r = texture(ecran, uv + decalage * 0.32).r;
-	scene.b = texture(ecran, uv - decalage * 0.32).b;
+	// Même départ que la gerbe du sacre. Le front ralentit en traversant l'île.
+	float age = clamp(temps - 2.52, 0.0, 1.2);
+	float front = d - age * (1330.0 - 240.0 * age);
+	float amplitude = smoothstep(0.0, 0.085, age) * (1.0 - smoothstep(0.74, 1.2, age));
+	float onde = amplitude * exp(-front * front / 6900.0);
+	vec3 scene;
+	if (amplitude > 0.0) {
+		// Poussée, reflux et dernier remous, en pixels de l'illustration.
+		vec3 x = (front - vec3(42.0, -67.0, -170.0)) / vec3(69.0, 62.0, 57.0);
+		vec3 vagues = exp(-x * x);
+		float deplacement = dot(vagues, vec3(-37.0, 26.0, -11.0));
+
+		// Un même déplacement relatif en aperçu et en jeu, sans étirer les bords.
+		vec2 pas = SCREEN_PIXEL_SIZE / fwidth(p);
+		vec2 marge = min(SCREEN_UV, 1.0 - SCREEN_UV) / pas;
+		float force = smoothstep(20.0, 120.0, d) * smoothstep(0.0, 80.0, min(marge.x, marge.y));
+		vec2 uv = SCREEN_UV + axe * pas * force * amplitude * deplacement;
+		vec2 prisme = axe * pas * force * onde * 2.5;
+		scene = texture(ecran, uv).rgb;
+		scene.r = texture(ecran, uv + prisme).r;
+		scene.b = texture(ecran, uv - prisme).b;
+	} else {
+		scene = texture(ecran, SCREEN_UV).rgb;
+	}
 	// Un ciel d'éclipse laisse passer la couleur de la piste et la poussée
 	// lumineuse de la porte. La source d'éclairage suit la vague concentrique.
 	float bord = smoothstep(280.0, 970.0, length(p - vec2(836.0, 458.0)));
