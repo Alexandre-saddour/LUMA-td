@@ -2,6 +2,9 @@ extends "res://tests/cartes_bis.gd"
 ## Vagues ordinaires, transition, reprise en plein combat et victoire du 5 bis.
 
 const NIVEAU := preload("res://scenes/niveau_05_bis.tscn")
+const DUREE_SACRE := 11.7
+const PAS_SACRE := 0.1
+const ETAPES := roundi(DUREE_SACRE / PAS_SACRE)
 var _portails := {}
 var _rois := 0
 
@@ -40,8 +43,8 @@ func _references(dossier: String) -> void:
 	for etat in ["vagues", "boss"]:
 		if etat == "boss":
 			sacre.jouer()
-			for i in 60:
-				jeu.actualiser(0.1)
+			for i in ETAPES:
+				jeu.actualiser(PAS_SACRE)
 		for i in 3:
 			await process_frame
 			RenderingServer.force_draw(false)
@@ -73,7 +76,7 @@ func _transition(jeu: Node) -> void:
 	var tours := g.towers.duplicate()
 	_verifier(g.open_portals == 1 and g.portal_open(2) and sacre.en_cours, "Bascule à la fin de la vague 14")
 	jeu.hud.camera.agrandir(2.0, TerrainCamera.ECRAN * 0.5, g.board.slots[6])
-	jeu.actualiser(0.1)
+	jeu.actualiser(PAS_SACRE)
 	_verifier(jeu.hud.differer_avis and not jeu.hud.achievement_toast.visible, "Vue dégagée pendant le sacre")
 	s.menu("pause")
 	var temps: float = sacre.temps
@@ -83,12 +86,15 @@ func _transition(jeu: Node) -> void:
 	s.speed = GameSession.MAX_SPEED
 	s.launch()
 	var debut := g.time
-	for i in 35:
-		jeu._process(0.1)
-	_verifier(g.state == "wave" and g.mobs.is_empty() and g.time == debut, "Lancement réservé")
+	# Un pas a déjà été joué avant la pause. La vitesse de combat ne doit
+	# avancer ni l'ouverture du portail ni la sortie du premier ennemi.
+	for i in ETAPES - 2:
+		jeu._process(PAS_SACRE)
+	_verifier(sacre.en_cours and g.state == "wave" and g.mobs.is_empty() and g.time == debut, "Lancement réservé")
 	_verifier(jeu.hud.camera.zoom == TerrainCamera.INITIAL, "Retour progressif à la vue d’ensemble")
-	for i in 28:
-		jeu._process(0.1)
+	jeu._process(PAS_SACRE)
+	_verifier(sacre.royal and not sacre.en_cours and g.time == debut, "Durée du sacre à vitesse maximale")
+	jeu._process(PAS_SACRE)
 	_verifier(sacre.royal and not sacre.en_cours and g.time > debut, "Départ une fois la traversée terminée")
 	_verifier(not jeu.hud.differer_avis, "Retour des notifications")
 	_verifier(g.towers == tours and g.open_routes == [g.board.routes[2]], "Tours et parcours du boss")
@@ -114,9 +120,12 @@ func _executer() -> void:
 	var temoin := FileAccess.get_file_as_bytes(fichier)
 	menu.get_node("Menu/CarteBis").pressed.emit()
 	menu.cartes_bis.get_child(5).pressed.emit()
-	for i in 62:
-		menu._process(0.1)
 	var sacre: Node = menu.apercu.get_node("Couronne/Sacre")
+	_verifier(absf(sacre._carillon.stream.get_length() - DUREE_SACRE) < 0.05, "Durée du carillon")
+	for i in ETAPES - 1:
+		menu._process(PAS_SACRE)
+	_verifier(sacre.en_cours and not sacre.royal, "Aperçu encore actif avant la dernière étape")
+	menu._process(PAS_SACRE)
 	_verifier(sacre.royal and not sacre.en_cours, "Aperçu jusqu'au portail royal")
 	menu.apercu.get_child(-1).pressed.emit()
 	_verifier(sacre.en_cours and not sacre.royal, "Relecture de l’animation")

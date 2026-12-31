@@ -2,7 +2,11 @@ extends Node2D
 ## Les trois courbes restent en place. Au repos, seuls les sprites de
 ## l'état courant sont dessinés, y compris après la reprise d'une partie.
 
-const DUREE := 5.85
+## Les portails, la caméra, les particules et les shaders partagent les
+## repères de la chorégraphie originale. Le carillon suit la durée réelle.
+const FIN_CHOREGRAPHIE := 5.85
+const DUREE := 11.7
+const TEMPO := FIN_CHOREGRAPHIE / DUREE
 const PISTES := [
 	preload("res://assets/atlas/nacre/couronne/piste_vagues.png"),
 	preload("res://assets/atlas/nacre/couronne/piste_boss.png")]
@@ -84,7 +88,7 @@ func _poser(boss: bool) -> void:
 	_carillon.stop()
 	royal = boss
 	en_cours = false
-	temps = DUREE if boss else 0.0
+	temps = FIN_CHOREGRAPHIE if boss else 0.0
 	hide()
 	var etat := int(boss)
 	_chemin.material = null
@@ -114,10 +118,10 @@ func actualiser(_t: float, delta: float, _cible: Vector2) -> void:
 	if delta <= 0.0:
 		return
 	var avant := temps
-	temps += minf(delta, 0.1)
+	temps += minf(delta, 0.1) * TEMPO
 	if avant < 1.4 and temps >= 1.4:
 		_contacts(1)
-	if temps >= DUREE:
+	if temps >= FIN_CHOREGRAPHIE or is_equal_approx(temps, FIN_CHOREGRAPHIE):
 		_poser(true)
 	else:
 		_animer()
