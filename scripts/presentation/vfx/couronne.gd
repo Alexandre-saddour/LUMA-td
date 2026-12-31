@@ -5,6 +5,7 @@ extends Node2D
 const PORTES := [Vector2(280, 461), Vector2(1392, 461)]
 const COURONNE := Vector2(836, 76)
 const CENTRE := Vector2(836, 200)
+const EXPLOSION := 2.52
 const SERRE := Vector2(832, 764)
 const OR := Color("ffac3a")
 const MIEL := Color("fff3a8")
@@ -171,7 +172,7 @@ func _orbite(i: int, t: float) -> Vector2:
 
 
 func _sacre() -> void:
-	var t := _t - 2.52
+	var t := _t - EXPLOSION
 	if t < -0.75:
 		return
 	var charge := smoothstep(-0.75, 0.0, t) * (1.0 - smoothstep(0.0, 0.86, t))

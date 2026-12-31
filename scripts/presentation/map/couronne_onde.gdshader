@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D ecran : hint_screen_texture, filter_linear, repeat_disable;
 uniform float temps;
+uniform float explosion;
 uniform float intensite;
 uniform vec2 secousse;
 
@@ -12,7 +13,7 @@ void fragment() {
 	float d = length(delta);
 	vec2 axe = delta / max(1.0, d);
 	// Même départ que la gerbe du sacre. Le front ralentit en traversant l'île.
-	float age = clamp(temps - 2.52, 0.0, 1.2);
+	float age = clamp(temps - explosion, 0.0, 1.2);
 	float front = d - age * (1330.0 - 240.0 * age);
 	float amplitude = smoothstep(0.0, 0.085, age) * (1.0 - smoothstep(0.74, 1.2, age));
 	float onde = amplitude * exp(-front * front / 6900.0);

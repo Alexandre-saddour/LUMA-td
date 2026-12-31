@@ -51,6 +51,7 @@ func _ready() -> void:
 		iris.set_shader_parameter("royal", i == 2)
 		_iris.append(iris)
 	_onde.shader = preload("couronne_onde.gdshader")
+	_onde.set_shader_parameter("explosion", _eclats.EXPLOSION)
 	var ecran := Sprite2D.new()
 	ecran.texture = $"../Decor/Ile".texture
 	ecran.centered = false
@@ -138,15 +139,15 @@ func _animer() -> void:
 	_iris[2].set_shader_parameter("phase", smoothstep(2.51, 3.17, temps))
 	_onde.set_shader_parameter("temps", temps)
 	_onde.set_shader_parameter("intensite", nuit)
-	var secousse := _tremblement(retrait)
+	var secousse := _tremblement()
 	_onde.set_shader_parameter("secousse", secousse)
 	_eclats.position = secousse
 	_eclats.dessiner(temps, retrait, avance, nuit)
 
 
-func _tremblement(retrait: float) -> Vector2:
-	# Deux fréquences par axe, calées sur le retrait pour figer aussi les éclats en pause.
-	var force := smoothstep(0.0, 0.09, temps) * smoothstep(-0.03, 0.20, retrait)
+func _tremblement() -> Vector2:
+	# Les secousses accompagnent le vol des comètes jusqu'au départ de l'onde.
+	var force := smoothstep(0.0, 0.09, temps) * smoothstep(0.0, 0.03, _eclats.EXPLOSION - temps)
 	if force == 0.0:
 		return Vector2.ZERO
 	var phase := TAU * temps
