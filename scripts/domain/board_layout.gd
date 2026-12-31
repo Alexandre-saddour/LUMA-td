@@ -6,6 +6,9 @@ extends RefCounted
 const TERRAIN := Rect2(0, 108, 1920, 810)
 var bounds := TERRAIN
 var routes: Array[GroundPath] = []
+## Cette entrée remplace les précédentes à son ouverture. Conserver les
+## indices physiques des trois voies, notamment dans les sauvegardes.
+var exclusive_portal := -1
 var route_ids := PackedStringArray()
 var slot_ids := PackedStringArray()
 var route: GroundPath:
@@ -25,7 +28,14 @@ func add_route(branch: GroundPath, opening: int, id := "") -> void:
 	routes.append(branch)
 	route_ids.append(id if id else "Portail_%02d" % routes.size())
 
+func first_portal(wave: int) -> int:
+	if exclusive_portal >= 0 and routes[exclusive_portal].opens_at <= wave:
+		return exclusive_portal
+	return 0
+
 func open_portals(wave: int) -> int:
+	if first_portal(wave) > 0:
+		return 1
 	var count := 1
 	while count < routes.size() and routes[count].opens_at <= wave:
 		count += 1
@@ -51,6 +61,8 @@ func validation_error(level: LevelDefinition) -> String:
 		return "Le chemin doit comporter au moins deux points distincts."
 	if routes.size() > 4:
 		return "Une carte accepte au maximum quatre portails."
+	if exclusive_portal != -1 and exclusive_portal != routes.size() - 1:
+		return "Seul le dernier portail peut remplacer les autres."
 	for i in range(1, routes.size()):
 		var branch := routes[i]
 		if branch.opens_at < routes[i - 1].opens_at or branch.opens_at > level.waves.size():

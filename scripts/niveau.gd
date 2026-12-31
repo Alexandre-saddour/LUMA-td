@@ -634,7 +634,9 @@ func actualiser(dt: float) -> void:
 		_combat_masque or MenuNavigation.backdrop(session.flow) == "pause")
 	carte.actualiser(session.game, session.chosen, controls.hover_slot, session.buy, delta, fige)
 	_prologue.refresh(dt)
-	hud.achievement_toast.advance(dt)
+	if not hud.differer_avis:
+		hud.achievement_toast.advance(dt)
+	hud.achievement_toast.visible = hud.achievement_toast.active and not hud.differer_avis
 	hud.refresh()
 	if _transition:
 		var was_visible := _transition.visible
@@ -656,9 +658,9 @@ func _process(delta: float) -> void:
 	if _overlay_active and not session.run_in_background and session.modal != "pause":
 		delta = 0.0
 	var dt := minf(delta, 0.1)
-	if session.modal.is_empty():
+	if session.modal.is_empty() and not hud.differer_avis:
 		hud.notices.advance(dt)
-	session.advance(dt)
+	_avancer_partie(dt)
 	if session.game.state == "wave" and session.modal.is_empty() and preferences:
 		_save_elapsed += delta
 	if _save_pending or _save_elapsed >= 5.0:
@@ -667,6 +669,9 @@ func _process(delta: float) -> void:
 	if session.modal == "atlas":
 		_preparer_voisines()
 	_update_cadence()
+
+func _avancer_partie(dt: float) -> void:
+	session.advance(dt)
 
 func _update_cadence() -> void:
 	if _cadence:

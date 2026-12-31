@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/niveau.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/niveau_couronne.gd" id="essai"]
+[ext_resource type="PackedScene" path="res://scenes/couronne.tscn" id="map"]
+[ext_resource type="Resource" path="res://content/levels/croissant.tres" id="level"]
+
+[node name="Niveau_05_bis" node_paths=PackedStringArray("carte") instance=ExtResource("base")]
+script = ExtResource("essai")
+titre_essai = "La Couronne de l’infini"
+conseil_essai = "Couvre les croisements des deux boucles. À la dernière vague,\nle Roi Pom et son escorte arrivent par la grande porte."
+level = ExtResource("level")
+carte = NodePath("Couronne")
+destinations = Dictionary[int, String]({
+5: "res://scenes/niveau_05_bis.tscn"
+})
+
+[node name="Couronne" parent="." index="0" instance=ExtResource("map")]

@@ -42,7 +42,7 @@ func _references(dossier: String) -> void:
 func _ouvrir_carte(n: int) -> void:
 	var menu := current_scene
 	menu.get_node("Menu/CarteBis").pressed.emit()
-	_verifier(menu.cartes_bis.visible and menu.cartes_bis.get_child_count() == 4, "Sélecteur des quatre cartes")
+	_verifier(menu.cartes_bis.visible and menu.cartes_bis.get_child_count() == 6, "Cinq cartes et un aperçu")
 	var choix := menu.cartes_bis.get_child(n - 1) as Button
 	var nom := choix.text
 	choix.pressed.emit()

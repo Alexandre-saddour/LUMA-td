@@ -394,7 +394,7 @@ visible = false
 layout_mode = 2
 theme_override_constants/h_separation = 28
 theme_override_constants/v_separation = 26
-columns = 2
+columns = 3
 
 [node name="Actions" type="HBoxContainer" parent="Voile/Dialogue/Contenu"]
 layout_mode = 2

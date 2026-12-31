@@ -298,7 +298,7 @@ static func _restore_actors(game: Simulation, data: Dictionary, layout: LayoutSn
 		if not portal is int or portal < 0 or portal >= layout.portals.size():
 			return false
 		var current := layout.portals[portal]
-		if current < 0 or current >= game.open_portals:
+		if not game.portal_open(current):
 			return false
 		mob.route = game.board.routes[current]
 		if not mob.restore_state(saved):

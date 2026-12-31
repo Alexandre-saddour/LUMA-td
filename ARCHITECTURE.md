@@ -23,7 +23,7 @@ Après `godot --headless --import`, passer les noms de la dernière colonne à [
 | Overlay Steam, pause et notifications | [Adaptateur Steam](distribution/steam/overlay.gd), [Niveau](scripts/niveau.gd) et [export macOS](distribution/README.md#overlay-steam) | `overlay succes_plateformes pause partie cadence ecrans_larges transitions skip_story audio` |
 | Effectifs, formations, PV et plafond des recettes | [BiomeRoster](scripts/domain/definitions/biome_roster.gd), [escortes](scripts/domain/definitions/visitor_waves.gd), [mesures par carte](tests/support/calendrier.gd), [pilote](tests/support/joueur.gd) | `pression boutique` puis [campagnes complètes](tests/simuler.sh) |
 | Campagne, prologue, nouvelle partie | [CampaignProgress](scripts/application/campaign_progress.gd), [PlayerProfile](scripts/application/player_profile.gd) | `skip_story campagne admin succes` |
-| Cartes 1 à 4 bis de Nacre | [Sélection](scripts/presentation/accueil.gd), [essais autonomes](scripts/niveau_bis.gd), [profils](scripts/infrastructure/preferences.gd) | `perseides`, `cartes_bis` |
+| Cartes 1 à 5 bis de Nacre | [Sélection](scripts/presentation/accueil.gd), [essais autonomes](scripts/niveau_bis.gd), [profils](scripts/infrastructure/preferences.gd), [transition du boss](scripts/niveau_couronne.gd) | `perseides`, `cartes_bis`, `couronne` |
 | Commandes de ville et achats | [CityActions](scripts/application/city_actions.gd), [Research](scripts/domain/research.gd) | `ville technologies modules usine` |
 | Vie de la ville | [Ambiance](ville/archipel/vie/ambiance.gd), [habitants](ville/archipel/vie/habitants.gd), [mécanismes](ville/archipel/vie/mecanismes.gd) | `vie_ville dessins_ville ressources_ville ville navettes calques zoom_ville reconstruction skins_ville transitions` |
 | Reconstruction des lieux | [Ville](ville/ville.gd), [carte](ville/archipel/carte.gd), [animation](ville/archipel/reconstruction.gd), [son](scripts/presentation/audio.gd) | `reconstruction audio ville zoom_ville skins_ville campagne skip_story` |
@@ -423,7 +423,7 @@ Pour régler les accès dans la scène, diviser 0,365 pour `Acces/Entree` et 0,4
 
 Avec Godot, Node.js et `@napi-rs/canvas` 0.1.100, lancer `atelier_luma/terrains/recompiler.sh essai jardin`. Le [générateur](atelier_luma/terrains/jardin/calculer.cjs) vérifie le passage des voies et le pied des socles, puis écrit les calques dans `build/jardin/`. Relancer sans `essai` pour mettre à jour les textures, le verger et les signatures. Vérifier le pont et les animations avec `tests/verifier.sh verger`, puis régénérer les aperçus de l’atlas.
 
-**Cartes bis de Nacre.** Depuis l’accueil, « Cartes bis » présente quatre essais indépendants. Chacun reprend les vagues du numéro correspondant, avec 150 pièces, les neuf modèles et une sauvegarde par carte et par compte. « Nouvelle partie » dans un essai réinitialise cet essai. « Continuer » à l’accueil reste dédié à la campagne. La touche `I` masque ou rétablit l’interface.
+**Cartes bis de Nacre.** Depuis l’accueil, « Cartes bis » présente cinq essais indépendants. Chacun reprend les vagues du numéro correspondant, avec 150 pièces, les neuf modèles et une sauvegarde par carte et par compte. « Nouvelle partie » dans un essai réinitialise cet essai. « Continuer » à l’accueil reste dédié à la campagne. La touche `I` masque ou rétablit l’interface.
 
 | Niveau | Plateau | Socles | Accès | Vagues |
 | --- | --- | ---: | --- | ---: |
@@ -431,15 +431,28 @@ Avec Godot, Node.js et `@napi-rs/canvas` 0.1.100, lancer `atelier_luma/terrains/
 | [2 bis](scenes/niveau_02_bis.tscn) | [La Spirale de Nacre](scenes/spirale.tscn) | 12 | À gauche | 8 |
 | [3 bis](scenes/niveau_03_bis.tscn) | [Les Orbites jumelles](scenes/orbites.tscn) | 16 | À droite puis à gauche dès la vague 5 | 12 |
 | [4 bis](scenes/niveau_04_bis.tscn) | [Le Détroit de l’infini](scenes/detroit.tscn) | 16 | Deux portails dès la première vague | 12 |
+| [5 bis](scenes/niveau_05_bis.tscn) | [La Couronne de l’infini](scenes/couronne.tscn) | 16 | Deux petits portails puis la grande porte seule à la vague 15 | 15 |
 
 Sur les Orbites et le Détroit, la voie A passe sous les trois tabliers de la voie B. Chaque créature conserve sa propre voie jusqu’à la serre. Les tabliers suivent la validité de la piste illustrée. Les appuis rocheux de la Spirale et du Détroit font partie du rendu de jeu fourni.
 
-Lancer `tests/verifier.sh cartes_bis` pour ouvrir les trois nouveaux niveaux, interrompre les parties, les reprendre et défendre les 32 vagues. Pour le contrôle graphique, définir `pack` comme le dossier contenant `LUMA_1G`, `LUMA_1H` et `LUMA_1I`. La [compilation](atelier_luma/terrains/perseides/nacre.cjs) avec `pngjs` 7 sert uniquement à reconstruire les textures. Le test graphique lit les trois PNG de jeu et les cinq axes du pack.
+Lancer `tests/verifier.sh cartes_bis` pour ouvrir les niveaux 2 à 4 bis, interrompre les parties, les reprendre et défendre les 32 vagues. Pour le contrôle graphique, définir `pack` comme le dossier contenant `LUMA_1G`, `LUMA_1H` et `LUMA_1I`. La [compilation](atelier_luma/terrains/perseides/nacre.cjs) avec `pngjs` 7 sert uniquement à reconstruire les textures. Le test graphique lit les trois PNG de jeu et les cinq axes du pack.
 
 ```sh
 node atelier_luma/terrains/perseides/nacre.cjs "$pack"
 godot --headless --path . --import
 godot --path . --minimized --audio-driver Dummy --script res://tests/cartes_bis.gd -- "$pack"
+```
+
+**La Couronne de l’infini.** « 5 bis · Voir la transformation » joue le [sacre](scripts/presentation/map/couronne.gd) sans ouvrir de sauvegarde. En partie, la fin de la vague 14 déclenche les mêmes effets. La dernière voie de `Chemin` porte l’option `exclusive`. Les indices de sauvegarde restent fixes et `Simulation.open_routes` donne les voies utilisables. Le Roi Pom et son escorte suivent tous deux la troisième courbe. Lancer la vague pendant le sacre réserve son départ. Une reprise à la dernière vague ouvre directement la grande porte.
+
+Le [compilateur](atelier_luma/terrains/perseides/couronne.cjs) conserve séparément les deux pistes et les contacts avec les arches, les ombres des socles et le seuil de la serre. Le shader lit la progression sur les axes dans `flux.png`, une texture de données linéaire sans mipmaps. Les [traînées](scripts/presentation/vfx/couronne.gd) suivent les courbes de la scène. Avec les commandes affichées, la caméra dégage la boucle sud. À la vue d’ensemble, la touche `I` rétablit le format natif.
+
+Lancer `tests/verifier.sh couronne` pour contrôler les 15 vagues, la pause, la reprise et la victoire. Pour recompiler les textures avec `pngjs` 7 et comparer les deux rendus au pack, définir `pack_1jf` comme le dossier contenant `05-donnees` et `06-variantes`.
+
+```sh
+node atelier_luma/terrains/perseides/couronne.cjs "$pack_1jf"
+godot --headless --path . --import
+godot --path . --minimized --audio-driver Dummy --script res://tests/couronne.gd -- "$pack_1jf"
 ```
 
 Dans [Perséides](scenes/perseides.tscn), les 448 relevés du chemin donnent une courbe de Bézier à 31 points, du portail à droite à la serre à gauche. Les huit centres de croix servent aussi à la construction. Le cadre initial conserve toute la composition de 1 672 × 941. Les marges prolongent le panorama pour les autres formats. Seules les surfaces du [masque d’eau](assets/atlas/nacre/perseides/eau.png) ondulent pendant les vagues.

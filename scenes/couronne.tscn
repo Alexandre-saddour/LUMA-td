@@ -1,0 +1,465 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://scenes/socle.tscn" id="socle"]
+[ext_resource type="Resource" path="res://content/styles/orbital.tres" id="skin"]
+[ext_resource type="Resource" path="res://content/terrains/nacre.tres" id="nacre"]
+[ext_resource type="Script" path="res://scripts/presentation/map/voie.gd" id="voie"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/terrain.png" id="terrain"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/eau.png" id="eau"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/piste_vagues.png" id="piste_vagues"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/socles_vagues.png" id="socles_vagues"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/croix.png" id="croix"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/portail_A_vagues.png" id="portail_A_vagues"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/portail_B_vagues.png" id="portail_B_vagues"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/portail_Boss_vagues.png" id="portail_Boss_vagues"]
+[ext_resource type="Texture2D" path="res://assets/atlas/nacre/couronne/serre_vagues.png" id="serre_vagues"]
+[ext_resource type="Shader" path="res://scripts/presentation/map/perseides.gdshader" id="reflets"]
+[ext_resource type="Script" path="res://scripts/presentation/map/perseides.gd" id="animation"]
+[ext_resource type="Script" path="res://scripts/presentation/map/couronne.gd" id="sacre"]
+
+[sub_resource type="ShaderMaterial" id="Lacs"]
+resource_local_to_scene = true
+shader = ExtResource("reflets")
+shader_parameter/eau = ExtResource("eau")
+
+[sub_resource type="Curve2D" id="Route_A"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, 4.1896, 8.88232, 316.9378, 563.52816, -2.96472, -4.29146, 8.32499, 12.05047, 323.59809, 576.15303, -13.82056, -6.12473, 21.19145, 9.39122, 358.50718, 604.61637, -24.02304, 3.90411, 48.78498, -7.9283, 427.17703, 610.9288, -38.57835, 31.00528, 12.0593, -9.69202, 561.76077, 545.39426, -10.21754, 11.43018, 25.38562, -28.39845, 592.30622, 515.82912, 9.96553, 41.16683, -3.63603, -15.02017, 630.62584, 409.8491, 9.54141, 11.64626, -17.57892, -21.45685, 610.18565, 369.96599, 27.01936, 10.34485, -41.08923, -15.73175, 539.75885, 322.20956, 44.92001, -3.62066, -21.85715, 1.76174, 407.54067, 305.8661, 21.17853, -5.29182, -13.89523, 3.47196, 344.03828, 315.85122, 13.23398, -5.06075, -13.14888, 5.0282, 303.27273, 328.24655, 12.67147, -6.78468, -15.47853, 8.28766, 264.80383, 346.60999, 14.34385, -11.57926, -20.75012, 16.75081, 220.82297, 376.10627, 14.8609, -23.08237, -5.62162, 8.73167, 169.26316, 433.49203, 4.17528, -9.18073, -7.14828, 15.71785, 154.2201, 460.46334, 2.89627, -17.7631, -5.24907, 32.19306, 138.7177, 511.99575, -11.36756, -30.77077, 25.3903, 68.72885, 147.21531, 605.76408, -62.64356, -22.39717, 9.6439, 3.44802, 289.95215, 738.78427, -10.13422, -2.43406, 25.56095, 6.13929, 318.88995, 747.73645, -24.8094, -1.54976, 49.83731, 3.11318, 392.15311, 758.18066, -49.23102, 9.84097, 14.63913, -2.92627, 539.13876, 747.27736, -12.91746, 4.37647, 6.99622, -2.37034, 581.97129, 736.83316, -6.47326, 2.76438, 10.35075, -4.42024, 601.60766, 728.91392, -10.80541, 4.30075, 12.93981, -5.15028, 632.84211, 715.94474, -13.34759, 6.15715, 11.19846, -5.16577, 673.72249, 701.13921, -10.37712, 5.66597, 20.36706, -11.12054, 705.8756, 684.15303, -20.32746, 12.3419, 6.02249, -3.65658, 766.50718, 649.26249, -6.16443, 3.69669, 14.81762, -8.88585, 785.33971, 638.12965, -13.9521, 8.76523, 8.05238, -5.05881, 828.28708, 611.38789, -7.9885, 5.1437, 5.96199, -3.83886, 852.40191, 596.23804, -5.84041, 3.91043, 15.87815, -10.63117, 870.20096, 584.30181, -15.47062, 11.28755, 13.36137, -9.74862, 916.9378, 551.82147, -13.39812, 10.04325, 7.74373, -5.80472, 957.12919, 522.6695, -7.96134, 5.6948, 11.63439, -8.32215, 980.09569, 505.339, -11.72504, 8.33839, 4.95015, -3.52035, 1015.69378, 481.00744, -4.49082, 3.97944, 5.84941, -5.18332, 1027.29187, 471.94049, -6.77221, 3.05486, 8.73562, -3.94053, 1044.63158, 458.28268, -9.87249, 0.69379, 9.66048, -0.67889, 1073.79904, 454.49522, -9.30987, 0.52955, 23.18015, -1.31849, 1102.27751, 451.62593, -21.22746, -9.85037, 13.78454, 6.39656, 1170.94737, 465.16897, -10.99047, -10.61436, 6.74381, 6.51303, 1211.94258, 492.94368, -5.677, -7.41401, 4.16411, 5.43821, 1230.43062, 514.75027, -3.9601, -5.63039, 5.51768, 7.84492, 1243.17703, 531.85122, -5.2377, -8.04771, 5.04916, 7.75801, 1258.79426, 555.37938, -4.32043, -7.66841, 3.3639, 5.97064, 1273.72249, 578.56323, -2.38544, -6.80363, 7.75788, 22.12656, 1282.10526, 597.38576, -0.94341, -23.94984, 0.46951, 11.91932, 1295.77033, 669.46227, 0.93891, -11.35477, -2.90083, 35.08143, 1294.50718, 704.92667, 15.70881, -31.69168, -6.1621, 12.43171, 1267.17703, 805.5813, 8.02548, -11.11511, -26.76868, 37.07404, 1246.04785, 841.16047, 41.30458, -14.87662, -21.26422, 7.65871, 1140.51675, 919.77896, 23.15652, -0.77147, -28.1797, 0.93882, 1072.30622, 933.20723, 25.05088, 13.40395, -6.50121, -3.47859, 994.90909, 918.17216, 6.04188, 4.09071, -9.79132, -6.62931, 984, 911.28587, 5.77468, 8.88828, -2.69251, -4.14427, 960.22967, 891.54516, 2.69251, 7.81696, 0, 0, 955.4067, 880.29756)
+}
+point_count = 57
+
+[sub_resource type="Curve2D" id="Route_B"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, -3.92418, 10.36553, 1598.4689, 563.52816, 3.96194, -5.81601, -10.67502, 15.6706, 1589.51196, 582.58023, 19.02081, -4.63286, -2.93446, 0.71474, 1544.26794, 611.50266, 2.93446, -0.40868, -9.47058, 1.31897, 1530.48804, 614.25717, 9.47597, 0.68741, -42.76587, -3.10232, 1502.00957, 614.83103, 35.9312, 22.82265, -10.44083, -6.63177, 1381.55024, 570.75877, 9.65572, 7.48413, -8.85315, -6.86206, 1352.38278, 549.87035, 7.48532, 8.03157, -4.97775, -5.34101, 1325.05263, 527.60468, 4.38337, 6.07279, -6.57419, -9.10799, 1311.95024, 510.02168, 6.46702, 9.09269, -8.41588, -11.83281, 1303.23445, 498.28055, 4.79255, 14.37, -4.94366, -14.82309, 1282.40383, 459.06312, -2.96567, 15.92004, 8.69855, -46.69479, 1278.91292, 413.3152, -39.2932, 15.00915, 18.40647, -7.03087, 1369.8488, 321.8882, -19.05517, 2.74468, 12.2912, -1.77041, 1426.56459, 307.50733, -12.44843, 0.37375, 33.69171, -1.01155, 1462.71388, 304.58066, -32.90268, -7.54742, 29.2056, 6.69936, 1562.87081, 313.09671, -26.53059, -15.01819, 24.26833, 13.73759, 1649.56938, 346.26567, -19.17712, -20.0188, 32.33908, 33.75842, 1715.94258, 396.19129, -7.23934, -48.47782, 1.1198, 7.49866, 1779.44498, 522.32519, -0.05641, -7.6671, 0.12647, 17.19121, 1781.62679, 545.6238, 5.33684, -17.39901, -5.06169, 16.50198, 1773.01435, 601.28799, 9.11199, -14.57143, -8.79383, 14.06265, 1752.57416, 645.70457, 11.0737, -10.95253, -51.48102, 50.91769, 1723.29187, 682.77577, 66.3111, -4.11013, -75.46994, 4.67782, 1530.25837, 760.36132, 68.76791, 24.50423, -6.55719, -2.33654, 1306.44976, 728.34006, 6.04632, 2.66118, -6.35701, -2.79793, 1287.27273, 720.65037, 6.52604, 2.6552, -6.84354, -2.78439, 1268.21053, 712.04251, 6.93647, 2.37018, -13.54767, -4.62922, 1248.11483, 705.27099, 12.67305, 6.84666, -19.36618, -10.46264, 1209.07177, 686.56323, 18.26704, 11.30216, -13.91383, -8.60875, 1153.49282, 654.31243, 13.81153, 8.89308, -35.42406, -22.80914, 1111.46411, 628.60361, 34.16612, 24.3431, -11.68848, -8.32796, 1005.35885, 555.83847, 11.30059, 8.5565, -7.62947, -5.77683, 971.36842, 529.44102, 7.71177, 5.57089, -11.63636, -8.40597, 948.63158, 512.34006, 12.0196, 7.70659, -16.09446, -10.31926, 912.57416, 488.35282, 17.81455, 6.84811, -6.95416, -2.67326, 861.70335, 461.26674, 7.26755, 1.71258, -30.94504, -7.29211, 841.03349, 455.06908, 30.07463, -11.71778, -15.89187, 6.19184, 748.36364, 460.11902, 12.18702, -11.77452, -8.85369, 8.55402, 699.21531, 490.99256, 6.94922, -10.0759, -1.35616, 1.96634, 677.39713, 519.68544, 1.37799, -1.95112, -1.37799, 1.95112, 673.26316, 525.53879, 1.38705, -1.94469, -6.83725, 9.58604, 669.12919, 531.39214, 7.14683, -9.65274, -4.07134, 5.49889, 648.57416, 560.31456, 3.67994, -5.68417, -3.7454, 5.78527, 636.05742, 577.41552, 2.52414, -6.65102, -7.76182, 20.4521, 626.75598, 596.23804, 1.02659, -21.54688, -0.47453, 9.95979, 612.63158, 666.70776, -0.95471, -10.17811, 1.61003, 17.16449, 613.89474, 695.85972, -4.21674, -16.72204, 4.48439, 17.78345, 621.47368, 746.93305, -7.26667, -15.38006, 24.2461, 51.3174, 639.84689, 799.84272, -53.96205, -22.04234, 18.03015, 7.36493, 762.25837, 915.07333, -19.48234, -3.29768, 9.34477, 1.58174, 816.689, 930.33794, -9.3395, -0.37639, 19.47724, 0.78496, 845.16746, 933.66631, -17.09883, 6.64601, 8.49107, -3.30033, 905.68421, 924.25505, -7.10723, 4.65925, 9.51146, -6.23538, 928.53589, 912.20404, -5.01297, 8.60466, 2.56762, -4.40726, 951.38756, 892.23379, -2.10829, 8.69206, 0, 0, 955.4067, 880.29756)
+}
+point_count = 56
+
+[sub_resource type="Curve2D" id="Route_Boss"]
+bake_interval = 2.0
+_data = {
+"points": PackedVector2Array(0, 0, -1.14151, 15.21207, 960, 285.78108, 7.15648, -10.62383, -5.35416, 7.94828, 951.04306, 319.52391, 7.79965, -5.32564, -28.78883, 19.65717, 930.60287, 338.9203, 35.2011, -3.40475, -14.18411, 1.37193, 823.11962, 369.21998, 14.02272, -0.0916, -20.94773, 0.13684, 780.2756, 371.82529, 20.91917, 2.20896, -39.36561, -4.15681, 715.8201, 367.90011, 37.52922, 11.74831, -17.60707, -5.51179, 599.27656, 346.74772, 17.6617, 6.71522, -23.80521, -9.05107, 545.24785, 326.65122, 25.71318, 3.15719, -9.34151, -1.147, 471.24976, 306.49734, 9.47929, 0.2232, -45.32595, -1.06723, 443.06986, 304.75282, 42.21583, -16.14356, -11.20147, 4.2835, 303.27273, 328.24655, 10.62682, -5.5498, -33.10354, 17.28816, 271.23445, 343.28162, 24.59157, -31.30833, -10.68158, 13.59907, 182.8134, 414.32519, 6.95606, -15.2952, -7.14828, 15.71785, 154.2201, 460.46334, 2.89627, -17.7631, -5.81523, 35.66541, 138.7177, 511.99575, -13.61282, -33.49068, 13.6356, 33.54673, 150.08612, 613.10946, -26.39979, -22.03083, 24.15099, 20.15419, 210.48804, 694.59724, -27.95922, -9.99636, 9.6439, 3.44802, 289.95215, 738.78427, -10.13422, -2.43406, 57.00652, 13.69196, 318.88995, 747.73645, -55.80874, 7.02729, 21.97428, -2.76694, 494.69856, 754.62274, -21.92464, 5.12481, 6.96201, -1.62735, 561.1866, 742.45696, -6.64559, 2.25155, 6.99622, -2.37034, 581.97129, 736.83316, -6.47326, 2.76438, 10.35075, -4.42024, 601.60766, 728.91392, -10.80541, 4.30075, 12.93981, -5.15028, 632.84211, 715.94474, -13.34759, 6.15715, 11.19846, -5.16577, 673.72249, 701.13921, -10.37712, 5.66597, 8.06602, -4.40409, 705.8756, 684.15303, -7.91731, 4.52177, 10.05422, -5.74221, 730.10526, 670.49522, -10.11473, 6.10376, 31.12654, -18.78339, 760.42105, 653.04995, -29.52275, 19.00936, 5.96199, -3.83886, 852.40191, 596.23804, -5.84041, 3.91043, 9.89344, -6.62412, 870.20096, 584.30181, -9.73439, 6.7723, 9.7817, -6.80522, 899.59809, 564.33156, -9.55706, 6.87743, 11.465, -8.25041, 928.42105, 543.55792, -11.24658, 8.3731, 11.29009, -8.4055, 962.75598, 518.76727, -11.87965, 8.21644, 5.27992, -3.6518, 997.20574, 493.63231, -4.85121, 3.82014, 4.93515, -3.88624, 1008.73493, 485.47205, -4.583, 4.17699, 5.44938, -4.96662, 1019.24211, 476.23294, -5.2986, 5.19406, 8.39649, -8.23083, 1034.8134, 461.69139, -8.44904, 8.24507, 58.69719, -57.28019, 1059.99617, 436.45313, -77.01439, 16.8439, 40.08524, -8.76709, 1237.86029, 356.15898, -41.18362, 11.05392, 11.93849, -3.20436, 1357.09091, 325.95112, -11.69861, 3.0891, 13.96551, -3.68769, 1392.39043, 316.52837, -14.09204, 2.08702, 26.42947, -3.91419, 1434.44211, 307.01382, -26.84013, -2.81239, 50.70887, 5.31343, 1520.26794, 306.21041, -44.61211, -27.46964, 19.55593, 12.04145, 1662.54545, 353.95537, -15.5749, -16.25847, 16.8211, 17.55937, 1715.94258, 396.19129, -10.92271, -21.64877, 12.29946, 24.3775, 1758.88995, 457.02019, -0.21273, -28.91591, 0.07428, 10.09626, 1781.62679, 545.6238, 1.80716, -10.53617, -4.34809, 25.3504, 1778.64115, 577.41552, 13.61539, -21.77304, -8.79383, 14.06265, 1752.57416, 645.70457, 11.0737, -10.95253, -16.23492, 16.05727, 1723.29187, 682.77577, 20.42373, -10.97835, -62.95642, 33.84093, 1666.90909, 723.63443, 67.61392, 4.32499, -28.36959, -1.81469, 1463.54067, 760.13177, 29.36831, 6.39132, -16.31026, -3.54954, 1375.57895, 748.08077, 16.09706, 5.05259, -9.4115, -2.95411, 1327.00478, 735.11158, 8.54036, 3.32368, -10.84622, -4.22106, 1299.90431, 725.92986, 10.94896, 4.45473, -6.84354, -2.78439, 1268.21053, 712.04251, 6.93647, 2.37018, -4.16461, -1.42304, 1248.11483, 705.27099, 4.16461, 1.88213, -12.71016, -5.74415, 1234.79426, 699.87673, 12.02996, 6.72879, -8.42977, -4.71507, 1196.44019, 679.67694, 8.03427, 4.77255, -8.09432, -4.80822, 1171.63636, 665.44527, 8.01635, 4.80725, -10.02774, -6.01345, 1147.52153, 650.63974, 9.86612, 6.16305, -10.02761, -6.26393, 1117.43541, 632.39107, 9.99547, 6.69244, -13.6243, -9.12211, 1087.69378, 612.87991, 13.6838, 9.56029, -11.98255, -8.3717, 1046.1244, 584.53135, 11.62458, 8.16739, -8.95291, -6.29028, 1011.21531, 559.85547, 8.7998, 6.59634, -9.71111, -7.27946, 999.61722, 551.59192, 9.4663, 7.16763, -7.62947, -5.77683, 971.36842, 529.44102, 7.71177, 5.57089, -9.64129, -6.96475, 948.63158, 512.34006, 9.90355, 6.41032, -12.2867, -7.95287, 918.66029, 492.25505, 12.88442, 6.55376, -8.65414, -4.402, 881.45455, 470.21892, 9.0915, 2.97798, -34.13724, -11.18189, 854.92823, 458.85654, 34.04006, -13.2628, -6.79725, 2.64837, 748.36364, 460.11902, 6.45893, -3.66393, -10.05255, 5.70247, 728.72727, 469.75983, 8.18004, -7.90318, -8.85369, 8.55402, 699.21531, 490.99256, 6.94922, -10.0759, -4.04576, 5.86608, 677.39713, 519.68544, 4.0452, -5.69443, -6.78152, 9.54636, 664.99522, 537.13071, 7.10382, -9.49871, -4.30275, 5.75332, 644.32536, 565.93836, 3.25186, -6.10112, -6.35943, 11.93154, 632.49761, 583.38363, 3.16715, -13.90543, -3.08111, 13.52767, 618.7177, 624.12752, 0.66478, -13.95291, -0.57499, 12.06847, 612.63158, 666.70776, -1.25491, -12.34952, 0.98486, 9.69195, 614.58373, 703.2051, -1.72112, -9.49851, 2.25286, 12.4331, 618.37321, 732.47184, -3.6706, -11.29557, 8.4701, 26.06514, 627.55981, 767.59192, -15.76315, -22.14801, 13.60046, 19.10933, 660.86124, 835.19235, -18.61431, -14.25019, 32.25541, 24.69314, 708.17225, 883.85547, -41.56738, -7.0359, 9.34477, 1.58174, 816.689, 930.33794, -9.3395, -0.37639, 19.47724, 0.78496, 845.16746, 933.66631, -17.09883, 6.64601, 12.26539, -4.76734, 905.68421, 924.25505, -7.3162, 8.79763, 1.79851, -2.16268, 948.28708, 896.93943, -0.57363, 1.7036, 0.82913, -2.46241, 953.56938, 887.87248, -0.61244, 2.52497, 0, 0, 955.4067, 880.29756)
+}
+point_count = 91
+
+[sub_resource type="Resource" id="SecondeVoie"]
+script = ExtResource("voie")
+identifiant = "Portail_B"
+ouverture = 1
+courbe = SubResource("Route_B")
+
+[sub_resource type="Resource" id="VoieRoyale"]
+script = ExtResource("voie")
+identifiant = "Portail_Boss"
+ouverture = 15
+exclusive = true
+courbe = SubResource("Route_Boss")
+
+[node name="Couronne" instance=ExtResource("base")]
+texture_filter = 4
+scale = Vector2(0.6, 0.6)
+zoom_enabled = true
+cadrage_integral = true
+serre_fixe = true
+echelle_tours = 1.15
+skin = ExtResource("skin")
+
+[node name="Decor" type="Node2D" parent="." index="0"]
+scale = Vector2(1.6666667, 1.6666667)
+
+[node name="Ile" type="Sprite2D" parent="Decor"]
+material = SubResource("Lacs")
+scale = Vector2(1.1483254, 1.1477152)
+texture = ExtResource("terrain")
+centered = false
+offset = Vector2(-320, -160)
+script = ExtResource("animation")
+
+[node name="Chemin" parent="." index="1"]
+scale = Vector2(1.6666667, 1.6666667)
+curve = SubResource("Route_A")
+identifiant = "Portail_A"
+relief_actif = false
+illustration = ExtResource("piste_vagues")
+cadre_illustration = Rect2(73.492823, 258.2359192, 1771.8660287, 721.9128587)
+signature_illustration = 4179909416
+profil = ExtResource("nacre")
+projection_y = 0.68
+largeur = 76
+cadre_jouable = Rect2(0, 108, 1920, 852)
+voies = Array[ExtResource("voie")]([SubResource("SecondeVoie"), SubResource("VoieRoyale")])
+
+[node name="Socles" parent="." index="2"]
+
+[node name="Socle_01" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(195.215311, 581.5090329)
+orientation = 1
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_01"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 0
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_01/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 0
+
+[node name="Socle_02" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(3002.8708134, 581.5090329)
+orientation = 3
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_02"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 1
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_02/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 1
+
+[node name="Socle_03" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(643.062201, 663.7619554)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_03"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 2
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_03/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 2
+
+[node name="Socle_04" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2555.0239234, 663.7619554)
+orientation = 7
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_04"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 3
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_04/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 3
+
+[node name="Socle_05" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(865.0717703, 795.749203)
+orientation = 1
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_05"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 4
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_05/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 4
+
+[node name="Socle_06" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2329.1866029, 795.749203)
+orientation = 3
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_06"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 5
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_06/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 5
+
+[node name="Socle_07" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1320.5741627, 893.3049947)
+orientation = 1
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_07"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 6
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_07/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 6
+
+[node name="Socle_08" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1875.5980861, 893.3049947)
+orientation = 3
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_08"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 7
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_08/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 7
+
+[node name="Socle_09" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(840.1913876, 1078.8522848)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_09"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 8
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_09/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 8
+
+[node name="Socle_10" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2344.4976077, 1078.8522848)
+orientation = 7
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_10"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 9
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_10/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 9
+
+[node name="Socle_11" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1466.0287081, 1088.4165781)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_11"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 10
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_11/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 10
+
+[node name="Socle_12" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1724.4019139, 1088.4165781)
+orientation = 7
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_12"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 11
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_12/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 11
+
+[node name="Socle_13" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1259.3301435, 1260.5738576)
+orientation = 5
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_13"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 12
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_13/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 12
+
+[node name="Socle_14" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(1931.1004785, 1260.5738576)
+orientation = 7
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_14"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 13
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_14/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 13
+
+[node name="Socle_15" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(687.0813397, 1402.1253985)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_15"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 14
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_15/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 14
+
+[node name="Socle_16" parent="Socles" instance=ExtResource("socle")]
+position = Vector2(2514.8325359, 1402.1253985)
+orientation = 6
+
+[node name="Support" type="Sprite2D" parent="Socles/Socle_16"]
+show_behind_parent = true
+scale = Vector2(1.9138756, 1.9128587)
+texture = ExtResource("socles_vagues")
+centered = false
+offset = Vector2(-68, -32)
+hframes = 4
+vframes = 4
+frame = 15
+
+[node name="Croix" type="Sprite2D" parent="Socles/Socle_16/Support"]
+texture = ExtResource("croix")
+hframes = 4
+vframes = 4
+frame = 15
+
+[node name="Acces" type="Node2D" parent="." index="3"]
+
+[node name="Entree" type="Node2D" parent="Acces"]
+position = Vector2(528.2296651, 939.2136026)
+scale = Vector2(1.9138756, 1.9128587)
+
+[node name="Portail_01" type="Sprite2D" parent="Acces/Entree"]
+texture = ExtResource("portail_A_vagues")
+centered = false
+offset = Vector2(-76, -105)
+
+[node name="Entree2" type="Node2D" parent="Acces"]
+position = Vector2(2664.1148325, 939.2136026)
+scale = Vector2(1.9138756, 1.9128587)
+
+[node name="Portail_02" type="Sprite2D" parent="Acces/Entree2"]
+texture = ExtResource("portail_B_vagues")
+centered = false
+offset = Vector2(-80, -105)
+
+[node name="Entree3" type="Node2D" parent="Acces"]
+position = Vector2(1600, 476.3018066)
+scale = Vector2(1.9138756, 1.9128587)
+
+[node name="Portail_03" type="Sprite2D" parent="Acces/Entree3"]
+texture = ExtResource("portail_Boss_vagues")
+centered = false
+offset = Vector2(-180, -249)
+
+[node name="Sortie" type="Node2D" parent="Acces"]
+position = Vector2(1592.3444976, 1467.162593)
+scale = Vector2(1.9138756, 1.9128587)
+
+[node name="Serre_01" type="Sprite2D" parent="Acces/Sortie"]
+texture = ExtResource("serre_vagues")
+centered = false
+offset = Vector2(-114, -145)
+
+[node name="Portee" parent="." index="4"]
+surligner_passages = true
+
+[node name="Sacre" type="Node2D" parent="."]
+z_index = 8
+scale = Vector2(1.9138756, 1.9128587)
+script = ExtResource("sacre")
+
+[connection signal="animate" from="." to="Decor/Ile" method="actualiser"]
+[connection signal="animate" from="." to="Sacre" method="actualiser"]
+[connection signal="partie_liee" from="." to="Decor/Ile" method="lier"]
+[connection signal="partie_liee" from="." to="Sacre" method="lier"]

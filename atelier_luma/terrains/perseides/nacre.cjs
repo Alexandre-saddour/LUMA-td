@@ -24,8 +24,16 @@ function prolonger(terrain, ciel, carte) {
         let valeur
         if (y < 0) {
           const fond = couleur(ciel, (x + w + Math.floor(-y / 55) * 387) % w, -y % 55, c)
-          const inclinaison = carte === 'I' ? 1.5 : 4.2
-          valeur = meler(couleur(terrain, x + y * inclinaison, 0, c), fond, transition(-y / 45))
+          if (carte === 'J') {
+            // Le bord supérieur coupe l'astre en plein disque. Prolonger la
+            // courbure de ses fragments derrière le compteur de vagues.
+            const rayon = 1 + .0036 * y - .000017 * y * y
+            const sommet = couleur(terrain, 836 + (x - 836) / rayon, -y * .22, c)
+            valeur = meler(sommet, fond, transition((-y - 46) / 110))
+          } else {
+            const inclinaison = carte === 'I' ? 1.5 : 4.2
+            valeur = meler(couleur(terrain, x + y * inclinaison, 0, c), fond, transition(-y / 45))
+          }
           // La calotte de Saturne dépasse d'une dizaine de pixels au nord.
           if (carte === 'G' && x < 450) {
             const rayon = 66 * Math.sqrt(Math.max(0, 1 + y / 10))
@@ -107,6 +115,9 @@ function compiler(carte, nom) {
   }
 }
 
-compiler('G', 'spirale')
-compiler('H', 'orbites')
-compiler('I', 'detroit')
+module.exports = prolonger
+if (require.main === module) {
+  compiler('G', 'spirale')
+  compiler('H', 'orbites')
+  compiler('I', 'detroit')
+}

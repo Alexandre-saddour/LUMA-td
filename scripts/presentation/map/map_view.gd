@@ -206,7 +206,7 @@ func bind(game: Simulation, collection: SkinCollection = null) -> void:
 	if _portails.is_empty():
 		_installer_portails(game.board)
 	for i in _portails.size():
-		_portails[i].reinitialiser(i < game.open_portals)
+		_portails[i].reinitialiser(game.portal_open(i))
 	portee.skin = skin
 	game.events.built.connect(_preparer_pose)
 	game.events.sold.connect(_retirer_tour)
@@ -313,9 +313,8 @@ func actualiser(game: Simulation, choix: int, survol: int, achat: String, delta:
 			_ruines[i].queue_free()
 			_ruines[i] = null
 	_afficher_creatures(game)
-	var ouverts := game.open_portals
 	for i in _portails.size():
-		_portails[i].actualiser(delta, game.state == "ready", i < ouverts)
+		_portails[i].actualiser(delta, game.state == "ready", game.portal_open(i))
 	effets.actualiser(tour.target if tour else null, tour.second_target if tour else null)
 	$Chemin.animer(game.time)
 	animate.emit(game.time, delta, cible)

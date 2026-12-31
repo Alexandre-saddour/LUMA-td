@@ -13,6 +13,7 @@ const Empreinte := preload("terrain/empreinte.gd")
 const CADRE_ILLUSTRATION := Rect2(80, 128, 1760, 720)
 
 @export var identifiant := "Portail_01"
+@export var cadre_jouable := BoardLayout.TERRAIN
 ## Les deux habillages partagent les mêmes repères et la même simulation.
 @export var relief_actif := true:
 	set(value):
@@ -230,10 +231,12 @@ func animer(temps: float) -> void:
 
 func plateau() -> BoardLayout:
 	var board := BoardLayout.new(PathSampler.from_curve(curve, projection_y, transform), identifiant)
-	board.bounds = transform * BoardLayout.TERRAIN
+	board.bounds = transform * cadre_jouable
 	for voie in voies:
 		if voie:
 			board.add_route(PathSampler.from_curve(voie.courbe, projection_y, transform), voie.ouverture, voie.identifiant)
+			if voie.exclusive and board.exclusive_portal == -1:
+				board.exclusive_portal = board.routes.size() - 1
 	return board
 
 func _draw() -> void:

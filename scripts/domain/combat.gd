@@ -15,6 +15,10 @@ var effects := preload("res://scripts/domain/module_effects.gd").new()
 var abilities := preload("res://scripts/domain/abilities.gd").new()
 var constellations := preload("res://scripts/domain/constellations.gd").new()
 
+func set_routes(routes: Array[GroundPath]) -> void:
+	_route = routes[0]
+	_routes.assign(routes)
+
 func _init(path: GroundPath, events: MatchEvents, bounds := BoardLayout.TERRAIN, routes: Array[GroundPath] = []) -> void:
 	_route = path
 	_routes.assign(routes if not routes.is_empty() else [path])

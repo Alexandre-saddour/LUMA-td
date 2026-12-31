@@ -35,9 +35,15 @@ var current_wave: WaveRun:
 	get:
 		return waves[wave - 1] if wave > 0 else null
 ## En préparation, montrer les entrées de la vague à lancer.
+var first_portal: int:
+	get:
+		return board.first_portal(wave + int(state == "ready"))
 var open_portals: int:
 	get:
 		return board.open_portals(wave + int(state == "ready"))
+var open_routes: Array[GroundPath]:
+	get:
+		return board.routes.slice(first_portal, first_portal + open_portals)
 ## Une vague de campagne sans élimination ne verse ni prime ni rente.
 var wave_defended: bool:
 	get:
@@ -104,7 +110,13 @@ func _init(definition: LevelDefinition, layout: BoardLayout, campaign: CampaignD
 	_refresh_constellations()
 
 func _refresh_constellations() -> void:
-	constellations.refresh(board, open_portals, towers, _city)
+	var routes := open_routes
+	if board.exclusive_portal >= 0:
+		_combat.set_routes(routes)
+	constellations.refresh(routes, towers, _city)
+
+func portal_open(index: int) -> bool:
+	return index >= first_portal and index < first_portal + open_portals
 
 func build_cost(definition: TowerDefinition) -> int:
 	return _shop.build_cost(definition, wave > 0)
@@ -206,7 +218,7 @@ func _create(species: Species, power: float, distance: float, route: GroundPath)
 
 func _spawn(species: Species, power: float, index: int) -> void:
 	# Les renforts n’avancent pas la rotation. Le calendrier reste commun.
-	var mob := _create(species, power, 0, board.routes[index % open_portals])
+	var mob := _create(species, power, 0, board.routes[first_portal + index % open_portals])
 	var spec := current_wave.definition
 	mob.armor = spec.armor
 	mob.momentum_armor = spec.momentum_armor
@@ -217,7 +229,7 @@ func _spawn(species: Species, power: float, index: int) -> void:
 	events.spawned.emit(mob)
 
 func reinforce(species: Species, distance: float, source: MobState = null, spacing := 0.0) -> MobState:
-	var mob := _create(species, current_wave.definition.power, distance, source.route if source else board.route)
+	var mob := _create(species, current_wave.definition.power, distance, source.route if source else board.routes[first_portal])
 	mob.summoned = true
 	# Seuls les suivants et les bourgeons disparaissent avec leur porteur.
 	if spacing > 0 or species.id == "bourgeon":
@@ -318,7 +330,7 @@ func step(dt: float) -> void:
 	if thread_active:
 		# Le fil peut tuer et déclencher des réactions avant l’arrivée à la serre.
 		_combat.time = time
-		_combat.effects.set_context(board.route, mobs, towers, time)
+		_combat.effects.set_context(board.routes[first_portal], mobs, towers, time)
 	# Les naissances de ce pas commencent à avancer au pas suivant.
 	for i in mobs.size():
 		var mob := mobs[i]

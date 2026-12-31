@@ -27,6 +27,9 @@ var _orbit_angle := 0.0
 ## Le même bouton reste éclairé au clavier, même au repos.
 var keyboard_selection := false
 var notices: Notices
+## Pendant une transformation du terrain, les avis conservent leur temps
+## de lecture. Le joueur garde les commandes et les indicateurs de combat.
+var differer_avis := false
 var _session: GameSession
 var _level: LevelDefinition
 var _revision := []
@@ -250,7 +253,7 @@ func refresh() -> void:
 		t, t.level if t else 0, t.specialization if t else "", t.priority if t else "", t.prioritize_strategic if t else false,
 		t.kills if t else 0, t.boosted_until > 0 if t else false,
 		_session.selected_broken, g.can_repair(_session.chosen) if _session.selected_broken else false,
-		notices.label, notices.alert, notices.opacity, achievement_toast.active,
+		differer_avis, notices.label, notices.alert, notices.opacity, achievement_toast.active,
 		achievement_toast.notice_y() if notices.label else 0.0,
 	]
 	if _session.modal == "settings":
@@ -420,7 +423,7 @@ func _draw() -> void:
 			move_draw(margin + Vector2(0, _intro_shift(0.48, 0.62, 160.0) + dock_shift))
 			_wave_button(n, g.state == "wave")
 		move_draw(Vector2(0, -margin.y))
-		if notices.label:
+		if notices.label and not differer_avis:
 			_toast(notices.label, notices.alert, notices.opacity)
 	_draw_alpha = 1.0
 	move_draw(Vector2.ZERO)

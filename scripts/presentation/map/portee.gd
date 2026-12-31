@@ -61,6 +61,7 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 	if guider_avant_depart and g.wave == 0 and rayon <= 0.0:
 		distance = g.time * 390.0
 	var ouverts := g.open_portals
+	var changement := _ouverts != ouverts and g.board.exclusive_portal >= 0
 	var en_vague := g.state == "wave"
 	if _guide != distance or _ouverts != ouverts or _en_vague != en_vague or (not surligner_passages and not en_vague):
 		_ouverts = ouverts
@@ -68,12 +69,12 @@ func actualiser(g: Simulation, choix: int, survol: int, achat: String) -> void:
 		_guide = distance
 		queue_redraw()
 	var couleur := skin.towers[type].color if type else Color.WHITE
-	if nouvelle_carte or precedent != index or rayon != _rayon or couleur != _couleur:
+	if nouvelle_carte or changement or precedent != index or rayon != _rayon or couleur != _couleur:
 		_couleur = couleur
 		_rayon = rayon
 		_passages.clear()
 		if (surligner_passages or is_inf(_rayon)) and _rayon > 0.0:
-			for route in partie.board.routes:
+			for route in (partie.open_routes if partie.board.exclusive_portal >= 0 else partie.board.routes):
 				_reperer_passages(route, partie.board.slots[index])
 		_traces.queue_redraw()
 		_pointilles.visible = _rayon > 0.0 and is_finite(_rayon)
@@ -128,9 +129,9 @@ func _draw() -> void:
 		return
 	for i in _ouverts:
 		if _guide >= 0.0:
-			_guider(partie.board.routes[i])
+			_guider(partie.board.routes[partie.first_portal + i])
 		elif not surligner_passages:
-			_fleches(partie.board.routes[i])
+			_fleches(partie.board.routes[partie.first_portal + i])
 	if _pointilles.visible:
 		draw_set_transform(partie.board.slots[index], 0, Vector2(1.0, partie.board.route.y_scale))
 		draw_circle(Vector2.ZERO, _rayon, Color("0b75d142") if surligner_passages else Color(_couleur, 0.17))

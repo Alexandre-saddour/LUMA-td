@@ -2,7 +2,9 @@ extends Control
 
 const JARDIN := "res://scenes/niveau_01.tscn"
 const VIGNETTES := preload("res://assets/atlas/nacre/cartes_bis.webp")
-const CARTES_BIS := ["La pluie des Perséides", "La Spirale de Nacre", "Les Orbites jumelles", "Le Détroit de l’infini"]
+const COURONNE := preload("res://assets/atlas/nacre/couronne/vignettes.webp")
+const CARTES_BIS := ["La pluie des Perséides", "La Spirale de Nacre", "Les Orbites jumelles",
+	"Le Détroit de l’infini", "La Couronne de l’infini"]
 const CHARGEMENT := preload("res://scenes/chargement.tscn")
 const POLICE := preload("res://assets/hud/nacre/Nunito-Black.woff2")
 const FORMAT := Vector2(3840, 2160)
@@ -25,6 +27,7 @@ var stockage: Preferences
 var session: GameSession
 var plein_ecran: CheckButton
 var origine: Button
+var apercu: Node2D
 var temps := 0.0
 
 
@@ -68,9 +71,17 @@ func _adapter() -> void:
 	menu.position = illustration.position + Vector2(660, 1000) * facteur - menu.size * facteur
 	dialogue.scale = menu.scale
 	_centrer_dialogue()
+	if apercu:
+		apercu.scale = menu.scale
+		apercu.position = illustration.position
 
 
 func _process(delta: float) -> void:
+	if apercu:
+		var sacre := apercu.get_node("Couronne/Sacre")
+		sacre.son(session.sound_volume, session.mute_in_background and not get_window().has_focus())
+		sacre.actualiser(0.0, delta, Vector2.ZERO)
+		return
 	# Sur macOS, le mode de la fenêtre change après le signal de redimensionnement.
 	if plein_ecran and plein_ecran.is_visible_in_tree():
 		plein_ecran.set_pressed_no_signal(GameWindow.is_fullscreen(get_window()))
@@ -161,24 +172,62 @@ func _centrer_dialogue() -> void:
 func _choisir_carte() -> void:
 	if not cartes_bis.get_child_count():
 		var taille := VIGNETTES.get_size() / 2
-		for i in CARTES_BIS.size():
+		for i in CARTES_BIS.size() + 1:
+			var lecture := i == CARTES_BIS.size()
 			var vignette := AtlasTexture.new()
-			vignette.atlas = VIGNETTES
-			vignette.region = Rect2(Vector2(i % 2, floori(i / 2.0)) * taille, taille)
+			vignette.atlas = VIGNETTES if i < 4 else COURONNE
+			vignette.region = Rect2(Vector2(i % 2, 1 if i in [2, 3] else 0) * taille, taille)
 			var choix := Button.new()
-			_styliser(choix)
+			_styliser(choix, lecture)
 			choix.add_theme_font_size_override("font_size", 28)
 			choix.add_theme_constant_override("h_separation", 9)
 			choix.custom_minimum_size = taille + Vector2(32, 82)
-			choix.text = "%d bis · %s" % [i + 1, CARTES_BIS[i]]
 			choix.icon = vignette
 			choix.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			choix.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			choix.pressed.connect(_jouer.bind(false, "res://scenes/niveau_%02d_bis.tscn" % (i + 1)))
+			if lecture:
+				choix.text = "5 bis · Voir la transformation"
+				choix.pressed.connect(_voir_sacre)
+			else:
+				choix.text = "%d bis · %s" % [i + 1, CARTES_BIS[i]]
+				choix.pressed.connect(_jouer.bind(false, "res://scenes/niveau_%02d_bis.tscn" % (i + 1)))
 			cartes_bis.add_child(choix)
 	_ouvrir($Menu/CarteBis, "Cartes bis", "Sauvegardes séparées  ·  I pour masquer l’interface")
 	cartes_bis.show()
 	cartes_bis.get_child(0).grab_focus()
+
+
+func _voir_sacre() -> void:
+	$Voile.hide()
+	illustration.hide()
+	apercu = Node2D.new()
+	add_child(apercu)
+	apercu.add_child(load("res://scenes/couronne.tscn").instantiate())
+	var sacre := apercu.get_node("Couronne/Sacre")
+	for i in 2:
+		var bouton := Button.new()
+		_styliser(bouton, i == 1)
+		bouton.text = "Retour" if i == 0 else "Revoir"
+		bouton.size = Vector2(232, 72)
+		bouton.position = Vector2(708 + i * 272, 984)
+		bouton.z_index = 10
+		apercu.add_child(bouton)
+		if i == 0:
+			bouton.pressed.connect(_fermer_apercu)
+		else:
+			bouton.pressed.connect(sacre.jouer)
+			bouton.grab_focus()
+	_adapter()
+	sacre.son(session.sound_volume, session.mute_in_background and not get_window().has_focus())
+	sacre.jouer()
+
+
+func _fermer_apercu() -> void:
+	apercu.queue_free()
+	apercu = null
+	illustration.show()
+	$Voile.show()
+	cartes_bis.get_child(-1).grab_focus()
 
 
 func _ouvrir(bouton: Button, titre: String, message := "", confirmation := false) -> void:
@@ -203,7 +252,10 @@ func _fermer() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if $Voile.visible and event.is_action_pressed("ui_cancel"):
+	if apercu and event.is_action_pressed("ui_cancel"):
+		_fermer_apercu()
+		get_viewport().set_input_as_handled()
+	elif $Voile.visible and event.is_action_pressed("ui_cancel"):
 		_fermer()
 		get_viewport().set_input_as_handled()
 

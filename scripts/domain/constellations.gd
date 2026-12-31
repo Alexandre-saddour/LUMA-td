@@ -10,7 +10,7 @@ var relatives: Array[TowerState] = []
 var partner: TowerState
 var _crossings := {}
 
-func refresh(board: BoardLayout, open_portals: int, towers: Array[TowerState], city: CityState) -> void:
+func refresh(routes: Array[GroundPath], towers: Array[TowerState], city: CityState) -> void:
 	bearers.clear()
 	relatives.clear()
 	partner = null
@@ -62,14 +62,14 @@ func refresh(board: BoardLayout, open_portals: int, towers: Array[TowerState], c
 	if bearers.get(Research.FAMILY) in worn:
 		var source := bearers[Research.FAMILY]
 		var family: String = worn[source].get_slice("_", 1)
-		for tower in _nearest(board.route, source, worn):
+		for tower in _nearest(routes[0], source, worn):
 			if worn[tower].get_slice("_", 1) == family:
 				tower.family_bonus = true
 				relatives.append(tower)
 				if relatives.size() == FAMILY_LIMIT:
 					break
 	if bearers.get(Research.THREAD) in worn:
-		_link(board, open_portals, worn)
+		_link(routes, worn)
 	# Une tour peut aussi avoir perdu son bonus ou son dernier porteur.
 	for tower in towers:
 		if tower:
@@ -95,11 +95,10 @@ func _nearest(path: GroundPath, source: TowerState, worn: Dictionary) -> Array:
 		return a.slot < b.slot if da == db else da < db)
 	return candidates
 
-func _link(board: BoardLayout, open_portals: int, worn: Dictionary) -> void:
+func _link(routes: Array[GroundPath], worn: Dictionary) -> void:
 	var source := bearers[Research.THREAD]
-	for candidate in _nearest(board.route, source, worn):
-		for i in open_portals:
-			var path := board.routes[i]
+	for candidate in _nearest(routes[0], source, worn):
+		for path in routes:
 			var cuts := path.crossings(source.position, candidate.position)
 			if cuts:
 				_crossings[path] = cuts
